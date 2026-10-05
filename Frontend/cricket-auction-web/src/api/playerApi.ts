@@ -1,0 +1,104 @@
+import apiClient from './client';
+import { ApiResponse, PagedResponse, Player, PlayerCategory, PlayerRegistration } from '../types';
+
+export const playerApi = {
+  getPlayers: async (params?: {
+    pageNumber?: number;
+    pageSize?: number;
+    search?: string;
+    searchTerm?: string;
+    playerType?: number;
+    country?: string;
+    isOverseas?: boolean;
+    isActive?: boolean;
+  }): Promise<PagedResponse<Player>> => {
+    const queryParams = {
+      ...params,
+      searchTerm: params?.search || params?.searchTerm,
+      search: params?.search || params?.searchTerm
+    };
+    const res = await apiClient.get<ApiResponse<PagedResponse<Player>>>('/players', { params: queryParams });
+    return res.data.data!;
+  },
+
+  getPlayerById: async (id: number): Promise<Player> => {
+    const res = await apiClient.get<ApiResponse<Player>>(`/players/${id}`);
+    return res.data.data!;
+  },
+
+  createPlayer: async (data: Partial<Player>): Promise<Player> => {
+    const res = await apiClient.post<ApiResponse<Player>>('/players', data);
+    return res.data.data!;
+  },
+
+  updatePlayer: async (id: number, data: Partial<Player>): Promise<Player> => {
+    const res = await apiClient.put<ApiResponse<Player>>(`/players/${id}`, data);
+    return res.data.data!;
+  },
+
+  deletePlayer: async (id: number): Promise<void> => {
+    await apiClient.delete(`/players/${id}`);
+  },
+
+  // Categories
+  getCategories: async (): Promise<PlayerCategory[]> => {
+    const res = await apiClient.get<ApiResponse<PlayerCategory[]>>('/players/categories');
+    return res.data.data || [];
+  },
+
+  saveCategory: async (data: Partial<PlayerCategory>): Promise<PlayerCategory> => {
+    if (data.id) {
+      const res = await apiClient.put<ApiResponse<PlayerCategory>>(`/players/categories/${data.id}`, data);
+      return res.data.data!;
+    }
+    const res = await apiClient.post<ApiResponse<PlayerCategory>>('/players/categories', data);
+    return res.data.data!;
+  },
+
+  deleteCategory: async (id: number): Promise<void> => {
+    await apiClient.delete(`/players/categories/${id}`);
+  },
+
+  // Player Registrations
+  getRegistrations: async (auctionId?: number, params?: { status?: number; categoryId?: number }): Promise<PlayerRegistration[]> => {
+    const res = await apiClient.get<ApiResponse<any>>('/players/registrations', { params: { auctionId, ...params } });
+    if (res.data.data && Array.isArray(res.data.data.items)) {
+      return res.data.data.items;
+    }
+    return Array.isArray(res.data.data) ? res.data.data : [];
+  },
+
+  registerPlayer: async (data: { auctionId: number; playerId: number; categoryId: number; basePrice: number; jerseyNumber?: number }): Promise<PlayerRegistration> => {
+    const res = await apiClient.post<ApiResponse<PlayerRegistration>>('/players/register', data);
+    return res.data.data!;
+  },
+
+  bulkRegisterPlayers: async (auctionId: number, playerIds: number[], categoryId: number, basePrice: number): Promise<void> => {
+    await apiClient.post('/players/register/bulk', { auctionId, playerIds, categoryId, basePrice });
+  },
+
+  approveRegistration: async (id: number, status: number): Promise<void> => {
+    await apiClient.post('/players/registrations/approve', { registrationId: id, status });
+  },
+
+  // Retentions & Releases
+  getRetentions: async (seasonId?: number, teamId?: number) => {
+    const res = await apiClient.get<ApiResponse<any[]>>('/retentions', { params: { seasonId, teamId } });
+    return res.data.data || [];
+  },
+
+  retainPlayer: async (data: { seasonId: number; teamId: number; playerId: number; retentionPrice: number }) => {
+    const res = await apiClient.post<ApiResponse<any>>('/retentions', data);
+    return res.data.data;
+  },
+
+  getReleases: async (seasonId?: number, teamId?: number) => {
+    const res = await apiClient.get<ApiResponse<any[]>>('/releases', { params: { seasonId, teamId } });
+    return res.data.data || [];
+  },
+
+  releasePlayer: async (data: { teamId: number; playerId: number; reason?: string }) => {
+    const res = await apiClient.post<ApiResponse<any>>('/releases', data);
+    return res.data.data;
+  }
+};

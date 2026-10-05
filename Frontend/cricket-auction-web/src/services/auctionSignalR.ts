@@ -1,0 +1,195 @@
+import * as signalR from '@microsoft/signalr';
+import { LiveAuctionState, AuctionResult } from '../types';
+
+class AuctionSignalRService {
+  private connection: signalR.HubConnection | null = null;
+  private currentAuctionId: number | null = null;
+  private currentTeamId: number | null = null;
+  private isConnecting: boolean = false;
+  private listeners: Map<string, Set<Function>> = new Map();
+
+  private registerHubHandler(eventName: string) {
+    if (!this.connection) return;
+    this.connection.off(eventName);
+    this.connection.on(eventName, (...args: any[]) => {
+      const callbacks = this.listeners.get(eventName);
+      if (callbacks) {
+        callbacks.forEach((cb) => {
+          try {
+            cb(...args);
+          } catch (e) {
+            console.error(`Error in SignalR listener for ${eventName}:`, e);
+          }
+        });
+      }
+    });
+  }
+
+  private setupAllHubHandlers() {
+    if (!this.connection) return;
+    for (const eventName of this.listeners.keys()) {
+      this.registerHubHandler(eventName);
+    }
+  }
+
+  public addListener(eventName: string, callback: Function): () => void {
+    if (!this.listeners.has(eventName)) {
+      this.listeners.set(eventName, new Set());
+    }
+    this.listeners.get(eventName)!.add(callback);
+
+    if (this.connection) {
+      this.registerHubHandler(eventName);
+    }
+
+    return () => {
+      const set = this.listeners.get(eventName);
+      if (set) {
+        set.delete(callback);
+        if (set.size === 0) {
+          this.listeners.delete(eventName);
+          this.connection?.off(eventName);
+        }
+      }
+    };
+  }
+
+  public async connect(): Promise<signalR.HubConnection> {
+    if (this.connection && this.connection.state === signalR.HubConnectionState.Connected) {
+      return this.connection;
+    }
+
+    if (this.isConnecting) {
+      while (this.isConnecting) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      if (this.connection && this.connection.state === signalR.HubConnectionState.Connected) {
+        return this.connection;
+      }
+    }
+
+    this.isConnecting = true;
+
+    const hubUrl = import.meta.env.VITE_SIGNALR_URL || '/hubs/auction';
+
+    this.connection = new signalR.HubConnectionBuilder()
+      .withUrl(hubUrl, {
+        accessTokenFactory: () => localStorage.getItem('token') || '',
+        skipNegotiation: false,
+        transport: signalR.HttpTransportType.WebSockets | signalR.HttpTransportType.LongPolling
+      })
+      .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
+      .configureLogging(signalR.LogLevel.Information)
+      .build();
+
+    this.setupAllHubHandlers();
+
+    this.connection.onreconnected(async () => {
+      console.log('⚡ SignalR Reconnected! Rejoining rooms and resetting handlers...');
+      this.setupAllHubHandlers();
+      if (this.currentAuctionId) {
+        await this.joinAuction(this.currentAuctionId);
+      }
+      if (this.currentTeamId) {
+        await this.joinTeam(this.currentTeamId);
+      }
+    });
+
+    try {
+      await this.connection.start();
+      console.log('✅ Connected to Cricket Auction SignalR Hub!');
+      this.isConnecting = false;
+      this.setupAllHubHandlers();
+      return this.connection;
+    } catch (err) {
+      console.error('❌ Failed to connect to SignalR:', err);
+      this.isConnecting = false;
+      throw err;
+    }
+  }
+
+  public async joinAuction(auctionId: number): Promise<void> {
+    this.currentAuctionId = auctionId;
+    if (this.connection && this.connection.state === signalR.HubConnectionState.Connected) {
+      await this.connection.invoke('JoinAuction', auctionId);
+    }
+  }
+
+  public async leaveAuction(auctionId: number): Promise<void> {
+    if (this.connection && this.connection.state === signalR.HubConnectionState.Connected) {
+      await this.connection.invoke('LeaveAuction', auctionId);
+    }
+    this.currentAuctionId = null;
+  }
+
+  public async joinTeam(teamId: number): Promise<void> {
+    this.currentTeamId = teamId;
+    if (this.connection && this.connection.state === signalR.HubConnectionState.Connected) {
+      await this.connection.invoke('JoinTeam', teamId);
+    }
+  }
+
+  public onBidUpdated(callback: (bidData: any) => void): () => void {
+    const unsub1 = this.addListener('BidPlaced', callback);
+    const unsub2 = this.addListener('BidUpdated', callback);
+    return () => {
+      unsub1();
+      unsub2();
+    };
+  }
+
+  public onPlayerChanged(callback: (state: LiveAuctionState) => void): () => void {
+    return this.addListener('PlayerChanged', callback);
+  }
+
+  public onTimerTick(callback: (data: any) => void): () => void {
+    const unsub1 = this.addListener('TimerUpdated', callback);
+    const unsub2 = this.addListener('TimerTick', callback);
+    return () => {
+      unsub1();
+      unsub2();
+    };
+  }
+
+  public onPlayerSold(callback: (result: AuctionResult) => void): () => void {
+    return this.addListener('PlayerSold', callback);
+  }
+
+  public onPlayerUnsold(callback: (result: AuctionResult) => void): () => void {
+    return this.addListener('PlayerUnsold', callback);
+  }
+
+  public onAuctionStatusChanged(callback: (status: any, message?: string) => void): () => void {
+    return this.addListener('AuctionStatusChanged', callback);
+  }
+
+  public onPurseUpdated(callback: (team: any) => void): () => void {
+    const unsub1 = this.addListener('PurseUpdated', callback);
+    const unsub2 = this.addListener('TeamPurseUpdated', callback);
+    return () => {
+      unsub1();
+      unsub2();
+    };
+  }
+
+  public onNotificationReceived(callback: (notification: any) => void): () => void {
+    const unsub1 = this.addListener('ReceiveNotification', callback);
+    const unsub2 = this.addListener('NotificationReceived', callback);
+    return () => {
+      unsub1();
+      unsub2();
+    };
+  }
+
+  public async disconnect(): Promise<void> {
+    if (this.connection) {
+      await this.connection.stop();
+      this.connection = null;
+      this.currentAuctionId = null;
+      this.currentTeamId = null;
+    }
+  }
+}
+
+export const auctionSignalR = new AuctionSignalRService();
+export default auctionSignalR;

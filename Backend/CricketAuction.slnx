@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="../Tests/CricketAuction.Tests/CricketAuction.Tests.csproj" />
+  <Project Path="CricketAuction.API/CricketAuction.API.csproj" />
+  <Project Path="CricketAuction.Application/CricketAuction.Application.csproj" />
+  <Project Path="CricketAuction.Domain/CricketAuction.Domain.csproj" />
+  <Project Path="CricketAuction.Infrastructure/CricketAuction.Infrastructure.csproj" />
+  <Project Path="CricketAuction.Persistence/CricketAuction.Persistence.csproj" />
+</Solution>

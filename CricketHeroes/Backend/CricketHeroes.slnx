@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="CricketHeroes.API/CricketHeroes.API.csproj" />
+  <Project Path="CricketHeroes.Application/CricketHeroes.Application.csproj" />
+  <Project Path="CricketHeroes.Domain/CricketHeroes.Domain.csproj" />
+  <Project Path="CricketHeroes.Infrastructure/CricketHeroes.Infrastructure.csproj" />
+</Solution>

@@ -1,0 +1,1063 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using AutoMapper;
+using Microsoft.EntityFrameworkCore;
+using CricketAuction.Application.Common;
+using CricketAuction.Application.DTOs.Bidding;
+using CricketAuction.Application.DTOs.Player;
+using CricketAuction.Application.DTOs.SeasonAndAuction;
+using CricketAuction.Application.DTOs.Team;
+using CricketAuction.Application.Interfaces.Repositories;
+using CricketAuction.Application.Interfaces.Services;
+using CricketAuction.Domain.Entities;
+using CricketAuction.Domain.Enums;
+
+namespace CricketAuction.Infrastructure.Services
+{
+    public class BiddingService : IBiddingService
+    {
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly IMapper _mapper;
+        private readonly ICurrentUserService _currentUserService;
+        private readonly IAuctionBroadcaster _broadcaster;
+        private readonly INotificationService _notificationService;
+        private readonly IAuditService _auditService;
+
+        public BiddingService(
+            IUnitOfWork unitOfWork,
+            IMapper mapper,
+            ICurrentUserService currentUserService,
+            IAuctionBroadcaster broadcaster,
+            INotificationService notificationService,
+            IAuditService auditService)
+        {
+            _unitOfWork = unitOfWork;
+            _mapper = mapper;
+            _currentUserService = currentUserService;
+            _broadcaster = broadcaster;
+            _notificationService = notificationService;
+            _auditService = auditService;
+        }
+
+        public async Task<ApiResponse<LiveAuctionStateDto>> GetLiveAuctionStateAsync(int auctionId)
+        {
+            var auctions = await _unitOfWork.Auctions.GetAsync(
+                a => a.Id == auctionId && !a.IsDeleted,
+                includes: new List<System.Linq.Expressions.Expression<Func<Auction, object>>>
+                {
+                    a => a.Rule!,
+                    a => a.CurrentPlayer!,
+                    a => a.CurrentWinningTeam!,
+                    a => a.Season
+                }
+            );
+            var auction = auctions.FirstOrDefault();
+
+            if (auction == null)
+            {
+                return ApiResponse<LiveAuctionStateDto>.Fail("Auction not found.");
+            }
+
+            var rule = auction.Rule ?? (await _unitOfWork.AuctionRules.GetAsync(
+                r => r.AuctionId == auctionId,
+                includes: new List<System.Linq.Expressions.Expression<Func<AuctionRule, object>>> { r => r.BidIncrementRules }
+            )).FirstOrDefault();
+
+            var state = new LiveAuctionStateDto
+            {
+                AuctionId = auction.Id,
+                AuctionName = auction.Name,
+                Status = auction.Status,
+                CurrentRound = auction.CurrentRound,
+                CurrentBid = auction.CurrentBid,
+                TimerSeconds = auction.BidTimerSeconds,
+                RemainingTimerSeconds = auction.RemainingTimerSeconds,
+                IsTimerPaused = auction.IsTimerPaused,
+                IsTimerDisabled = (auction.RemainingTimerSeconds == 0 && auction.IsTimerPaused),
+                IsBiddingOpen = auction.Status == AuctionStatus.Live && auction.CurrentPlayerId.HasValue
+            };
+
+            // Current Winning Team
+            if (auction.CurrentWinningTeamId.HasValue)
+            {
+                state.CurrentWinningTeamId = auction.CurrentWinningTeamId.Value;
+                var winningTeam = auction.CurrentWinningTeam ?? (await _unitOfWork.Teams.GetByIdAsync(auction.CurrentWinningTeamId.Value));
+                if (winningTeam != null)
+                {
+                    state.CurrentWinningTeamName = winningTeam.TeamName;
+                    state.CurrentWinningTeamLogo = winningTeam.Logo;
+                    state.CurrentWinningTeamColor = winningTeam.PrimaryColor;
+                }
+            }
+
+            // Current Spotlight Player
+            if (auction.CurrentPlayerId.HasValue)
+            {
+                var p = auction.CurrentPlayer ?? (await _unitOfWork.Players.GetAsync(
+                    pl => pl.Id == auction.CurrentPlayerId.Value,
+                    includes: new List<System.Linq.Expressions.Expression<Func<Player, object>>> { pl => pl.CareerStats! }
+                )).FirstOrDefault();
+
+                if (p != null)
+                {
+                    state.CurrentPlayer = _mapper.Map<PlayerDto>(p);
+                }
+
+                var regs = await _unitOfWork.PlayerRegistrations.GetAsync(
+                    r => r.AuctionId == auctionId && r.PlayerId == auction.CurrentPlayerId.Value,
+                    includes: new List<System.Linq.Expressions.Expression<Func<PlayerRegistration, object>>> { r => r.Category }
+                );
+                var reg = regs.FirstOrDefault();
+                if (reg != null)
+                {
+                    state.CurrentPlayerRegistration = _mapper.Map<PlayerRegistrationDto>(reg);
+                    state.BasePrice = reg.BasePrice;
+                }
+
+                // Calculate Next Valid Bid & Quick Options
+                state.NextValidBid = CalculateNextBid(state.CurrentBid, state.BasePrice, state.CurrentWinningTeamId.HasValue, rule);
+                state.QuickBidOptions = GenerateQuickBidOptions(state.NextValidBid, rule);
+            }
+
+            // Recent Bids for this player
+            if (auction.CurrentPlayerId.HasValue)
+            {
+                var bids = await _unitOfWork.AuctionBids.GetAsync(
+                    b => b.AuctionId == auctionId && b.PlayerId == auction.CurrentPlayerId.Value && b.IsValid,
+                    orderBy: q => q.OrderByDescending(b => b.BidSequence),
+                    includes: new List<System.Linq.Expressions.Expression<Func<AuctionBid, object>>>
+                    {
+                        b => b.Team,
+                        b => b.Player
+                    }
+                );
+                state.RecentBids = _mapper.Map<List<BidHistoryDto>>(bids.Take(15).ToList());
+            }
+
+            // Team Purses
+            var teams = await _unitOfWork.Teams.GetAsync(
+                t => t.SeasonId == auction.SeasonId && !t.IsDeleted,
+                orderBy: q => q.OrderByDescending(t => t.CurrentPurse),
+                includes: new List<System.Linq.Expressions.Expression<Func<Team, object>>>
+                {
+                    t => t.SquadMembers
+                }
+            );
+            state.TeamPurses = _mapper.Map<List<TeamDto>>(teams);
+
+            // Recently Sold Players
+            var results = await _unitOfWork.AuctionResults.GetAsync(
+                r => r.AuctionId == auctionId,
+                orderBy: q => q.OrderByDescending(r => r.SoldAt),
+                includes: new List<System.Linq.Expressions.Expression<Func<AuctionResult, object>>>
+                {
+                    r => r.Player,
+                    r => r.WinningTeam!
+                }
+            );
+            state.RecentlySoldPlayers = _mapper.Map<List<AuctionResultDto>>(results.Take(10).ToList());
+
+            // Upcoming Players Queue
+            var queue = await _unitOfWork.AuctionQueues.GetAsync(
+                q => q.AuctionId == auctionId && q.Status == PlayerAuctionStatus.Queued,
+                orderBy: q => q.OrderBy(item => item.SetNumber).ThenBy(item => item.OrderIndex),
+                includes: new List<System.Linq.Expressions.Expression<Func<AuctionQueue, object>>>
+                {
+                    q => q.Player
+                }
+            );
+            state.UpcomingPlayers = _mapper.Map<List<AuctionQueueItemDto>>(queue.Take(12).ToList());
+
+            // Summary metrics
+            state.TotalSold = results.Count(r => r.ResultType == AuctionResultType.Sold);
+            state.TotalUnsold = results.Count(r => r.ResultType == AuctionResultType.Unsold);
+            state.TotalRemainingInQueue = queue.Count;
+            state.TotalSpent = results.Where(r => r.ResultType == AuctionResultType.Sold).Sum(r => r.FinalPrice);
+
+            return ApiResponse<LiveAuctionStateDto>.Ok(state);
+        }
+
+        public async Task<ApiResponse<BidResponseDto>> PlaceBidAsync(PlaceBidRequestDto request)
+        {
+            // 1. Resolve Team Id
+            int teamId = 0;
+            if (_currentUserService.RoleType == UserRoleType.TeamManager)
+            {
+                if (!_currentUserService.TeamId.HasValue)
+                {
+                    return ApiResponse<BidResponseDto>.Fail("Your user account is not linked to any team.");
+                }
+                teamId = _currentUserService.TeamId.Value;
+            }
+            else if (_currentUserService.RoleType == UserRoleType.SuperAdmin || _currentUserService.RoleType == UserRoleType.Admin || _currentUserService.RoleType == UserRoleType.Auctioneer)
+            {
+                if (!request.TeamId.HasValue)
+                {
+                    return ApiResponse<BidResponseDto>.Fail("Please specify the bidding team ID.");
+                }
+                teamId = request.TeamId.Value;
+            }
+            else
+            {
+                return ApiResponse<BidResponseDto>.Fail("You do not have permission to place bids.");
+            }
+
+            // 2. Fetch Auction & Rule
+            var auction = (await _unitOfWork.Auctions.GetAsync(
+                a => a.Id == request.AuctionId && !a.IsDeleted,
+                includes: new List<System.Linq.Expressions.Expression<Func<Auction, object>>>
+                {
+                    a => a.Rule!
+                }
+            )).FirstOrDefault();
+
+            if (auction == null || auction.Status != AuctionStatus.Live)
+            {
+                return ApiResponse<BidResponseDto>.Fail("Auction is not currently LIVE.");
+            }
+
+            if (!auction.CurrentPlayerId.HasValue || auction.CurrentPlayerId.Value != request.PlayerId)
+            {
+                return ApiResponse<BidResponseDto>.Fail("This player is not currently active in the auction spotlight.");
+            }
+
+            // Check if bidding on self
+            if (auction.CurrentWinningTeamId.HasValue && auction.CurrentWinningTeamId.Value == teamId)
+            {
+                return ApiResponse<BidResponseDto>.Fail("Your team already holds the highest bid for this player.");
+            }
+
+            // 3. Fetch Team & Squad
+            var team = (await _unitOfWork.Teams.GetAsync(
+                t => t.Id == teamId && !t.IsDeleted,
+                includes: new List<System.Linq.Expressions.Expression<Func<Team, object>>>
+                {
+                    t => t.SquadMembers
+                }
+            )).FirstOrDefault();
+
+            if (team == null || !team.Status)
+            {
+                return ApiResponse<BidResponseDto>.Fail("Team not found or is currently inactive.");
+            }
+
+            // Fetch Player & Registration
+            var player = (await _unitOfWork.Players.GetAsync(
+                p => p.Id == request.PlayerId && !p.IsDeleted
+            )).FirstOrDefault();
+
+            if (player == null)
+            {
+                return ApiResponse<BidResponseDto>.Fail("Player not found.");
+            }
+
+            var reg = (await _unitOfWork.PlayerRegistrations.GetAsync(
+                r => r.AuctionId == request.AuctionId && r.PlayerId == request.PlayerId
+            )).FirstOrDefault();
+
+            if (reg != null && reg.AuctionStatus == PlayerAuctionStatus.Sold)
+            {
+                return ApiResponse<BidResponseDto>.Fail("Player has already been SOLD in this auction.");
+            }
+
+            if (reg == null)
+            {
+                var defaultCategory = (await _unitOfWork.PlayerCategories.GetAllAsync()).FirstOrDefault();
+                var catId = defaultCategory?.Id ?? 1;
+                var basePrice = defaultCategory?.DefaultBasePrice ?? 5000000m;
+                reg = new PlayerRegistration
+                {
+                    AuctionId = request.AuctionId,
+                    PlayerId = request.PlayerId,
+                    CategoryId = catId,
+                    BasePrice = basePrice,
+                    RegistrationStatus = RegistrationStatus.Approved,
+                    AuctionStatus = PlayerAuctionStatus.InAuction,
+                    SetNumber = 1
+                };
+                await _unitOfWork.PlayerRegistrations.AddAsync(reg);
+                await _unitOfWork.SaveChangesAsync();
+            }
+            else if (reg.AuctionStatus != PlayerAuctionStatus.InAuction)
+            {
+                reg.RegistrationStatus = RegistrationStatus.Approved;
+                reg.AuctionStatus = PlayerAuctionStatus.InAuction;
+                await _unitOfWork.PlayerRegistrations.UpdateAsync(reg);
+                await _unitOfWork.SaveChangesAsync();
+            }
+
+            // 4. Fetch Auction Rules & Increment Rules
+            var rule = auction.Rule ?? (await _unitOfWork.AuctionRules.GetAsync(
+                r => r.AuctionId == request.AuctionId,
+                includes: new List<System.Linq.Expressions.Expression<Func<AuctionRule, object>>> { r => r.BidIncrementRules }
+            )).FirstOrDefault();
+
+            // Check Max Squad Size
+            var squadMembers = await _unitOfWork.TeamSquads.GetAsync(
+                s => s.TeamId == teamId,
+                includes: new List<System.Linq.Expressions.Expression<Func<TeamSquad, object>>> { s => s.Player }
+            );
+
+            var currentSquadCount = squadMembers.Count;
+            var maxSquad = rule?.MaxSquadSize ?? team.MaxSquadSize;
+            if (currentSquadCount >= maxSquad)
+            {
+                return ApiResponse<BidResponseDto>.Fail($"Team '{team.TeamName}' has already reached maximum squad size of {maxSquad}.");
+            }
+
+            // Check Overseas Player Limit
+            if (player.IsOverseas)
+            {
+                var overseasSquadCount = squadMembers.Count(sm => sm.Player != null && sm.Player.IsOverseas);
+                var maxOverseas = rule?.MaxOverseasPlayers ?? team.MaxForeignPlayers;
+                if (overseasSquadCount >= maxOverseas)
+                {
+                    return ApiResponse<BidResponseDto>.Fail($"Team '{team.TeamName}' has reached the overseas limit of {maxOverseas} players.");
+                }
+            }
+
+            // Check Team Purse Limit
+            if (team.CurrentPurse < request.BidAmount)
+            {
+                return ApiResponse<BidResponseDto>.Fail($"Insufficient purse. Remaining purse: ₹{(team.CurrentPurse / 10000000m):F2} Cr, Bid required: ₹{(request.BidAmount / 10000000m):F2} Cr.");
+            }
+
+            // Check Max Bid Per Player
+            if (rule?.MaxBidPerPlayer.HasValue == true && request.BidAmount > rule.MaxBidPerPlayer.Value)
+            {
+                return ApiResponse<BidResponseDto>.Fail($"Bid exceeds the maximum allowed bid per player (₹{(rule.MaxBidPerPlayer.Value / 10000000m):F2} Cr).");
+            }
+
+            // Calculate Required Minimum Bid
+            decimal requiredMinBid = CalculateNextBid(auction.CurrentBid, reg.BasePrice, auction.CurrentWinningTeamId.HasValue, rule);
+            if (request.BidAmount < requiredMinBid)
+            {
+                return ApiResponse<BidResponseDto>.Fail($"Invalid bid amount. Minimum valid bid is ₹{(requiredMinBid / 10000000m):F2} Cr.");
+            }
+
+            // Validate Increment
+            decimal increment = CalculateIncrement(auction.CurrentBid, rule);
+            if (auction.CurrentWinningTeamId.HasValue && (request.BidAmount - auction.CurrentBid) % increment != 0 && request.BidAmount < requiredMinBid)
+            {
+                return ApiResponse<BidResponseDto>.Fail($"Bid amount does not match the valid increment of ₹{(increment / 10000000m):F2} Cr.");
+            }
+
+            // 5. Place Bid (Atomic)
+            var previousWinningTeamId = auction.CurrentWinningTeamId;
+
+            var maxSeq = await _unitOfWork.AuctionBids.CountAsync(b => b.AuctionId == request.AuctionId && b.PlayerId == request.PlayerId);
+            var bid = new AuctionBid
+            {
+                AuctionId = request.AuctionId,
+                PlayerId = request.PlayerId,
+                TeamId = teamId,
+                UserId = _currentUserService.UserId,
+                BidAmount = request.BidAmount,
+                BidSequence = maxSeq + 1,
+                BidTime = DateTime.UtcNow,
+                IsValid = true
+            };
+
+            await _unitOfWork.AuctionBids.AddAsync(bid);
+
+            // Update Auction State
+            auction.CurrentBid = request.BidAmount;
+            auction.CurrentWinningTeamId = teamId;
+            auction.CurrentWinningTeam = team;
+            auction.RemainingTimerSeconds = rule?.DefaultBidTimerSeconds ?? 20;
+            auction.IsTimerPaused = false;
+
+            await _unitOfWork.Auctions.UpdateAsync(auction);
+            await _unitOfWork.SaveChangesAsync();
+
+            var responseDto = new BidResponseDto
+            {
+                Success = true,
+                Message = $"Bid of ₹{(request.BidAmount / 10000000m):F2} Cr accepted for {team.TeamName}.",
+                BidId = bid.Id,
+                AuctionId = auction.Id,
+                PlayerId = player.Id,
+                TeamId = team.Id,
+                TeamName = team.TeamName,
+                TeamShortCode = team.ShortCode,
+                TeamLogo = team.Logo,
+                TeamPrimaryColor = team.PrimaryColor,
+                BidAmount = request.BidAmount,
+                NextMinimumBid = CalculateNextBid(request.BidAmount, reg.BasePrice, true, rule),
+                RemainingTimerSeconds = auction.RemainingTimerSeconds,
+                BidTime = bid.BidTime
+            };
+
+            // Broadcast via SignalR to ALL viewers & teams
+            await _broadcaster.BroadcastBidPlacedAsync(auction.Id, responseDto);
+
+            // Notify outbid team if previous bidder existed
+            if (previousWinningTeamId.HasValue && previousWinningTeamId.Value != teamId)
+            {
+                await _notificationService.CreateNotificationAsync(
+                    userId: null,
+                    teamId: previousWinningTeamId.Value,
+                    title: "Outbid Alert!",
+                    message: $"Your team was outbid by {team.TeamName} with a new bid of ₹{(request.BidAmount / 10000000m):F2} Cr for {player.DisplayName}.",
+                    type: NotificationType.OutBid,
+                    referenceId: player.Id.ToString()
+                );
+            }
+
+            return ApiResponse<BidResponseDto>.Ok(responseDto);
+        }
+
+        public async Task<ApiResponse<List<BidHistoryDto>>> GetBidHistoryAsync(int auctionId, int? playerId = null)
+        {
+            var bids = await _unitOfWork.AuctionBids.GetAsync(
+                b => b.AuctionId == auctionId && (!playerId.HasValue || b.PlayerId == playerId.Value),
+                orderBy: q => q.OrderByDescending(b => b.BidSequence),
+                includes: new List<System.Linq.Expressions.Expression<Func<AuctionBid, object>>>
+                {
+                    b => b.Player,
+                    b => b.Team
+                }
+            );
+
+            return ApiResponse<List<BidHistoryDto>>.Ok(_mapper.Map<List<BidHistoryDto>>(bids));
+        }
+
+        public async Task<ApiResponse<LiveAuctionStateDto>> StartAuctionAsync(int auctionId)
+        {
+            var auction = await _unitOfWork.Auctions.GetByIdAsync(auctionId);
+            if (auction == null)
+            {
+                return ApiResponse<LiveAuctionStateDto>.Fail("Auction not found.");
+            }
+
+            auction.Status = AuctionStatus.Live;
+            await _unitOfWork.Auctions.UpdateAsync(auction);
+            await _unitOfWork.SaveChangesAsync();
+
+            // If no spotlight player set, select first queued player
+            if (!auction.CurrentPlayerId.HasValue)
+            {
+                return await NextPlayerAsync(auctionId);
+            }
+
+            await _broadcaster.BroadcastAuctionStatusChangedAsync(auctionId, AuctionStatus.Live, "The live auction has started!");
+            return await GetLiveAuctionStateAsync(auctionId);
+        }
+
+        public async Task<ApiResponse<LiveAuctionStateDto>> PauseAuctionAsync(int auctionId)
+        {
+            var auction = await _unitOfWork.Auctions.GetByIdAsync(auctionId);
+            if (auction == null)
+            {
+                return ApiResponse<LiveAuctionStateDto>.Fail("Auction not found.");
+            }
+
+            auction.Status = AuctionStatus.Paused;
+            auction.IsTimerPaused = true;
+            await _unitOfWork.Auctions.UpdateAsync(auction);
+            await _unitOfWork.SaveChangesAsync();
+
+            await _broadcaster.BroadcastAuctionStatusChangedAsync(auctionId, AuctionStatus.Paused, "The auction has been paused by the auctioneer.");
+            return await GetLiveAuctionStateAsync(auctionId);
+        }
+
+        public async Task<ApiResponse<LiveAuctionStateDto>> ResumeAuctionAsync(int auctionId)
+        {
+            var auction = await _unitOfWork.Auctions.GetByIdAsync(auctionId);
+            if (auction == null)
+            {
+                return ApiResponse<LiveAuctionStateDto>.Fail("Auction not found.");
+            }
+
+            auction.Status = AuctionStatus.Live;
+            auction.IsTimerPaused = false;
+            await _unitOfWork.Auctions.UpdateAsync(auction);
+            await _unitOfWork.SaveChangesAsync();
+
+            await _broadcaster.BroadcastAuctionStatusChangedAsync(auctionId, AuctionStatus.Live, "The auction has resumed.");
+            return await GetLiveAuctionStateAsync(auctionId);
+        }
+
+        public async Task<ApiResponse<LiveAuctionStateDto>> CompleteAuctionAsync(int auctionId)
+        {
+            var auction = await _unitOfWork.Auctions.GetByIdAsync(auctionId);
+            if (auction == null)
+            {
+                return ApiResponse<LiveAuctionStateDto>.Fail("Auction not found.");
+            }
+
+            auction.Status = AuctionStatus.Completed;
+            auction.CurrentPlayerId = null;
+            auction.CurrentPlayer = null;
+            auction.CurrentWinningTeamId = null;
+            auction.CurrentWinningTeam = null;
+            auction.IsTimerPaused = true;
+
+            await _unitOfWork.Auctions.UpdateAsync(auction);
+            await _unitOfWork.SaveChangesAsync();
+
+            await _broadcaster.BroadcastAuctionStatusChangedAsync(auctionId, AuctionStatus.Completed, "The auction has officially concluded!");
+            return await GetLiveAuctionStateAsync(auctionId);
+        }
+
+        public async Task<ApiResponse<LiveAuctionStateDto>> NextPlayerAsync(int auctionId, int? specificPlayerId = null)
+        {
+            var auction = (await _unitOfWork.Auctions.GetAsync(
+                a => a.Id == auctionId,
+                includes: new List<System.Linq.Expressions.Expression<Func<Auction, object>>> { a => a.Rule! }
+            )).FirstOrDefault();
+
+            if (auction == null)
+            {
+                return ApiResponse<LiveAuctionStateDto>.Fail("Auction not found.");
+            }
+
+            AuctionQueue? targetQueueItem = null;
+            PlayerRegistration? reg = null;
+
+            if (specificPlayerId.HasValue)
+            {
+                var targetPlayer = (await _unitOfWork.Players.GetAsync(p => p.Id == specificPlayerId.Value)).FirstOrDefault();
+                if (targetPlayer == null)
+                {
+                    return ApiResponse<LiveAuctionStateDto>.Fail("Player not found.");
+                }
+
+                // Check or create registration
+                reg = (await _unitOfWork.PlayerRegistrations.GetAsync(
+                    r => r.AuctionId == auctionId && r.PlayerId == specificPlayerId.Value
+                )).FirstOrDefault();
+
+                if (reg != null && reg.AuctionStatus == PlayerAuctionStatus.Sold)
+                {
+                    return ApiResponse<LiveAuctionStateDto>.Fail($"{targetPlayer.DisplayName} has already been SOLD in this auction and cannot be spotlighted again.");
+                }
+
+                var alreadyInSquad = await _unitOfWork.TeamSquads.AnyAsync(s => s.SeasonId == auction.SeasonId && s.PlayerId == specificPlayerId.Value);
+                if (alreadyInSquad)
+                {
+                    return ApiResponse<LiveAuctionStateDto>.Fail($"{targetPlayer.DisplayName} is already signed to a franchise squad in this season.");
+                }
+
+                if (reg == null)
+                {
+                    var defaultCategory = (await _unitOfWork.PlayerCategories.GetAllAsync()).FirstOrDefault();
+                    var catId = defaultCategory?.Id ?? 1;
+                    var basePrice = defaultCategory?.DefaultBasePrice ?? 5000000m;
+                    reg = new PlayerRegistration
+                    {
+                        AuctionId = auctionId,
+                        PlayerId = specificPlayerId.Value,
+                        CategoryId = catId,
+                        BasePrice = basePrice,
+                        RegistrationStatus = RegistrationStatus.Approved,
+                        AuctionStatus = PlayerAuctionStatus.InAuction,
+                        SetNumber = 1
+                    };
+                    await _unitOfWork.PlayerRegistrations.AddAsync(reg);
+                    await _unitOfWork.SaveChangesAsync();
+                }
+                else
+                {
+                    reg.RegistrationStatus = RegistrationStatus.Approved;
+                    reg.AuctionStatus = PlayerAuctionStatus.InAuction;
+                    await _unitOfWork.PlayerRegistrations.UpdateAsync(reg);
+                }
+
+                targetQueueItem = (await _unitOfWork.AuctionQueues.GetAsync(
+                    q => q.AuctionId == auctionId && q.PlayerId == specificPlayerId.Value
+                )).FirstOrDefault();
+
+                if (targetQueueItem == null)
+                {
+                    var count = await _unitOfWork.AuctionQueues.CountAsync(q => q.AuctionId == auctionId);
+                    targetQueueItem = new AuctionQueue
+                    {
+                        AuctionId = auctionId,
+                        PlayerId = specificPlayerId.Value,
+                        SetNumber = reg.SetNumber,
+                        OrderIndex = count + 1,
+                        Status = PlayerAuctionStatus.InAuction,
+                        RoundNumber = 1
+                    };
+                    await _unitOfWork.AuctionQueues.AddAsync(targetQueueItem);
+                }
+                else
+                {
+                    targetQueueItem.Status = PlayerAuctionStatus.InAuction;
+                    await _unitOfWork.AuctionQueues.UpdateAsync(targetQueueItem);
+                }
+            }
+            else
+            {
+                // Next in queue
+                targetQueueItem = (await _unitOfWork.AuctionQueues.GetAsync(
+                    q => q.AuctionId == auctionId && q.Status == PlayerAuctionStatus.Queued,
+                    orderBy: q => q.OrderBy(item => item.SetNumber).ThenBy(item => item.OrderIndex)
+                )).FirstOrDefault();
+
+                if (targetQueueItem == null)
+                {
+                    return ApiResponse<LiveAuctionStateDto>.Fail("No more queued players remaining in this auction.");
+                }
+
+                // Fetch Registration for base price
+                reg = (await _unitOfWork.PlayerRegistrations.GetAsync(
+                    r => r.AuctionId == auctionId && r.PlayerId == targetQueueItem.PlayerId
+                )).FirstOrDefault();
+
+                if (reg == null)
+                {
+                    return ApiResponse<LiveAuctionStateDto>.Fail("Player registration not found.");
+                }
+
+                // Update registration and queue status
+                reg.AuctionStatus = PlayerAuctionStatus.InAuction;
+                targetQueueItem.Status = PlayerAuctionStatus.InAuction;
+
+                await _unitOfWork.PlayerRegistrations.UpdateAsync(reg);
+                await _unitOfWork.AuctionQueues.UpdateAsync(targetQueueItem);
+            }
+
+            // Update Auction Spotlight
+            auction.CurrentPlayerId = targetQueueItem.PlayerId;
+            auction.CurrentPlayer = null;
+            auction.CurrentBid = reg.BasePrice;
+            auction.CurrentWinningTeamId = null;
+            auction.CurrentWinningTeam = null;
+            auction.RemainingTimerSeconds = auction.Rule?.DefaultBidTimerSeconds ?? 20;
+            auction.IsTimerPaused = false;
+
+            await _unitOfWork.Auctions.UpdateAsync(auction);
+            await _unitOfWork.SaveChangesAsync();
+
+            var stateResponse = await GetLiveAuctionStateAsync(auctionId);
+            if (stateResponse.Success && stateResponse.Data != null)
+            {
+                await _broadcaster.BroadcastPlayerChangedAsync(auctionId, stateResponse.Data);
+            }
+
+            return stateResponse;
+        }
+
+        public async Task<ApiResponse<LiveAuctionStateDto>> OpenBiddingAsync(int auctionId)
+        {
+            var auction = await _unitOfWork.Auctions.GetByIdAsync(auctionId);
+            if (auction == null || !auction.CurrentPlayerId.HasValue)
+            {
+                return ApiResponse<LiveAuctionStateDto>.Fail("No spotlight player currently selected.");
+            }
+
+            auction.IsTimerPaused = false;
+            await _unitOfWork.Auctions.UpdateAsync(auction);
+            await _unitOfWork.SaveChangesAsync();
+
+            return await GetLiveAuctionStateAsync(auctionId);
+        }
+
+        public async Task<ApiResponse<AuctionResultDto>> MarkSoldAsync(int auctionId)
+        {
+            var auction = await _unitOfWork.Auctions.GetByIdAsync(auctionId);
+
+            if (auction == null || !auction.CurrentPlayerId.HasValue)
+            {
+                return ApiResponse<AuctionResultDto>.Fail("No player is currently on the auction floor.");
+            }
+
+            if (!auction.CurrentWinningTeamId.HasValue)
+            {
+                return ApiResponse<AuctionResultDto>.Fail("Cannot mark SOLD without any active winning bids. Use UNSOLD if no bids were received.");
+            }
+
+            var playerId = auction.CurrentPlayerId.Value;
+            var winningTeamId = auction.CurrentWinningTeamId.Value;
+            var finalPrice = auction.CurrentBid;
+
+            var reg = (await _unitOfWork.PlayerRegistrations.GetAsync(
+                r => r.AuctionId == auctionId && r.PlayerId == playerId
+            )).FirstOrDefault();
+
+            var team = await _unitOfWork.Teams.GetByIdAsync(winningTeamId);
+            var player = await _unitOfWork.Players.GetByIdAsync(playerId);
+
+            if (team == null || player == null || reg == null)
+            {
+                return ApiResponse<AuctionResultDto>.Fail("Required entity data missing for completing purchase.");
+            }
+
+            // ATOMIC TRANSACTION FOR PLAYER SOLD
+            AuctionResult result = null!;
+            try
+            {
+                await _unitOfWork.ExecuteTransactionAsync(async () =>
+                {
+                    // 1. Create Auction Result
+                    result = new AuctionResult
+                    {
+                        AuctionId = auctionId,
+                        PlayerId = playerId,
+                        WinningTeamId = winningTeamId,
+                        FinalPrice = finalPrice,
+                        BasePrice = reg.BasePrice,
+                        ResultType = AuctionResultType.Sold,
+                        SoldAt = DateTime.UtcNow,
+                        AuctioneerId = _currentUserService.UserId
+                    };
+                    await _unitOfWork.AuctionResults.AddAsync(result);
+
+                    // 2. Deduct Team Purse
+                    var balanceBefore = team.CurrentPurse;
+                    team.CurrentPurse -= finalPrice;
+                    var balanceAfter = team.CurrentPurse;
+                    await _unitOfWork.Teams.UpdateAsync(team);
+
+                    // 3. Create Team Purse Transaction
+                    var purseTx = new TeamPurseTransaction
+                    {
+                        TeamId = winningTeamId,
+                        AuctionId = auctionId,
+                        PlayerId = playerId,
+                        TransactionType = TransactionType.PlayerPurchase,
+                        Amount = finalPrice,
+                        BalanceBefore = balanceBefore,
+                        BalanceAfter = balanceAfter,
+                        Description = $"Purchased {player.DisplayName} for ₹{(finalPrice / 10000000m):F2} Cr"
+                    };
+                    await _unitOfWork.TeamPurseTransactions.AddAsync(purseTx);
+
+                    // 4. Add Player to Team Squad
+                    var squadMember = new TeamSquad
+                    {
+                        TeamId = winningTeamId,
+                        SeasonId = auction.SeasonId,
+                        PlayerId = playerId,
+                        AuctionId = auctionId,
+                        BoughtPrice = finalPrice,
+                        IsRetained = false,
+                        JoinedAt = DateTime.UtcNow
+                    };
+                    await _unitOfWork.TeamSquads.AddAsync(squadMember);
+
+                    // 5. Update Player Registration & Queue Status
+                    reg.AuctionStatus = PlayerAuctionStatus.Sold;
+                    await _unitOfWork.PlayerRegistrations.UpdateAsync(reg);
+
+                    var queueItems = await _unitOfWork.AuctionQueues.GetAsync(q => q.AuctionId == auctionId && q.PlayerId == playerId);
+                    foreach (var qi in queueItems)
+                    {
+                        qi.Status = PlayerAuctionStatus.Sold;
+                        await _unitOfWork.AuctionQueues.UpdateAsync(qi);
+                    }
+
+                    // 6. Reset Auction Spotlight
+                    auction.CurrentPlayerId = null;
+                    auction.CurrentPlayer = null;
+                    auction.CurrentWinningTeamId = null;
+                    auction.CurrentWinningTeam = null;
+                    auction.CurrentBid = 0;
+                    await _unitOfWork.Auctions.UpdateAsync(auction);
+
+                    // 7. Audit Log
+                    await _auditService.LogActionAsync("PLAYER_SOLD", "Auction", "Player", playerId.ToString(), null, $"{player.DisplayName} sold to {team.TeamName} for ₹{(finalPrice / 10000000m):F2} Cr");
+                });
+
+                var resultDto = _mapper.Map<AuctionResultDto>(result);
+                resultDto.PlayerName = player.DisplayName;
+                resultDto.PlayerImage = player.ProfileImage;
+                resultDto.PlayerType = player.PlayerType;
+                resultDto.Country = player.Country;
+                resultDto.IsOverseas = player.IsOverseas;
+                resultDto.WinningTeamName = team.TeamName;
+                resultDto.WinningTeamLogo = team.Logo;
+
+                // SignalR Broadcasts
+                await _broadcaster.BroadcastPlayerSoldAsync(auctionId, resultDto);
+                await _broadcaster.BroadcastPurseUpdatedAsync(team.Id, _mapper.Map<TeamDto>(team));
+
+                // Send winning team notification
+                await _notificationService.CreateNotificationAsync(
+                    userId: null,
+                    teamId: winningTeamId,
+                    title: "🎉 Congratulations! Player Purchased",
+                    message: $"Your franchise has successfully acquired {player.DisplayName} for ₹{(finalPrice / 10000000m):F2} Cr.",
+                    type: NotificationType.PlayerSold,
+                    referenceId: player.Id.ToString()
+                );
+
+                return ApiResponse<AuctionResultDto>.Ok(resultDto, $"{player.DisplayName} sold to {team.TeamName} for ₹{(finalPrice / 10000000m):F2} Cr!");
+            }
+            catch (Exception ex)
+            {
+                return ApiResponse<AuctionResultDto>.Fail($"Transaction failed while processing sold workflow: {ex.Message}");
+            }
+        }
+
+        public async Task<ApiResponse<AuctionResultDto>> MarkUnsoldAsync(int auctionId)
+        {
+            var auction = await _unitOfWork.Auctions.GetByIdAsync(auctionId);
+
+            if (auction == null || !auction.CurrentPlayerId.HasValue)
+            {
+                return ApiResponse<AuctionResultDto>.Fail("No player is currently on the auction floor.");
+            }
+
+            var playerId = auction.CurrentPlayerId.Value;
+            var reg = (await _unitOfWork.PlayerRegistrations.GetAsync(
+                r => r.AuctionId == auctionId && r.PlayerId == playerId
+            )).FirstOrDefault();
+            var player = await _unitOfWork.Players.GetByIdAsync(playerId);
+
+            if (reg == null || player == null)
+            {
+                return ApiResponse<AuctionResultDto>.Fail("Player details not found.");
+            }
+
+            // Create Unsold Auction Result
+            var result = new AuctionResult
+            {
+                AuctionId = auctionId,
+                PlayerId = playerId,
+                WinningTeamId = null,
+                FinalPrice = 0,
+                BasePrice = reg.BasePrice,
+                ResultType = AuctionResultType.Unsold,
+                SoldAt = DateTime.UtcNow,
+                AuctioneerId = _currentUserService.UserId
+            };
+            await _unitOfWork.AuctionResults.AddAsync(result);
+
+            // Update Status
+            reg.AuctionStatus = PlayerAuctionStatus.Unsold;
+            await _unitOfWork.PlayerRegistrations.UpdateAsync(reg);
+
+            var queueItems = await _unitOfWork.AuctionQueues.GetAsync(q => q.AuctionId == auctionId && q.PlayerId == playerId);
+            foreach (var qi in queueItems)
+            {
+                qi.Status = PlayerAuctionStatus.Unsold;
+                await _unitOfWork.AuctionQueues.UpdateAsync(qi);
+            }
+
+            // Reset Spotlight
+            auction.CurrentPlayerId = null;
+            auction.CurrentPlayer = null;
+            auction.CurrentWinningTeamId = null;
+            auction.CurrentWinningTeam = null;
+            auction.CurrentBid = 0;
+            await _unitOfWork.Auctions.UpdateAsync(auction);
+            await _unitOfWork.SaveChangesAsync();
+
+            await _auditService.LogActionAsync("PLAYER_UNSOLD", "Auction", "Player", playerId.ToString(), null, $"{player.DisplayName} went UNSOLD at base price ₹{(reg.BasePrice / 10000000m):F2} Cr");
+
+            var resultDto = _mapper.Map<AuctionResultDto>(result);
+            resultDto.PlayerName = player.DisplayName;
+            resultDto.PlayerImage = player.ProfileImage;
+            resultDto.PlayerType = player.PlayerType;
+            resultDto.Country = player.Country;
+            resultDto.IsOverseas = player.IsOverseas;
+
+            await _broadcaster.BroadcastPlayerUnsoldAsync(auctionId, resultDto);
+
+            return ApiResponse<AuctionResultDto>.Ok(resultDto, $"{player.DisplayName} marked UNSOLD.");
+        }
+
+        public async Task<ApiResponse<LiveAuctionStateDto>> HandleTimeoutAsync(int auctionId, int? playerId = null)
+        {
+            var auction = await _unitOfWork.Auctions.GetByIdAsync(auctionId);
+            if (auction == null || auction.Status != AuctionStatus.Live || !auction.CurrentPlayerId.HasValue)
+            {
+                return await GetLiveAuctionStateAsync(auctionId);
+            }
+
+            // Guard against race conditions if player already transitioned
+            if (playerId.HasValue && auction.CurrentPlayerId.Value != playerId.Value)
+            {
+                return await GetLiveAuctionStateAsync(auctionId);
+            }
+
+            if (auction.CurrentWinningTeamId.HasValue)
+            {
+                // Active bid exists => Automatically hammer down SOLD and bring next player
+                var soldRes = await MarkSoldAsync(auctionId);
+                if (soldRes.Success)
+                {
+                    return await NextPlayerAsync(auctionId);
+                }
+            }
+            else
+            {
+                // No bids placed => Automatically mark UNSOLD and bring next player in queue
+                var unsoldRes = await MarkUnsoldAsync(auctionId);
+                if (unsoldRes.Success)
+                {
+                    return await NextPlayerAsync(auctionId);
+                }
+            }
+
+            return await GetLiveAuctionStateAsync(auctionId);
+        }
+
+        public async Task<ApiResponse<LiveAuctionStateDto>> SkipPlayerAsync(int auctionId)
+        {
+            var auction = await _unitOfWork.Auctions.GetByIdAsync(auctionId);
+            if (auction == null || !auction.CurrentPlayerId.HasValue)
+            {
+                return ApiResponse<LiveAuctionStateDto>.Fail("No player currently in auction to skip.");
+            }
+
+            var playerId = auction.CurrentPlayerId.Value;
+            var reg = (await _unitOfWork.PlayerRegistrations.GetAsync(r => r.AuctionId == auctionId && r.PlayerId == playerId)).FirstOrDefault();
+            if (reg != null)
+            {
+                reg.AuctionStatus = PlayerAuctionStatus.Skipped;
+                await _unitOfWork.PlayerRegistrations.UpdateAsync(reg);
+            }
+
+            var queueItems = await _unitOfWork.AuctionQueues.GetAsync(q => q.AuctionId == auctionId && q.PlayerId == playerId);
+            foreach (var qi in queueItems)
+            {
+                qi.Status = PlayerAuctionStatus.Skipped;
+                await _unitOfWork.AuctionQueues.UpdateAsync(qi);
+            }
+
+            auction.CurrentPlayerId = null;
+            auction.CurrentPlayer = null;
+            auction.CurrentWinningTeamId = null;
+            auction.CurrentWinningTeam = null;
+            auction.CurrentBid = 0;
+            await _unitOfWork.Auctions.UpdateAsync(auction);
+            await _unitOfWork.SaveChangesAsync();
+
+            return await NextPlayerAsync(auctionId);
+        }
+
+        public async Task<ApiResponse<LiveAuctionStateDto>> ReAuctionPlayerAsync(int auctionId, int playerId, decimal? newBasePrice = null)
+        {
+            var reg = (await _unitOfWork.PlayerRegistrations.GetAsync(
+                r => r.AuctionId == auctionId && r.PlayerId == playerId
+            )).FirstOrDefault();
+
+            if (reg == null)
+            {
+                return ApiResponse<LiveAuctionStateDto>.Fail("Player registration not found.");
+            }
+
+            if (newBasePrice.HasValue && newBasePrice.Value > 0)
+            {
+                reg.BasePrice = newBasePrice.Value;
+            }
+
+            reg.AuctionStatus = PlayerAuctionStatus.Queued;
+            await _unitOfWork.PlayerRegistrations.UpdateAsync(reg);
+
+            var queueItem = (await _unitOfWork.AuctionQueues.GetAsync(
+                q => q.AuctionId == auctionId && q.PlayerId == playerId
+            )).FirstOrDefault();
+
+            if (queueItem != null)
+            {
+                queueItem.Status = PlayerAuctionStatus.Queued;
+                queueItem.RoundNumber += 1;
+                var maxOrder = await _unitOfWork.AuctionQueues.CountAsync(q => q.AuctionId == auctionId);
+                queueItem.OrderIndex = maxOrder + 1;
+                await _unitOfWork.AuctionQueues.UpdateAsync(queueItem);
+            }
+            else
+            {
+                await _unitOfWork.AuctionQueues.AddAsync(new AuctionQueue
+                {
+                    AuctionId = auctionId,
+                    PlayerId = playerId,
+                    SetNumber = 99, // Re-auction round
+                    OrderIndex = 1,
+                    Status = PlayerAuctionStatus.Queued,
+                    RoundNumber = 2
+                });
+            }
+
+            await _unitOfWork.SaveChangesAsync();
+            await _auditService.LogActionAsync("PLAYER_REAUCTION_QUEUED", "Auction", "Player", playerId.ToString(), null, $"Player added to Re-Auction Queue");
+
+            return await GetLiveAuctionStateAsync(auctionId);
+        }
+
+        public async Task<ApiResponse> UpdateTimerAsync(int auctionId, int secondsRemaining, bool isPaused, bool? isDisabled = null)
+        {
+            var auction = await _unitOfWork.Auctions.GetByIdAsync(auctionId);
+            if (auction != null)
+            {
+                bool disabledVal = isDisabled ?? (secondsRemaining == 0 && isPaused);
+                auction.RemainingTimerSeconds = disabledVal ? 0 : (secondsRemaining > 0 ? secondsRemaining : (auction.BidTimerSeconds > 0 ? auction.BidTimerSeconds : 20));
+                auction.IsTimerPaused = isPaused;
+                await _unitOfWork.Auctions.UpdateAsync(auction);
+                await _unitOfWork.SaveChangesAsync();
+                await _broadcaster.BroadcastTimerTickAsync(auctionId, auction.RemainingTimerSeconds, isPaused, disabledVal);
+            }
+            return ApiResponse.Ok();
+        }
+
+        public async Task<ApiResponse<List<AuctionResultDto>>> GetAuctionResultsAsync(int auctionId)
+        {
+            var results = await _unitOfWork.AuctionResults.GetAsync(
+                r => r.AuctionId == auctionId,
+                orderBy: q => q.OrderByDescending(r => r.SoldAt),
+                includes: new List<System.Linq.Expressions.Expression<Func<AuctionResult, object>>>
+                {
+                    r => r.Player,
+                    r => r.WinningTeam!
+                }
+            );
+
+            return ApiResponse<List<AuctionResultDto>>.Ok(_mapper.Map<List<AuctionResultDto>>(results));
+        }
+
+        // Helper Methods
+        private static decimal CalculateNextBid(decimal currentBid, decimal basePrice, bool hasActiveBid, AuctionRule? rule)
+        {
+            if (!hasActiveBid)
+            {
+                return basePrice;
+            }
+
+            decimal increment = CalculateIncrement(currentBid, rule);
+            return currentBid + increment;
+        }
+
+        private static decimal CalculateIncrement(decimal currentBid, AuctionRule? rule)
+        {
+            if (rule?.BidIncrementRules != null && rule.BidIncrementRules.Any())
+            {
+                var match = rule.BidIncrementRules.FirstOrDefault(ir => currentBid >= ir.MinPrice && currentBid < ir.MaxPrice);
+                if (match != null)
+                {
+                    return match.IncrementAmount;
+                }
+                var highest = rule.BidIncrementRules.OrderByDescending(ir => ir.MinPrice).FirstOrDefault();
+                if (highest != null && currentBid >= highest.MinPrice)
+                {
+                    return highest.IncrementAmount;
+                }
+            }
+
+            // Fallback standard IPL/PCL increments
+            if (currentBid < 10000000) return 1000000;       // < 1 Cr => +10 Lakh
+            if (currentBid < 50000000) return 2500000;       // 1 - 5 Cr => +25 Lakh
+            if (currentBid < 100000000) return 5000000;      // 5 - 10 Cr => +50 Lakh
+            return 10000000;                                 // 10+ Cr => +1 Cr
+        }
+
+        private static List<decimal> GenerateQuickBidOptions(decimal nextMinBid, AuctionRule? rule)
+        {
+            var options = new List<decimal> { nextMinBid };
+            decimal current = nextMinBid;
+            for (int i = 0; i < 3; i++)
+            {
+                decimal inc = CalculateIncrement(current, rule);
+                current += inc;
+                options.Add(current);
+            }
+            return options.Distinct().ToList();
+        }
+    }
+}

@@ -1,0 +1,519 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using AutoMapper;
+using Microsoft.EntityFrameworkCore;
+using CricketAuction.Application.Common;
+using CricketAuction.Application.DTOs.SeasonAndAuction;
+using CricketAuction.Application.Interfaces.Repositories;
+using CricketAuction.Application.Interfaces.Services;
+using CricketAuction.Domain.Entities;
+using CricketAuction.Domain.Enums;
+
+namespace CricketAuction.Infrastructure.Services
+{
+    public class SeasonService : ISeasonService
+    {
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly IMapper _mapper;
+        private readonly IAuditService _auditService;
+
+        public SeasonService(IUnitOfWork unitOfWork, IMapper mapper, IAuditService auditService)
+        {
+            _unitOfWork = unitOfWork;
+            _mapper = mapper;
+            _auditService = auditService;
+        }
+
+        public async Task<ApiResponse<PagedResponse<SeasonDto>>> GetSeasonsAsync(PaginationParams pagination)
+        {
+            var paged = await _unitOfWork.Seasons.GetPagedAsync(
+                pagination,
+                predicate: s => !s.IsDeleted &&
+                                (string.IsNullOrEmpty(pagination.SearchTerm) ||
+                                 s.Name.Contains(pagination.SearchTerm) ||
+                                 s.Code.Contains(pagination.SearchTerm)),
+                orderBy: q => q.OrderByDescending(s => s.StartDate),
+                includes: new List<System.Linq.Expressions.Expression<Func<Season, object>>>
+                {
+                    s => s.Teams,
+                    s => s.Auctions
+                }
+            );
+
+            var dtos = _mapper.Map<List<SeasonDto>>(paged.Items);
+            return ApiResponse<PagedResponse<SeasonDto>>.Ok(new PagedResponse<SeasonDto>(dtos, paged.TotalRecords, pagination.PageNumber, pagination.PageSize));
+        }
+
+        public async Task<ApiResponse<SeasonDto>> GetSeasonByIdAsync(int id)
+        {
+            var seasons = await _unitOfWork.Seasons.GetAsync(
+                s => s.Id == id && !s.IsDeleted,
+                includes: new List<System.Linq.Expressions.Expression<Func<Season, object>>>
+                {
+                    s => s.Teams,
+                    s => s.Auctions
+                }
+            );
+            var season = seasons.FirstOrDefault();
+
+            if (season == null)
+            {
+                return ApiResponse<SeasonDto>.Fail("Season not found.");
+            }
+
+            return ApiResponse<SeasonDto>.Ok(_mapper.Map<SeasonDto>(season));
+        }
+
+        public async Task<ApiResponse<SeasonDto>> CreateSeasonAsync(CreateSeasonDto request)
+        {
+            var codeExists = await _unitOfWork.Seasons.AnyAsync(s => s.Code == request.Code);
+            if (codeExists)
+            {
+                return ApiResponse<SeasonDto>.Fail("Season code already exists.");
+            }
+
+            var season = _mapper.Map<Season>(request);
+            await _unitOfWork.Seasons.AddAsync(season);
+            await _unitOfWork.SaveChangesAsync();
+
+            await _auditService.LogActionAsync("SEASON_CREATED", "Seasons", "Season", season.Id.ToString(), null, $"Season '{season.Name}' created");
+
+            return ApiResponse<SeasonDto>.Ok(_mapper.Map<SeasonDto>(season), "Season created successfully.");
+        }
+
+        public async Task<ApiResponse<SeasonDto>> UpdateSeasonAsync(int id, UpdateSeasonDto request)
+        {
+            var season = await _unitOfWork.Seasons.GetByIdAsync(id);
+            if (season == null)
+            {
+                return ApiResponse<SeasonDto>.Fail("Season not found.");
+            }
+
+            season.Name = request.Name;
+            season.Code = request.Code;
+            season.Description = request.Description;
+            season.StartDate = request.StartDate;
+            season.EndDate = request.EndDate;
+            season.Status = request.Status;
+
+            await _unitOfWork.Seasons.UpdateAsync(season);
+            await _unitOfWork.SaveChangesAsync();
+
+            await _auditService.LogActionAsync("SEASON_UPDATED", "Seasons", "Season", season.Id.ToString(), null, $"Season '{season.Name}' updated");
+
+            return ApiResponse<SeasonDto>.Ok(_mapper.Map<SeasonDto>(season), "Season updated successfully.");
+        }
+
+        public async Task<ApiResponse> DeleteSeasonAsync(int id)
+        {
+            var season = await _unitOfWork.Seasons.GetByIdAsync(id);
+            if (season == null)
+            {
+                return ApiResponse.Fail("Season not found.");
+            }
+
+            season.IsDeleted = true;
+            await _unitOfWork.Seasons.UpdateAsync(season);
+            await _unitOfWork.SaveChangesAsync();
+
+            await _auditService.LogActionAsync("SEASON_DELETED", "Seasons", "Season", season.Id.ToString(), null, $"Season '{season.Name}' deleted");
+
+            return ApiResponse.Ok("Season deleted successfully.");
+        }
+    }
+
+    public class AuctionService : IAuctionService
+    {
+        private readonly IUnitOfWork _unitOfWork;
+        private readonly IMapper _mapper;
+        private readonly IAuditService _auditService;
+        private readonly IAuctionBroadcaster _broadcaster;
+
+        public AuctionService(
+            IUnitOfWork unitOfWork,
+            IMapper mapper,
+            IAuditService auditService,
+            IAuctionBroadcaster broadcaster)
+        {
+            _unitOfWork = unitOfWork;
+            _mapper = mapper;
+            _auditService = auditService;
+            _broadcaster = broadcaster;
+        }
+
+        public async Task<ApiResponse<PagedResponse<AuctionDto>>> GetAuctionsAsync(PaginationParams pagination, int? seasonId = null)
+        {
+            var paged = await _unitOfWork.Auctions.GetPagedAsync(
+                pagination,
+                predicate: a => !a.IsDeleted &&
+                                (!seasonId.HasValue || a.SeasonId == seasonId.Value) &&
+                                (string.IsNullOrEmpty(pagination.SearchTerm) || a.Name.Contains(pagination.SearchTerm)),
+                orderBy: q => q.OrderByDescending(a => a.StartDate),
+                includes: new List<System.Linq.Expressions.Expression<Func<Auction, object>>>
+                {
+                    a => a.Season,
+                    a => a.CurrentPlayer!,
+                    a => a.CurrentWinningTeam!,
+                    a => a.Registrations,
+                    a => a.Results
+                }
+            );
+
+            var dtos = _mapper.Map<List<AuctionDto>>(paged.Items);
+            return ApiResponse<PagedResponse<AuctionDto>>.Ok(new PagedResponse<AuctionDto>(dtos, paged.TotalRecords, pagination.PageNumber, pagination.PageSize));
+        }
+
+        public async Task<ApiResponse<AuctionDto>> GetAuctionByIdAsync(int id)
+        {
+            var auctions = await _unitOfWork.Auctions.GetAsync(
+                a => a.Id == id && !a.IsDeleted,
+                includes: new List<System.Linq.Expressions.Expression<Func<Auction, object>>>
+                {
+                    a => a.Season,
+                    a => a.CurrentPlayer!,
+                    a => a.CurrentWinningTeam!,
+                    a => a.Registrations,
+                    a => a.Results
+                }
+            );
+            var auction = auctions.FirstOrDefault();
+
+            if (auction == null)
+            {
+                return ApiResponse<AuctionDto>.Fail("Auction not found.");
+            }
+
+            return ApiResponse<AuctionDto>.Ok(_mapper.Map<AuctionDto>(auction));
+        }
+
+        public async Task<ApiResponse<AuctionDto>> CreateAuctionAsync(CreateAuctionDto request)
+        {
+            var auction = _mapper.Map<Auction>(request);
+            auction.Status = AuctionStatus.Draft;
+            auction.BidTimerSeconds = request.Rule?.DefaultBidTimerSeconds ?? 20;
+            auction.RemainingTimerSeconds = auction.BidTimerSeconds;
+
+            await _unitOfWork.Auctions.AddAsync(auction);
+            await _unitOfWork.SaveChangesAsync();
+
+            // Create Auction Rule
+            var rule = new AuctionRule
+            {
+                AuctionId = auction.Id,
+                DefaultTeamPurse = request.Rule?.DefaultTeamPurse ?? 1000000000,
+                MaxTeamPurse = request.Rule?.MaxTeamPurse ?? 1000000000,
+                MinSquadSize = request.Rule?.MinSquadSize ?? 18,
+                MaxSquadSize = request.Rule?.MaxSquadSize ?? 25,
+                MaxOverseasPlayers = request.Rule?.MaxOverseasPlayers ?? 8,
+                MinDomesticPlayers = request.Rule?.MinDomesticPlayers ?? 10,
+                DefaultBidTimerSeconds = request.Rule?.DefaultBidTimerSeconds ?? 20,
+                LowPurseThreshold = request.Rule?.LowPurseThreshold ?? 50000000,
+                MaxBidPerPlayer = request.Rule?.MaxBidPerPlayer,
+                AutoSellOnTimerExpiry = request.Rule?.AutoSellOnTimerExpiry ?? false
+            };
+
+            var increments = request.Rule?.BidIncrementRules?.Count > 0
+                ? _mapper.Map<List<AuctionBidIncrementRule>>(request.Rule.BidIncrementRules)
+                : new List<AuctionBidIncrementRule>
+                {
+                    new AuctionBidIncrementRule { MinPrice = 0, MaxPrice = 10000000, IncrementAmount = 1000000 },
+                    new AuctionBidIncrementRule { MinPrice = 10000000, MaxPrice = 50000000, IncrementAmount = 2500000 },
+                    new AuctionBidIncrementRule { MinPrice = 50000000, MaxPrice = 100000000, IncrementAmount = 5000000 },
+                    new AuctionBidIncrementRule { MinPrice = 100000000, MaxPrice = 500000000, IncrementAmount = 10000000 }
+                };
+
+            rule.BidIncrementRules = increments;
+            await _unitOfWork.AuctionRules.AddAsync(rule);
+            await _unitOfWork.SaveChangesAsync();
+
+            await _auditService.LogActionAsync("AUCTION_CREATED", "Auctions", "Auction", auction.Id.ToString(), null, $"Auction '{auction.Name}' created");
+
+            return await GetAuctionByIdAsync(auction.Id);
+        }
+
+        public async Task<ApiResponse<AuctionDto>> UpdateAuctionAsync(int id, UpdateAuctionDto request)
+        {
+            var auction = await _unitOfWork.Auctions.GetByIdAsync(id);
+            if (auction == null)
+            {
+                return ApiResponse<AuctionDto>.Fail("Auction not found.");
+            }
+
+            auction.Name = request.Name;
+            auction.AuctionType = request.AuctionType;
+            auction.StartDate = request.StartDate;
+            auction.StartTime = request.StartTime;
+            auction.EndTime = request.EndTime;
+            auction.Status = request.Status;
+            auction.Description = request.Description;
+
+            await _unitOfWork.Auctions.UpdateAsync(auction);
+            await _unitOfWork.SaveChangesAsync();
+
+            await _auditService.LogActionAsync("AUCTION_UPDATED", "Auctions", "Auction", auction.Id.ToString(), null, $"Auction '{auction.Name}' updated to {auction.Status}");
+            await _broadcaster.BroadcastAuctionStatusChangedAsync(auction.Id, auction.Status, $"Auction status changed to {auction.Status}");
+
+            return await GetAuctionByIdAsync(auction.Id);
+        }
+
+        public async Task<ApiResponse> DeleteAuctionAsync(int id)
+        {
+            var auction = await _unitOfWork.Auctions.GetByIdAsync(id);
+            if (auction == null)
+            {
+                return ApiResponse.Fail("Auction not found.");
+            }
+
+            auction.IsDeleted = true;
+            await _unitOfWork.Auctions.UpdateAsync(auction);
+            await _unitOfWork.SaveChangesAsync();
+
+            await _auditService.LogActionAsync("AUCTION_DELETED", "Auctions", "Auction", auction.Id.ToString(), null, $"Auction '{auction.Name}' deleted");
+
+            return ApiResponse.Ok("Auction deleted successfully.");
+        }
+
+        public async Task<ApiResponse<AuctionRuleDto>> GetAuctionRuleAsync(int auctionId)
+        {
+            var rules = await _unitOfWork.AuctionRules.GetAsync(
+                r => r.AuctionId == auctionId,
+                includes: new List<System.Linq.Expressions.Expression<Func<AuctionRule, object>>> { r => r.BidIncrementRules }
+            );
+            var rule = rules.FirstOrDefault();
+
+            if (rule == null)
+            {
+                return ApiResponse<AuctionRuleDto>.Fail("Auction rules not configured.");
+            }
+
+            return ApiResponse<AuctionRuleDto>.Ok(_mapper.Map<AuctionRuleDto>(rule));
+        }
+
+        public async Task<ApiResponse<AuctionRuleDto>> UpdateAuctionRuleAsync(int auctionId, AuctionRuleDto request)
+        {
+            var rules = await _unitOfWork.AuctionRules.GetAsync(
+                r => r.AuctionId == auctionId,
+                includes: new List<System.Linq.Expressions.Expression<Func<AuctionRule, object>>> { r => r.BidIncrementRules }
+            );
+            var rule = rules.FirstOrDefault();
+
+            if (rule == null)
+            {
+                rule = new AuctionRule { AuctionId = auctionId };
+                await _unitOfWork.AuctionRules.AddAsync(rule);
+            }
+
+            rule.DefaultTeamPurse = request.DefaultTeamPurse;
+            rule.MaxTeamPurse = request.MaxTeamPurse;
+            rule.MinSquadSize = request.MinSquadSize;
+            rule.MaxSquadSize = request.MaxSquadSize;
+            rule.MaxOverseasPlayers = request.MaxOverseasPlayers;
+            rule.MinDomesticPlayers = request.MinDomesticPlayers;
+            rule.DefaultBidTimerSeconds = request.DefaultBidTimerSeconds;
+            rule.LowPurseThreshold = request.LowPurseThreshold;
+            rule.MaxBidPerPlayer = request.MaxBidPerPlayer;
+            rule.AutoSellOnTimerExpiry = request.AutoSellOnTimerExpiry;
+
+            // Update increment rules
+            if (rule.BidIncrementRules.Any())
+            {
+                await _unitOfWork.AuctionBidIncrementRules.DeleteRangeAsync(rule.BidIncrementRules);
+            }
+
+            if (request.BidIncrementRules != null && request.BidIncrementRules.Any())
+            {
+                var increments = request.BidIncrementRules.Select(ir => new AuctionBidIncrementRule
+                {
+                    AuctionRuleId = rule.Id,
+                    MinPrice = ir.MinPrice,
+                    MaxPrice = ir.MaxPrice,
+                    IncrementAmount = ir.IncrementAmount
+                }).ToList();
+
+                await _unitOfWork.AuctionBidIncrementRules.AddRangeAsync(increments);
+            }
+
+            await _unitOfWork.AuctionRules.UpdateAsync(rule);
+            await _unitOfWork.SaveChangesAsync();
+
+            await _auditService.LogActionAsync("AUCTION_RULES_UPDATED", "Auctions", "AuctionRule", rule.Id.ToString(), null, $"Auction rules updated for auction ID {auctionId}");
+
+            return await GetAuctionRuleAsync(auctionId);
+        }
+
+        public async Task<ApiResponse<List<AuctionQueueItemDto>>> GetAuctionQueueAsync(int auctionId, int? setNumber = null)
+        {
+            var queue = await _unitOfWork.AuctionQueues.GetAsync(
+                q => q.AuctionId == auctionId && (!setNumber.HasValue || q.SetNumber == setNumber.Value),
+                orderBy: q => q.OrderBy(item => item.SetNumber).ThenBy(item => item.OrderIndex),
+                includes: new List<System.Linq.Expressions.Expression<Func<AuctionQueue, object>>>
+                {
+                    q => q.Player
+                }
+            );
+
+            var dtos = new List<AuctionQueueItemDto>();
+            var registrations = await _unitOfWork.PlayerRegistrations.GetAsync(
+                r => r.AuctionId == auctionId,
+                includes: new List<System.Linq.Expressions.Expression<Func<PlayerRegistration, object>>> { r => r.Category }
+            );
+
+            var results = await _unitOfWork.AuctionResults.GetAsync(
+                r => r.AuctionId == auctionId,
+                includes: new List<System.Linq.Expressions.Expression<Func<AuctionResult, object>>> { r => r.WinningTeam! }
+            );
+
+            foreach (var item in queue)
+            {
+                var dto = _mapper.Map<AuctionQueueItemDto>(item);
+                var reg = registrations.FirstOrDefault(r => r.PlayerId == item.PlayerId);
+                if (reg != null)
+                {
+                    dto.CategoryName = reg.Category?.Name ?? "General";
+                    dto.BasePrice = reg.BasePrice;
+                    dto.Status = reg.AuctionStatus;
+                }
+
+                var soldResult = results.FirstOrDefault(r => r.PlayerId == item.PlayerId && r.ResultType == AuctionResultType.Sold);
+                if (soldResult != null)
+                {
+                    dto.Status = PlayerAuctionStatus.Sold;
+                    dto.SoldPrice = soldResult.FinalPrice;
+                    dto.WinningTeamName = soldResult.WinningTeam?.TeamName;
+                    dto.WinningTeamLogo = soldResult.WinningTeam?.Logo;
+                }
+
+                dtos.Add(dto);
+            }
+
+            return ApiResponse<List<AuctionQueueItemDto>>.Ok(dtos);
+        }
+
+        public async Task<ApiResponse> GenerateAuctionQueueAsync(GenerateQueueRequestDto request)
+        {
+            var registrations = await _unitOfWork.PlayerRegistrations.GetAsync(
+                r => r.AuctionId == request.AuctionId && r.RegistrationStatus == RegistrationStatus.Approved && !r.IsDeleted,
+                includes: new List<System.Linq.Expressions.Expression<Func<PlayerRegistration, object>>>
+                {
+                    r => r.Category,
+                    r => r.Player
+                }
+            );
+
+            if (!registrations.Any())
+            {
+                return ApiResponse.Fail("No approved player registrations found for this auction.");
+            }
+
+            // Remove existing queue
+            var existingQueue = await _unitOfWork.AuctionQueues.GetAsync(q => q.AuctionId == request.AuctionId);
+            if (existingQueue.Any())
+            {
+                await _unitOfWork.AuctionQueues.DeleteRangeAsync(existingQueue);
+            }
+
+            // Group and order players
+            IOrderedEnumerable<PlayerRegistration> ordered;
+            if (request.OrderByCategorySequence)
+            {
+                ordered = registrations
+                    .OrderBy(r => r.Category.Sequence)
+                    .ThenBy(r => r.Player.PlayerType)
+                    .ThenByDescending(r => r.BasePrice);
+            }
+            else
+            {
+                ordered = registrations
+                    .OrderBy(r => r.SetNumber)
+                    .ThenBy(r => r.SequenceInSet)
+                    .ThenByDescending(r => r.BasePrice);
+            }
+
+            int order = 1;
+            var newQueue = new List<AuctionQueue>();
+            foreach (var reg in ordered)
+            {
+                newQueue.Add(new AuctionQueue
+                {
+                    AuctionId = request.AuctionId,
+                    PlayerId = reg.PlayerId,
+                    SetNumber = reg.SetNumber > 0 ? reg.SetNumber : reg.Category.Sequence,
+                    OrderIndex = order++,
+                    Status = PlayerAuctionStatus.Queued,
+                    RoundNumber = 1
+                });
+            }
+
+            await _unitOfWork.AuctionQueues.AddRangeAsync(newQueue);
+            await _unitOfWork.SaveChangesAsync();
+
+            await _auditService.LogActionAsync("AUCTION_QUEUE_GENERATED", "Auctions", "AuctionQueue", request.AuctionId.ToString(), null, $"Generated queue with {newQueue.Count} players");
+
+            return ApiResponse.Ok($"Generated queue with {newQueue.Count} players successfully.");
+        }
+
+        public async Task<ApiResponse> ReorderAuctionQueueAsync(ReorderQueueDto request)
+        {
+            var queueItems = await _unitOfWork.AuctionQueues.GetAsync(q => q.AuctionId == request.AuctionId);
+            var itemMap = queueItems.ToDictionary(q => q.Id);
+
+            foreach (var order in request.QueueOrders)
+            {
+                if (itemMap.TryGetValue(order.QueueId, out var item))
+                {
+                    item.SetNumber = order.SetNumber;
+                    item.OrderIndex = order.OrderIndex;
+                    await _unitOfWork.AuctionQueues.UpdateAsync(item);
+                }
+            }
+
+            await _unitOfWork.SaveChangesAsync();
+            await _auditService.LogActionAsync("AUCTION_QUEUE_REORDERED", "Auctions", "AuctionQueue", request.AuctionId.ToString(), null, "Queue reordered");
+
+            return ApiResponse.Ok("Queue reordered successfully.");
+        }
+
+        public async Task<ApiResponse> AddPlayerToQueueAsync(int auctionId, int playerId, int setNumber = 1)
+        {
+            var exists = await _unitOfWork.AuctionQueues.AnyAsync(q => q.AuctionId == auctionId && q.PlayerId == playerId);
+            if (exists)
+            {
+                return ApiResponse.Fail("Player is already in the auction queue.");
+            }
+
+            var maxOrder = await _unitOfWork.AuctionQueues.CountAsync(q => q.AuctionId == auctionId);
+            var queueItem = new AuctionQueue
+            {
+                AuctionId = auctionId,
+                PlayerId = playerId,
+                SetNumber = setNumber,
+                OrderIndex = maxOrder + 1,
+                Status = PlayerAuctionStatus.Queued,
+                RoundNumber = 1
+            };
+
+            await _unitOfWork.AuctionQueues.AddAsync(queueItem);
+            await _unitOfWork.SaveChangesAsync();
+
+            return ApiResponse.Ok("Player added to queue successfully.");
+        }
+
+        public async Task<ApiResponse> RemovePlayerFromQueueAsync(int auctionId, int playerId)
+        {
+            var items = await _unitOfWork.AuctionQueues.GetAsync(q => q.AuctionId == auctionId && q.PlayerId == playerId);
+            var item = items.FirstOrDefault();
+
+            if (item == null)
+            {
+                return ApiResponse.Fail("Player not found in queue.");
+            }
+
+            await _unitOfWork.AuctionQueues.DeleteAsync(item);
+            await _unitOfWork.SaveChangesAsync();
+
+            return ApiResponse.Ok("Player removed from queue successfully.");
+        }
+    }
+}

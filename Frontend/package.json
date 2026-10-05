@@ -1,0 +1,11 @@
+{
+  "name": "cricket-auction-frontend-root",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix cricket-auction-web run dev",
+    "build": "npm --prefix cricket-auction-web run build",
+    "preview": "npm --prefix cricket-auction-web run preview",
+    "install:all": "npm --prefix cricket-auction-web install"
+  }
+}
