@@ -62,7 +62,7 @@ export const AppRoutes: React.FC = () => {
         {/* Team Manager Routes */}
         <Route path="/team/dashboard" element={<TeamDashboard />} />
         <Route path="/team/squad" element={<SquadManagement />} />
-        <Route path="/team/transactions" element={<PurseTransactions />} />
+        <Route path="/team/transactions" element={<Navigate to="/team/dashboard" replace />} />
 
         {/* Auctioneer Routes */}
         <Route path="/auctioneer/history" element={<ReportsAndAnalyticsPage />} />

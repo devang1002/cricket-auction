@@ -28,12 +28,14 @@ import {
   Users,
   HelpCircle,
   Check,
-  X
+  X,
+  Award,
+  Globe
 } from 'lucide-react';
 import { teamApi } from '../../api/teamApi';
 import { playerApi } from '../../api/playerApi';
 import { useAuth } from '../../contexts/AuthContext';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, formatPlayerType } from '../../utils/formatters';
 import { Modal } from '../../components/common/Modal';
 
 export const RegisterFranchisePage: React.FC = () => {
@@ -65,6 +67,14 @@ export const RegisterFranchisePage: React.FC = () => {
     homeCity: 'India',
     requestedPurse: 1000000000
   });
+
+  // Squad Inspection Modal State
+  const [isSquadModalOpen, setIsSquadModalOpen] = useState(false);
+  const [selectedSquadLeague, setSelectedSquadLeague] = useState<any | null>(null);
+  const [squadModalTeams, setSquadModalTeams] = useState<any[]>([]);
+  const [selectedModalTeamId, setSelectedModalTeamId] = useState<number | null>(null);
+  const [modalSquad, setModalSquad] = useState<any[]>([]);
+  const [isLoadingSquad, setIsLoadingSquad] = useState(false);
 
   const [formData, setFormData] = useState({
     seasonId: '',
@@ -179,6 +189,57 @@ export const RegisterFranchisePage: React.FC = () => {
     }));
 
     setIsConfirmModalOpen(true);
+  };
+
+  // Open squad inspection modal
+  const handleOpenSquadModal = async (league: any) => {
+    setSelectedSquadLeague(league);
+    setIsSquadModalOpen(true);
+    setIsLoadingSquad(true);
+    try {
+      const targetSeasonId = Number(league.seasonId || league.auctionId);
+      const teamsList = await teamApi.getTeams(targetSeasonId);
+      const list = Array.isArray(teamsList) ? teamsList : [];
+      setSquadModalTeams(list);
+
+      // Select user's team or the first team
+      let targetTeam = list.find((t: any) => 
+        (user?.teamId && t.id === user.teamId) || 
+        (user?.teamName && t.teamName?.toLowerCase() === user.teamName.toLowerCase()) ||
+        (user?.fullName && t.ownerName?.toLowerCase().includes(user.fullName.toLowerCase())) ||
+        (user?.email && t.ownerEmail?.toLowerCase() === user.email.toLowerCase())
+      ) || list[0];
+
+      if (targetTeam) {
+        setSelectedModalTeamId(targetTeam.id);
+        const squadData = await teamApi.getTeamSquad(targetTeam.id);
+        setModalSquad(Array.isArray(squadData) ? squadData : []);
+      } else {
+        setSelectedModalTeamId(null);
+        setModalSquad([]);
+      }
+    } catch (e) {
+      console.error('Failed to load team squad', e);
+      setSquadModalTeams([]);
+      setModalSquad([]);
+    } finally {
+      setIsLoadingSquad(false);
+    }
+  };
+
+  // Switch team inside squad modal
+  const handleSelectSquadTeam = async (teamId: number) => {
+    setSelectedModalTeamId(teamId);
+    setIsLoadingSquad(true);
+    try {
+      const squadData = await teamApi.getTeamSquad(teamId);
+      setModalSquad(Array.isArray(squadData) ? squadData : []);
+    } catch (e) {
+      console.error(e);
+      setModalSquad([]);
+    } finally {
+      setIsLoadingSquad(false);
+    }
   };
 
   // When clicking YES on confirmation modal: directly send request to admin
@@ -330,6 +391,8 @@ export const RegisterFranchisePage: React.FC = () => {
     return true;
   });
 
+  const activeModalTeam = squadModalTeams.find(t => t.id === selectedModalTeamId);
+
   return (
     <div className="space-y-8 animate-fadeIn">
       {/* Top Header & Breadcrumbs */}
@@ -347,7 +410,7 @@ export const RegisterFranchisePage: React.FC = () => {
             <span>Tournaments & Franchise Registration</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Browse upcoming tournaments, view team purse caps, entry terms, and apply to own a franchise squad in upcoming auctions.
+            Browse upcoming tournaments, inspect enrolled team squads, view purse caps, and apply for franchise squad ownership.
           </p>
         </div>
 
@@ -557,41 +620,66 @@ export const RegisterFranchisePage: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Card Action Button */}
+                    {/* Card Action Buttons (Apply Button + My Team Squad Button) */}
                     <div className="p-4 bg-slate-950/80 border-t border-slate-800/80">
                       {isOpen ? (
-                        <button
-                          type="button"
-                          onClick={() => handleOpenApplyModal(league)}
-                          className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition cursor-pointer"
-                        >
-                          <span>Apply Now for Franchise Request</span>
-                          <ArrowRight className="w-4 h-4" />
-                        </button>
-                      ) : isUpcoming ? (
-                        <button
-                          type="button"
-                          disabled
-                          className="w-full py-2.5 px-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed opacity-90"
-                          title={`Franchise registration opens on ${league.registrationStartDate ? new Date(league.registrationStartDate).toLocaleDateString() : 'soon'}`}
-                        >
-                          <Clock className="w-3.5 h-3.5 text-amber-400" />
-                          <span>Franchise Registration Starts {league.registrationStartDate ? new Date(league.registrationStartDate).toLocaleDateString() : 'Soon'}</span>
-                        </button>
-                      ) : isClosed ? (
-                        <button
-                          type="button"
-                          disabled
-                          className="w-full py-2.5 px-4 rounded-xl bg-slate-900/80 border border-rose-950/60 text-slate-500 font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed opacity-80"
-                          title="Franchise registration deadline has passed"
-                        >
-                          <Lock className="w-3.5 h-3.5 text-rose-400/60" />
-                          <span>Franchise Registration Closed</span>
-                        </button>
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenSquadModal(league)}
+                            className="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 hover:border-blue-500/50 text-xs font-bold transition flex items-center justify-center gap-1.5 shrink-0 cursor-pointer shadow-sm hover:shadow-blue-500/10"
+                            title="Inspect My Team Squad and Roster"
+                          >
+                            <Users className="w-4 h-4 text-blue-400" />
+                            <span>My Team Squad</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleOpenApplyModal(league)}
+                            className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition cursor-pointer"
+                          >
+                            <span>Apply Now for Franchise Request</span>
+                            <ArrowRight className="w-4 h-4" />
+                          </button>
+                        </div>
                       ) : (
-                        <div className="w-full py-2.5 px-4 rounded-xl bg-slate-900 border border-slate-800 text-slate-500 font-bold text-xs flex items-center justify-center gap-2">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-slate-500" />
-                          <span>Tournament Concluded</span>
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenSquadModal(league)}
+                            className="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 text-xs font-bold transition flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+                            title="Inspect My Team Squad"
+                          >
+                            <Users className="w-4 h-4 text-blue-400" />
+                            <span>My Team Squad</span>
+                          </button>
+
+                          {isUpcoming ? (
+                            <button
+                              type="button"
+                              disabled
+                              className="flex-1 py-2.5 px-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed opacity-90"
+                              title={`Franchise registration opens on ${league.registrationStartDate ? new Date(league.registrationStartDate).toLocaleDateString() : 'soon'}`}
+                            >
+                              <Clock className="w-3.5 h-3.5 text-amber-400" />
+                              <span className="truncate">Starts {league.registrationStartDate ? new Date(league.registrationStartDate).toLocaleDateString() : 'Soon'}</span>
+                            </button>
+                          ) : isClosed ? (
+                            <button
+                              type="button"
+                              disabled
+                              className="flex-1 py-2.5 px-3 rounded-xl bg-slate-900/80 border border-rose-950/60 text-slate-500 font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed opacity-80"
+                            >
+                              <Lock className="w-3.5 h-3.5 text-rose-400/60" />
+                              <span>Closed</span>
+                            </button>
+                          ) : (
+                            <div className="flex-1 py-2.5 px-3 rounded-xl bg-slate-900 border border-slate-800 text-slate-500 font-bold text-xs flex items-center justify-center gap-2">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-slate-500" />
+                              <span>Concluded</span>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
@@ -601,6 +689,155 @@ export const RegisterFranchisePage: React.FC = () => {
             </div>
           )}
         </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* SQUAD INSPECTION MODAL: MY TEAM SQUAD & ROSTER */}
+      {/* ========================================================================= */}
+      {isSquadModalOpen && selectedSquadLeague && (
+        <Modal
+          isOpen={isSquadModalOpen}
+          onClose={() => setIsSquadModalOpen(false)}
+          title={`Team Squad & Roster - ${selectedSquadLeague.leagueName}`}
+          subtitle={`Inspect squad members and player allocations (${selectedSquadLeague.seasonCode || 'SEASON'})`}
+          maxWidth="2xl"
+        >
+          <div className="space-y-5 animate-in fade-in">
+            {/* Team Selection Tabs */}
+            {squadModalTeams.length > 0 && (
+              <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-thin">
+                {squadModalTeams.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => handleSelectSquadTeam(t.id)}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap border shrink-0 ${
+                      selectedModalTeamId === t.id
+                        ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md'
+                        : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-900'
+                    }`}
+                  >
+                    <span
+                      className="w-2.5 h-2.5 rounded-full"
+                      style={{ backgroundColor: t.primaryColor || '#F59E0B' }}
+                    />
+                    <span>{t.teamName}</span>
+                    <span className="text-[10px] opacity-75 font-mono">({t.shortCode})</span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Selected Team Financial & Squad Metrics Summary */}
+            {activeModalTeam && (
+              <div className="p-4 rounded-2xl bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 border border-slate-800 flex flex-wrap items-center justify-between gap-4 font-mono text-xs">
+                <div>
+                  <span className="text-slate-400 text-[10px] block uppercase font-bold">FRANCHISE</span>
+                  <strong className="text-white text-sm font-sans">{activeModalTeam.teamName}</strong>
+                  <span className="text-slate-400 text-[11px] block">Owner: {activeModalTeam.ownerName || 'N/A'}</span>
+                </div>
+
+                <div className="flex items-center gap-5">
+                  <div>
+                    <span className="text-slate-500 text-[10px] block">REMAINING PURSE</span>
+                    <strong className="text-emerald-400 text-sm">{formatCurrency(activeModalTeam.currentPurse)}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 text-[10px] block">SPENT AMOUNT</span>
+                    <strong className="text-slate-300 text-sm">{formatCurrency(activeModalTeam.spentAmount || 0)}</strong>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 text-[10px] block">SQUAD SIZE</span>
+                    <strong className="text-amber-400 text-sm">{modalSquad.length}/{activeModalTeam.maxSquadSize || 25}</strong>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Squad Members List */}
+            {isLoadingSquad ? (
+              <div className="py-16 text-center space-y-3">
+                <div className="w-8 h-8 border-3 border-amber-500/20 border-t-amber-500 rounded-full animate-spin mx-auto" />
+                <p className="text-xs text-slate-400">Loading squad roster...</p>
+              </div>
+            ) : modalSquad.length === 0 ? (
+              <div className="p-10 rounded-2xl bg-slate-950/60 border border-dashed border-slate-800 text-center space-y-3">
+                <Users className="w-10 h-10 text-slate-600 mx-auto" />
+                <h4 className="text-sm font-bold text-white">No Players Signed Yet</h4>
+                <p className="text-xs text-slate-400 max-w-sm mx-auto">
+                  {squadModalTeams.length === 0 
+                    ? 'No teams registered yet for this tournament. Use "Apply Now" to register your franchise squad.' 
+                    : 'Players will be added to this franchise squad during the live auction bidding session.'}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="text-xs font-bold text-slate-400 uppercase tracking-wider font-mono flex items-center justify-between">
+                  <span>Signed Cricketers ({modalSquad.length})</span>
+                  <span>✈️ Overseas: {modalSquad.filter(p => p.isOverseas).length}</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-80 overflow-y-auto pr-1 scrollbar-thin">
+                  {modalSquad.map((player) => (
+                    <div
+                      key={player.id || player.playerId}
+                      className="p-3 rounded-2xl bg-slate-950 border border-slate-800 hover:border-slate-700 transition flex items-center justify-between gap-3 text-xs"
+                    >
+                      <div className="flex items-center gap-3 overflow-hidden">
+                        <img
+                          src={player.profileImage || player.playerImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80'}
+                          alt={player.playerName}
+                          className="w-10 h-10 rounded-xl object-cover border border-slate-700 shrink-0"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80';
+                          }}
+                        />
+                        <div className="overflow-hidden">
+                          <div className="font-bold text-white flex items-center gap-1.5 truncate">
+                            <span>{player.playerName}</span>
+                            {player.isCaptain && <span className="px-1.5 py-0.2 rounded bg-amber-500 text-slate-950 font-black text-[9px]">C</span>}
+                            {player.isViceCaptain && <span className="px-1.5 py-0.2 rounded bg-slate-700 text-white font-black text-[9px]">VC</span>}
+                          </div>
+                          <div className="text-[10px] text-slate-400 mt-0.5">
+                            {formatPlayerType(player.playerType)} • {player.country || 'India'} {player.isOverseas && <span className="text-amber-400 font-bold">• (O)</span>}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="text-right font-mono shrink-0">
+                        <div className="font-bold text-amber-400 text-xs">{formatCurrency(player.boughtPrice || player.retentionPrice || 0)}</div>
+                        <div className="text-[9px] text-slate-500">{player.isRetained ? 'Retained' : 'Auction Buy'}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Modal Footer Actions */}
+            <div className="pt-3 border-t border-slate-800 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => setIsSquadModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs transition"
+              >
+                Close Squad Viewer
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsSquadModalOpen(false);
+                  handleOpenApplyModal(selectedSquadLeague);
+                }}
+                className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow transition flex items-center gap-1.5"
+              >
+                <span>Apply for this Tournament</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </Modal>
       )}
 
       {/* ========================================================================= */}
@@ -893,13 +1130,19 @@ export const RegisterFranchisePage: React.FC = () => {
                 >
                   Explore Other Tournaments
                 </button>
-                <Link
-                  to="/gallery/teams"
-                  className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2"
+                <button
+                  type="button"
+                  onClick={() => {
+                    const matchedLeague = leagues.find(l => (l.seasonId?.toString() === formData.seasonId || l.auctionId?.toString() === formData.seasonId)) || leagues[0];
+                    if (matchedLeague) {
+                      handleOpenSquadModal(matchedLeague);
+                    }
+                  }}
+                  className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shadow-lg shadow-blue-500/20 transition flex items-center justify-center gap-2"
                 >
                   <Users className="w-4 h-4" />
-                  <span>View Franchises & Teams</span>
-                </Link>
+                  <span>Inspect Team Squad & Rosters</span>
+                </button>
               </div>
             </div>
           ) : (
