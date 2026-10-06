@@ -60,8 +60,8 @@ export const playerApi = {
   },
 
   // Player Registrations
-  getRegistrations: async (auctionId?: number, params?: { status?: number; categoryId?: number }): Promise<PlayerRegistration[]> => {
-    const res = await apiClient.get<ApiResponse<any>>('/players/registrations', { params: { auctionId, ...params } });
+  getRegistrations: async (auctionId?: number, params?: { status?: number; categoryId?: number; pageSize?: number; pageNumber?: number }): Promise<PlayerRegistration[]> => {
+    const res = await apiClient.get<ApiResponse<any>>('/players/registrations', { params: { auctionId, pageSize: 1000, ...params } });
     if (res.data.data && Array.isArray(res.data.data.items)) {
       return res.data.data.items;
     }

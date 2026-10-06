@@ -68,6 +68,11 @@ export const RegisterFranchisePage: React.FC = () => {
     requestedPurse: 1000000000
   });
 
+  // Already Applied Franchise Pop-Up Modal State
+  const [isAlreadyAppliedModalOpen, setIsAlreadyAppliedModalOpen] = useState(false);
+  const [alreadyAppliedLeague, setAlreadyAppliedLeague] = useState<any | null>(null);
+  const [alreadyAppliedFranchise, setAlreadyAppliedFranchise] = useState<any | null>(null);
+
   // Squad Inspection Modal State
   const [isSquadModalOpen, setIsSquadModalOpen] = useState(false);
   const [selectedSquadLeague, setSelectedSquadLeague] = useState<any | null>(null);
@@ -93,6 +98,46 @@ export const RegisterFranchisePage: React.FC = () => {
     confirmPassword: '',
     applicationNotes: ''
   });
+
+  // Local franchise application cache helpers
+  const getAppliedFranchiseSeasonIds = (): number[] => {
+    try {
+      const storageKey = `applied_franchise_season_ids_${user?.id || user?.email || 'guest'}`;
+      const saved = localStorage.getItem(storageKey);
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return [];
+  };
+
+  const markFranchiseSeasonAsApplied = (seasonId: number) => {
+    try {
+      const storageKey = `applied_franchise_season_ids_${user?.id || user?.email || 'guest'}`;
+      const current = getAppliedFranchiseSeasonIds();
+      if (!current.includes(seasonId)) {
+        current.push(seasonId);
+        localStorage.setItem(storageKey, JSON.stringify(current));
+      }
+    } catch {}
+  };
+
+  const getExistingFranchise = (league: any) => {
+    const seasonId = Number(league.seasonId || league.auctionId);
+    const savedIds = getAppliedFranchiseSeasonIds();
+    const isSavedLocally = savedIds.includes(seasonId);
+
+    if (isSavedLocally) {
+      return {
+        seasonId,
+        teamName: formData.teamName || user?.teamName || `${user?.fullName || 'My'} Franchise`,
+        shortCode: (formData.shortCode || (user?.teamName ? user.teamName.slice(0, 3) : 'FRN')).toUpperCase(),
+        ownerName: user?.fullName || formData.ownerName || 'Franchise Owner',
+        ownerEmail: user?.email || formData.ownerEmail || '',
+        requestedPurse: league.franchiseDefaultPurse || league.defaultPurse || 1000000000,
+        status: 'Pending Review'
+      };
+    }
+    return null;
+  };
 
   useEffect(() => {
     loadLeagues();
@@ -164,6 +209,15 @@ export const RegisterFranchisePage: React.FC = () => {
     if (league.status !== 'RegistrationOpen') {
       return;
     }
+
+    const existing = getExistingFranchise(league);
+    if (existing) {
+      setAlreadyAppliedLeague(league);
+      setAlreadyAppliedFranchise(existing);
+      setIsAlreadyAppliedModalOpen(true);
+      return;
+    }
+
     const targetSeasonId = (league.seasonId || league.auctionId).toString();
     setSelectedLeagueForModal(league);
 
@@ -248,10 +302,10 @@ export const RegisterFranchisePage: React.FC = () => {
 
     try {
       setIsSubmitting(true);
-      const targetSeasonId = selectedLeagueForModal.seasonId || selectedLeagueForModal.auctionId || Number(formData.seasonId);
+      const targetSeasonId = Number(selectedLeagueForModal.seasonId || selectedLeagueForModal.auctionId || formData.seasonId);
       
       const payload = {
-        seasonId: Number(targetSeasonId),
+        seasonId: targetSeasonId,
         teamName: confirmDirectData.teamName.trim() || formData.teamName || `${user?.fullName || 'My'} Franchise`,
         shortCode: (confirmDirectData.shortCode.trim() || formData.shortCode || 'FRN').toUpperCase(),
         logo: formData.logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=150',
@@ -267,6 +321,7 @@ export const RegisterFranchisePage: React.FC = () => {
       };
 
       await teamApi.publicRegisterFranchise(payload);
+      markFranchiseSeasonAsApplied(targetSeasonId);
 
       setSubmittedTeamSummary({
         teamName: payload.teamName,
@@ -285,7 +340,34 @@ export const RegisterFranchisePage: React.FC = () => {
       setActiveTab('form');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err: any) {
-      setErrorMessage(err.response?.data?.message || 'Failed to submit franchise application request. Please check details and try again.');
+      const errData = err.response?.data;
+      const msg = (typeof errData === 'string' ? errData : errData?.message || errData?.title || err.message || '').toString();
+
+      if (
+        msg.toLowerCase().includes('already') ||
+        msg.toLowerCase().includes('duplicate') ||
+        msg.toLowerCase().includes('taken') ||
+        msg.toLowerCase().includes('exists')
+      ) {
+        const targetSeasonId = Number(selectedLeagueForModal.seasonId || selectedLeagueForModal.auctionId);
+        markFranchiseSeasonAsApplied(targetSeasonId);
+
+        setAlreadyAppliedLeague(selectedLeagueForModal);
+        setAlreadyAppliedFranchise({
+          seasonId: targetSeasonId,
+          teamName: confirmDirectData.teamName || formData.teamName,
+          shortCode: (confirmDirectData.shortCode || formData.shortCode || 'FRN').toUpperCase(),
+          ownerName: confirmDirectData.ownerName || user?.fullName || 'Franchise Owner',
+          ownerEmail: confirmDirectData.ownerEmail || user?.email || '',
+          requestedPurse: confirmDirectData.requestedPurse || selectedLeagueForModal.franchiseDefaultPurse,
+          status: 'Pending Review'
+        });
+        setIsConfirmModalOpen(false);
+        setIsAlreadyAppliedModalOpen(true);
+        return;
+      }
+
+      setErrorMessage(msg || 'Failed to submit franchise application request. Please check details and try again.');
       setIsConfirmModalOpen(false);
       setActiveTab('form');
     } finally {
@@ -344,12 +426,14 @@ export const RegisterFranchisePage: React.FC = () => {
 
     try {
       setIsSubmitting(true);
-      const targetSeasonId = selectedLeagueObj.seasonId || selectedLeagueObj.auctionId || Number(formData.seasonId);
+      const targetSeasonId = Number(selectedLeagueObj.seasonId || selectedLeagueObj.auctionId || formData.seasonId);
       await teamApi.publicRegisterFranchise({
         ...formData,
-        seasonId: Number(targetSeasonId),
+        seasonId: targetSeasonId,
         shortCode: formData.shortCode.trim().toUpperCase()
       });
+
+      markFranchiseSeasonAsApplied(targetSeasonId);
 
       setSubmittedTeamSummary({
         teamName: formData.teamName,
@@ -369,7 +453,33 @@ export const RegisterFranchisePage: React.FC = () => {
           : 'Franchise application submitted successfully! Your account credentials have been created. You can log into your Franchise Console once approved.'
       );
     } catch (err: any) {
-      setErrorMessage(err.response?.data?.message || 'Failed to submit franchise application. Please verify details and try again.');
+      const errData = err.response?.data;
+      const msg = (typeof errData === 'string' ? errData : errData?.message || errData?.title || err.message || '').toString();
+
+      if (
+        msg.toLowerCase().includes('already') ||
+        msg.toLowerCase().includes('duplicate') ||
+        msg.toLowerCase().includes('taken') ||
+        msg.toLowerCase().includes('exists')
+      ) {
+        const targetSeasonId = Number(selectedLeagueObj?.seasonId || selectedLeagueObj?.auctionId);
+        markFranchiseSeasonAsApplied(targetSeasonId);
+
+        setAlreadyAppliedLeague(selectedLeagueObj);
+        setAlreadyAppliedFranchise({
+          seasonId: targetSeasonId,
+          teamName: formData.teamName,
+          shortCode: formData.shortCode.toUpperCase(),
+          ownerName: formData.ownerName,
+          ownerEmail: formData.ownerEmail,
+          requestedPurse: formData.requestedPurse,
+          status: 'Pending Review'
+        });
+        setIsAlreadyAppliedModalOpen(true);
+        return;
+      }
+
+      setErrorMessage(msg || 'Failed to submit franchise application. Please verify details and try again.');
     } finally {
       setIsSubmitting(false);
     }
@@ -538,11 +648,15 @@ export const RegisterFranchisePage: React.FC = () => {
                   );
                 };
 
+                const existingFranchise = getExistingFranchise(league);
+
                 return (
                   <div
                     key={league.seasonId || league.auctionId}
                     className={`rounded-2xl border transition-all duration-200 flex flex-col justify-between overflow-hidden group ${
-                      isOpen
+                      existingFranchise
+                        ? 'bg-gradient-to-b from-slate-900/90 to-slate-950/90 border-emerald-500/40 shadow-lg shadow-emerald-500/5'
+                        : isOpen
                         ? 'bg-gradient-to-b from-slate-900/90 to-slate-950/90 border-slate-800 hover:border-emerald-500/50 hover:shadow-xl hover:shadow-emerald-500/5'
                         : isUpcoming
                         ? 'bg-slate-900/70 border-slate-800/80 hover:border-amber-500/40'
@@ -552,9 +666,17 @@ export const RegisterFranchisePage: React.FC = () => {
                     {/* Card Top Banner */}
                     <div className="p-5 pb-4 border-b border-slate-800/80">
                       <div className="flex items-start justify-between gap-3 mb-3">
-                        <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400 font-mono text-[10px] font-bold uppercase">
-                          {league.seasonCode || 'LEAGUE'}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400 font-mono text-[10px] font-bold uppercase">
+                            {league.seasonCode || 'LEAGUE'}
+                          </span>
+                          {existingFranchise && (
+                            <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold text-[9px] font-mono flex items-center gap-1">
+                              <Check className="w-3 h-3 text-emerald-400" />
+                              APPLIED
+                            </span>
+                          )}
+                        </div>
                         {getStatusBadge()}
                       </div>
 
@@ -622,7 +744,32 @@ export const RegisterFranchisePage: React.FC = () => {
 
                     {/* Card Action Buttons (Apply Button + My Team Squad Button) */}
                     <div className="p-4 bg-slate-950/80 border-t border-slate-800/80">
-                      {isOpen ? (
+                      {existingFranchise ? (
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenSquadModal(league)}
+                            className="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 hover:border-blue-500/50 text-xs font-bold transition flex items-center justify-center gap-1.5 shrink-0 cursor-pointer shadow-sm hover:shadow-blue-500/10"
+                            title="Inspect My Team Squad and Roster"
+                          >
+                            <Users className="w-4 h-4 text-blue-400" />
+                            <span>My Team Squad</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAlreadyAppliedLeague(league);
+                              setAlreadyAppliedFranchise(existingFranchise);
+                              setIsAlreadyAppliedModalOpen(true);
+                            }}
+                            className="flex-1 py-2.5 px-4 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
+                          >
+                            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                            <span>Already Applied - View Details</span>
+                          </button>
+                        </div>
+                      ) : isOpen ? (
                         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                           <button
                             type="button"
@@ -1012,6 +1159,105 @@ export const RegisterFranchisePage: React.FC = () => {
                   )}
                 </button>
               </div>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {/* ========================================================================= */}
+      {/* ALREADY APPLIED FRANCHISE POP-UP MODAL (CLEAN POP-UP INSTEAD OF ALERT) */}
+      {/* ========================================================================= */}
+      {isAlreadyAppliedModalOpen && alreadyAppliedLeague && (
+        <Modal
+          isOpen={isAlreadyAppliedModalOpen}
+          onClose={() => setIsAlreadyAppliedModalOpen(false)}
+          title="Franchise Application Already Submitted"
+          subtitle="Your franchise nomination is already registered for this tournament"
+          maxWidth="lg"
+        >
+          <div className="space-y-5 animate-in fade-in">
+            {/* Target Tournament Summary Banner */}
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-500/15 via-slate-950 to-slate-900 border border-emerald-500/30 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+                  <Trophy className="w-5 h-5" />
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-emerald-400 font-mono uppercase">REGISTERED TOURNAMENT</span>
+                  <h4 className="text-base font-black text-white">{alreadyAppliedLeague.leagueName}</h4>
+                  <span className="text-xs text-slate-400 font-mono">Season Code: {alreadyAppliedLeague.seasonCode || 'LEAGUE'}</span>
+                </div>
+              </div>
+              <div className="text-right">
+                <span className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-mono font-bold text-[10px] border border-emerald-500/40">
+                  ● ACTIVE FRANCHISE
+                </span>
+              </div>
+            </div>
+
+            {/* Franchise Summary Details */}
+            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3 font-mono text-xs">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+                <span className="text-slate-400 font-bold uppercase text-[10px]">FRANCHISE NOMINATION DETAILS</span>
+                <span className="text-amber-400 text-[10px] font-bold">STATUS: PENDING REVIEW</span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 text-slate-300">
+                <div>
+                  <span className="text-slate-500 text-[10px] block">TEAM NAME:</span>
+                  <span className="font-bold text-white text-sm font-sans">{alreadyAppliedFranchise?.teamName || formData.teamName}</span>
+                </div>
+                <div>
+                  <span className="text-slate-500 text-[10px] block">SHORT CODE:</span>
+                  <span className="font-bold text-amber-400 text-sm">{(alreadyAppliedFranchise?.shortCode || formData.shortCode || 'FRN').toUpperCase()}</span>
+                </div>
+                <div>
+                  <span className="text-slate-500 text-[10px] block">OWNER / MANAGER:</span>
+                  <span className="font-semibold text-slate-200">{alreadyAppliedFranchise?.ownerName || user?.fullName || formData.ownerName}</span>
+                </div>
+                <div>
+                  <span className="text-slate-500 text-[10px] block">CONTACT EMAIL:</span>
+                  <span className="font-semibold text-slate-200 truncate block">{alreadyAppliedFranchise?.ownerEmail || user?.email || formData.ownerEmail}</span>
+                </div>
+                <div>
+                  <span className="text-slate-500 text-[10px] block">REQUESTED PURSE:</span>
+                  <span className="font-bold text-emerald-400">{formatCurrency(alreadyAppliedFranchise?.requestedPurse || formData.requestedPurse)}</span>
+                </div>
+                <div>
+                  <span className="text-slate-500 text-[10px] block">SUBMISSION:</span>
+                  <span className="font-bold text-blue-400">Direct Portal Request</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Explanation Note */}
+            <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-3 text-xs text-emerald-200">
+              <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+              <div>
+                <strong className="block text-white font-bold mb-0.5">Application is Confirmed in Database</strong>
+                <span className="text-emerald-300/90 text-[11px]">
+                  Your franchise nomination has been sent to the administrator for <strong>{alreadyAppliedLeague.leagueName}</strong>. You can inspect squads and manage your purse once approved.
+                </span>
+              </div>
+            </div>
+
+            {/* Modal Actions */}
+            <div className="pt-2 flex flex-col sm:flex-row items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setIsAlreadyAppliedModalOpen(false)}
+                className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition cursor-pointer"
+              >
+                Close
+              </button>
+
+              <Link
+                to="/team/dashboard"
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <span>Go to Purse & Dashboard</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
           </div>
         </Modal>

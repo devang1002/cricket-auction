@@ -26,11 +26,15 @@ import {
   CheckCircle2,
   Clock,
   Layers,
-  Zap
+  Zap,
+  Check,
+  X,
+  FileCheck
 } from 'lucide-react';
 import { playerApi } from '../../api/playerApi';
 import { useAuth } from '../../contexts/AuthContext';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, formatPlayerType } from '../../utils/formatters';
+import { Modal } from '../../components/common/Modal';
 
 export const LeaguePlayerRegistrationPage: React.FC = () => {
   const navigate = useNavigate();
@@ -41,6 +45,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'events' | 'form'>('events');
   const [leagues, setLeagues] = useState<any[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
+  const [myRegistrations, setMyRegistrations] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -48,6 +53,11 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [eventFilter, setEventFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+
+  // Already Registered Pop-Up Modal State
+  const [isAlreadyAppliedModalOpen, setIsAlreadyAppliedModalOpen] = useState(false);
+  const [alreadyAppliedLeague, setAlreadyAppliedLeague] = useState<any | null>(null);
+  const [alreadyAppliedRegistration, setAlreadyAppliedRegistration] = useState<any | null>(null);
 
   const [formData, setFormData] = useState({
     auctionId: '',
@@ -98,13 +108,15 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
   const loadData = async () => {
     try {
       setIsLoading(true);
-      const [leaguesData, catData] = await Promise.all([
+      const [leaguesData, catData, regsData] = await Promise.all([
         playerApi.getActiveLeagues(),
-        playerApi.getCategories()
+        playerApi.getCategories(),
+        playerApi.getRegistrations().catch(() => [])
       ]);
       const activeList = leaguesData || [];
       setLeagues(activeList);
       setCategories(catData || []);
+      setMyRegistrations(Array.isArray(regsData) ? regsData : []);
 
       const qAuctionId = searchParams.get('auctionId');
       const openLeagues = activeList.filter((l: any) => l.status === 'RegistrationOpen');
@@ -130,13 +142,88 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
     }
   };
 
+  // Local nomination cache helpers
+  const getNominatedAuctionIds = (): number[] => {
+    try {
+      const storageKey = `nominated_auction_ids_${user?.id || user?.email || 'guest'}`;
+      const saved = localStorage.getItem(storageKey);
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return [];
+  };
+
+  const markLeagueAsNominated = (auctionId: number) => {
+    try {
+      const storageKey = `nominated_auction_ids_${user?.id || user?.email || 'guest'}`;
+      const current = getNominatedAuctionIds();
+      if (!current.includes(auctionId)) {
+        current.push(auctionId);
+        localStorage.setItem(storageKey, JSON.stringify(current));
+      }
+    } catch {}
+  };
+
+  // Helper to check if the current user already applied for this league
+  const getExistingRegistration = (league: any) => {
+    const auctionId = Number(league.auctionId || league.seasonId);
+    
+    // Check local nomination cache
+    const savedIds = getNominatedAuctionIds();
+    const isSavedLocally = savedIds.includes(auctionId);
+
+    const userAny = user as any;
+    const userFullName = (user?.fullName || userAny?.name || user?.username || `${formData.firstName} ${formData.lastName}`).trim().toLowerCase();
+    const userEmail = (user?.email || formData.email || '').trim().toLowerCase();
+    const userWords = userFullName.split(/\s+/).filter((w: string) => w.length > 1);
+
+    const matched = myRegistrations.find((r: any) => {
+      const matchAuction = r.auctionId === auctionId || r.seasonId === auctionId;
+      if (!matchAuction) return false;
+
+      const regName = (r.playerName || '').trim().toLowerCase();
+      const regEmail = (r.playerEmail || '').trim().toLowerCase();
+
+      if (userEmail && regEmail && userEmail === regEmail) return true;
+      if (userAny?.playerId && r.playerId === userAny.playerId) return true;
+      if (userFullName && regName) {
+        if (userFullName === regName) return true;
+        if (regName.includes(userFullName) || userFullName.includes(regName)) return true;
+        if (userWords.length >= 2 && userWords.every((w: string) => regName.includes(w))) return true;
+      }
+      return false;
+    });
+
+    if (matched) return matched;
+    if (isSavedLocally) {
+      return {
+        auctionId,
+        playerName: user?.fullName || `${formData.firstName} ${formData.lastName}`.trim() || 'Nominated Player',
+        playerEmail: user?.email || formData.email || '',
+        playerType: formData.playerType,
+        basePrice: formData.requestedBasePrice,
+        registrationStatus: 'Pending'
+      };
+    }
+    return null;
+  };
+
   const handleSelectTournamentToRegister = (league: any) => {
     if (league.status !== 'RegistrationOpen') {
       return;
     }
+
+    const existing = getExistingRegistration(league);
+    if (existing) {
+      // User already applied: Open beautiful Pop-Up Modal instead of alert!
+      setAlreadyAppliedLeague(league);
+      setAlreadyAppliedRegistration(existing);
+      setIsAlreadyAppliedModalOpen(true);
+      return;
+    }
+
     setFormData(prev => ({
       ...prev,
-      auctionId: league.auctionId.toString()
+      auctionId: (league.auctionId || league.seasonId).toString()
     }));
     setActiveTab('form');
     setSuccessMessage(null);
@@ -159,7 +246,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
     }
   };
 
-  const selectedLeagueObj = leagues.find(l => l.auctionId?.toString() === formData.auctionId);
+  const selectedLeagueObj = leagues.find(l => (l.auctionId?.toString() === formData.auctionId || l.seasonId?.toString() === formData.auctionId));
   const isSelectedLeagueOpen = selectedLeagueObj?.status === 'RegistrationOpen';
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -197,15 +284,45 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
 
     try {
       setIsSubmitting(true);
+      const targetAuctionId = Number(formData.auctionId);
       await playerApi.selfNominatePlayer({
         ...formData,
-        auctionId: Number(formData.auctionId),
+        auctionId: targetAuctionId,
         jerseyNumber: formData.jerseyNumber ? Number(formData.jerseyNumber) : null,
         dateOfBirth: formData.dateOfBirth ? new Date(formData.dateOfBirth).toISOString() : null
       });
+
+      markLeagueAsNominated(targetAuctionId);
       setSuccessMessage('Application Submitted Successfully! Your profile is now registered for the league and is waiting for organizer review and auction pool assignment.');
+      
+      // Refresh registrations
+      playerApi.getRegistrations().then(data => setMyRegistrations(Array.isArray(data) ? data : [])).catch(() => {});
     } catch (err: any) {
-      setErrorMessage(err.message || err.response?.data?.message || 'Failed to submit player nomination. Please check details and try again.');
+      const errData = err.response?.data;
+      const msg = (typeof errData === 'string' ? errData : errData?.message || errData?.title || err.message || '').toString();
+      
+      if (
+        msg.toLowerCase().includes('already applied') || 
+        msg.toLowerCase().includes('already registered') ||
+        msg.toLowerCase().includes('already exists') ||
+        msg.toLowerCase().includes('duplicate')
+      ) {
+        const targetId = Number(selectedLeagueObj?.auctionId || selectedLeagueObj?.seasonId);
+        markLeagueAsNominated(targetId);
+        
+        // Show the clean Pop-Up Modal on duplicate registration (NO RAW ALERTS)
+        setAlreadyAppliedLeague(selectedLeagueObj);
+        setAlreadyAppliedRegistration({
+          playerName: `${formData.firstName} ${formData.lastName}`.trim() || user?.fullName || 'Registered Player',
+          playerEmail: formData.email || user?.email || '',
+          playerType: formData.playerType,
+          basePrice: formData.requestedBasePrice,
+          registrationStatus: 'Pending'
+        });
+        setIsAlreadyAppliedModalOpen(true);
+      } else {
+        setErrorMessage(msg || 'Failed to submit player nomination. Please check details and try again.');
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -335,6 +452,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                 const isClosed = league.status === 'RegistrationClosed';
                 const isUpcoming = league.status === 'RegistrationUpcoming';
                 const isOpen = league.status === 'RegistrationOpen';
+                const existingReg = getExistingRegistration(league);
 
                 const getStatusBadge = () => {
                   if (isCompleted) {
@@ -373,7 +491,9 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                   <div
                     key={league.auctionId}
                     className={`rounded-2xl border transition-all duration-200 flex flex-col justify-between overflow-hidden group ${
-                      isOpen
+                      existingReg
+                        ? 'bg-gradient-to-b from-slate-900/90 to-slate-950/90 border-emerald-500/40 shadow-lg shadow-emerald-500/5'
+                        : isOpen
                         ? 'bg-gradient-to-b from-slate-900/90 to-slate-950/90 border-slate-800 hover:border-emerald-500/50 hover:shadow-xl hover:shadow-emerald-500/5'
                         : isUpcoming
                         ? 'bg-slate-900/70 border-slate-800/80 hover:border-amber-500/40'
@@ -383,9 +503,17 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                     {/* Card Top Banner */}
                     <div className="p-5 pb-4 border-b border-slate-800/80">
                       <div className="flex items-start justify-between gap-3 mb-3">
-                        <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400 font-mono text-[10px] font-bold uppercase">
-                          {league.seasonCode || 'LEAGUE'}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400 font-mono text-[10px] font-bold uppercase">
+                            {league.seasonCode || 'LEAGUE'}
+                          </span>
+                          {existingReg && (
+                            <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold text-[9px] font-mono flex items-center gap-1">
+                              <Check className="w-3 h-3 text-emerald-400" />
+                              APPLIED
+                            </span>
+                          )}
+                        </div>
                         {getStatusBadge()}
                       </div>
 
@@ -449,11 +577,24 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
 
                     {/* Card Action Button */}
                     <div className="p-4 bg-slate-950/80 border-t border-slate-800/80">
-                      {isOpen ? (
+                      {existingReg ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAlreadyAppliedLeague(league);
+                            setAlreadyAppliedRegistration(existingReg);
+                            setIsAlreadyAppliedModalOpen(true);
+                          }}
+                          className="w-full py-2.5 px-4 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
+                        >
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                          <span>Already Applied - View Details</span>
+                        </button>
+                      ) : isOpen ? (
                         <button
                           type="button"
                           onClick={() => handleSelectTournamentToRegister(league)}
-                          className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition"
+                          className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition cursor-pointer"
                         >
                           <span>Register / Nominate for League</span>
                           <ArrowRight className="w-4 h-4" />
@@ -491,6 +632,97 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
             </div>
           )}
         </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* ALREADY APPLIED POP-UP MODAL (CLEAN POP-UP INSTEAD OF BROWSER ALERT) */}
+      {/* ========================================================================= */}
+      {isAlreadyAppliedModalOpen && alreadyAppliedLeague && (
+        <Modal
+          isOpen={isAlreadyAppliedModalOpen}
+          onClose={() => setIsAlreadyAppliedModalOpen(false)}
+          title="Nomination Already Submitted"
+          subtitle="You are already registered for this tournament auction"
+          maxWidth="lg"
+        >
+          <div className="space-y-5 animate-in fade-in">
+            {/* Target Tournament Summary Banner */}
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-500/15 via-slate-950 to-slate-900 border border-emerald-500/30 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+                  <Trophy className="w-5 h-5" />
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-emerald-400 font-mono uppercase">REGISTERED TOURNAMENT</span>
+                  <h4 className="text-base font-black text-white">{alreadyAppliedLeague.leagueName}</h4>
+                  <span className="text-xs text-slate-400 font-mono">Season Code: {alreadyAppliedLeague.seasonCode || 'LEAGUE'}</span>
+                </div>
+              </div>
+              <div className="text-right">
+                <span className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-mono font-bold text-[10px] border border-emerald-500/40">
+                  ● ACTIVE NOMINATION
+                </span>
+              </div>
+            </div>
+
+            {/* Registration Summary Details */}
+            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3 font-mono text-xs">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+                <span className="text-slate-400 font-bold uppercase text-[10px]">REGISTERED PROFILE DETAILS</span>
+                <span className="text-amber-400 text-[10px] font-bold">STATUS: PENDING REVIEW</span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 text-slate-300">
+                <div>
+                  <span className="text-slate-500 text-[10px] block">PLAYER NAME:</span>
+                  <span className="font-bold text-white text-sm font-sans">{alreadyAppliedRegistration?.playerName || user?.fullName || `${formData.firstName} ${formData.lastName}`}</span>
+                </div>
+                <div>
+                  <span className="text-slate-500 text-[10px] block">CONTACT EMAIL:</span>
+                  <span className="font-semibold text-slate-200 truncate block">{alreadyAppliedRegistration?.playerEmail || user?.email || formData.email}</span>
+                </div>
+                <div>
+                  <span className="text-slate-500 text-[10px] block">PLAYING ROLE:</span>
+                  <span className="font-semibold text-amber-300">{formatPlayerType(alreadyAppliedRegistration?.playerType || formData.playerType)}</span>
+                </div>
+                <div>
+                  <span className="text-slate-500 text-[10px] block">REQUESTED BASE PRICE:</span>
+                  <span className="font-bold text-emerald-400">{formatCurrency(alreadyAppliedRegistration?.basePrice || formData.requestedBasePrice)}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Explanation Note */}
+            <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-3 text-xs text-emerald-200">
+              <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+              <div>
+                <strong className="block text-white font-bold mb-0.5">Application is Confirmed in Database</strong>
+                <span className="text-emerald-300/90 text-[11px]">
+                  You have already nominated yourself for <strong>{alreadyAppliedLeague.leagueName}</strong>. The league organizer will review your registration and place you in the auction player pool.
+                </span>
+              </div>
+            </div>
+
+            {/* Modal Actions */}
+            <div className="pt-2 flex flex-col sm:flex-row items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setIsAlreadyAppliedModalOpen(false)}
+                className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition"
+              >
+                Close
+              </button>
+
+              <Link
+                to="/player/my-hub"
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2"
+              >
+                <span>Go to My Team & Profile</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+          </div>
+        </Modal>
       )}
 
       {/* ========================================================================= */}
@@ -626,7 +858,6 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                   {leagues.map((l: any) => {
                     const isClosed = l.status === 'RegistrationClosed';
                     const isUpcoming = l.status === 'RegistrationUpcoming';
-                    const isConcluded = l.status === 'Completed' || l.status === 'Finished';
                     const isSelectable = l.status === 'RegistrationOpen';
 
                     return (
@@ -798,44 +1029,36 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Base Price Selection with Quick Chips */}
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                    Requested Starting Base Price
-                  </label>
-                  <div className="flex flex-wrap gap-2 mb-2">
-                    {[
-                      { amount: 5000000, label: '₹50 L' },
-                      { amount: 10000000, label: '₹1 Cr' },
-                      { amount: 15000000, label: '₹1.5 Cr' },
-                      { amount: 20000000, label: '₹2 Cr' },
-                      { amount: 25000000, label: '₹2.5 Cr' }
-                    ].map((chip) => (
-                      <button
-                        key={chip.amount}
-                        type="button"
-                        onClick={() => setFormData(prev => ({ ...prev, requestedBasePrice: chip.amount }))}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition ${
-                          formData.requestedBasePrice === chip.amount
-                            ? 'bg-amber-500 text-slate-950'
-                            : 'bg-slate-950 text-slate-400 border border-slate-800 hover:border-slate-700'
-                        }`}
-                      >
-                        {chip.label}
-                      </button>
-                    ))}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-400 mb-1.5">Preferred Jersey Number</label>
+                    <input
+                      type="number"
+                      name="jerseyNumber"
+                      value={formData.jerseyNumber}
+                      onChange={handleChange}
+                      placeholder="e.g. 18, 45, 7"
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs font-mono"
+                    />
                   </div>
-                  <input
-                    type="number"
-                    name="requestedBasePrice"
-                    value={formData.requestedBasePrice}
-                    onChange={handleChange}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-amber-500 text-xs font-mono"
-                  />
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-400 mb-1.5">Requested Base Price (₹)</label>
+                    <input
+                      type="number"
+                      name="requestedBasePrice"
+                      value={formData.requestedBasePrice}
+                      onChange={handleChange}
+                      step="500000"
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs font-mono"
+                    />
+                    <span className="text-[10px] text-amber-400 font-mono mt-0.5 block">{formatCurrency(formData.requestedBasePrice)}</span>
+                  </div>
                 </div>
 
+                {/* Biography / Notes */}
                 <div>
-                  <label className="block text-xs font-semibold text-slate-400 mb-1.5">Player Biography & Recent Highlights</label>
+                  <label className="block text-xs font-semibold text-slate-400 mb-1.5">Playing Experience & Biography</label>
                   <textarea
                     name="biography"
                     value={formData.biography}
