@@ -87,10 +87,6 @@ export const Sidebar: React.FC = () => {
                 <Users className="w-4 h-4 text-emerald-400" />
                 <span>Squad & Captaincy</span>
               </NavLink>
-              <NavLink to="/team/transactions" className={navItemClass}>
-                <FileText className="w-4 h-4 text-blue-400" />
-                <span>Purse Ledger</span>
-              </NavLink>
               <NavLink to="/register-franchise" className={navItemClass}>
                 <Shield className="w-4 h-4 text-blue-400" />
                 <span>Franchise Registration</span>
@@ -99,12 +95,12 @@ export const Sidebar: React.FC = () => {
           </div>
         )}
 
-        {/* Public Portals - Visible for Audience / Players / Viewers */}
+        {/* Player Portal - Visible for Players / Audience / Viewers */}
         {!hasAdmin && !isTeamManager && (
           <div>
             <div className="px-3 text-[10px] font-bold text-emerald-500/80 uppercase tracking-wider mb-2 font-mono flex items-center justify-between">
-              <span>Public Portals</span>
-              <span className="px-1.5 py-0.2 text-[9px] bg-emerald-500/20 text-emerald-300 rounded">JOIN</span>
+              <span>Player Portal</span>
+              <span className="px-1.5 py-0.2 text-[9px] bg-emerald-500/20 text-emerald-300 rounded">PLAYER</span>
             </div>
             <div className="space-y-1">
               <NavLink to="/player/my-hub" className={navItemClass}>
@@ -114,10 +110,6 @@ export const Sidebar: React.FC = () => {
               <NavLink to="/league-register" className={navItemClass}>
                 <Trophy className="w-4 h-4 text-amber-400" />
                 <span>Player Registration</span>
-              </NavLink>
-              <NavLink to="/register-franchise" className={navItemClass}>
-                <Shield className="w-4 h-4 text-blue-400" />
-                <span>Franchise Registration</span>
               </NavLink>
             </div>
           </div>
