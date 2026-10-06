@@ -172,8 +172,35 @@ namespace CricketAuction.Application.DTOs.Player
     {
         public int RegistrationId { get; set; }
         public bool IsApproved { get; set; }
+        public int? CategoryId { get; set; }
         public decimal? FinalBasePrice { get; set; }
         public int? SetNumber { get; set; }
+    }
+
+    public class SelfNominatePlayerDto
+    {
+        public int AuctionId { get; set; }
+        public int? SeasonId { get; set; }
+        public string FirstName { get; set; } = string.Empty;
+        public string LastName { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string PhoneNumber { get; set; } = string.Empty;
+        public string Country { get; set; } = "India";
+        public string City { get; set; } = string.Empty;
+        public DateTime? DateOfBirth { get; set; }
+        public PlayerType PlayerType { get; set; } = PlayerType.AllRounder;
+        public BattingStyle BattingStyle { get; set; } = BattingStyle.RightHand;
+        public BowlingStyle BowlingStyle { get; set; } = BowlingStyle.RightArmMedium;
+        public string? BowlingType { get; set; }
+        public bool WicketKeeper { get; set; }
+        public string? ProfileImage { get; set; }
+        public string? Biography { get; set; }
+        public int? JerseyNumber { get; set; }
+        public decimal? RequestedBasePrice { get; set; }
+        public string? PaymentTransactionId { get; set; }
+        public decimal RegistrationFeePaid { get; set; }
+        public string? Password { get; set; }
+        public string? Notes { get; set; }
     }
 
     public class PlayerDetailDto

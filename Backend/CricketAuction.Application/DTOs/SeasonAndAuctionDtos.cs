@@ -12,6 +12,10 @@ namespace CricketAuction.Application.DTOs.SeasonAndAuction
         public string? Description { get; set; }
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
+        public DateTime? RegistrationStartDate { get; set; }
+        public DateTime? RegistrationEndDate { get; set; }
+        public decimal FranchiseRegistrationFee { get; set; } = 0;
+        public decimal FranchiseDefaultPurse { get; set; } = 1000000000;
         public SeasonStatus Status { get; set; }
         public int TeamsCount { get; set; }
         public int AuctionsCount { get; set; }
@@ -25,6 +29,10 @@ namespace CricketAuction.Application.DTOs.SeasonAndAuction
         public string? Description { get; set; }
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
+        public DateTime? RegistrationStartDate { get; set; }
+        public DateTime? RegistrationEndDate { get; set; }
+        public decimal FranchiseRegistrationFee { get; set; } = 0;
+        public decimal FranchiseDefaultPurse { get; set; } = 1000000000;
         public SeasonStatus Status { get; set; } = SeasonStatus.Draft;
     }
 
@@ -35,6 +43,10 @@ namespace CricketAuction.Application.DTOs.SeasonAndAuction
         public string? Description { get; set; }
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
+        public DateTime? RegistrationStartDate { get; set; }
+        public DateTime? RegistrationEndDate { get; set; }
+        public decimal FranchiseRegistrationFee { get; set; } = 0;
+        public decimal FranchiseDefaultPurse { get; set; } = 1000000000;
         public SeasonStatus Status { get; set; }
     }
 
@@ -156,5 +168,45 @@ namespace CricketAuction.Application.DTOs.SeasonAndAuction
         public bool OrderByCategorySequence { get; set; } = true;
         public bool GroupByRoleSets { get; set; } = true;
         public bool RandomizeWithinSets { get; set; } = false;
+    }
+
+    public class PublicActiveLeagueDto
+    {
+        public int SeasonId { get; set; }
+        public int AuctionId { get; set; }
+        public string LeagueName { get; set; } = string.Empty;
+        public string SeasonCode { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public DateTime StartDate { get; set; }
+        public DateTime? EndDate { get; set; }
+        public DateTime? RegistrationStartDate { get; set; }
+        public DateTime? RegistrationEndDate { get; set; }
+        public string Status { get; set; } = string.Empty;
+        public decimal RegistrationFee { get; set; } = 500;
+        public decimal FranchiseRegistrationFee { get; set; } = 0;
+        public decimal DefaultPurse { get; set; } = 1000000000;
+        public decimal FranchiseDefaultPurse { get; set; } = 1000000000;
+        public int RegisteredTeamsCount { get; set; }
+        public int RegisteredPlayersCount { get; set; }
+    }
+
+    public class AuctionSyncRequestDto
+    {
+        public int AuctionId { get; set; }
+        public string? TournamentName { get; set; }
+        public string Format { get; set; } = "T20";
+        public string CricketHeroesApiUrl { get; set; } = "http://localhost:5050";
+    }
+
+    public class AuctionSyncResponseDto
+    {
+        public bool Success { get; set; }
+        public string Message { get; set; } = string.Empty;
+        public int TournamentId { get; set; }
+        public string TournamentName { get; set; } = string.Empty;
+        public int TeamsSynced { get; set; }
+        public int PlayersSynced { get; set; }
+        public List<string> SyncedTeamNames { get; set; } = new List<string>();
+        public DateTime SyncedAt { get; set; } = DateTime.UtcNow;
     }
 }

@@ -7,6 +7,7 @@ import {
   UserCheck, 
   Calendar, 
   Sliders, 
+  Shield,
   ShieldAlert, 
   BarChart3, 
   FileText, 
@@ -54,6 +55,11 @@ export const Sidebar: React.FC = () => {
                 {isLive && <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />}
               </div>
             </NavLink>
+
+            <NavLink to="/gallery/players" className={navItemClass}>
+              <UserCheck className="w-4 h-4 text-emerald-400" />
+              <span>Player Talent Pool</span>
+            </NavLink>
             <NavLink to="/leaderboard" className={navItemClass}>
               <Trophy className="w-4 h-4 text-yellow-400" />
               <span>Leaderboard</span>
@@ -65,7 +71,7 @@ export const Sidebar: React.FC = () => {
           </div>
         </div>
 
-        {/* Team Manager Portal */}
+        {/* Franchise Console for Team Managers */}
         {isTeamManager && (
           <div>
             <div className="px-3 text-[10px] font-bold text-amber-500/80 uppercase tracking-wider mb-2 font-mono flex items-center justify-between">
@@ -85,6 +91,34 @@ export const Sidebar: React.FC = () => {
                 <FileText className="w-4 h-4 text-blue-400" />
                 <span>Purse Ledger</span>
               </NavLink>
+              <NavLink to="/register-franchise" className={navItemClass}>
+                <Shield className="w-4 h-4 text-blue-400" />
+                <span>Franchise Registration</span>
+              </NavLink>
+            </div>
+          </div>
+        )}
+
+        {/* Public Portals - Visible for Audience / Players / Viewers */}
+        {!hasAdmin && !isTeamManager && (
+          <div>
+            <div className="px-3 text-[10px] font-bold text-emerald-500/80 uppercase tracking-wider mb-2 font-mono flex items-center justify-between">
+              <span>Public Portals</span>
+              <span className="px-1.5 py-0.2 text-[9px] bg-emerald-500/20 text-emerald-300 rounded">JOIN</span>
+            </div>
+            <div className="space-y-1">
+              <NavLink to="/player/my-hub" className={navItemClass}>
+                <Sparkles className="w-4 h-4 text-emerald-400" />
+                <span>My Team & Profile</span>
+              </NavLink>
+              <NavLink to="/league-register" className={navItemClass}>
+                <Trophy className="w-4 h-4 text-amber-400" />
+                <span>Player Registration</span>
+              </NavLink>
+              <NavLink to="/register-franchise" className={navItemClass}>
+                <Shield className="w-4 h-4 text-blue-400" />
+                <span>Franchise Registration</span>
+              </NavLink>
             </div>
           </div>
         )}
@@ -99,23 +133,15 @@ export const Sidebar: React.FC = () => {
             <div className="space-y-1">
               <NavLink to="/admin/seasons" className={navItemClass}>
                 <Calendar className="w-4 h-4 text-blue-400" />
-                <span>Seasons</span>
+                <span>Seasons & Tournaments</span>
               </NavLink>
               <NavLink to="/admin/auctions" className={navItemClass}>
                 <Layers className="w-4 h-4 text-purple-400" />
                 <span>Auctions & Queues</span>
               </NavLink>
-              <NavLink to="/admin/teams" className={navItemClass}>
-                <Users className="w-4 h-4 text-emerald-400" />
-                <span>Teams & Purses</span>
-              </NavLink>
               <NavLink to="/admin/players" className={navItemClass}>
                 <UserCheck className="w-4 h-4 text-cyan-400" />
                 <span>Players Pool</span>
-              </NavLink>
-              <NavLink to="/admin/registrations" className={navItemClass}>
-                <CheckCircle2 className="w-4 h-4 text-amber-400" />
-                <span>Approvals & Categories</span>
               </NavLink>
               <NavLink to="/admin/retentions" className={navItemClass}>
                 <UserMinus className="w-4 h-4 text-rose-400" />
@@ -138,7 +164,7 @@ export const Sidebar: React.FC = () => {
 
       {/* System Badge */}
       <div className="pt-4 border-t border-slate-800 text-[11px] text-slate-500 flex items-center justify-between">
-        <span className="font-mono">PCL Engine v10.0</span>
+        <span className="font-mono">Crickio Engine v10.0</span>
         <span className="w-2 h-2 rounded-full bg-emerald-500" title="System Online" />
       </div>
     </aside>

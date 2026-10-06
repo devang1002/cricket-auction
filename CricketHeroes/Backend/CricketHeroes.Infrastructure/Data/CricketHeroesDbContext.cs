@@ -1,5 +1,11 @@
+using System;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using MongoDB.EntityFrameworkCore.Extensions;
 using CricketHeroes.Domain.Entities;
+using CricketHeroes.Domain.Common;
 
 namespace CricketHeroes.Infrastructure.Data
 {
@@ -7,6 +13,7 @@ namespace CricketHeroes.Infrastructure.Data
     {
         public CricketHeroesDbContext(DbContextOptions<CricketHeroesDbContext> options) : base(options)
         {
+            Database.AutoTransactionBehavior = AutoTransactionBehavior.Never;
         }
 
         public DbSet<User> Users => Set<User>();
@@ -40,6 +47,35 @@ namespace CricketHeroes.Infrastructure.Data
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            // Map MongoDB Collections in CricketEcosystemDb
+            modelBuilder.Entity<User>().ToCollection("Heroes_Users");
+            modelBuilder.Entity<RefreshToken>().ToCollection("Heroes_RefreshTokens");
+            modelBuilder.Entity<Country>().ToCollection("Heroes_Countries");
+            modelBuilder.Entity<Team>().ToCollection("Heroes_Teams");
+            modelBuilder.Entity<Tournament>().ToCollection("Heroes_Tournaments");
+            modelBuilder.Entity<TournamentTeam>().ToCollection("Heroes_TournamentTeams");
+            modelBuilder.Entity<Player>().ToCollection("Heroes_Players");
+            modelBuilder.Entity<PlayerTeam>().ToCollection("Heroes_PlayerTeams");
+            modelBuilder.Entity<PlayerCareerStat>().ToCollection("Heroes_PlayerCareerStats");
+            modelBuilder.Entity<Match>().ToCollection("Heroes_Matches");
+            modelBuilder.Entity<MatchInnings>().ToCollection("Heroes_MatchInnings");
+            modelBuilder.Entity<BattingPerformance>().ToCollection("Heroes_BattingPerformances");
+            modelBuilder.Entity<BowlingPerformance>().ToCollection("Heroes_BowlingPerformances");
+            modelBuilder.Entity<FieldingPerformance>().ToCollection("Heroes_FieldingPerformances");
+            modelBuilder.Entity<BallByBall>().ToCollection("Heroes_BallByBalls");
+            modelBuilder.Entity<Partnership>().ToCollection("Heroes_Partnerships");
+            modelBuilder.Entity<HeroScore>().ToCollection("Heroes_HeroScores");
+            modelBuilder.Entity<HeroScoreConfig>().ToCollection("Heroes_HeroScoreConfigs");
+            modelBuilder.Entity<PlayerRanking>().ToCollection("Heroes_PlayerRankings");
+            modelBuilder.Entity<PlayerAchievement>().ToCollection("Heroes_PlayerAchievements");
+            modelBuilder.Entity<CricketRecord>().ToCollection("Heroes_CricketRecords");
+            modelBuilder.Entity<News>().ToCollection("Heroes_News");
+            modelBuilder.Entity<FavoritePlayer>().ToCollection("Heroes_FavoritePlayers");
+            modelBuilder.Entity<FollowedPlayer>().ToCollection("Heroes_FollowedPlayers");
+            modelBuilder.Entity<Notification>().ToCollection("Heroes_Notifications");
+            modelBuilder.Entity<AppSetting>().ToCollection("Heroes_AppSettings");
+            modelBuilder.Entity<AuditLog>().ToCollection("Heroes_AuditLogs");
 
             // Configure decimal precisions
             foreach (var property in modelBuilder.Model.GetEntityTypes()
@@ -373,6 +409,99 @@ namespace CricketHeroes.Infrastructure.Data
                       .HasForeignKey(a => a.UserId)
                       .OnDelete(DeleteBehavior.SetNull);
             });
+
+            // Auto-generate temporary IDs in memory for MongoDB ChangeTracker
+            foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+            {
+                var idProp = entityType.FindProperty("Id");
+                if (idProp != null && idProp.ClrType == typeof(int))
+                {
+                    idProp.SetValueGeneratorFactory((_, _) => new IntIdValueGenerator());
+                }
+            }
+        }
+
+        public class IntIdValueGenerator : Microsoft.EntityFrameworkCore.ValueGeneration.ValueGenerator<int>
+        {
+            public override bool GeneratesTemporaryValues => false;
+
+            public override int Next(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry entry)
+            {
+                if (entry.Context is CricketHeroesDbContext db)
+                {
+                    return db.GetNextIdForEntity(entry.Entity.GetType());
+                }
+                return 1;
+            }
+        }
+
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, int> _maxIdCounters = new();
+
+        public int GetNextIdForEntity(Type entityType)
+        {
+            return _maxIdCounters.AddOrUpdate(entityType,
+                t =>
+                {
+                    try
+                    {
+                        var dbSetProp = this.GetType().GetProperties()
+                            .FirstOrDefault(p => p.PropertyType.IsGenericType && 
+                                                 p.PropertyType.GetGenericTypeDefinition() == typeof(DbSet<>) && 
+                                                 p.PropertyType.GetGenericArguments()[0] == t);
+                        if (dbSetProp != null && dbSetProp.GetValue(this) is IQueryable<object> dbSet)
+                        {
+                            var list = dbSet.Select(e => EF.Property<int>(e, "Id")).ToList();
+                            return list.Count > 0 ? list.Max() + 1 : 1;
+                        }
+                    }
+                    catch
+                    {
+                    }
+                    return 1;
+                },
+                (t, current) => current + 1);
+        }
+
+        public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            foreach (var entry in ChangeTracker.Entries())
+            {
+                if (entry.State == EntityState.Added)
+                {
+                    try
+                    {
+                        var idProp = entry.Property("Id");
+                        if (idProp != null && idProp.Metadata.ClrType == typeof(int))
+                        {
+                            var currentVal = (int)(idProp.CurrentValue ?? 0);
+                            if (currentVal <= 0)
+                            {
+                                var entityType = entry.Entity.GetType();
+                                var nextId = GetNextIdForEntity(entityType);
+                                idProp.CurrentValue = nextId;
+                            }
+                        }
+                    }
+                    catch
+                    {
+                        // Entity does not have an Id property
+                    }
+
+                    if (entry.Entity is BaseEntity baseEntity)
+                    {
+                        baseEntity.CreatedAt = DateTime.UtcNow;
+                    }
+                }
+                else if (entry.State == EntityState.Modified)
+                {
+                    if (entry.Entity is BaseEntity baseEntity)
+                    {
+                        baseEntity.UpdatedAt = DateTime.UtcNow;
+                    }
+                }
+            }
+
+            return await base.SaveChangesAsync(cancellationToken);
         }
     }
 }

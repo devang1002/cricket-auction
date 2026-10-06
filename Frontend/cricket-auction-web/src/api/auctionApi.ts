@@ -93,5 +93,10 @@ export const auctionApi = {
 
   removePlayerFromQueue: async (auctionId: number, playerId: number): Promise<void> => {
     await apiClient.delete(`/auctions/${auctionId}/queue/${playerId}`);
+  },
+
+  syncToCricketHeroes: async (auctionId: number, options?: { tournamentName?: string; format?: string; cricketHeroesApiUrl?: string }): Promise<any> => {
+    const res = await apiClient.post<ApiResponse<any>>(`/auctions/${auctionId}/sync-to-cricketheroes`, options || {});
+    return res.data;
   }
 };

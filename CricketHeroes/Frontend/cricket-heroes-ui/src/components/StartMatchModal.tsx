@@ -88,14 +88,16 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
         cricketApi.getPlayers({ pageSize: 100, isActive: true })
       ]);
 
-      if (tournRes.data.success) setTournaments(tournRes.data.data.items);
+      let loadedTournaments: Tournament[] = [];
+      let loadedTeams: Team[] = [];
+
+      if (tournRes.data.success) {
+        loadedTournaments = tournRes.data.data.items || [];
+        setTournaments(loadedTournaments);
+      }
       if (teamsRes.data.success) {
-        setTeams(teamsRes.data.data.items);
-        if (teamsRes.data.data.items.length >= 2) {
-          setTeam1Id(teamsRes.data.data.items[0].id);
-          setTeam2Id(teamsRes.data.data.items[1].id);
-          setTossWinnerId(teamsRes.data.data.items[0].id);
-        }
+        loadedTeams = teamsRes.data.data.items || [];
+        setTeams(loadedTeams);
       }
       if (playersRes.data.success) {
         const activeOnly = (playersRes.data.data.items || []).filter((p) => p.isActive !== false);
@@ -106,8 +108,61 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
           setOpeningBowlerId(activeOnly[2].id);
         }
       }
+
+      // Pre-select tournament teams if preselected or initial tournament
+      const targetTourneyId = preselectedTournamentId || tournamentId;
+      if (targetTourneyId) {
+        const tourney = loadedTournaments.find(t => t.id === targetTourneyId);
+        const tourneyTeamIds = tourney?.teamIds || [];
+        const validTeams = loadedTeams.filter(t => tourneyTeamIds.includes(t.id));
+        if (validTeams.length >= 2) {
+          setTeam1Id(validTeams[0].id);
+          setTeam2Id(validTeams[1].id);
+          setTossWinnerId(validTeams[0].id);
+        } else if (validTeams.length === 1) {
+          setTeam1Id(validTeams[0].id);
+          setTeam2Id(null);
+          setTossWinnerId(validTeams[0].id);
+        }
+      } else if (loadedTeams.length >= 2) {
+        setTeam1Id(loadedTeams[0].id);
+        setTeam2Id(loadedTeams[1].id);
+        setTossWinnerId(loadedTeams[0].id);
+      }
     } catch (err) {
       console.error(err);
+    }
+  };
+
+  const handleTournamentChange = (selectedId: number | null) => {
+    setTournamentId(selectedId);
+    setError(null);
+
+    if (selectedId) {
+      const tourney = tournaments.find(t => t.id === selectedId);
+      const tourneyTeamIds = tourney?.teamIds || [];
+      const validTeams = teams.filter(t => tourneyTeamIds.includes(t.id));
+
+      if (validTeams.length >= 2) {
+        setTeam1Id(validTeams[0].id);
+        setTeam2Id(validTeams[1].id);
+        setTossWinnerId(validTeams[0].id);
+      } else if (validTeams.length === 1) {
+        setTeam1Id(validTeams[0].id);
+        setTeam2Id(null);
+        setTossWinnerId(validTeams[0].id);
+      } else {
+        setTeam1Id(null);
+        setTeam2Id(null);
+        setTossWinnerId(null);
+      }
+    } else {
+      // No tournament / Friendly
+      if (teams.length >= 2) {
+        setTeam1Id(teams[0].id);
+        setTeam2Id(teams[1].id);
+        setTossWinnerId(teams[0].id);
+      }
     }
   };
 
@@ -122,12 +177,26 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
         teamName: quickTeamName.trim(),
         shortName: quickTeamShort.trim().toUpperCase(),
         homeGround: quickTeamCity.trim() || 'City Ground',
-        teamType: 'Grassroots'
+        teamType: tournamentId ? 'Franchise' : 'Grassroots'
       });
 
       if (res.data.success && res.data.data) {
         const newTeam = res.data.data;
         setTeams((prev) => [newTeam, ...prev]);
+
+        if (tournamentId) {
+          try {
+            await cricketApi.addTeamToTournament(tournamentId, newTeam.id);
+          } catch (e) {
+            console.error('Failed to link team to tournament', e);
+          }
+          setTournaments(prev => prev.map(tr => tr.id === tournamentId ? {
+            ...tr,
+            teamIds: [...(tr.teamIds || []), newTeam.id],
+            teamsCount: (tr.teamsCount || 0) + 1
+          } : tr));
+        }
+
         if (target === 'team1') setTeam1Id(newTeam.id);
         if (target === 'team2') setTeam2Id(newTeam.id);
         setShowQuickTeamModal(null);
@@ -141,6 +210,12 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
   };
 
   // Determine batting team based on toss
+  const selectedTournament = tournaments.find((t) => t.id === tournamentId);
+  const tournamentTeamIds = selectedTournament?.teamIds || [];
+  const availableTeams = tournamentId
+    ? teams.filter((t) => tournamentTeamIds.includes(t.id))
+    : teams;
+
   const selectedTeam1 = teams.find((t) => t.id === team1Id);
   const selectedTeam2 = teams.find((t) => t.id === team2Id);
 
@@ -209,16 +284,19 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
   };
 
   const filterPlayersByTeam = (teamId?: number | null, teamName?: string) => {
-    if (!teamId && !teamName) return allPlayers;
+    if (!teamId && !teamName) return [];
     const teamObj = teams.find(t => t.id === teamId);
+    const targetName = (teamName || teamObj?.teamName || '').trim().toLowerCase();
+
     const matched = allPlayers.filter(p => {
-      if (p.currentTeamId && p.currentTeamId === teamId) return true;
-      if (teamObj && teamObj.countryId && p.countryId === teamObj.countryId) return true;
-      if (teamObj && p.countryName && teamObj.teamName.toLowerCase().includes(p.countryName.toLowerCase())) return true;
-      if (teamName && p.countryName && teamName.toLowerCase().includes(p.countryName.toLowerCase())) return true;
+      if (teamId && p.currentTeamId === teamId) return true;
+      if (teamId && p.teamIds && p.teamIds.includes(teamId)) return true;
+      if (targetName && p.currentTeamName && p.currentTeamName.trim().toLowerCase() === targetName) return true;
+      if (targetName && p.teamNames && p.teamNames.some(tn => tn.trim().toLowerCase() === targetName)) return true;
       return false;
     });
-    return matched.length > 0 ? matched : allPlayers;
+
+    return matched;
   };
 
   if (!isOpen) return null;
@@ -293,16 +371,22 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
                 </label>
                 <select
                   value={tournamentId || ''}
-                  onChange={(e) => setTournamentId(e.target.value ? Number(e.target.value) : null)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none"
+                  onChange={(e) => handleTournamentChange(e.target.value ? Number(e.target.value) : null)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none font-semibold"
                 >
                   <option value="">⚡ Friendly / Individual Match (No Tournament)</option>
                   {tournaments.map((t) => (
                     <option key={t.id} value={t.id}>
-                      🏆 {t.tournamentName} ({t.format})
+                      🏆 {t.tournamentName} ({t.format}) - {t.teamIds?.length ?? t.teamsCount ?? 0} Teams
                     </option>
                   ))}
                 </select>
+                {selectedTournament && (
+                  <p className="text-[11px] text-emerald-400 mt-1.5 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    Filtered to <strong>{availableTeams.length} teams</strong> registered in {selectedTournament.tournamentName}
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-4">
@@ -389,6 +473,35 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
           {/* STEP 2: TEAMS SELECTION */}
           {step === 2 && (
             <div className="space-y-4">
+              {selectedTournament ? (
+                <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Trophy className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span className="text-xs text-emerald-300 font-medium">
+                      Tournament: <strong className="text-white">{selectedTournament.tournamentName}</strong> ({availableTeams.length} registered {availableTeams.length === 1 ? 'team' : 'teams'})
+                    </span>
+                  </div>
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30 uppercase tracking-wider">
+                    Registered Only
+                  </span>
+                </div>
+              ) : (
+                <div className="p-3 rounded-xl bg-slate-800/60 border border-slate-700 flex items-center gap-2 text-xs text-slate-300">
+                  <Zap className="w-4 h-4 text-amber-400 shrink-0" />
+                  <span>Friendly / Open Match: Selecting from all available teams ({teams.length})</span>
+                </div>
+              )}
+
+              {tournamentId && availableTeams.length === 0 ? (
+                <div className="p-6 rounded-2xl bg-slate-950 border border-amber-500/30 text-center space-y-3">
+                  <AlertCircle className="w-8 h-8 text-amber-400 mx-auto" />
+                  <h4 className="text-sm font-bold text-white">No Teams Registered Yet</h4>
+                  <p className="text-xs text-slate-400 max-w-md mx-auto">
+                    '{selectedTournament?.tournamentName}' does not have any teams enrolled yet. Click "+ Quick Add" on Team A or Team B below to create and register teams for this tournament.
+                  </p>
+                </div>
+              ) : null}
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Team 1 */}
                 <div className="p-4 rounded-xl bg-slate-800/60 border border-slate-700 space-y-3">
@@ -408,7 +521,7 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
                     className="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:border-emerald-500 outline-none font-semibold"
                   >
                     <option value="">Select Team A</option>
-                    {teams.map((t) => (
+                    {availableTeams.map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.teamName} ({t.shortName})
                       </option>
@@ -417,7 +530,7 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
                   {selectedTeam1 && (
                     <div className="text-xs text-slate-400 flex items-center gap-2">
                       <Shield className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>{selectedTeam1.homeGround || 'Local Club'}</span>
+                      <span>{selectedTeam1.homeGround || selectedTeam1.teamType || 'Local Club'}</span>
                     </div>
                   )}
                 </div>
@@ -440,7 +553,7 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
                     className="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:border-blue-500 outline-none font-semibold"
                   >
                     <option value="">Select Team B</option>
-                    {teams.map((t) => (
+                    {availableTeams.map((t) => (
                       <option key={t.id} value={t.id}>
                         {t.teamName} ({t.shortName})
                       </option>
@@ -449,7 +562,7 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
                   {selectedTeam2 && (
                     <div className="text-xs text-slate-400 flex items-center gap-2">
                       <Shield className="w-3.5 h-3.5 text-blue-400" />
-                      <span>{selectedTeam2.homeGround || 'Local Club'}</span>
+                      <span>{selectedTeam2.homeGround || selectedTeam2.teamType || 'Local Club'}</span>
                     </div>
                   )}
                 </div>

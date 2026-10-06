@@ -1,7 +1,9 @@
 using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using MongoDB.EntityFrameworkCore.Extensions;
 using CricketAuction.Application.Interfaces.Services;
 using CricketAuction.Domain.Common;
 using CricketAuction.Domain.Entities;
@@ -16,6 +18,7 @@ namespace CricketAuction.Persistence.Context
             : base(options)
         {
             _currentUserService = currentUserService;
+            Database.AutoTransactionBehavior = AutoTransactionBehavior.Never;
         }
 
         public DbSet<User> Users => Set<User>();
@@ -52,6 +55,38 @@ namespace CricketAuction.Persistence.Context
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            // Map MongoDB Collections in CricketEcosystemDb
+            modelBuilder.Entity<User>().ToCollection("Auction_Users");
+            modelBuilder.Entity<Role>().ToCollection("Auction_Roles");
+            modelBuilder.Entity<Permission>().ToCollection("Auction_Permissions");
+            modelBuilder.Entity<RolePermission>().ToCollection("Auction_RolePermissions");
+
+            modelBuilder.Entity<Season>().ToCollection("Auction_Seasons");
+            modelBuilder.Entity<Auction>().ToCollection("Auction_Auctions");
+            modelBuilder.Entity<AuctionRule>().ToCollection("Auction_Rules");
+            modelBuilder.Entity<AuctionBidIncrementRule>().ToCollection("Auction_BidIncrementRules");
+
+            modelBuilder.Entity<Team>().ToCollection("Auction_Teams");
+            modelBuilder.Entity<TeamUser>().ToCollection("Auction_TeamUsers");
+            modelBuilder.Entity<TeamSquad>().ToCollection("Auction_TeamSquads");
+            modelBuilder.Entity<TeamPurseTransaction>().ToCollection("Auction_TeamPurseTransactions");
+
+            modelBuilder.Entity<Player>().ToCollection("Auction_Players");
+            modelBuilder.Entity<PlayerCategory>().ToCollection("Auction_PlayerCategories");
+            modelBuilder.Entity<PlayerRegistration>().ToCollection("Auction_PlayerRegistrations");
+            modelBuilder.Entity<PlayerCareerStats>().ToCollection("Auction_PlayerCareerStats");
+            modelBuilder.Entity<PlayerSeasonStats>().ToCollection("Auction_PlayerSeasonStats");
+            modelBuilder.Entity<PlayerRetention>().ToCollection("Auction_PlayerRetentions");
+            modelBuilder.Entity<PlayerRelease>().ToCollection("Auction_PlayerReleases");
+
+            modelBuilder.Entity<AuctionQueue>().ToCollection("Auction_Queues");
+            modelBuilder.Entity<AuctionBid>().ToCollection("Auction_Bids");
+            modelBuilder.Entity<AuctionResult>().ToCollection("Auction_Results");
+
+            modelBuilder.Entity<Notification>().ToCollection("Auction_Notifications");
+            modelBuilder.Entity<AuditLog>().ToCollection("Auction_AuditLogs");
+            modelBuilder.Entity<SystemSetting>().ToCollection("Auction_SystemSettings");
 
             // User & Auth Configuration
             modelBuilder.Entity<User>(entity =>
@@ -90,13 +125,14 @@ namespace CricketAuction.Persistence.Context
                       .OnDelete(DeleteBehavior.Cascade);
             });
 
-            // Season & Auction
             modelBuilder.Entity<Season>(entity =>
             {
                 entity.HasKey(e => e.Id);
                 entity.HasIndex(e => e.Code).IsUnique();
                 entity.Property(e => e.Name).HasMaxLength(150).IsRequired();
                 entity.Property(e => e.Code).HasMaxLength(20).IsRequired();
+                entity.Property(e => e.FranchiseRegistrationFee).HasPrecision(18, 2);
+                entity.Property(e => e.FranchiseDefaultPurse).HasPrecision(18, 2);
             });
 
             modelBuilder.Entity<Auction>(entity =>
@@ -391,25 +427,115 @@ namespace CricketAuction.Persistence.Context
                 entity.HasIndex(e => e.SettingKey).IsUnique();
                 entity.Property(e => e.SettingKey).HasMaxLength(100).IsRequired();
             });
+
+            // Auto-generate temporary IDs in memory for MongoDB ChangeTracker
+            foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+            {
+                var idProp = entityType.FindProperty("Id");
+                if (idProp != null && idProp.ClrType == typeof(int))
+                {
+                    idProp.SetValueGeneratorFactory((_, _) => new IntIdValueGenerator());
+                }
+            }
+        }
+
+        public class IntIdValueGenerator : Microsoft.EntityFrameworkCore.ValueGeneration.ValueGenerator<int>
+        {
+            public override bool GeneratesTemporaryValues => false;
+
+            public override int Next(Microsoft.EntityFrameworkCore.ChangeTracking.EntityEntry entry)
+            {
+                if (entry.Context is CricketAuctionDbContext db)
+                {
+                    return db.GetNextIdForEntity(entry.Entity.GetType());
+                }
+                return 1;
+            }
+        }
+
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, int> _maxIdCounters = new();
+
+        public int GetNextIdForEntity(Type entityType)
+        {
+            return _maxIdCounters.AddOrUpdate(entityType,
+                t =>
+                {
+                    try
+                    {
+                        if (t == typeof(User)) return (Users.AsNoTracking().Select(u => u.Id).ToList() is { Count: > 0 } uIds ? uIds.Max() : 0) + 1;
+                        if (t == typeof(Role)) return (Roles.AsNoTracking().Select(r => r.Id).ToList() is { Count: > 0 } rIds ? rIds.Max() : 0) + 1;
+                        if (t == typeof(Permission)) return (Permissions.AsNoTracking().Select(p => p.Id).ToList() is { Count: > 0 } pIds ? pIds.Max() : 0) + 1;
+                        if (t == typeof(RolePermission)) return (RolePermissions.AsNoTracking().Select(rp => rp.Id).ToList() is { Count: > 0 } rpIds ? rpIds.Max() : 0) + 1;
+                        if (t == typeof(Season)) return (Seasons.AsNoTracking().Select(s => s.Id).ToList() is { Count: > 0 } sIds ? sIds.Max() : 0) + 1;
+                        if (t == typeof(Auction)) return (Auctions.AsNoTracking().Select(a => a.Id).ToList() is { Count: > 0 } aIds ? aIds.Max() : 0) + 1;
+                        if (t == typeof(AuctionRule)) return (AuctionRules.AsNoTracking().Select(r => r.Id).ToList() is { Count: > 0 } arIds ? arIds.Max() : 0) + 1;
+                        if (t == typeof(AuctionBidIncrementRule)) return (AuctionBidIncrementRules.AsNoTracking().Select(r => r.Id).ToList() is { Count: > 0 } brIds ? brIds.Max() : 0) + 1;
+                        if (t == typeof(Team)) return (Teams.AsNoTracking().Select(tm => tm.Id).ToList() is { Count: > 0 } tmIds ? tmIds.Max() : 0) + 1;
+                        if (t == typeof(TeamUser)) return (TeamUsers.AsNoTracking().Select(tu => tu.Id).ToList() is { Count: > 0 } tuIds ? tuIds.Max() : 0) + 1;
+                        if (t == typeof(TeamSquad)) return (TeamSquads.AsNoTracking().Select(ts => ts.Id).ToList() is { Count: > 0 } tsIds ? tsIds.Max() : 0) + 1;
+                        if (t == typeof(TeamPurseTransaction)) return (TeamPurseTransactions.AsNoTracking().Select(tp => tp.Id).ToList() is { Count: > 0 } tpIds ? tpIds.Max() : 0) + 1;
+                        if (t == typeof(Player)) return (Players.AsNoTracking().Select(p => p.Id).ToList() is { Count: > 0 } pIds ? pIds.Max() : 0) + 1;
+                        if (t == typeof(PlayerCategory)) return (PlayerCategories.AsNoTracking().Select(c => c.Id).ToList() is { Count: > 0 } cIds ? cIds.Max() : 0) + 1;
+                        if (t == typeof(PlayerRegistration)) return (PlayerRegistrations.AsNoTracking().Select(pr => pr.Id).ToList() is { Count: > 0 } prIds ? prIds.Max() : 0) + 1;
+                        if (t == typeof(PlayerCareerStats)) return (PlayerCareerStats.AsNoTracking().Select(ps => ps.Id).ToList() is { Count: > 0 } pcsIds ? pcsIds.Max() : 0) + 1;
+                        if (t == typeof(PlayerSeasonStats)) return (PlayerSeasonStats.AsNoTracking().Select(ps => ps.Id).ToList() is { Count: > 0 } pssIds ? pssIds.Max() : 0) + 1;
+                        if (t == typeof(PlayerRetention)) return (PlayerRetentions.AsNoTracking().Select(pr => pr.Id).ToList() is { Count: > 0 } prtIds ? prtIds.Max() : 0) + 1;
+                        if (t == typeof(PlayerRelease)) return (PlayerReleases.AsNoTracking().Select(pr => pr.Id).ToList() is { Count: > 0 } prlIds ? prlIds.Max() : 0) + 1;
+                        if (t == typeof(AuctionQueue)) return (AuctionQueues.AsNoTracking().Select(q => q.Id).ToList() is { Count: > 0 } qIds ? qIds.Max() : 0) + 1;
+                        if (t == typeof(AuctionBid)) return (AuctionBids.AsNoTracking().Select(b => b.Id).ToList() is { Count: > 0 } bIds ? bIds.Max() : 0) + 1;
+                        if (t == typeof(AuctionResult)) return (AuctionResults.AsNoTracking().Select(r => r.Id).ToList() is { Count: > 0 } resIds ? resIds.Max() : 0) + 1;
+                        if (t == typeof(Notification)) return (Notifications.AsNoTracking().Select(n => n.Id).ToList() is { Count: > 0 } nIds ? nIds.Max() : 0) + 1;
+                        if (t == typeof(AuditLog)) return (AuditLogs.AsNoTracking().Select(al => al.Id).ToList() is { Count: > 0 } alIds ? alIds.Max() : 0) + 1;
+                        if (t == typeof(SystemSetting)) return (SystemSettings.AsNoTracking().Select(ss => ss.Id).ToList() is { Count: > 0 } ssIds ? ssIds.Max() : 0) + 1;
+                    }
+                    catch
+                    {
+                    }
+                    return 1;
+                },
+                (t, current) => current + 1);
         }
 
         public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
         {
             var currentUsername = _currentUserService?.Username ?? "System";
 
-            foreach (var entry in ChangeTracker.Entries<BaseEntity>())
+            foreach (var entry in ChangeTracker.Entries())
             {
-                switch (entry.State)
+                if (entry.State == EntityState.Added)
                 {
-                    case EntityState.Added:
-                        entry.Entity.CreatedAt = DateTime.UtcNow;
-                        entry.Entity.CreatedBy = currentUsername;
-                        break;
+                    try
+                    {
+                        var idProp = entry.Property("Id");
+                        if (idProp != null && idProp.Metadata.ClrType == typeof(int))
+                        {
+                            var currentVal = (int)(idProp.CurrentValue ?? 0);
+                            if (currentVal <= 0)
+                            {
+                                var entityType = entry.Entity.GetType();
+                                var nextId = GetNextIdForEntity(entityType);
+                                idProp.CurrentValue = nextId;
+                            }
+                        }
+                    }
+                    catch
+                    {
+                        // Entity does not have an Id property
+                    }
 
-                    case EntityState.Modified:
-                        entry.Entity.UpdatedAt = DateTime.UtcNow;
-                        entry.Entity.UpdatedBy = currentUsername;
-                        break;
+                    if (entry.Entity is BaseEntity baseEntity)
+                    {
+                        baseEntity.CreatedAt = DateTime.UtcNow;
+                        baseEntity.CreatedBy = currentUsername;
+                    }
+                }
+                else if (entry.State == EntityState.Modified)
+                {
+                    if (entry.Entity is BaseEntity baseEntity)
+                    {
+                        baseEntity.UpdatedAt = DateTime.UtcNow;
+                        baseEntity.UpdatedBy = currentUsername;
+                    }
                 }
             }
 

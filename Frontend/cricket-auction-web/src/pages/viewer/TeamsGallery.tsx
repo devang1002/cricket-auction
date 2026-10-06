@@ -1,12 +1,16 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { PageHeader } from '../../components/common/PageHeader';
 import { teamApi } from '../../api/teamApi';
-import { Team, TeamSquadMember } from '../../types';
+import { auctionApi } from '../../api/auctionApi';
+import { Team, TeamSquadMember, Season, SeasonStatus } from '../../types';
 import { formatCurrency, formatPlayerType } from '../../utils/formatters';
-import { Users, Coins, Globe, ArrowRight, Shield, Search, LayoutGrid, ListFilter, Award } from 'lucide-react';
+import { Users, Coins, Globe, ArrowRight, Shield, Search, LayoutGrid, ListFilter, Award, Eye, Trophy } from 'lucide-react';
 import { Modal } from '../../components/common/Modal';
 
 export const TeamsGallery: React.FC = () => {
+  const [seasons, setSeasons] = useState<Season[]>([]);
+  const [selectedSeasonId, setSelectedSeasonId] = useState<number | 'all'>('all');
   const [teams, setTeams] = useState<Team[]>([]);
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
   const [squad, setSquad] = useState<TeamSquadMember[]>([]);
@@ -17,10 +21,33 @@ export const TeamsGallery: React.FC = () => {
   const [playerSearch, setPlayerSearch] = useState('');
   const [activeTabTeamId, setActiveTabTeamId] = useState<number | 'all'>('all');
 
+  // Load Seasons list
+  useEffect(() => {
+    const loadSeasons = async () => {
+      try {
+        const data = await auctionApi.getSeasons();
+        const list = Array.isArray(data) ? data : [];
+        setSeasons(list);
+        if (list.length > 0) {
+          const activeSeason = list.find((s) => s.status === SeasonStatus.Active || Number(s.status) === 3);
+          if (activeSeason) {
+            setSelectedSeasonId(activeSeason.id);
+          }
+        }
+      } catch (e) {
+        console.error('Failed to load seasons', e);
+      }
+    };
+    loadSeasons();
+  }, []);
+
+  // Fetch Teams and their squads based on selected season
   useEffect(() => {
     const fetchTeamsAndSquads = async () => {
+      setLoading(true);
       try {
-        const data = await teamApi.getTeams();
+        const seasonParam = selectedSeasonId === 'all' ? undefined : Number(selectedSeasonId);
+        const data = await teamApi.getTeams(seasonParam);
         const list = Array.isArray(data) ? data : [];
         setTeams(list);
 
@@ -38,14 +65,14 @@ export const TeamsGallery: React.FC = () => {
         );
         setAllSquads(squadMap);
       } catch (e) {
-        console.error(e);
+        console.error('Failed to fetch teams', e);
         setTeams([]);
       } finally {
         setLoading(false);
       }
     };
     fetchTeamsAndSquads();
-  }, []);
+  }, [selectedSeasonId]);
 
   const handleViewSquad = async (team: Team) => {
     setSelectedTeam(team);
@@ -69,54 +96,128 @@ export const TeamsGallery: React.FC = () => {
     ? teams 
     : teams.filter(t => t.id === activeTabTeamId);
 
+  const currentSeasonObj = seasons.find(s => s.id === selectedSeasonId);
+
   return (
     <div className="space-y-6 animate-in fade-in">
       <PageHeader
         title="Franchise Hub & Squad Gallery"
-        subtitle="Explore all league franchises, active rosters, purse balances, and player lists"
-        badge="SQUADS & TEAMS"
+        subtitle="Explore all league franchises, active rosters, purse balances, and signed players (View Only Mode)"
+        badge="LEAGUE FRANCHISES"
       >
-        <div className="flex items-center space-x-2 bg-slate-900 p-1 rounded-xl border border-slate-800">
-          <button
-            type="button"
-            onClick={() => setViewMode('cards')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1.5 ${
-              viewMode === 'cards'
-                ? 'bg-amber-500 text-black shadow-md'
-                : 'text-slate-400 hover:text-white'
-            }`}
+        <div className="flex items-center space-x-3">
+          <Link
+            to="/register-franchise"
+            className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-blue-500/40 transition flex items-center space-x-1.5 shadow-sm"
           >
-            <LayoutGrid className="w-3.5 h-3.5" />
-            <span>Franchise Cards</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode('rosters')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1.5 ${
-              viewMode === 'rosters'
-                ? 'bg-amber-500 text-black shadow-md'
-                : 'text-slate-400 hover:text-white'
-            }`}
-          >
-            <ListFilter className="w-3.5 h-3.5" />
-            <span>All Teams Roster</span>
-          </button>
+            <Shield className="w-3.5 h-3.5" />
+            <span>Apply for Franchise</span>
+          </Link>
+          <div className="flex items-center space-x-2 bg-slate-900 p-1 rounded-xl border border-slate-800">
+            <button
+              type="button"
+              onClick={() => setViewMode('cards')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1.5 ${
+                viewMode === 'cards'
+                  ? 'bg-amber-500 text-black shadow-md'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span>Franchise Cards</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('rosters')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1.5 ${
+                viewMode === 'rosters'
+                  ? 'bg-amber-500 text-black shadow-md'
+                  : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <ListFilter className="w-3.5 h-3.5" />
+              <span>All Teams Roster</span>
+            </button>
+          </div>
         </div>
       </PageHeader>
 
-      {/* View Mode: Cards Overview */}
-      {viewMode === 'cards' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {(Array.isArray(teams) ? teams : []).map((team) => {
+      {/* View-Only League Selector Bar */}
+      <div className="glass-panel p-4 rounded-2xl border border-slate-800 bg-slate-900/70 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center space-x-3">
+          <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
+            <Trophy className="w-4 h-4" />
+          </div>
+          <div>
+            <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider font-mono">
+              SELECT LEAGUE / TOURNAMENT
+            </div>
+            <div className="text-sm font-extrabold text-white">
+              {currentSeasonObj ? `${currentSeasonObj.name} (${currentSeasonObj.code || (currentSeasonObj.startDate ? new Date(currentSeasonObj.startDate).getFullYear() : '')})` : 'All Registered Tournaments'}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center space-x-3 flex-wrap gap-2">
+          <div className="flex items-center space-x-2 text-xs">
+            <span className="text-slate-400 font-mono">League:</span>
+            <select
+              value={selectedSeasonId}
+              onChange={(e) => {
+                const val = e.target.value === 'all' ? 'all' : Number(e.target.value);
+                setSelectedSeasonId(val);
+                setActiveTabTeamId('all');
+              }}
+              className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-amber-300 font-bold font-mono focus:outline-none focus:border-amber-500"
+            >
+              <option value="all">🌐 All Leagues & Tournaments</option>
+              {seasons.map((s) => (
+                <option key={s.id} value={s.id}>
+                  🏆 {s.name} ({s.code || (s.startDate ? new Date(s.startDate).getFullYear() : '')})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex items-center space-x-1.5 px-3 py-1 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 text-xs font-mono">
+            <Eye className="w-3.5 h-3.5" />
+            <span>SPECTATOR / VIEW ONLY</span>
+          </div>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="py-16 text-center text-slate-400 font-mono text-xs flex flex-col items-center justify-center space-y-3">
+          <div className="w-8 h-8 rounded-full border-2 border-amber-500 border-t-transparent animate-spin" />
+          <span>Loading League Franchises & Rosters...</span>
+        </div>
+      ) : teams.length === 0 ? (
+        <div className="glass-panel p-12 rounded-3xl border border-slate-800 bg-slate-900/60 text-center max-w-md mx-auto space-y-3">
+          <Users className="w-12 h-12 text-slate-600 mx-auto" />
+          <h3 className="text-base font-bold text-white font-display">No Franchises Found</h3>
+          <p className="text-xs text-slate-400">
+            There are no registered franchises in this league yet.
+          </p>
+        </div>
+      ) : viewMode === 'cards' ? (
+        /* View Mode: Cards Overview */
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {teams.map((team) => {
             const teamSquad = allSquads[team.id] || [];
             return (
               <div
                 key={team.id}
-                className="glass-panel rounded-3xl p-6 border border-slate-800 bg-slate-900/60 flex flex-col justify-between hover:border-amber-500/40 transition group shadow-xl"
+                className="glass-panel rounded-3xl p-6 border border-slate-800 bg-slate-900/60 flex flex-col justify-between hover:border-amber-500/40 transition group shadow-xl relative overflow-hidden"
               >
+                {/* Team accent border top */}
+                <div
+                  className="absolute top-0 left-0 right-0 h-1.5"
+                  style={{ backgroundColor: team.primaryColor || '#f59e0b' }}
+                />
+
                 <div>
                   {/* Header Badge */}
-                  <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center justify-between mb-4 mt-1">
                     <span
                       className="px-3 py-1 rounded-xl text-xs font-black text-black font-mono shadow-lg"
                       style={{ backgroundColor: team.primaryColor || '#f59e0b' }}
@@ -128,13 +229,27 @@ export const TeamsGallery: React.FC = () => {
                     </span>
                   </div>
 
-                  <h3 className="text-xl font-black text-white font-display leading-tight">{team.teamName}</h3>
-                  <p className="text-xs text-slate-400 mt-1">
-                    Owner: <strong className="text-slate-200">{team.ownerName || 'Board'}</strong>
-                  </p>
+                  <div className="flex items-center space-x-3 mb-2">
+                    {team.logo ? (
+                      <img
+                        src={team.logo}
+                        alt=""
+                        className="w-10 h-10 rounded-xl object-cover border border-slate-700 shrink-0"
+                        onError={(e) => {
+                          (e.target as HTMLElement).style.display = 'none';
+                        }}
+                      />
+                    ) : null}
+                    <div>
+                      <h3 className="text-lg font-black text-white font-display leading-tight">{team.teamName}</h3>
+                      <p className="text-xs text-slate-400 mt-0.5">
+                        Owner: <strong className="text-slate-200">{team.ownerName || 'Board'}</strong>
+                      </p>
+                    </div>
+                  </div>
 
                   {/* Stats Box */}
-                  <div className="mt-5 p-3.5 rounded-2xl bg-slate-950 border border-slate-800/80 space-y-2.5">
+                  <div className="mt-4 p-3.5 rounded-2xl bg-slate-950 border border-slate-800/80 space-y-2.5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-slate-400 font-mono">Remaining Purse:</span>
                       <span className="font-extrabold text-emerald-400 font-mono text-sm">
@@ -171,6 +286,7 @@ export const TeamsGallery: React.FC = () => {
                 </div>
 
                 <button
+                  type="button"
                   onClick={() => handleViewSquad(team)}
                   className="mt-6 w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs uppercase tracking-wider transition flex items-center justify-center space-x-1.5"
                 >
@@ -190,7 +306,7 @@ export const TeamsGallery: React.FC = () => {
               <Search className="w-4 h-4 text-slate-400" />
               <input
                 type="text"
-                placeholder="Filter player across all teams..."
+                placeholder="Filter player across all teams in this league..."
                 value={playerSearch}
                 onChange={(e) => setPlayerSearch(e.target.value)}
                 className="w-full bg-transparent text-xs text-white placeholder:text-slate-500 focus:outline-none"
@@ -368,4 +484,3 @@ export const TeamsGallery: React.FC = () => {
     </div>
   );
 };
-

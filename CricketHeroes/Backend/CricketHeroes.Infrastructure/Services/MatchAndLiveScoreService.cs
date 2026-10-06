@@ -58,12 +58,14 @@ namespace CricketHeroes.Infrastructure.Services
                 query = query.Where(m => m.MatchType == matchType);
             }
 
-            var totalCount = await query.CountAsync(ct);
-            var matches = await query
+            var allMatches = await query
                 .OrderByDescending(m => m.MatchDate)
+                .ToListAsync(ct);
+            var totalCount = allMatches.Count;
+            var matches = allMatches
                 .Skip((pagination.PageNumber - 1) * pagination.PageSize)
                 .Take(pagination.PageSize)
-                .ToListAsync(ct);
+                .ToList();
 
             var dtos = matches.Select(m =>
             {

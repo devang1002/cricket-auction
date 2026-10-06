@@ -88,7 +88,7 @@ namespace CricketAuction.Persistence.Repositories
 
         public async Task BeginTransactionAsync()
         {
-            if (_context.Database.ProviderName != "Microsoft.EntityFrameworkCore.InMemory")
+            if (_context.Database.ProviderName != "Microsoft.EntityFrameworkCore.InMemory" && _context.Database.ProviderName?.Contains("MongoDB") != true)
             {
                 _transaction = await _context.Database.BeginTransactionAsync();
             }
@@ -126,7 +126,7 @@ namespace CricketAuction.Persistence.Repositories
 
         public async Task ExecuteTransactionAsync(Func<Task> action)
         {
-            if (_context.Database.ProviderName == "Microsoft.EntityFrameworkCore.InMemory")
+            if (_context.Database.ProviderName == "Microsoft.EntityFrameworkCore.InMemory" || _context.Database.ProviderName?.Contains("MongoDB") == true)
             {
                 await action();
                 await _context.SaveChangesAsync();
@@ -153,7 +153,7 @@ namespace CricketAuction.Persistence.Repositories
 
         public async Task<T> ExecuteTransactionAsync<T>(Func<Task<T>> action)
         {
-            if (_context.Database.ProviderName == "Microsoft.EntityFrameworkCore.InMemory")
+            if (_context.Database.ProviderName == "Microsoft.EntityFrameworkCore.InMemory" || _context.Database.ProviderName?.Contains("MongoDB") == true)
             {
                 var res = await action();
                 await _context.SaveChangesAsync();

@@ -39,7 +39,9 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
   const canManageTimer = hasAdminPrivileges || isAuctioneer;
 
   const teamsList = state.allTeams || state.teamPurses || [];
-  const currentTeamSummary = teamsList.find((t: any) => (Number(t.teamId || t.id) === Number(user?.teamId)));
+  const currentTeamSummary = (user?.teamId && Number(user.teamId) > 0)
+    ? teamsList.find((t: any) => (Number(t.teamId || t.id) === Number(user.teamId)) && (t.status === undefined || t.status === true || t.status === 1))
+    : null;
   const isWinning = Boolean(
     user?.teamId &&
     state.currentWinningTeamId &&
@@ -274,23 +276,21 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
 
       {/* Bottom Section: Team Manager Bidding Controls */}
       <div className="mt-6 pt-6 border-t border-slate-800">
-        {isTeamManager ? (
+        {isTeamManager && currentTeamSummary ? (
           <div>
             {/* User Franchise Status Bar */}
-            {currentTeamSummary && (
-              <div className="flex items-center justify-between mb-4 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs">
-                <div>
-                  <span className="text-slate-400 font-mono">Your Franchise: </span>
-                  <span className="font-bold text-white">{currentTeamSummary.teamName}</span>
-                </div>
-                <div>
-                  <span className="text-slate-400 font-mono">Purse: </span>
-                  <span className="font-bold text-emerald-400 font-mono">
-                    {formatCurrency(currentTeamSummary.currentPurse)}
-                  </span>
-                </div>
+            <div className="flex items-center justify-between mb-4 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs">
+              <div>
+                <span className="text-slate-400 font-mono">Your Franchise: </span>
+                <span className="font-bold text-white">{currentTeamSummary.teamName}</span>
               </div>
-            )}
+              <div>
+                <span className="text-slate-400 font-mono">Purse: </span>
+                <span className="font-bold text-emerald-400 font-mono">
+                  {formatCurrency(currentTeamSummary.currentPurse)}
+                </span>
+              </div>
+            </div>
 
             {isWinning ? (
               <div className="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-center">
@@ -312,7 +312,7 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
                     <button
                       key={index}
                       type="button"
-                      disabled={isSubmitting || (currentTeamSummary && currentTeamSummary.currentPurse < opt)}
+                      disabled={isSubmitting || currentTeamSummary.currentPurse < opt || !isLive || !hasPlayer}
                       onClick={() => handleQuickBid(opt)}
                       className={`px-3 py-2.5 rounded-xl font-mono font-bold text-xs border transition-all ${
                         index === 0
@@ -328,7 +328,7 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
                 {/* Primary Raise Bid Button */}
                 <button
                   type="button"
-                  disabled={isSubmitting || (currentTeamSummary && currentTeamSummary.currentPurse < nextMinBid)}
+                  disabled={isSubmitting || currentTeamSummary.currentPurse < nextMinBid || !isLive || !hasPlayer}
                   onClick={() => handleQuickBid(nextMinBid)}
                   className="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 hover:from-amber-400 hover:to-yellow-200 text-black font-extrabold text-base tracking-wide uppercase transition-all shadow-xl shadow-amber-500/25 flex items-center justify-center space-x-2 font-display disabled:opacity-40"
                 >
@@ -338,12 +338,32 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
               </div>
             )}
           </div>
+        ) : isTeamManager && !currentTeamSummary ? (
+          <div className="text-center py-4 px-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300 space-y-1 animate-in fade-in">
+            <div className="font-bold flex items-center justify-center gap-1.5 text-amber-400">
+              <AlertTriangle className="w-4 h-4" />
+              <span>Franchise Not Registered in this Tournament</span>
+            </div>
+            <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
+              Your franchise is not registered / approved for <strong>{state.auctionName || 'this tournament'}</strong>. Only registered franchises in this league can place live bids.
+            </p>
+          </div>
+        ) : canManageTimer ? (
+          <div className="text-center py-4 px-3 rounded-xl bg-purple-500/10 border border-purple-500/30 text-xs text-purple-300 space-y-1 animate-in fade-in">
+            <div className="font-bold flex items-center justify-center gap-1.5 text-purple-400">
+              <ShieldCheck className="w-4 h-4" />
+              <span>Auction Official / Admin Desk</span>
+            </div>
+            <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
+              You are adjudicating the live auction. Real-time bids are submitted exclusively by registered franchise managers.
+            </p>
+          </div>
         ) : (
           <div className="text-center py-4 px-3 rounded-xl bg-slate-950/60 border border-slate-800 text-xs text-slate-400">
             {user ? (
-              <span>Logged in as <strong className="text-slate-200">{user.fullName}</strong> ({user.roleType}). Only authorized Franchise Managers can submit bids.</span>
+              <span>Logged in as <strong className="text-slate-200">{user.fullName || user.username}</strong> ({user.roleType}). Only registered & approved Franchise Managers in this auction can submit bids.</span>
             ) : (
-              <span>Public Live Viewer mode. Sign in with a Franchise Manager account to place real-time bids.</span>
+              <span>Public Live Viewer mode. Sign in with an approved Franchise Manager account to place real-time bids.</span>
             )}
           </div>
         )}

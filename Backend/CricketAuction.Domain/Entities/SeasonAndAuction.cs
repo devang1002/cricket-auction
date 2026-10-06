@@ -12,6 +12,10 @@ namespace CricketAuction.Domain.Entities
         public string? Description { get; set; }
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
+        public DateTime? RegistrationStartDate { get; set; }
+        public DateTime? RegistrationEndDate { get; set; }
+        public decimal? FranchiseRegistrationFee { get; set; } = 0;
+        public decimal? FranchiseDefaultPurse { get; set; } = 1000000000;
         public SeasonStatus Status { get; set; } = SeasonStatus.Draft;
 
         public ICollection<Auction> Auctions { get; set; } = new List<Auction>();

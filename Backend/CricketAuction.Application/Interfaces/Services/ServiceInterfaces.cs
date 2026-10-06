@@ -86,6 +86,10 @@ namespace CricketAuction.Application.Interfaces.Services
         Task<ApiResponse> ReorderAuctionQueueAsync(ReorderQueueDto request);
         Task<ApiResponse> AddPlayerToQueueAsync(int auctionId, int playerId, int setNumber = 1);
         Task<ApiResponse> RemovePlayerFromQueueAsync(int auctionId, int playerId);
+
+        // Public Discovery & Sync
+        Task<ApiResponse<List<PublicActiveLeagueDto>>> GetActiveLeaguesForPublicAsync();
+        Task<ApiResponse<AuctionSyncResponseDto>> SyncAuctionToCricketHeroesAsync(AuctionSyncRequestDto request);
     }
 
     public interface IBiddingService
@@ -118,6 +122,8 @@ namespace CricketAuction.Application.Interfaces.Services
         Task<ApiResponse<TeamDto>> UpdateTeamAsync(int id, UpdateTeamDto request);
         Task<ApiResponse> DeleteTeamAsync(int id);
         Task<ApiResponse<TeamDashboardDto>> GetTeamDashboardAsync(int teamId, int? seasonId = null);
+        Task<ApiResponse<TeamDto>> PublicRegisterFranchiseAsync(PublicRegisterFranchiseDto request);
+        Task<ApiResponse<TeamDto>> ApproveFranchiseAsync(int teamId, ApproveFranchiseDto request);
     }
 
     public interface ISquadService
@@ -152,6 +158,7 @@ namespace CricketAuction.Application.Interfaces.Services
         Task<ApiResponse<PlayerRegistrationDto>> RegisterPlayerAsync(RegisterPlayerDto request);
         Task<ApiResponse> BulkRegisterPlayersAsync(BulkRegisterPlayersDto request);
         Task<ApiResponse<PlayerRegistrationDto>> ApproveRegistrationAsync(ApproveRegistrationDto request);
+        Task<ApiResponse<PlayerRegistrationDto>> SelfNominatePlayerAsync(SelfNominatePlayerDto request);
     }
 
     public interface IRetentionService

@@ -62,7 +62,7 @@ namespace CricketAuction.Infrastructure.Services
             var unsoldResults = results.Where(r => r.ResultType == AuctionResultType.Unsold).ToList();
 
             var teams = await _unitOfWork.Teams.GetAsync(
-                t => t.SeasonId == auction.SeasonId && !t.IsDeleted,
+                t => t.SeasonId == auction.SeasonId && !t.IsDeleted && t.Status,
                 includes: new List<System.Linq.Expressions.Expression<Func<Team, object>>> { t => t.SquadMembers }
             );
 

@@ -183,9 +183,9 @@ namespace CricketHeroes.API.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetTeams([FromQuery] PaginationParams pagination, [FromQuery] string? teamType, [FromQuery] int? countryId, CancellationToken ct)
+        public async Task<IActionResult> GetTeams([FromQuery] PaginationParams pagination, [FromQuery] string? teamType, [FromQuery] int? countryId, [FromQuery] int? tournamentId, CancellationToken ct)
         {
-            var res = await _teamService.GetTeamsAsync(pagination, teamType, countryId, ct);
+            var res = await _teamService.GetTeamsAsync(pagination, teamType, countryId, tournamentId, ct);
             return Ok(res);
         }
 

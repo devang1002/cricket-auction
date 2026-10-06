@@ -22,7 +22,7 @@ namespace CricketHeroes.Infrastructure.Services
             _auditLog = auditLog;
         }
 
-        public async Task<ApiResponse<PagedResponse<TeamDto>>> GetTeamsAsync(PaginationParams pagination, string? teamType, int? countryId, CancellationToken ct = default)
+        public async Task<ApiResponse<PagedResponse<TeamDto>>> GetTeamsAsync(PaginationParams pagination, string? teamType, int? countryId, int? tournamentId = null, CancellationToken ct = default)
         {
             var query = _uow.Repository<Team>().Query(asNoTracking: true)
                 .Include(t => t.Country)
@@ -47,12 +47,32 @@ namespace CricketHeroes.Infrastructure.Services
                 query = query.Where(t => t.CountryId == countryId.Value);
             }
 
-            var totalCount = await query.CountAsync(ct);
-            var teams = await query
+            if (tournamentId.HasValue && tournamentId.Value > 0)
+            {
+                var tourneyTeams = await _uow.Repository<TournamentTeam>().Query(asNoTracking: true)
+                    .Where(tt => tt.TournamentId == tournamentId.Value)
+                    .Select(tt => tt.TeamId)
+                    .ToListAsync(ct);
+                query = query.Where(t => tourneyTeams.Contains(t.Id));
+            }
+
+            var allTeams = await query
                 .OrderBy(t => t.TeamName)
+                .ToListAsync(ct);
+            var totalCount = allTeams.Count;
+            var teams = allTeams
                 .Skip((pagination.PageNumber - 1) * pagination.PageSize)
                 .Take(pagination.PageSize)
-                .ToListAsync(ct);
+                .ToList();
+
+            var allPlayerTeams = await _uow.Repository<PlayerTeam>().Query(asNoTracking: true).ToListAsync(ct);
+            var playersByTeam = allPlayerTeams.GroupBy(pt => pt.TeamId).ToDictionary(g => g.Key, g => g.Count());
+
+            var allMatches = await _uow.Repository<Match>().Query(asNoTracking: true).ToListAsync(ct);
+            var matchesCountByTeam = allMatches
+                .SelectMany(m => new[] { m.Team1Id, m.Team2Id })
+                .GroupBy(tid => tid)
+                .ToDictionary(g => g.Key, g => g.Count());
 
             var dtos = teams.Select(t => new TeamDto
             {
@@ -71,8 +91,8 @@ namespace CricketHeroes.Infrastructure.Services
                 HomeGround = t.HomeGround,
                 Description = t.Description,
                 IsActive = t.IsActive,
-                PlayersCount = t.PlayerTeams.Count,
-                MatchesCount = t.MatchesAsTeam1.Count + t.MatchesAsTeam2.Count
+                PlayersCount = playersByTeam.TryGetValue(t.Id, out var pCount) ? pCount : 0,
+                MatchesCount = matchesCountByTeam.TryGetValue(t.Id, out var mCount) ? mCount : 0
             }).ToList();
 
             return ApiResponse<PagedResponse<TeamDto>>.Ok(
@@ -84,9 +104,6 @@ namespace CricketHeroes.Infrastructure.Services
         {
             var team = await _uow.Repository<Team>().Query(asNoTracking: true)
                 .Include(t => t.Country)
-                .Include(t => t.PlayerTeams).ThenInclude(pt => pt.Player).ThenInclude(p => p.Country)
-                .Include(t => t.PlayerTeams).ThenInclude(pt => pt.Player).ThenInclude(p => p.HeroScore)
-                .Include(t => t.PlayerTeams).ThenInclude(pt => pt.Player).ThenInclude(p => p.CareerStats)
                 .FirstOrDefaultAsync(t => t.Id == id, ct);
 
             if (team == null)
@@ -94,34 +111,49 @@ namespace CricketHeroes.Infrastructure.Services
                 return ApiResponse<TeamDetailDto>.Fail("Team not found.");
             }
 
-            var squad = team.PlayerTeams.Where(pt => pt.Player != null && pt.Player.IsActive).Select(pt => new PlayerDto
+            var playerIdsInTeam = await _uow.Repository<PlayerTeam>().Query(asNoTracking: true)
+                .Where(pt => pt.TeamId == id)
+                .Select(pt => pt.PlayerId)
+                .ToListAsync(ct);
+
+            var players = await _uow.Repository<Player>().Query(asNoTracking: true)
+                .Include(p => p.Country)
+                .Include(p => p.HeroScore)
+                .Include(p => p.CareerStats)
+                .Where(p => p.IsActive && (p.CurrentTeamId == id || playerIdsInTeam.Contains(p.Id)))
+                .ToListAsync(ct);
+
+            var squad = players.Select(p => new PlayerDto
             {
-                Id = pt.Player.Id,
-                FullName = pt.Player.FullName,
-                ShortName = pt.Player.ShortName,
-                DisplayName = pt.Player.DisplayName,
-                CountryId = pt.Player.CountryId,
-                CountryName = pt.Player.Country?.Name,
-                CountryFlagImage = pt.Player.Country?.FlagImage,
-                Nationality = pt.Player.Nationality,
-                ProfileImage = pt.Player.ProfileImage,
-                BannerImage = pt.Player.BannerImage,
-                PlayingRole = pt.Player.PlayingRole,
-                BattingStyle = pt.Player.BattingStyle,
-                BowlingStyle = pt.Player.BowlingStyle,
-                JerseyNumber = pt.Player.JerseyNumber,
-                DateOfBirth = pt.Player.DateOfBirth,
-                IsActive = pt.Player.IsActive,
-                IsRetired = pt.Player.IsRetired,
-                Biography = pt.Player.Biography,
-                TotalMatches = pt.Player.CareerStats.Sum(s => s.Matches),
-                TotalRuns = pt.Player.CareerStats.Sum(s => s.Runs),
-                TotalWickets = pt.Player.CareerStats.Sum(s => s.Wickets),
-                TotalHundreds = pt.Player.CareerStats.Sum(s => s.Hundreds),
-                TotalFifties = pt.Player.CareerStats.Sum(s => s.Fifties),
-                HeroScore = pt.Player.HeroScore?.TotalScore ?? 50.0m,
-                PerformanceLevel = pt.Player.HeroScore?.PerformanceLevel ?? "Standard",
-                RecentForm = pt.Player.HeroScore?.RecentForm ?? "Steady"
+                Id = p.Id,
+                FullName = p.FullName,
+                ShortName = p.ShortName,
+                DisplayName = p.DisplayName,
+                CountryId = p.CountryId,
+                CountryName = p.Country?.Name,
+                CountryFlagImage = p.Country?.FlagImage,
+                Nationality = p.Nationality,
+                ProfileImage = p.ProfileImage,
+                BannerImage = p.BannerImage,
+                PlayingRole = p.PlayingRole,
+                BattingStyle = p.BattingStyle,
+                BowlingStyle = p.BowlingStyle,
+                JerseyNumber = p.JerseyNumber,
+                DateOfBirth = p.DateOfBirth,
+                IsActive = p.IsActive,
+                IsRetired = p.IsRetired,
+                Biography = p.Biography,
+                TotalMatches = p.CareerStats.Sum(s => s.Matches),
+                TotalRuns = p.CareerStats.Sum(s => s.Runs),
+                TotalWickets = p.CareerStats.Sum(s => s.Wickets),
+                TotalHundreds = p.CareerStats.Sum(s => s.Hundreds),
+                TotalFifties = p.CareerStats.Sum(s => s.Fifties),
+                HeroScore = p.HeroScore?.TotalScore ?? 50.0m,
+                PerformanceLevel = p.HeroScore?.PerformanceLevel ?? "Standard",
+                RecentForm = p.HeroScore?.RecentForm ?? "Steady",
+                CurrentTeamId = p.CurrentTeamId,
+                CurrentTeamName = team.TeamName,
+                TeamIds = new List<int> { id }
             }).ToList();
 
             var matches = await _uow.Repository<Match>().Query(asNoTracking: true)

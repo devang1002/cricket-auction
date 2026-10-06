@@ -215,6 +215,18 @@ export const Navbar: React.FC = () => {
           {/* 3. Action Cluster on Right */}
           <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             
+            {/* Direct Switcher to Cricket Auction Hub */}
+            <a
+              href="http://localhost:5173"
+              target="_blank"
+              rel="noreferrer"
+              className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-xs shadow-md shadow-amber-500/20 transition-all cursor-pointer"
+              title="Open Live Auction Room & Bidding Portal"
+            >
+              <span>🏏 Cricket Auction Hub</span>
+              <span className="text-[10px] bg-black/20 px-1 py-0.2 rounded font-mono text-black">5173</span>
+            </a>
+
             {/* Search Trigger */}
             <button
               type="button"

@@ -48,5 +48,15 @@ export const teamApi = {
 
   adjustPurse: async (teamId: number, data: { amount: number; transactionType: number; description: string }): Promise<void> => {
     await apiClient.post(`/teams/${teamId}/purse/adjust`, { teamId, ...data });
+  },
+
+  publicRegisterFranchise: async (data: any): Promise<Team> => {
+    const res = await apiClient.post<ApiResponse<Team>>('/public/franchise-register', data);
+    return res.data.data!;
+  },
+
+  approveFranchise: async (teamId: number, data: { approvedPurse?: number; maxSquadSize?: number; minSquadSize?: number; maxForeignPlayers?: number; isApproved: boolean }): Promise<Team> => {
+    const res = await apiClient.post<ApiResponse<Team>>(`/teams/${teamId}/approve-franchise`, data);
+    return res.data.data!;
   }
 };

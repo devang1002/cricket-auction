@@ -77,8 +77,18 @@ export const playerApi = {
     await apiClient.post('/players/register/bulk', { auctionId, playerIds, categoryId, basePrice });
   },
 
-  approveRegistration: async (id: number, status: number): Promise<void> => {
-    await apiClient.post('/players/registrations/approve', { registrationId: id, status });
+  approveRegistration: async (data: { registrationId: number; isApproved: boolean; categoryId?: number; finalBasePrice?: number; setNumber?: number }): Promise<void> => {
+    await apiClient.post('/players/registrations/approve', data);
+  },
+
+  selfNominatePlayer: async (data: any): Promise<any> => {
+    const res = await apiClient.post<ApiResponse<any>>('/public/player-nominate', data);
+    return res.data.data;
+  },
+
+  getActiveLeagues: async (): Promise<any[]> => {
+    const res = await apiClient.get<ApiResponse<any[]>>('/public/active-leagues');
+    return res.data.data || [];
   },
 
   // Retentions & Releases

@@ -96,10 +96,19 @@ namespace CricketAuction.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        [Authorize(Roles = "SuperAdmin")]
+        [Authorize(Roles = "SuperAdmin,Admin")]
         public async Task<IActionResult> DeleteTeam(int id)
         {
             var result = await _teamService.DeleteTeamAsync(id);
+            if (!result.Success) return BadRequest(result);
+            return Ok(result);
+        }
+
+        [HttpPost("{id}/approve-franchise")]
+        [Authorize(Roles = "SuperAdmin,Admin")]
+        public async Task<IActionResult> ApproveFranchise(int id, [FromBody] ApproveFranchiseDto request)
+        {
+            var result = await _teamService.ApproveFranchiseAsync(id, request);
             if (!result.Success) return BadRequest(result);
             return Ok(result);
         }

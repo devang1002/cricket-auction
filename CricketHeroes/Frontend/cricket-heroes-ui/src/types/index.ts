@@ -381,6 +381,8 @@ export interface Tournament {
   isActive: boolean;
   teamsCount: number;
   matchesCount: number;
+  teamIds?: number[];
+  teamNames?: string[];
   teams?: Team[];
   matches?: Match[];
   pointsTable?: PointsTableItem[];

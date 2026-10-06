@@ -136,9 +136,9 @@ namespace CricketAuction.Infrastructure.Services
                 state.RecentBids = _mapper.Map<List<BidHistoryDto>>(bids.Take(15).ToList());
             }
 
-            // Team Purses
+            // Team Purses (Only Approved / Active Registered Franchises)
             var teams = await _unitOfWork.Teams.GetAsync(
-                t => t.SeasonId == auction.SeasonId && !t.IsDeleted,
+                t => t.SeasonId == auction.SeasonId && !t.IsDeleted && t.Status,
                 orderBy: q => q.OrderByDescending(t => t.CurrentPurse),
                 includes: new List<System.Linq.Expressions.Expression<Func<Team, object>>>
                 {
@@ -240,7 +240,12 @@ namespace CricketAuction.Infrastructure.Services
 
             if (team == null || !team.Status)
             {
-                return ApiResponse<BidResponseDto>.Fail("Team not found or is currently inactive.");
+                return ApiResponse<BidResponseDto>.Fail("Team not found or is currently inactive / unapproved.");
+            }
+
+            if (team.SeasonId != auction.SeasonId)
+            {
+                return ApiResponse<BidResponseDto>.Fail("Your franchise is not registered for this tournament auction.");
             }
 
             // Fetch Player & Registration

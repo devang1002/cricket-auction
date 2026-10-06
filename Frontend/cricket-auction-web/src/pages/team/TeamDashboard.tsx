@@ -2,11 +2,16 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatCard } from '../../components/common/StatCard';
+import { Modal } from '../../components/common/Modal';
 import { useAuth } from '../../contexts/AuthContext';
 import { teamApi } from '../../api/teamApi';
-import { Team, TeamSquadMember, TeamPurseTransaction } from '../../types';
+import { auctionApi } from '../../api/auctionApi';
+import { Team, TeamSquadMember, TeamPurseTransaction, Season } from '../../types';
 import { formatCurrency, formatPlayerType, formatDate } from '../../utils/formatters';
-import { Coins, Users, Shield, Award, TrendingUp, DollarSign, Globe, Star } from 'lucide-react';
+import { 
+  Coins, Users, Shield, Award, TrendingUp, DollarSign, Globe, 
+  Star, Clock, CheckCircle2, AlertCircle, Plus, Sparkles, Send 
+} from 'lucide-react';
 
 export const TeamDashboard: React.FC = () => {
   const { user } = useAuth();
@@ -14,11 +19,20 @@ export const TeamDashboard: React.FC = () => {
   const queryTeamId = searchParams.get('teamId') ? parseInt(searchParams.get('teamId')!) : null;
 
   const [teams, setTeams] = useState<Team[]>([]);
+  const [seasons, setSeasons] = useState<Season[]>([]);
   const [selectedTeamId, setSelectedTeamId] = useState<number | null>(queryTeamId || user?.teamId || null);
   const [team, setTeam] = useState<Team | null>(null);
   const [squad, setSquad] = useState<TeamSquadMember[]>([]);
   const [transactions, setTransactions] = useState<TeamPurseTransaction[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Apply for Season Modal
+  const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
+  const [applySeasonId, setApplySeasonId] = useState<number>(1);
+  const [requestedPurse, setRequestedPurse] = useState<number>(1000000000);
+  const [applySuccess, setApplySuccess] = useState<string | null>(null);
+  const [applyError, setApplyError] = useState<string | null>(null);
+  const [isSubmittingApply, setIsSubmittingApply] = useState(false);
 
   // Sync with searchParams
   useEffect(() => {
@@ -32,22 +46,31 @@ export const TeamDashboard: React.FC = () => {
     setSearchParams({ teamId: String(id) });
   };
 
-  // Fetch all active teams
+  // Fetch all teams & seasons
   useEffect(() => {
-    const fetchTeams = async () => {
+    const fetchBaseData = async () => {
       try {
-        const data = await teamApi.getTeams();
-        const list = Array.isArray(data) ? data : [];
+        const [teamsData, seasonsData] = await Promise.all([
+          teamApi.getTeams(),
+          auctionApi.getSeasons()
+        ]);
+        const list = Array.isArray(teamsData) ? teamsData : [];
         setTeams(list);
+        setSeasons(Array.isArray(seasonsData) ? seasonsData : []);
+
+        if (Array.isArray(seasonsData) && seasonsData.length > 0) {
+          setApplySeasonId(seasonsData[0].id);
+        }
+
         if (!selectedTeamId && list.length > 0) {
           const defaultId = queryTeamId || (user?.teamId && list.some(t => t.id === user.teamId) ? user.teamId : list[0].id);
           setSelectedTeamId(defaultId);
         }
       } catch (e) {
-        console.error('Failed fetching teams for dashboard', e);
+        console.error('Failed fetching teams or seasons for dashboard', e);
       }
     };
-    fetchTeams();
+    fetchBaseData();
   }, [user?.teamId]);
 
   useEffect(() => {
@@ -72,6 +95,41 @@ export const TeamDashboard: React.FC = () => {
     fetchData();
   }, [selectedTeamId]);
 
+  const handleApplyForSeason = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!team) return;
+    setIsSubmittingApply(true);
+    setApplyError(null);
+    setApplySuccess(null);
+
+    try {
+      await teamApi.publicRegisterFranchise({
+        seasonId: applySeasonId,
+        teamName: team.teamName,
+        shortCode: team.shortCode,
+        ownerName: team.ownerName || user?.fullName || 'Franchise Owner',
+        ownerEmail: user?.email || '',
+        ownerPhone: user?.phoneNumber || '',
+        managerName: team.managerName || user?.fullName || 'Team Manager',
+        requestedPurse: requestedPurse,
+        primaryColor: team.primaryColor || '#1E40AF',
+        secondaryColor: team.secondaryColor || '#F59E0B'
+      });
+
+      setApplySuccess(`Participation request for season successfully submitted! Awaiting League Admin approval.`);
+      setTimeout(() => {
+        setIsApplyModalOpen(false);
+        setApplySuccess(null);
+        window.location.reload();
+      }, 1500);
+    } catch (err: any) {
+      console.error(err);
+      setApplyError(err.message || 'Failed to submit season application request.');
+    } finally {
+      setIsSubmittingApply(false);
+    }
+  };
+
   if (loading && !team) {
     return (
       <div className="p-8 text-center text-slate-500 font-mono text-xs">
@@ -90,9 +148,10 @@ export const TeamDashboard: React.FC = () => {
 
   const captain = squad.find((s) => s.isCaptain);
   const viceCaptain = squad.find((s) => s.isViceCaptain);
+  const currentSeason = seasons.find((s) => s.id === team.seasonId);
 
   return (
-    <div className="space-y-6 animate-in fade-in">
+    <div className="space-y-6 animate-in fade-in pb-12">
       
       {/* Franchise Switcher Bar */}
       {teams.length > 1 && (
@@ -124,6 +183,56 @@ export const TeamDashboard: React.FC = () => {
         </div>
       )}
 
+      {/* ========================================================================= */}
+      {/* APPROVAL STATUS BANNER (PENDING vs ACTIVE) */}
+      {/* ========================================================================= */}
+      {!team.status ? (
+        <div className="p-5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border-2 border-amber-500/40 text-amber-300 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xl shadow-amber-500/5">
+          <div className="flex items-start space-x-3.5">
+            <div className="p-2.5 rounded-xl bg-amber-500/20 text-amber-400 shrink-0 border border-amber-500/30">
+              <Clock className="w-6 h-6 animate-pulse" />
+            </div>
+            <div>
+              <h3 className="text-base font-extrabold text-white font-display flex items-center gap-2">
+                <span>Franchise Application Under Review</span>
+                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                  PENDING LEAGUE APPROVAL
+                </span>
+              </h3>
+              <p className="text-xs text-slate-300 mt-1">
+                Your franchise application for <strong className="text-amber-400">{currentSeason ? `${currentSeason.name} (${currentSeason.code})` : 'this League Season'}</strong> is awaiting League Administrator review.
+                Once approved, your full purse budget of <strong>{formatCurrency(team.initialPurse)}</strong> and live bidding access will unlock automatically.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center space-x-2 shrink-0">
+            <button
+              onClick={() => setIsApplyModalOpen(true)}
+              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold border border-slate-700 transition"
+            >
+              Request Another Season
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 flex items-center justify-between">
+          <div className="flex items-center space-x-3 text-xs font-semibold">
+            <CheckCircle2 className="w-5 h-5 text-emerald-400 flex-shrink-0" />
+            <span>
+              Official Franchise Approved for <strong>{currentSeason ? currentSeason.name : 'Active Season'}</strong>. Ready for Live Auction Bidding!
+            </span>
+          </div>
+          <button
+            onClick={() => setIsApplyModalOpen(true)}
+            className="px-3.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-bold border border-emerald-500/30 transition flex items-center space-x-1"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Join Another Season</span>
+          </button>
+        </div>
+      )}
+
       {/* Franchise Spotlight Header */}
       <div className="relative rounded-3xl p-6 sm:p-8 glass-panel border border-amber-500/30 bg-slate-900/80 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="flex items-center space-x-5">
@@ -135,10 +244,19 @@ export const TeamDashboard: React.FC = () => {
           </div>
           <div>
             <div className="flex items-center space-x-2">
-              <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase font-mono bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                OFFICIAL FRANCHISE
+              <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase font-mono border ${
+                team.status 
+                  ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' 
+                  : 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+              }`}>
+                {team.status ? 'APPROVED FRANCHISE' : 'PENDING APPROVAL'}
               </span>
               <span className="text-xs text-slate-400">{team.homeCity || 'India'}</span>
+              {currentSeason && (
+                <span className="text-xs text-amber-400 font-mono font-bold">
+                  • 🏆 {currentSeason.name}
+                </span>
+              )}
             </div>
             <h1 className="text-2xl sm:text-4xl font-black text-white font-display mt-1">
               {team.teamName}
@@ -152,13 +270,17 @@ export const TeamDashboard: React.FC = () => {
         <div className="flex items-center space-x-3">
           <Link
             to="/auction/1"
-            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-black font-bold text-xs uppercase tracking-wider shadow-lg shadow-amber-500/20"
+            className={`px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider shadow-lg transition active:scale-95 flex items-center space-x-2 ${
+              team.status
+                ? 'bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black shadow-amber-500/20'
+                : 'bg-slate-800 text-slate-400 border border-slate-700'
+            }`}
           >
-            Enter Live Bidding Floor
+            <span>{team.status ? 'Enter Live Bidding Floor' : 'View Auction Floor'}</span>
           </Link>
           <Link
             to="/team/squad"
-            className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs"
+            className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs border border-slate-700 transition"
           >
             Manage Squad
           </Link>
@@ -183,15 +305,15 @@ export const TeamDashboard: React.FC = () => {
         />
         <StatCard
           title="Squad Strength"
-          value={`${team.playersBoughtCount} / ${team.maxSquadSize}`}
-          subtitle={`Min: ${team.minSquadSize} required`}
+          value={`${team.playersBoughtCount || 0} / ${team.maxSquadSize || 25}`}
+          subtitle={`Min: ${team.minSquadSize || 18} required`}
           icon={Users}
           color="cyan"
         />
         <StatCard
           title="Overseas Ceiling"
-          value={`${team.foreignPlayersCount} / ${team.maxForeignPlayers}`}
-          subtitle={`${team.maxForeignPlayers - team.foreignPlayersCount} slots open`}
+          value={`${team.foreignPlayersCount || 0} / ${team.maxForeignPlayers || 8}`}
+          subtitle={`${(team.maxForeignPlayers || 8) - (team.foreignPlayersCount || 0)} slots open`}
           icon={Globe}
           color="purple"
         />
@@ -223,47 +345,55 @@ export const TeamDashboard: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
-                {squad.map((player) => (
-                  <tr key={player.id} className="hover:bg-slate-800/40 transition">
-                    <td className="py-3 px-3">
-                      <div className="flex items-center space-x-2.5">
-                        <img
-                          src={player.playerImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80&auto=format&fit=crop&q=80'}
-                          alt={player.playerName}
-                          className="w-8 h-8 rounded-lg object-cover border border-slate-700"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80&auto=format&fit=crop&q=80';
-                          }}
-                        />
-                        <div>
-                          <div className="font-bold text-white flex items-center space-x-1.5">
-                            <span>{player.playerName}</span>
-                            {player.isCaptain && <span className="px-1.5 py-0.2 rounded bg-amber-500 text-black font-black text-[9px]">C</span>}
-                            {player.isViceCaptain && <span className="px-1.5 py-0.2 rounded bg-slate-700 text-white font-black text-[9px]">VC</span>}
-                          </div>
-                          <div className="text-[10px] text-slate-400">{player.country}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="py-3 px-3 font-semibold text-slate-300">
-                      {formatPlayerType(player.playerType)}
-                    </td>
-                    <td className="py-3 px-3 text-center">
-                      {player.isRetained ? (
-                        <span className="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 text-[10px] font-bold font-mono uppercase">
-                          Retained
-                        </span>
-                      ) : (
-                        <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold font-mono uppercase">
-                          Auction Buy
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-3 px-3 text-right font-mono font-bold text-amber-400 text-sm">
-                      {formatCurrency(player.boughtPrice)}
+                {squad.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="py-8 text-center text-slate-500 font-mono">
+                      No players acquired yet. Participate in the live auction to build your squad!
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  squad.map((player) => (
+                    <tr key={player.id} className="hover:bg-slate-800/40 transition">
+                      <td className="py-3 px-3">
+                        <div className="flex items-center space-x-2.5">
+                          <img
+                            src={player.playerImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80&auto=format&fit=crop&q=80'}
+                            alt={player.playerName}
+                            className="w-8 h-8 rounded-lg object-cover border border-slate-700"
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80&auto=format&fit=crop&q=80';
+                            }}
+                          />
+                          <div>
+                            <div className="font-bold text-white flex items-center space-x-1.5">
+                              <span>{player.playerName}</span>
+                              {player.isCaptain && <span className="px-1.5 py-0.2 rounded bg-amber-500 text-black font-black text-[9px]">C</span>}
+                              {player.isViceCaptain && <span className="px-1.5 py-0.2 rounded bg-slate-700 text-white font-black text-[9px]">VC</span>}
+                            </div>
+                            <div className="text-[10px] text-slate-400">{player.country}</div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-3 px-3 font-semibold text-slate-300">
+                        {formatPlayerType(player.playerType)}
+                      </td>
+                      <td className="py-3 px-3 text-center">
+                        {player.isRetained ? (
+                          <span className="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 text-[10px] font-bold font-mono uppercase">
+                            Retained
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold font-mono uppercase">
+                            Auction Buy
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 px-3 text-right font-mono font-bold text-amber-400 text-sm">
+                        {formatCurrency(player.boughtPrice)}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -298,22 +428,130 @@ export const TeamDashboard: React.FC = () => {
               <Link to="/team/transactions" className="text-[11px] text-amber-400 hover:underline">View All</Link>
             </div>
             <div className="space-y-2">
-              {transactions.slice(0, 3).map((tx) => (
-                <div key={tx.id} className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs flex items-center justify-between font-mono">
-                  <div className="truncate mr-2">
-                    <div className="font-bold text-white truncate">{tx.description}</div>
-                    <div className="text-[10px] text-slate-500">{formatDate(tx.createdAt)}</div>
-                  </div>
-                  <div className="font-bold text-rose-400 shrink-0">
-                    -{formatCurrency(tx.amount)}
-                  </div>
+              {transactions.length === 0 ? (
+                <div className="p-4 text-center text-slate-500 text-xs font-mono">
+                  No purse transactions recorded yet.
                 </div>
-              ))}
+              ) : (
+                transactions.slice(0, 3).map((tx) => (
+                  <div key={tx.id} className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs flex items-center justify-between font-mono">
+                    <div className="truncate mr-2">
+                      <div className="font-bold text-white truncate">{tx.description}</div>
+                      <div className="text-[10px] text-slate-500">{formatDate(tx.createdAt)}</div>
+                    </div>
+                    <div className="font-bold text-rose-400 shrink-0">
+                      -{formatCurrency(tx.amount)}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>
 
       </div>
+
+      {/* ========================================================================= */}
+      {/* APPLY / JOIN ANOTHER SEASON MODAL */}
+      {/* ========================================================================= */}
+      <Modal
+        isOpen={isApplyModalOpen}
+        onClose={() => setIsApplyModalOpen(false)}
+        title={`Apply to Join League Season / Event`}
+        subtitle={`Submit participation request for '${team.teamName}' to League Administration`}
+        maxWidth="md"
+      >
+        <form onSubmit={handleApplyForSeason} className="space-y-4 text-xs">
+          {applySuccess && (
+            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-semibold">
+              {applySuccess}
+            </div>
+          )}
+          {applyError && (
+            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 font-semibold">
+              {applyError}
+            </div>
+          )}
+
+          <div>
+            <label className="block text-slate-300 font-semibold mb-1">Select League / Season Event *</label>
+            <select
+              value={applySeasonId}
+              onChange={(e) => {
+                const sId = Number(e.target.value);
+                setApplySeasonId(sId);
+                const s = seasons.find(item => item.id === sId);
+                if (s) {
+                  setRequestedPurse(s.franchiseDefaultPurse || 1000000000);
+                }
+              }}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:border-amber-400 focus:outline-none"
+            >
+              {seasons.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.code} - {s.name}
+                </option>
+              ))}
+            </select>
+
+            {/* Selected Season Financials */}
+            {(() => {
+              const s = seasons.find(item => item.id === applySeasonId);
+              if (!s) return null;
+              return (
+                <div className="mt-2.5 p-3 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1 text-xs font-mono">
+                  <div className="flex justify-between items-center text-[11px]">
+                    <span className="text-slate-400">Franchise Entry Amount:</span>
+                    <span className="text-amber-400 font-bold font-mono">
+                      {s.franchiseRegistrationFee && s.franchiseRegistrationFee > 0
+                        ? formatCurrency(s.franchiseRegistrationFee)
+                        : 'Free Entry'}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center text-[11px]">
+                    <span className="text-slate-400">Default Franchise Purse:</span>
+                    <span className="text-emerald-400 font-bold font-mono">
+                      {formatCurrency(s.franchiseDefaultPurse || 1000000000)}
+                    </span>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+
+          <div>
+            <label className="block text-slate-300 font-semibold mb-1">Requested Purse Budget (₹) *</label>
+            <input
+              type="number"
+              required
+              value={requestedPurse}
+              onChange={(e) => setRequestedPurse(parseFloat(e.target.value) || 0)}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-emerald-400 font-mono text-sm font-bold focus:border-amber-400 focus:outline-none"
+            />
+            <p className="text-[10px] text-slate-400 mt-1 font-mono">
+              Formatted: {formatCurrency(requestedPurse)}
+            </p>
+          </div>
+
+          <div className="pt-3 flex justify-end space-x-2">
+            <button
+              type="button"
+              onClick={() => setIsApplyModalOpen(false)}
+              className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 font-bold hover:bg-slate-700"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmittingApply}
+              className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-black font-extrabold uppercase tracking-wider shadow-lg shadow-amber-500/20 active:scale-95 flex items-center space-x-1.5"
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span>{isSubmittingApply ? 'Submitting...' : 'Send Participation Request'}</span>
+            </button>
+          </div>
+        </form>
+      </Modal>
 
     </div>
   );

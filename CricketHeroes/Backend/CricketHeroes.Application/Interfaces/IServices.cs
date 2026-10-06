@@ -31,7 +31,7 @@ namespace CricketHeroes.Application.Interfaces
 
     public interface ITeamService
     {
-        Task<ApiResponse<PagedResponse<TeamDto>>> GetTeamsAsync(PaginationParams pagination, string? teamType, int? countryId, CancellationToken ct = default);
+        Task<ApiResponse<PagedResponse<TeamDto>>> GetTeamsAsync(PaginationParams pagination, string? teamType, int? countryId, int? tournamentId = null, CancellationToken ct = default);
         Task<ApiResponse<TeamDetailDto>> GetTeamByIdAsync(int id, CancellationToken ct = default);
         Task<ApiResponse<TeamDto>> CreateTeamAsync(CreateTeamDto request, int? userId = null, CancellationToken ct = default);
         Task<ApiResponse<TeamDto>> UpdateTeamAsync(int id, UpdateTeamDto request, int? userId = null, CancellationToken ct = default);

@@ -12,6 +12,8 @@ export interface User {
   username: string;
   email: string;
   fullName: string;
+  phoneNumber?: string;
+  avatarUrl?: string;
   roleType: UserRoleType;
   teamId?: number;
   teamName?: string;
@@ -59,6 +61,10 @@ export interface Season {
   description?: string;
   startDate: string;
   endDate: string;
+  registrationStartDate?: string;
+  registrationEndDate?: string;
+  franchiseRegistrationFee?: number;
+  franchiseDefaultPurse?: number;
   status: SeasonStatus;
   createdAt: string;
 }

@@ -101,7 +101,7 @@ export const cricketApi = {
   getCountries: () => api.get<ApiResponse<Country[]>>('/players/countries'),
 
   // Teams
-  getTeams: (params?: { pageNumber?: number; pageSize?: number; search?: string; teamType?: string; countryId?: number }) =>
+  getTeams: (params?: { pageNumber?: number; pageSize?: number; search?: string; teamType?: string; countryId?: number; tournamentId?: number }) =>
     api.get<ApiResponse<PagedResponse<Team>>>('/teams', { params }),
   getTeamById: (id: number) => api.get<ApiResponse<Team & { squad: Player[] }>>(`/teams/${id}`),
   createTeam: (data: any) => api.post<ApiResponse<Team>>('/teams', data),

@@ -70,6 +70,8 @@ namespace CricketHeroes.Application.DTOs
         public bool IsActive { get; set; }
         public int TeamsCount { get; set; }
         public int MatchesCount { get; set; }
+        public List<int> TeamIds { get; set; } = new List<int>();
+        public List<string> TeamNames { get; set; } = new List<string>();
     }
 
     public class CreateTournamentDto

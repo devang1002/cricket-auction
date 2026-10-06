@@ -20,17 +20,31 @@ var builder = WebApplication.CreateBuilder(args);
 // Set hosting URLs for Cricket Heroes backend
 builder.WebHost.UseUrls("http://localhost:5050", "http://localhost:5199");
 
-// 1. Database Connection
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") 
-    ?? "Server=localhost;Database=CricketHeroesDb;Trusted_Connection=True;MultipleActiveResultSets=true;TrustServerCertificate=True;";
+// 1. Single MongoDB Database Connection
+var rawConnectionString = builder.Configuration.GetConnectionString("MongoDbConnection") 
+    ?? builder.Configuration.GetConnectionString("DefaultConnection") 
+    ?? "mongodb://localhost:27017";
+var databaseName = builder.Configuration.GetValue<string>("DatabaseName") ?? "CricketEcosystemDb";
+var connectionString = NormalizeMongoConnectionString(rawConnectionString);
 
-builder.Services.AddDbContext<CricketHeroesDbContext>(options =>
+try
 {
-    options.UseSqlServer(connectionString, sqlOptions =>
+    var mongoClient = new MongoDB.Driver.MongoClient(connectionString);
+    var db = mongoClient.GetDatabase(databaseName);
+    db.RunCommand<MongoDB.Bson.BsonDocument>(new MongoDB.Bson.BsonDocument("ping", 1));
+    Console.WriteLine($"🍃 [CricketHeroes] Successfully connected to MongoDB Database: '{databaseName}'");
+
+    builder.Services.AddSingleton<MongoDB.Driver.IMongoClient>(mongoClient);
+    builder.Services.AddDbContext<CricketHeroesDbContext>(options =>
     {
-        sqlOptions.EnableRetryOnFailure(3);
+        options.UseMongoDB(mongoClient, databaseName);
     });
-});
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"❌ [CricketHeroes] Failed to connect to MongoDB Database '{databaseName}'. Error: {ex.Message}");
+    throw;
+}
 
 // 2. Dependency Injection - Repositories & Services
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
@@ -147,3 +161,54 @@ app.MapControllers();
 await DbInitializer.InitializeAsync(app.Services);
 
 app.Run();
+
+static string NormalizeMongoConnectionString(string connectionString)
+{
+    if (string.IsNullOrWhiteSpace(connectionString)) return connectionString;
+    try
+    {
+        string scheme = "";
+        if (connectionString.StartsWith("mongodb+srv://", StringComparison.OrdinalIgnoreCase))
+            scheme = "mongodb+srv://";
+        else if (connectionString.StartsWith("mongodb://", StringComparison.OrdinalIgnoreCase))
+            scheme = "mongodb://";
+        else
+            return connectionString;
+
+        var withoutScheme = connectionString.Substring(scheme.Length);
+        var queryOrPathIdx = withoutScheme.IndexOfAny(new[] { '/', '?' });
+        var authority = queryOrPathIdx >= 0 ? withoutScheme.Substring(0, queryOrPathIdx) : withoutScheme;
+        var rest = queryOrPathIdx >= 0 ? withoutScheme.Substring(queryOrPathIdx) : "";
+
+        var atIdx = authority.LastIndexOf('@');
+        if (atIdx < 0) return connectionString;
+
+        var userInfo = authority.Substring(0, atIdx);
+        var hosts = authority.Substring(atIdx + 1);
+
+        var colonIdx = userInfo.IndexOf(':');
+        if (colonIdx >= 0)
+        {
+            var user = userInfo.Substring(0, colonIdx);
+            var pass = userInfo.Substring(colonIdx + 1);
+
+            var unescapedUser = Uri.UnescapeDataString(user);
+            var unescapedPass = Uri.UnescapeDataString(pass);
+
+            var encodedUser = Uri.EscapeDataString(unescapedUser);
+            var encodedPass = Uri.EscapeDataString(unescapedPass);
+
+            return $"{scheme}{encodedUser}:{encodedPass}@{hosts}{rest}";
+        }
+        else
+        {
+            var unescapedUser = Uri.UnescapeDataString(userInfo);
+            var encodedUser = Uri.EscapeDataString(unescapedUser);
+            return $"{scheme}{encodedUser}@{hosts}{rest}";
+        }
+    }
+    catch
+    {
+        return connectionString;
+    }
+}

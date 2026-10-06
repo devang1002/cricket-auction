@@ -18,22 +18,46 @@ import { LeaderboardPage } from '../pages/viewer/LeaderboardPage';
 import { TeamsGallery } from '../pages/viewer/TeamsGallery';
 import { PlayersGallery } from '../pages/viewer/PlayersGallery';
 import { ReportsAndAnalyticsPage } from '../pages/reports/ReportsAndAnalyticsPage';
+import { RegisterFranchisePage } from '../pages/public/RegisterFranchisePage';
+import { LeaguePlayerRegistrationPage } from '../pages/public/LeaguePlayerRegistrationPage';
+import { PlayerProfileHub } from '../pages/viewer/PlayerProfileHub';
 import { Login } from '../pages/auth/Login';
 import { useAuth } from '../contexts/AuthContext';
 
 export const AppRoutes: React.FC = () => {
+  const { isAuthenticated, isLoading } = useAuth();
+
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
 
-      {/* Main Layout Protected/Public Routes */}
+      {/* Main Layout Routes */}
       <Route element={<MainLayout />}>
-        <Route path="/" element={<OverviewDashboard />} />
+        <Route 
+          path="/" 
+          element={
+            isAuthenticated ? (
+              <OverviewDashboard />
+            ) : (
+              <Navigate to="/login" replace />
+            )
+          } 
+        />
+        <Route path="/dashboard" element={<OverviewDashboard />} />
         <Route path="/auction/:id" element={<LiveAuctionRoom />} />
         <Route path="/leaderboard" element={<LeaderboardPage />} />
         <Route path="/gallery/teams" element={<TeamsGallery />} />
+        <Route path="/teams" element={<TeamsGallery />} />
         <Route path="/gallery/players" element={<PlayersGallery />} />
         <Route path="/analytics" element={<ReportsAndAnalyticsPage />} />
+        <Route path="/register-franchise" element={<RegisterFranchisePage />} />
+        <Route path="/franchise-register" element={<RegisterFranchisePage />} />
+        <Route path="/league-register" element={<LeaguePlayerRegistrationPage />} />
+        <Route path="/player-nominate" element={<LeaguePlayerRegistrationPage />} />
+        <Route path="/register-player" element={<LeaguePlayerRegistrationPage />} />
+        <Route path="/tournaments/register" element={<LeaguePlayerRegistrationPage />} />
+        <Route path="/player/my-hub" element={<PlayerProfileHub />} />
+        <Route path="/player/profile" element={<PlayerProfileHub />} />
 
         {/* Team Manager Routes */}
         <Route path="/team/dashboard" element={<TeamDashboard />} />

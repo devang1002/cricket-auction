@@ -10,6 +10,7 @@ import { UpcomingQueue } from '../../components/auction/UpcomingQueue';
 import { AuctioneerControlBar } from '../../components/auction/AuctioneerControlBar';
 import { SoldCelebrationModal } from '../../components/auction/SoldCelebrationModal';
 import { Gavel, Radio, AlertCircle, RefreshCw } from 'lucide-react';
+import { auctionApi } from '../../api/auctionApi';
 
 export const LiveAuctionRoom: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -85,16 +86,42 @@ export const LiveAuctionRoom: React.FC = () => {
             </div>
           )}
           <h1 className="text-xl sm:text-2xl font-black text-white font-display tracking-tight">
-            {state?.auctionName || 'PCL 2027 Mega Player Auction'}
+            {state?.auctionName || 'Crickio Mega Player Auction'}
           </h1>
         </div>
 
-        <div className="flex items-center space-x-2 text-xs font-mono text-slate-400">
-          <span>SignalR Status: </span>
-          <span className="text-emerald-400 font-bold flex items-center space-x-1">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
-            <span>SYNCED</span>
-          </span>
+        <div className="flex items-center gap-3 text-xs font-mono">
+          <button
+            onClick={async () => {
+              try {
+                const res = await auctionApi.syncToCricketHeroes(auctionId);
+                alert(res?.data?.message || res?.message || 'Successfully synced auction squads to CricketHeroes!');
+              } catch (err: any) {
+                alert(err?.response?.data?.message || 'Failed to sync to CricketHeroes. Ensure CricketHeroes backend is running.');
+              }
+            }}
+            className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black font-bold text-xs flex items-center gap-1.5 shadow-md shadow-amber-500/20 transition cursor-pointer"
+            title="Sync sold rosters to CricketHeroes for match scoring and fixtures"
+          >
+            <span>⚡ Sync to CricketHeroes</span>
+          </button>
+
+          <a
+            href="http://localhost:5175"
+            target="_blank"
+            rel="noreferrer"
+            className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1 transition"
+          >
+            <span>Match Hub ↗</span>
+          </a>
+
+          <div className="hidden sm:flex items-center space-x-2 text-slate-400">
+            <span>SignalR: </span>
+            <span className="text-emerald-400 font-bold flex items-center space-x-1">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
+              <span>SYNCED</span>
+            </span>
+          </div>
         </div>
       </div>
 

@@ -41,12 +41,14 @@ namespace CricketHeroes.Infrastructure.Services
                 query = query.Where(t => t.TournamentType == type);
             }
 
-            var totalCount = await query.CountAsync(ct);
-            var tournaments = await query
+            var allTournaments = await query
                 .OrderByDescending(t => t.StartDate)
+                .ToListAsync(ct);
+            var totalCount = allTournaments.Count;
+            var tournaments = allTournaments
                 .Skip((pagination.PageNumber - 1) * pagination.PageSize)
                 .Take(pagination.PageSize)
-                .ToListAsync(ct);
+                .ToList();
 
             var dtos = tournaments.Select(t => new TournamentDto
             {
@@ -64,7 +66,8 @@ namespace CricketHeroes.Infrastructure.Services
                 Season = t.Season,
                 IsActive = t.IsActive,
                 TeamsCount = t.TournamentTeams.Count,
-                MatchesCount = t.Matches.Count
+                MatchesCount = t.Matches.Count,
+                TeamIds = t.TournamentTeams.Select(tt => tt.TeamId).ToList()
             }).ToList();
 
             return ApiResponse<PagedResponse<TournamentDto>>.Ok(
@@ -76,10 +79,7 @@ namespace CricketHeroes.Infrastructure.Services
         {
             var tournament = await _uow.Repository<Tournament>().Query(asNoTracking: true)
                 .Include(t => t.Country)
-                .Include(t => t.TournamentTeams).ThenInclude(tt => tt.Team).ThenInclude(tm => tm.Country)
-                .Include(t => t.Matches).ThenInclude(m => m.Team1)
-                .Include(t => t.Matches).ThenInclude(m => m.Team2)
-                .Include(t => t.Matches).ThenInclude(m => m.Innings)
+                .Include(t => t.TournamentTeams)
                 .FirstOrDefaultAsync(t => t.Id == id, ct);
 
             if (tournament == null)
@@ -87,36 +87,60 @@ namespace CricketHeroes.Infrastructure.Services
                 return ApiResponse<TournamentDetailDto>.Fail("Tournament not found.");
             }
 
-            var teams = tournament.TournamentTeams.Where(tt => tt.Team != null).Select(tt => new TeamDto
+            var teamIds = tournament.TournamentTeams.Select(tt => tt.TeamId).Distinct().ToList();
+            var teamEntities = await _uow.Repository<Team>().Query(asNoTracking: true)
+                .Include(t => t.Country)
+                .Where(t => teamIds.Contains(t.Id))
+                .ToListAsync(ct);
+
+            var teams = teamEntities.Select(tm => new TeamDto
             {
-                Id = tt.Team!.Id,
-                TeamName = tt.Team.TeamName,
-                ShortName = tt.Team.ShortName,
-                TeamLogo = tt.Team.TeamLogo,
-                CountryName = tt.Team.Country?.Name
+                Id = tm.Id,
+                TeamName = tm.TeamName,
+                ShortName = tm.ShortName,
+                TeamLogo = tm.TeamLogo,
+                BannerImage = tm.BannerImage,
+                TeamType = tm.TeamType,
+                HomeGround = tm.HomeGround,
+                CountryName = tm.Country?.Name
             }).ToList();
 
-            var matches = tournament.Matches.OrderBy(m => m.MatchDate).Select(m => new MatchDto
-            {
-                Id = m.Id,
-                TournamentId = m.TournamentId,
-                TournamentName = tournament.TournamentName,
-                MatchType = m.MatchType,
-                MatchNumber = m.MatchNumber,
-                Team1Id = m.Team1Id,
-                Team1Name = m.Team1.TeamName,
-                Team1ShortName = m.Team1.ShortName,
-                Team1Logo = m.Team1.TeamLogo,
-                Team2Id = m.Team2Id,
-                Team2Name = m.Team2.TeamName,
-                Team2ShortName = m.Team2.ShortName,
-                Team2Logo = m.Team2.TeamLogo,
-                Venue = m.Venue,
-                MatchDate = m.MatchDate,
-                StartTime = m.StartTime,
-                Status = m.Status,
-                ResultSummary = m.ResultSummary,
-                WinnerTeamId = m.WinnerTeamId
+            var matchesEntities = await _uow.Repository<Match>().Query(asNoTracking: true)
+                .Include(m => m.Innings)
+                .Where(m => m.TournamentId == id)
+                .OrderBy(m => m.MatchDate)
+                .ToListAsync(ct);
+
+            var matchTeamIds = matchesEntities.SelectMany(m => new[] { m.Team1Id, m.Team2Id }).Distinct().ToList();
+            var matchTeams = await _uow.Repository<Team>().Query(asNoTracking: true)
+                .Where(t => matchTeamIds.Contains(t.Id))
+                .ToDictionaryAsync(t => t.Id, ct);
+
+            var matches = matchesEntities.Select(m => {
+                matchTeams.TryGetValue(m.Team1Id, out var t1);
+                matchTeams.TryGetValue(m.Team2Id, out var t2);
+                return new MatchDto
+                {
+                    Id = m.Id,
+                    TournamentId = m.TournamentId,
+                    TournamentName = tournament.TournamentName,
+                    MatchType = m.MatchType,
+                    MatchNumber = m.MatchNumber,
+                    Team1Id = m.Team1Id,
+                    Team1Name = m.Team1?.TeamName ?? t1?.TeamName ?? $"Team {m.Team1Id}",
+                    Team1ShortName = m.Team1?.ShortName ?? t1?.ShortName ?? "T1",
+                    Team1Logo = m.Team1?.TeamLogo ?? t1?.TeamLogo,
+                    Team2Id = m.Team2Id,
+                    Team2Name = m.Team2?.TeamName ?? t2?.TeamName ?? $"Team {m.Team2Id}",
+                    Team2ShortName = m.Team2?.ShortName ?? t2?.ShortName ?? "T2",
+                    Team2Logo = m.Team2?.TeamLogo ?? t2?.TeamLogo,
+                    Venue = m.Venue,
+                    MatchDate = m.MatchDate,
+                    StartTime = m.StartTime,
+                    Status = m.Status,
+                    ResultSummary = m.ResultSummary,
+                    WinnerTeamId = m.WinnerTeamId
+                };
             }).ToList();
 
             var pointsTableRes = await GetPointsTableAsync(id, ct);

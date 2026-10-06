@@ -2,30 +2,151 @@ import React, { useState, useEffect } from 'react';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Modal } from '../../components/common/Modal';
 import { DateInput } from '../../components/common/DateInput';
-import { Season, SeasonStatus } from '../../types';
+import { Season, SeasonStatus, Team, Auction, PlayerRegistration, RegistrationStatus, Player, PlayerCategory, PlayerType } from '../../types';
 import { auctionApi } from '../../api/auctionApi';
-import { formatDate } from '../../utils/formatters';
-import { Plus, Calendar, Edit2, Trash2, CheckCircle, AlertCircle } from 'lucide-react';
+import { teamApi } from '../../api/teamApi';
+import { playerApi } from '../../api/playerApi';
+import { formatDate, formatCurrency, formatPlayerType } from '../../utils/formatters';
+import { 
+  Plus, Calendar, Edit2, Trash2, CheckCircle, AlertCircle, 
+  Clock, Coins, Shield, CheckCircle2, AlertTriangle, X, XCircle,
+  Users, UserCheck, Eye, ArrowRight, ExternalLink, Sparkles, Filter, Check,
+  Layers, ChevronRight, RefreshCw, Mail, Phone, Building, DollarSign, Search,
+  Sliders, UserPlus, Image as ImageIcon, MapPin
+} from 'lucide-react';
+
+interface SeasonFormState {
+  name: string;
+  code: string;
+  description: string;
+  startDate: string;
+  endDate: string;
+  registrationStartDate: string;
+  registrationEndDate: string;
+  franchiseRegistrationFee: number | string;
+  franchiseDefaultPurse: number | string;
+  status: SeasonStatus;
+}
 
 export const SeasonManagement: React.FC = () => {
   const [seasons, setSeasons] = useState<Season[]>([]);
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [auctions, setAuctions] = useState<Auction[]>([]);
+  const [activeLeagues, setActiveLeagues] = useState<any[]>([]);
+  const [categories, setCategories] = useState<PlayerCategory[]>([]);
+  const [allMasterPlayers, setAllMasterPlayers] = useState<Player[]>([]);
+  
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingSeason, setEditingSeason] = useState<Season | null>(null);
-  const [formData, setFormData] = useState({
+  
+  // ==========================================
+  // In-Page Tournament Season Hub Modal State
+  // ==========================================
+  const [selectedSeasonForHub, setSelectedSeasonForHub] = useState<Season | null>(null);
+  const [hubTab, setHubTab] = useState<'franchises' | 'players'>('franchises');
+  const [hubRegistrations, setHubRegistrations] = useState<PlayerRegistration[]>([]);
+  const [isLoadingHub, setIsLoadingHub] = useState(false);
+  const [hubSearchTerm, setHubSearchTerm] = useState('');
+  const [hubPlayerStatusFilter, setHubPlayerStatusFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
+
+  // Player multi-selection for tournament list
+  const [selectedRegIds, setSelectedRegIds] = useState<number[]>([]);
+
+  // Bulk Register Modal State (for enrolling unassigned talent pool players)
+  const [isBulkRegisterModalOpen, setIsBulkRegisterModalOpen] = useState(false);
+  const [bulkSelectedPlayerIds, setBulkSelectedPlayerIds] = useState<number[]>([]);
+  const [bulkCategoryId, setBulkCategoryId] = useState<number>(1);
+  const [bulkBasePrice, setBulkBasePrice] = useState<number>(5000000);
+  const [bulkSearchTerm, setBulkSearchTerm] = useState('');
+
+  // Hub Sub-Modals
+  const [isAddTeamModalOpen, setIsAddTeamModalOpen] = useState(false);
+  const [editingTeamInHub, setEditingTeamInHub] = useState<Team | null>(null);
+  const [adjustingTeamInHub, setAdjustingTeamInHub] = useState<Team | null>(null);
+  const [isRegisterPlayerModalOpen, setIsRegisterPlayerModalOpen] = useState(false);
+  const [isAdjustModalOpen, setIsAdjustModalOpen] = useState(false);
+  const [isApproveTeamModalOpen, setIsApproveTeamModalOpen] = useState(false);
+  const [teamToApprove, setTeamToApprove] = useState<Team | null>(null);
+
+  // Franchise Form State
+  const [teamFormData, setTeamFormData] = useState({
+    teamName: '',
+    shortCode: '',
+    logo: 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=150',
+    primaryColor: '#1E40AF',
+    secondaryColor: '#F59E0B',
+    ownerName: '',
+    managerName: '',
+    homeCity: '',
+    initialPurse: 1000000000,
+    currentPurse: 1000000000,
+    maxSquadSize: 25,
+    minSquadSize: 18,
+    maxForeignPlayers: 8,
+    minDomesticPlayers: 10,
+    status: true
+  });
+
+  // Purse Adjust State
+  const [purseAdjustData, setPurseAdjustData] = useState({
+    amount: 10000000,
+    transactionType: 6, // Adjustment
+    description: 'Purse adjustment'
+  });
+
+  // Team Approve State
+  const [teamApproveData, setTeamApproveData] = useState({
+    approvedPurse: 1000000000,
+    maxSquadSize: 25,
+    minSquadSize: 18,
+    maxForeignPlayers: 8,
+    isApproved: true
+  });
+
+  // Register Player State
+  const [playerRegisterData, setPlayerRegisterData] = useState({
+    playerId: 0,
+    categoryId: 1,
+    basePrice: 5000000,
+    jerseyNumber: ''
+  });
+  
+  const [formData, setFormData] = useState<SeasonFormState>({
     name: '',
     code: '',
     description: '',
     startDate: new Date().toISOString().split('T')[0],
     endDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-    status: SeasonStatus.Upcoming
+    registrationStartDate: new Date().toISOString().split('T')[0],
+    registrationEndDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+    franchiseRegistrationFee: 0,
+    franchiseDefaultPurse: 1000000000,
+    status: SeasonStatus.Active
   });
-  const [loading, setLoading] = useState(true);
 
-  const fetchSeasons = async () => {
+  const [loading, setLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [validationErrors, setValidationErrors] = useState<string[]>([]);
+  const [actionSuccess, setActionSuccess] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const fetchAllData = async () => {
     try {
       setLoading(true);
-      const data = await auctionApi.getSeasons();
-      setSeasons(Array.isArray(data) ? data : []);
+      const [seasonsData, teamsData, auctionsData, leaguesData, catsData, playersData] = await Promise.all([
+        auctionApi.getSeasons(),
+        teamApi.getTeams(),
+        auctionApi.getAuctions(),
+        playerApi.getActiveLeagues(),
+        playerApi.getCategories(),
+        playerApi.getPlayers({ pageSize: 300 })
+      ]);
+      setSeasons(Array.isArray(seasonsData) ? seasonsData : []);
+      setTeams(Array.isArray(teamsData) ? teamsData : []);
+      setAuctions(Array.isArray(auctionsData) ? auctionsData : []);
+      setActiveLeagues(Array.isArray(leaguesData) ? leaguesData : []);
+      setCategories(Array.isArray(catsData) ? catsData : []);
+      setAllMasterPlayers(Array.isArray(playersData?.items) ? playersData.items : []);
     } catch (e) {
       console.error(e);
       setSeasons([]);
@@ -35,17 +156,379 @@ export const SeasonManagement: React.FC = () => {
   };
 
   useEffect(() => {
-    fetchSeasons();
+    fetchAllData();
   }, []);
 
+  useEffect(() => {
+    if (selectedSeasonForHub) {
+      loadHubData(selectedSeasonForHub);
+    }
+  }, [selectedSeasonForHub]);
+
+  const loadHubData = async (season: Season) => {
+    setIsLoadingHub(true);
+    try {
+      const seasonAuction = auctions.find(a => a.seasonId === season.id);
+      if (seasonAuction) {
+        const regs = await playerApi.getRegistrations(seasonAuction.id);
+        setHubRegistrations(Array.isArray(regs) ? regs : []);
+      } else {
+        setHubRegistrations([]);
+      }
+    } catch (err) {
+      console.error('Failed to load hub registrations', err);
+      setHubRegistrations([]);
+    } finally {
+      setIsLoadingHub(false);
+    }
+  };
+
+  const openSeasonHub = (season: Season, tab: 'franchises' | 'players' = 'franchises') => {
+    setSelectedSeasonForHub(season);
+    setHubTab(tab);
+    setHubSearchTerm('');
+    setHubPlayerStatusFilter('all');
+    setSelectedRegIds([]);
+  };
+
+  const unregisteredMasterPlayers = React.useMemo(() => {
+    const registeredPlayerIdSet = new Set(hubRegistrations.map(r => r.playerId));
+    return allMasterPlayers.filter(p => !registeredPlayerIdSet.has(p.id));
+  }, [allMasterPlayers, hubRegistrations]);
+
+  // ==========================================
+  // Franchise Management Handlers in Hub
+  // ==========================================
+  const handleOpenAddTeamInHub = () => {
+    if (!selectedSeasonForHub) return;
+    setEditingTeamInHub(null);
+    setTeamFormData({
+      teamName: '',
+      shortCode: '',
+      logo: 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=150',
+      primaryColor: '#1E40AF',
+      secondaryColor: '#F59E0B',
+      ownerName: '',
+      managerName: '',
+      homeCity: '',
+      initialPurse: selectedSeasonForHub.franchiseDefaultPurse || 1000000000,
+      currentPurse: selectedSeasonForHub.franchiseDefaultPurse || 1000000000,
+      maxSquadSize: 25,
+      minSquadSize: 18,
+      maxForeignPlayers: 8,
+      minDomesticPlayers: 10,
+      status: true
+    });
+    setIsAddTeamModalOpen(true);
+  };
+
+  const handleOpenEditTeamInHub = (team: Team) => {
+    setEditingTeamInHub(team);
+    setTeamFormData({
+      teamName: team.teamName,
+      shortCode: team.shortCode,
+      logo: team.logo || '',
+      primaryColor: team.primaryColor || '#1E40AF',
+      secondaryColor: team.secondaryColor || '#F59E0B',
+      ownerName: team.ownerName || '',
+      managerName: team.managerName || '',
+      homeCity: team.homeCity || '',
+      initialPurse: team.initialPurse,
+      currentPurse: team.currentPurse,
+      maxSquadSize: team.maxSquadSize,
+      minSquadSize: team.minSquadSize,
+      maxForeignPlayers: team.maxForeignPlayers,
+      minDomesticPlayers: team.minDomesticPlayers,
+      status: team.status
+    });
+    setIsAddTeamModalOpen(true);
+  };
+
+  const handleSaveTeamInHub = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedSeasonForHub) return;
+    try {
+      setIsSubmitting(true);
+      if (editingTeamInHub) {
+        await teamApi.updateTeam(editingTeamInHub.id, {
+          ...teamFormData,
+          seasonId: selectedSeasonForHub.id
+        });
+        setActionSuccess(`✅ Franchise '${teamFormData.teamName}' updated successfully!`);
+      } else {
+        await teamApi.createTeam({
+          ...teamFormData,
+          seasonId: selectedSeasonForHub.id
+        });
+        setActionSuccess(`✅ Franchise '${teamFormData.teamName}' created successfully!`);
+      }
+      setIsAddTeamModalOpen(false);
+      await fetchAllData();
+    } catch (err: any) {
+      setActionError(err.response?.data?.message || err.message || 'Failed to save franchise.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleOpenApproveModal = (team: Team) => {
+    setTeamToApprove(team);
+    setTeamApproveData({
+      approvedPurse: team.initialPurse || selectedSeasonForHub?.franchiseDefaultPurse || 1000000000,
+      maxSquadSize: team.maxSquadSize || 25,
+      minSquadSize: team.minSquadSize || 18,
+      maxForeignPlayers: team.maxForeignPlayers || 8,
+      isApproved: true
+    });
+    setIsApproveTeamModalOpen(true);
+  };
+
+  const handleConfirmApproveFranchise = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!teamToApprove) return;
+    try {
+      setIsSubmitting(true);
+      await teamApi.approveFranchise(teamToApprove.id, teamApproveData);
+      setActionSuccess(`✅ Franchise '${teamToApprove.teamName}' approved with purse of ${formatCurrency(teamApproveData.approvedPurse)}!`);
+      setIsApproveTeamModalOpen(false);
+      setTeamToApprove(null);
+      await fetchAllData();
+    } catch (err: any) {
+      setActionError(err.response?.data?.message || err.message || 'Failed to approve franchise.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleRejectFranchiseInHub = async (team: Team) => {
+    if (window.confirm(`Are you sure you want to reject franchise application for '${team.teamName}'?`)) {
+      try {
+        await teamApi.deleteTeam(team.id);
+        setActionSuccess(`Franchise application for '${team.teamName}' was rejected.`);
+        await fetchAllData();
+      } catch (err: any) {
+        setActionError(err.response?.data?.message || err.message || 'Failed to reject franchise.');
+      }
+    }
+  };
+
+  const handleOpenAdjustPurse = (team: Team) => {
+    setAdjustingTeamInHub(team);
+    setPurseAdjustData({
+      amount: 10000000,
+      transactionType: 6,
+      description: `Administrative purse adjustment for ${team.teamName}`
+    });
+    setIsAdjustModalOpen(true);
+  };
+
+  const handleSavePurseAdjust = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!adjustingTeamInHub) return;
+    try {
+      setIsSubmitting(true);
+      await teamApi.adjustPurse(adjustingTeamInHub.id, purseAdjustData);
+      setActionSuccess(`Purse adjusted for ${adjustingTeamInHub.teamName} by ${formatCurrency(purseAdjustData.amount)}.`);
+      setIsAdjustModalOpen(false);
+      setAdjustingTeamInHub(null);
+      await fetchAllData();
+    } catch (err: any) {
+      setActionError(err.response?.data?.message || err.message || 'Failed to adjust purse.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // ==========================================
+  // Player Management Handlers in Hub
+  // ==========================================
+  const handleOpenRegisterPlayerModal = () => {
+    if (allMasterPlayers.length > 0) {
+      setPlayerRegisterData({
+        playerId: allMasterPlayers[0].id,
+        categoryId: categories[0]?.id || 1,
+        basePrice: categories[0]?.defaultBasePrice || 5000000,
+        jerseyNumber: ''
+      });
+    }
+    setIsRegisterPlayerModalOpen(true);
+  };
+
+  const handleRegisterPlayerInHub = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedSeasonForHub || !playerRegisterData.playerId) return;
+    const seasonAuction = auctions.find(a => a.seasonId === selectedSeasonForHub.id);
+    if (!seasonAuction) {
+      setActionError('Auction not found for this tournament season.');
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      await playerApi.registerPlayer({
+        auctionId: seasonAuction.id,
+        playerId: playerRegisterData.playerId,
+        categoryId: playerRegisterData.categoryId,
+        basePrice: playerRegisterData.basePrice,
+        jerseyNumber: playerRegisterData.jerseyNumber ? Number(playerRegisterData.jerseyNumber) : undefined
+      });
+      setActionSuccess('✅ Player registered and approved for tournament auction pool!');
+      setIsRegisterPlayerModalOpen(false);
+      await loadHubData(selectedSeasonForHub);
+      await fetchAllData();
+    } catch (err: any) {
+      setActionError(err.response?.data?.message || err.message || 'Failed to register player.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleToggleSelectReg = (regId: number) => {
+    setSelectedRegIds(prev => 
+      prev.includes(regId) ? prev.filter(id => id !== regId) : [...prev, regId]
+    );
+  };
+
+  const handleSelectAllFilteredRegs = (regs: PlayerRegistration[]) => {
+    if (selectedRegIds.length === regs.length && regs.length > 0) {
+      setSelectedRegIds([]);
+    } else {
+      setSelectedRegIds(regs.map(r => r.id));
+    }
+  };
+
+  const handleBulkApproveSelectedInHub = async () => {
+    if (selectedRegIds.length === 0) return;
+    try {
+      setIsLoadingHub(true);
+      await Promise.all(selectedRegIds.map(id => playerApi.approveRegistration({ registrationId: id, isApproved: true })));
+      setActionSuccess(`✅ Approved ${selectedRegIds.length} players into the tournament auction pool!`);
+      setSelectedRegIds([]);
+      if (selectedSeasonForHub) await loadHubData(selectedSeasonForHub);
+      await fetchAllData();
+    } catch (err: any) {
+      setActionError(err.response?.data?.message || err.message || 'Failed to approve selected players.');
+    } finally {
+      setIsLoadingHub(false);
+    }
+  };
+
+  const handleBulkRejectSelectedInHub = async () => {
+    if (selectedRegIds.length === 0) return;
+    if (window.confirm(`Are you sure you want to reject ${selectedRegIds.length} player nominations?`)) {
+      try {
+        setIsLoadingHub(true);
+        await Promise.all(selectedRegIds.map(id => playerApi.approveRegistration({ registrationId: id, isApproved: false })));
+        setActionSuccess(`Rejected ${selectedRegIds.length} player nominations.`);
+        setSelectedRegIds([]);
+        if (selectedSeasonForHub) await loadHubData(selectedSeasonForHub);
+        await fetchAllData();
+      } catch (err: any) {
+        setActionError(err.response?.data?.message || err.message || 'Failed to reject selected players.');
+      } finally {
+        setIsLoadingHub(false);
+      }
+    }
+  };
+
+  const handleBulkApproveAllPendingInHub = async (pendingRegs: PlayerRegistration[]) => {
+    if (pendingRegs.length === 0) return;
+    try {
+      setIsLoadingHub(true);
+      await Promise.all(pendingRegs.map(r => playerApi.approveRegistration({ registrationId: r.id, isApproved: true })));
+      setActionSuccess(`✅ Approved all ${pendingRegs.length} pending players into the auction pool!`);
+      setSelectedRegIds([]);
+      if (selectedSeasonForHub) await loadHubData(selectedSeasonForHub);
+      await fetchAllData();
+    } catch (err: any) {
+      setActionError(err.response?.data?.message || err.message || 'Failed to bulk approve pending players.');
+    } finally {
+      setIsLoadingHub(false);
+    }
+  };
+
+  const handleOpenBulkRegisterModal = () => {
+    if (categories.length > 0) {
+      setBulkCategoryId(categories[0].id);
+      setBulkBasePrice(categories[0].defaultBasePrice || 5000000);
+    }
+    setBulkSelectedPlayerIds(unregisteredMasterPlayers.map(p => p.id));
+    setBulkSearchTerm('');
+    setIsBulkRegisterModalOpen(true);
+  };
+
+  const handleExecuteBulkRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedSeasonForHub || bulkSelectedPlayerIds.length === 0) return;
+    const seasonAuction = auctions.find(a => a.seasonId === selectedSeasonForHub.id);
+    if (!seasonAuction) {
+      setActionError('Auction not found for this tournament season.');
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      await playerApi.bulkRegisterPlayers(seasonAuction.id, bulkSelectedPlayerIds, bulkCategoryId, bulkBasePrice);
+      setActionSuccess(`✅ Successfully enrolled ${bulkSelectedPlayerIds.length} players into ${selectedSeasonForHub.name}!`);
+      setIsBulkRegisterModalOpen(false);
+      setBulkSelectedPlayerIds([]);
+      await loadHubData(selectedSeasonForHub);
+      await fetchAllData();
+    } catch (err: any) {
+      setActionError(err.response?.data?.message || err.message || 'Failed to bulk register players.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleApprovePlayerInHub = async (regId: number) => {
+    try {
+      await playerApi.approveRegistration({
+        registrationId: regId,
+        isApproved: true
+      });
+      setActionSuccess('✅ Player nomination approved into auction pool!');
+      if (selectedSeasonForHub) {
+        await loadHubData(selectedSeasonForHub);
+      }
+      await fetchAllData();
+    } catch (err: any) {
+      setActionError(err.response?.data?.message || err.message || 'Failed to approve player.');
+    }
+  };
+
+  const handleRejectPlayerInHub = async (regId: number) => {
+    try {
+      await playerApi.approveRegistration({
+        registrationId: regId,
+        isApproved: false
+      });
+      setActionSuccess('Player nomination rejected.');
+      if (selectedSeasonForHub) {
+        await loadHubData(selectedSeasonForHub);
+      }
+      await fetchAllData();
+    } catch (err: any) {
+      setActionError(err.response?.data?.message || err.message || 'Failed to reject player.');
+    }
+  };
+
+  // ==========================================
+  // Season CRUD Handlers
+  // ==========================================
   const handleOpenCreate = () => {
     setEditingSeason(null);
+    setValidationErrors([]);
     setFormData({
       name: '',
       code: '',
       description: '',
       startDate: new Date().toISOString().split('T')[0],
       endDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      registrationStartDate: new Date().toISOString().split('T')[0],
+      registrationEndDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      franchiseRegistrationFee: 0,
+      franchiseDefaultPurse: 1000000000,
       status: SeasonStatus.Active
     });
     setIsModalOpen(true);
@@ -53,149 +536,1423 @@ export const SeasonManagement: React.FC = () => {
 
   const handleOpenEdit = (season: Season) => {
     setEditingSeason(season);
+    setValidationErrors([]);
     setFormData({
-      name: season.name,
-      code: season.code,
+      name: season.name || '',
+      code: season.code || '',
       description: season.description || '',
-      startDate: season.startDate.split('T')[0],
-      endDate: season.endDate.split('T')[0],
-      status: season.status
+      startDate: season.startDate ? season.startDate.split('T')[0] : new Date().toISOString().split('T')[0],
+      endDate: season.endDate ? season.endDate.split('T')[0] : new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+      registrationStartDate: season.registrationStartDate ? season.registrationStartDate.split('T')[0] : '',
+      registrationEndDate: season.registrationEndDate ? season.registrationEndDate.split('T')[0] : '',
+      franchiseRegistrationFee: season.franchiseRegistrationFee !== undefined && season.franchiseRegistrationFee !== null ? season.franchiseRegistrationFee : 0,
+      franchiseDefaultPurse: season.franchiseDefaultPurse || 1000000000,
+      status: season.status ?? SeasonStatus.Active
     });
     setIsModalOpen(true);
   };
 
+  const validateForm = (): boolean => {
+    const errors: string[] = [];
+
+    if (!formData.name.trim()) {
+      errors.push('Season Name is required.');
+    } else if (formData.name.trim().length < 2) {
+      errors.push('Season Name must be at least 2 characters long.');
+    }
+
+    if (!formData.code.trim()) {
+      errors.push('Short Code is required.');
+    } else if (formData.code.trim().length < 2) {
+      errors.push('Short Code must be at least 2 characters long.');
+    }
+
+    if (!formData.startDate) {
+      errors.push('Tournament Start Date is required.');
+    }
+
+    if (!formData.endDate) {
+      errors.push('Tournament End Date is required.');
+    }
+
+    if (formData.startDate && formData.endDate && formData.endDate < formData.startDate) {
+      errors.push('Tournament End Date cannot be earlier than Tournament Start Date.');
+    }
+
+    if (formData.registrationStartDate && formData.registrationEndDate) {
+      if (formData.registrationEndDate < formData.registrationStartDate) {
+        errors.push('Registration End Date cannot be earlier than Registration Start Date.');
+      }
+      if (formData.endDate && formData.registrationEndDate > formData.endDate) {
+        errors.push('Registration End Date cannot be later than the Tournament End Date.');
+      }
+    }
+
+    const feeNum = formData.franchiseRegistrationFee === '' ? 0 : Number(formData.franchiseRegistrationFee);
+    if (isNaN(feeNum) || feeNum < 0) {
+      errors.push('Franchise Registration Fee must be a valid number (0 or positive).');
+    }
+
+    const purseNum = formData.franchiseDefaultPurse === '' ? 0 : Number(formData.franchiseDefaultPurse);
+    if (isNaN(purseNum) || purseNum <= 0) {
+      errors.push('Default Franchise Purse Budget must be greater than 0.');
+    }
+
+    setValidationErrors(errors);
+    return errors.length === 0;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!validateForm()) return;
+
+    setIsSubmitting(true);
+    setActionError(null);
+
     try {
+      const feeNum = formData.franchiseRegistrationFee === '' ? 0 : Math.max(0, Number(formData.franchiseRegistrationFee));
+      const purseNum = formData.franchiseDefaultPurse === '' ? 1000000000 : Math.max(1, Number(formData.franchiseDefaultPurse));
+
+      const payload = {
+        name: formData.name.trim(),
+        code: formData.code.trim().toUpperCase(),
+        description: formData.description.trim() || undefined,
+        startDate: formData.startDate,
+        endDate: formData.endDate,
+        registrationStartDate: formData.registrationStartDate || undefined,
+        registrationEndDate: formData.registrationEndDate || undefined,
+        franchiseRegistrationFee: feeNum,
+        franchiseDefaultPurse: purseNum,
+        status: formData.status
+      };
+
       if (editingSeason) {
-        await auctionApi.updateSeason(editingSeason.id, formData);
+        await auctionApi.updateSeason(editingSeason.id, payload);
+        setActionSuccess(`✅ Season '${payload.name}' updated! Franchise Entry Fee: ${feeNum > 0 ? formatCurrency(feeNum) : 'Free Entry (₹0)'}`);
       } else {
-        await auctionApi.createSeason(formData);
+        await auctionApi.createSeason(payload);
+        setActionSuccess(`✅ Season '${payload.name}' created! Franchise Entry Fee: ${feeNum > 0 ? formatCurrency(feeNum) : 'Free Entry (₹0)'}`);
       }
+
       setIsModalOpen(false);
-      fetchSeasons();
-    } catch (err) {
+      await fetchAllData();
+    } catch (err: any) {
       console.error(err);
+      setActionError(err.response?.data?.message || err.message || 'Failed to save season.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const handleDelete = async (id: number) => {
-    if (window.confirm('Are you sure you want to delete this season?')) {
-      await auctionApi.deleteSeason(id);
-      fetchSeasons();
+    const s = seasons.find(item => item.id === id);
+    if (window.confirm(`Are you sure you want to delete season '${s?.name || id}'?`)) {
+      try {
+        await auctionApi.deleteSeason(id);
+        setActionSuccess(`Season deleted successfully.`);
+        fetchAllData();
+      } catch (err: any) {
+        setActionError(err.response?.data?.message || 'Failed to delete season.');
+      }
+    }
+  };
+
+  const getRegistrationStatusBadge = (regStart?: string, regEnd?: string) => {
+    if (!regStart || !regEnd) return null;
+    const now = new Date();
+    const start = new Date(regStart);
+    const end = new Date(regEnd);
+
+    if (now < start) {
+      return (
+        <span className="px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-blue-500/20 text-blue-300 border border-blue-500/30">
+          ⏳ REGISTRATION UPCOMING
+        </span>
+      );
+    } else if (now >= start && now <= end) {
+      return (
+        <span className="px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 animate-pulse">
+          🟢 REGISTRATION OPEN
+        </span>
+      );
+    } else {
+      return (
+        <span className="px-2 py-0.5 rounded text-[10px] font-bold font-mono bg-slate-800 text-slate-400 border border-slate-700">
+          🔴 REGISTRATION CLOSED
+        </span>
+      );
     }
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in">
+    <div className="space-y-6 animate-in fade-in pb-12">
       <PageHeader
-        title="Season Management"
-        subtitle="Configure league editions, active calendar dates and season status"
+        title="Season & Tournament Operations"
+        subtitle="Manage tournaments, franchise applications, purse budgets and player nominations all in one place"
         badge="ADMIN"
       >
         <button
           onClick={handleOpenCreate}
-          className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs flex items-center space-x-2 transition shadow-lg shadow-amber-500/20"
+          className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-black font-extrabold text-xs flex items-center space-x-2 transition shadow-lg shadow-amber-500/20 active:scale-95 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>Create New Season</span>
         </button>
       </PageHeader>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {seasons.map((season) => (
-          <div
-            key={season.id}
-            className="glass-panel rounded-2xl p-5 border border-slate-800 bg-slate-900/60 flex flex-col justify-between hover:border-amber-500/40 transition"
-          >
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase font-mono bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                  {season.code}
-                </span>
-                <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase font-mono ${
-                  season.status === SeasonStatus.Active ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-400'
-                }`}>
-                  {SeasonStatus[season.status]}
-                </span>
-              </div>
-
-              <h3 className="text-lg font-bold text-white font-display mt-2">{season.name}</h3>
-              {season.description && (
-                <p className="text-xs text-slate-400 mt-1 line-clamp-2">{season.description}</p>
-              )}
-
-              <div className="mt-4 pt-3 border-t border-slate-800/80 text-xs text-slate-400 space-y-1 font-mono">
-                <div className="flex justify-between">
-                  <span>Start:</span>
-                  <span className="text-slate-200">{formatDate(season.startDate)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>End:</span>
-                  <span className="text-slate-200">{formatDate(season.endDate)}</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-5 pt-3 border-t border-slate-800 flex items-center justify-end space-x-2">
-              <button
-                onClick={() => handleOpenEdit(season)}
-                className="p-2 rounded-lg bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition"
-                title="Edit Season"
-              >
-                <Edit2 className="w-3.5 h-3.5" />
-              </button>
-              <button
-                onClick={() => handleDelete(season.id)}
-                className="p-2 rounded-lg bg-slate-800 text-rose-400 hover:bg-rose-500/20 transition"
-                title="Delete Season"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
-            </div>
+      {/* Action Toast Notifications */}
+      {actionSuccess && (
+        <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-between animate-in slide-in-from-top-2">
+          <div className="flex items-center space-x-3 text-xs font-semibold">
+            <CheckCircle2 className="w-5 h-5 flex-shrink-0" />
+            <span>{actionSuccess}</span>
           </div>
-        ))}
+          <button onClick={() => setActionSuccess(null)} className="text-emerald-400/60 hover:text-emerald-300 text-xs cursor-pointer">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {actionError && (
+        <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 flex items-center justify-between animate-in slide-in-from-top-2">
+          <div className="flex items-center space-x-3 text-xs font-semibold">
+            <AlertTriangle className="w-5 h-5 flex-shrink-0" />
+            <span>{actionError}</span>
+          </div>
+          <button onClick={() => setActionError(null)} className="text-rose-400/60 hover:text-rose-300 text-xs cursor-pointer">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Seasons Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {seasons.map((season) => {
+          const seasonTeams = teams.filter(t => t.seasonId === season.id);
+          const pendingSeasonTeams = seasonTeams.filter(t => !t.status);
+          const leagueInfo = activeLeagues.find(l => l.seasonId === season.id);
+          const playersCount = leagueInfo?.registeredPlayersCount || 0;
+
+          return (
+            <div
+              key={season.id}
+              className="glass-panel rounded-2xl p-5 border border-slate-800 bg-slate-900/60 flex flex-col justify-between hover:border-amber-500/40 transition group shadow-xl"
+            >
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase font-mono bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                    {season.code}
+                  </span>
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase font-mono ${
+                    season.status === SeasonStatus.Active ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-400'
+                  }`}>
+                    {SeasonStatus[season.status]}
+                  </span>
+                </div>
+
+                <h3 className="text-lg font-black text-white font-display mt-2">{season.name}</h3>
+                {season.description && (
+                  <p className="text-xs text-slate-400 mt-1 line-clamp-2">{season.description}</p>
+                )}
+
+                {/* Franchise Financials & Dates */}
+                <div className="mt-4 pt-3 border-t border-slate-800/80 text-xs text-slate-400 space-y-2.5 font-mono">
+                  {/* Franchise Entry Amount & Purse */}
+                  <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1.5">
+                    <div className="flex justify-between items-center text-[11px]">
+                      <span className="text-slate-400">Franchise Entry Fee:</span>
+                      <span className="font-bold text-amber-400 font-mono">
+                        {season.franchiseRegistrationFee !== undefined && Number(season.franchiseRegistrationFee) > 0
+                          ? formatCurrency(Number(season.franchiseRegistrationFee))
+                          : 'Free Entry (₹0)'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center text-[11px]">
+                      <span className="text-slate-400">Default Franchise Purse:</span>
+                      <span className="font-bold text-emerald-400 font-mono">
+                        {formatCurrency(season.franchiseDefaultPurse || 1000000000)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex justify-between items-center text-[11px]">
+                    <span className="text-slate-400">Tournament Dates:</span>
+                    <span className="text-slate-200 font-bold">
+                      {formatDate(season.startDate)} - {formatDate(season.endDate)}
+                    </span>
+                  </div>
+
+                  {/* Registration Window */}
+                  <div className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[10px] text-slate-400 font-semibold uppercase">Registration Window</span>
+                      {getRegistrationStatusBadge(season.registrationStartDate, season.registrationEndDate)}
+                    </div>
+                    <div className="flex justify-between text-[11px] pt-1 text-slate-300">
+                      <span>
+                        {season.registrationStartDate ? formatDate(season.registrationStartDate) : 'Not Set'}
+                      </span>
+                      <span className="text-slate-500">to</span>
+                      <span>
+                        {season.registrationEndDate ? formatDate(season.registrationEndDate) : 'Not Set'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Operations In-Page Management Buttons (Single Page Modal Opener) */}
+                  <div className="grid grid-cols-2 gap-2 pt-1 font-sans">
+                    <button
+                      type="button"
+                      onClick={() => openSeasonHub(season, 'franchises')}
+                      className={`p-2.5 rounded-xl border flex flex-col justify-between text-left transition group/btn cursor-pointer ${
+                        pendingSeasonTeams.length > 0 
+                          ? 'bg-amber-500/10 border-amber-500/40 hover:bg-amber-500/20' 
+                          : 'bg-slate-950/90 border-slate-800 hover:border-blue-500/40 hover:bg-slate-900'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between text-[10px] text-slate-400 font-semibold uppercase">
+                        <span className="flex items-center gap-1">
+                          <Shield className="w-3 h-3 text-blue-400" /> Franchises
+                        </span>
+                        {pendingSeasonTeams.length > 0 && (
+                          <span className="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 animate-pulse">
+                            {pendingSeasonTeams.length} PENDING
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-1 flex items-center justify-between">
+                        <span className="text-xs font-bold text-white font-mono">{seasonTeams.length} Teams</span>
+                        <ArrowRight className="w-3 h-3 text-slate-500 group-hover/btn:text-white transition" />
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => openSeasonHub(season, 'players')}
+                      className="p-2.5 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-emerald-500/40 hover:bg-slate-900 flex flex-col justify-between text-left transition group/btn cursor-pointer"
+                    >
+                      <div className="flex items-center justify-between text-[10px] text-slate-400 font-semibold uppercase">
+                        <span className="flex items-center gap-1">
+                          <UserCheck className="w-3 h-3 text-emerald-400" /> Players
+                        </span>
+                        <span className="text-[9px] font-mono text-slate-500">POOL</span>
+                      </div>
+                      <div className="mt-1 flex items-center justify-between">
+                        <span className="text-xs font-bold text-white font-mono">{playersCount} Players</span>
+                        <ArrowRight className="w-3 h-3 text-slate-500 group-hover/btn:text-white transition" />
+                      </div>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Card Footer Actions */}
+              <div className="mt-5 pt-3 border-t border-slate-800 flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => openSeasonHub(season, 'franchises')}
+                  className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-blue-600/20 to-indigo-600/20 hover:from-blue-600/30 hover:to-indigo-600/30 border border-blue-500/30 text-blue-300 text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer"
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>Manage Season Hub</span>
+                </button>
+
+                <div className="flex items-center space-x-1.5">
+                  <button
+                    onClick={() => handleOpenEdit(season)}
+                    className="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition cursor-pointer"
+                    title="Edit Season"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={() => handleDelete(season.id)}
+                    className="p-2 rounded-xl bg-slate-800 text-rose-400 hover:bg-rose-500/20 transition cursor-pointer"
+                    title="Delete Season"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })}
       </div>
 
-      {/* Season Modal Form */}
+      {/* ========================================================================= */}
+      {/* ALL-IN-ONE TOURNAMENT SEASON HUB MODAL (MANAGES FRANCHISES & PLAYERS) */}
+      {/* ========================================================================= */}
+      {selectedSeasonForHub && (
+        <Modal
+          isOpen={Boolean(selectedSeasonForHub)}
+          onClose={() => setSelectedSeasonForHub(null)}
+          title={`Tournament Console: ${selectedSeasonForHub.name}`}
+          subtitle={`Full in-place management for ${selectedSeasonForHub.code} - Franchises, Applications, Purses & Player Approvals`}
+          maxWidth="2xl"
+        >
+          <div className="space-y-6">
+            {/* Season Metrics Summary Bar */}
+            <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs font-mono">
+              <div>
+                <span className="text-slate-500 block text-[10px]">FRANCHISE ENTRY FEE</span>
+                <span className="font-bold text-amber-400 text-sm">
+                  {selectedSeasonForHub.franchiseRegistrationFee !== undefined && Number(selectedSeasonForHub.franchiseRegistrationFee) > 0
+                    ? formatCurrency(Number(selectedSeasonForHub.franchiseRegistrationFee))
+                    : 'Free Entry (₹0)'}
+                </span>
+              </div>
+              <div>
+                <span className="text-slate-500 block text-[10px]">DEFAULT PURSE</span>
+                <span className="font-bold text-emerald-400 text-sm">
+                  {formatCurrency(selectedSeasonForHub.franchiseDefaultPurse || 1000000000)}
+                </span>
+              </div>
+              <div>
+                <span className="text-slate-500 block text-[10px]">DATES</span>
+                <span className="font-bold text-slate-300">
+                  {formatDate(selectedSeasonForHub.startDate)} - {formatDate(selectedSeasonForHub.endDate)}
+                </span>
+              </div>
+              <div>
+                {getRegistrationStatusBadge(selectedSeasonForHub.registrationStartDate, selectedSeasonForHub.registrationEndDate)}
+              </div>
+            </div>
+
+            {/* Hub Tabs */}
+            <div className="flex items-center p-1 rounded-xl bg-slate-950 border border-slate-800">
+              <button
+                type="button"
+                onClick={() => { setHubTab('franchises'); setHubSearchTerm(''); }}
+                className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  hubTab === 'franchises'
+                    ? 'bg-blue-600 text-white shadow-md'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Shield className="w-3.5 h-3.5" />
+                <span>Franchises & Applications ({teams.filter(t => t.seasonId === selectedSeasonForHub.id).length})</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => { setHubTab('players'); setHubSearchTerm(''); }}
+                className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  hubTab === 'players'
+                    ? 'bg-emerald-600 text-white shadow-md'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <UserCheck className="w-3.5 h-3.5" />
+                <span>Player Pool & Approvals ({hubRegistrations.length})</span>
+              </button>
+            </div>
+
+            {/* TAB 1: FRANCHISES & REQUESTS */}
+            {hubTab === 'franchises' && (() => {
+              const seasonTeams = teams.filter(t => t.seasonId === selectedSeasonForHub.id);
+              const pendingTeams = seasonTeams.filter(t => !t.status);
+              const approvedTeams = seasonTeams.filter(t => t.status);
+
+              const filteredApproved = approvedTeams.filter(t => 
+                !hubSearchTerm || 
+                t.teamName.toLowerCase().includes(hubSearchTerm.toLowerCase()) || 
+                t.shortCode.toLowerCase().includes(hubSearchTerm.toLowerCase()) ||
+                (t.ownerName && t.ownerName.toLowerCase().includes(hubSearchTerm.toLowerCase()))
+              );
+
+              return (
+                <div className="space-y-6">
+                  {/* Action Bar */}
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div className="relative w-full sm:w-64">
+                      <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                      <input
+                        type="text"
+                        placeholder="Search franchise by name, code..."
+                        value={hubSearchTerm}
+                        onChange={(e) => setHubSearchTerm(e.target.value)}
+                        className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleOpenAddTeamInHub}
+                      className="w-full sm:w-auto px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-md shadow-blue-500/20 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Franchise</span>
+                    </button>
+                  </div>
+
+                  {/* Pending Review Applications */}
+                  {pendingTeams.length > 0 && (
+                    <div className="space-y-3 p-4 rounded-2xl bg-amber-500/5 border border-amber-500/30">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 text-xs font-bold text-amber-400 uppercase font-mono">
+                          <Clock className="w-4 h-4 animate-pulse" />
+                          <span>Pending Franchise Requests ({pendingTeams.length})</span>
+                        </div>
+                        <span className="text-[11px] text-amber-400/80 font-semibold">Action Required</span>
+                      </div>
+                      
+                      <div className="space-y-3">
+                        {pendingTeams.map(t => (
+                          <div
+                            key={t.id}
+                            className="p-4 rounded-xl border border-amber-500/40 bg-slate-950 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-md"
+                          >
+                            <div className="space-y-2 flex-1">
+                              <div className="flex items-center gap-2">
+                                <span className="px-2 py-0.5 rounded text-[10px] font-black text-black font-mono shadow" style={{ backgroundColor: t.primaryColor || '#f59e0b' }}>
+                                  {t.shortCode || 'TEAM'}
+                                </span>
+                                <h4 className="font-bold text-white text-sm">{t.teamName}</h4>
+                                <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                                  APPLICATION RECEIVED
+                                </span>
+                              </div>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-400 font-mono">
+                                <div><span className="text-slate-500">Owner:</span> <strong className="text-slate-300">{t.ownerName || 'N/A'}</strong></div>
+                                <div><span className="text-slate-500">City:</span> <strong className="text-slate-300">{t.homeCity || 'N/A'}</strong></div>
+                                <div><span className="text-slate-500">Requested Purse:</span> <strong className="text-amber-400">{formatCurrency(t.initialPurse)}</strong></div>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => handleOpenApproveModal(t)}
+                                className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition flex items-center gap-1 shadow-md shadow-emerald-500/20 cursor-pointer"
+                              >
+                                <Check className="w-3.5 h-3.5" /> Approve with Purse
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleRejectFranchiseInHub(t)}
+                                className="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold text-xs transition cursor-pointer"
+                              >
+                                Reject
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Approved Franchises Section */}
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2 text-xs font-bold text-slate-400 uppercase font-mono">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                        <span>Enrolled Franchises ({filteredApproved.length})</span>
+                      </div>
+                    </div>
+
+                    {filteredApproved.length === 0 ? (
+                      <div className="p-8 text-center rounded-xl bg-slate-950/60 border border-dashed border-slate-800 text-slate-500 text-xs">
+                        No approved franchises for this tournament season yet. Click "+ Add Franchise" to create one.
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {filteredApproved.map(t => (
+                          <div
+                            key={t.id}
+                            className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 hover:border-slate-700 flex flex-col justify-between gap-3 transition"
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-xl overflow-hidden bg-slate-900 border border-slate-800 shrink-0 flex items-center justify-center">
+                                  <img 
+                                    src={t.logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=150'} 
+                                    alt={t.teamName}
+                                    className="w-full h-full object-cover" 
+                                    onError={(e) => { (e.target as any).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=150'; }}
+                                  />
+                                </div>
+                                <div>
+                                  <div className="flex items-center gap-1.5">
+                                    <h4 className="font-bold text-white text-xs">{t.teamName}</h4>
+                                    <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold text-black" style={{ backgroundColor: t.primaryColor || '#f59e0b' }}>
+                                      {t.shortCode}
+                                    </span>
+                                  </div>
+                                  <span className="text-[10px] text-slate-400 block">Owner: {t.ownerName || 'Owner'}</span>
+                                  <span className="text-[10px] text-emerald-400 font-mono font-bold block">
+                                    Purse: {formatCurrency(t.currentPurse)}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Action Buttons for Approved Franchise */}
+                            <div className="pt-2 border-t border-slate-800/80 flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleOpenAdjustPurse(t)}
+                                className="px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[11px] font-semibold transition flex items-center gap-1 cursor-pointer"
+                                title="Adjust Purse"
+                              >
+                                <Coins className="w-3 h-3" /> Adjust Purse
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEditTeamInHub(t)}
+                                className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer"
+                                title="Edit Team"
+                              >
+                                <Edit2 className="w-3 h-3" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleRejectFranchiseInHub(t)}
+                                className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 transition cursor-pointer"
+                                title="Delete Team"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* TAB 2: PLAYER NOMINATIONS & REGISTRATIONS */}
+            {hubTab === 'players' && (() => {
+              const pendingRegs = hubRegistrations.filter(r => r.registrationStatus === RegistrationStatus.Pending || Number(r.registrationStatus) === 1);
+              const approvedRegs = hubRegistrations.filter(r => r.registrationStatus === RegistrationStatus.Approved || Number(r.registrationStatus) === 2);
+              const rejectedRegs = hubRegistrations.filter(r => r.registrationStatus === RegistrationStatus.Rejected || Number(r.registrationStatus) === 3);
+
+              const filteredHubRegistrations = hubRegistrations.filter((reg) => {
+                const isPending = reg.registrationStatus === RegistrationStatus.Pending || Number(reg.registrationStatus) === 1;
+                const isApproved = reg.registrationStatus === RegistrationStatus.Approved || Number(reg.registrationStatus) === 2;
+                const isRejected = reg.registrationStatus === RegistrationStatus.Rejected || Number(reg.registrationStatus) === 3;
+
+                if (hubPlayerStatusFilter === 'pending' && !isPending) return false;
+                if (hubPlayerStatusFilter === 'approved' && !isApproved) return false;
+                if (hubPlayerStatusFilter === 'rejected' && !isRejected) return false;
+
+                if (!hubSearchTerm) return true;
+                const term = hubSearchTerm.toLowerCase();
+                return (
+                  reg.playerName?.toLowerCase().includes(term) ||
+                  reg.country?.toLowerCase().includes(term) ||
+                  reg.categoryName?.toLowerCase().includes(term)
+                );
+              });
+
+              const isAllFilteredSelected = filteredHubRegistrations.length > 0 && 
+                filteredHubRegistrations.every(r => selectedRegIds.includes(r.id));
+
+              return (
+                <div className="space-y-4">
+                  {/* Action Bar */}
+                  <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="relative w-full sm:w-56">
+                        <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                        <input
+                          type="text"
+                          placeholder="Search player name, country..."
+                          value={hubSearchTerm}
+                          onChange={(e) => setHubSearchTerm(e.target.value)}
+                          className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                        />
+                      </div>
+                      
+                      {/* Status Filter Chips */}
+                      <select
+                        value={hubPlayerStatusFilter}
+                        onChange={(e: any) => setHubPlayerStatusFilter(e.target.value)}
+                        className="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300 focus:outline-none"
+                      >
+                        <option value="all">All Status ({hubRegistrations.length})</option>
+                        <option value="pending">Pending Review ({pendingRegs.length})</option>
+                        <option value="approved">Approved in Pool ({approvedRegs.length})</option>
+                        <option value="rejected">Rejected ({rejectedRegs.length})</option>
+                      </select>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {pendingRegs.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => handleBulkApproveAllPendingInHub(pendingRegs)}
+                          className="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
+                          title="Approve all currently pending player nominations in one click"
+                        >
+                          <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
+                          <span>Bulk Approve Pending ({pendingRegs.length})</span>
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={handleOpenRegisterPlayerModal}
+                        className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/20 cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Register Player</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={handleOpenBulkRegisterModal}
+                        className="px-3 py-1.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/30 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
+                        title="Select and enroll available talent pool players into this tournament"
+                      >
+                        <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                        <span>Bulk Register ({unregisteredMasterPlayers.length} Unassigned)</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Multi-Selection Floating Action Bar */}
+                  {selectedRegIds.length > 0 && (
+                    <div className="p-3 rounded-xl bg-blue-950/80 border border-blue-500/40 backdrop-blur-md flex flex-wrap items-center justify-between gap-3 animate-in fade-in slide-in-from-top-2">
+                      <div className="flex items-center gap-2 text-xs text-blue-200">
+                        <CheckCircle2 className="w-4 h-4 text-blue-400" />
+                        <span className="font-bold">{selectedRegIds.length}</span> players selected in this list
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={handleBulkApproveSelectedInHub}
+                          className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-md shadow-emerald-500/20"
+                        >
+                          <Check className="w-3.5 h-3.5" /> Approve Selected
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleBulkRejectSelectedInHub}
+                          className="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" /> Reject Selected
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedRegIds([])}
+                          className="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white text-xs font-semibold cursor-pointer"
+                        >
+                          Clear Selection
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Select All Toggle Header */}
+                  {filteredHubRegistrations.length > 0 && (
+                    <div className="flex items-center justify-between text-xs px-2 text-slate-400">
+                      <label className="flex items-center gap-2 cursor-pointer select-none">
+                        <input
+                          type="checkbox"
+                          checked={isAllFilteredSelected}
+                          onChange={() => handleSelectAllFilteredRegs(filteredHubRegistrations)}
+                          className="rounded border-slate-700 text-blue-600 focus:ring-blue-500 w-3.5 h-3.5 cursor-pointer"
+                        />
+                        <span className="font-medium">
+                          {isAllFilteredSelected ? 'Deselect All in List' : `Select All in List (${filteredHubRegistrations.length})`}
+                        </span>
+                      </label>
+                      <span className="font-mono text-[11px] text-slate-500">
+                        Showing {filteredHubRegistrations.length} of {hubRegistrations.length} total players
+                      </span>
+                    </div>
+                  )}
+
+                  {isLoadingHub ? (
+                    <div className="py-12 text-center text-xs text-slate-400">
+                      <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-amber-400" />
+                      Loading tournament player registrations...
+                    </div>
+                  ) : filteredHubRegistrations.length === 0 ? (
+                    <div className="p-8 text-center rounded-xl bg-slate-950/60 border border-dashed border-slate-800 text-slate-500 text-xs">
+                      No player nominations match your search/filter. Click "+ Register Player" or "Bulk Register" to populate the auction talent pool.
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+                      {filteredHubRegistrations.map((reg) => {
+                        const isPending = reg.registrationStatus === RegistrationStatus.Pending || Number(reg.registrationStatus) === 1;
+                        const isApproved = reg.registrationStatus === RegistrationStatus.Approved || Number(reg.registrationStatus) === 2;
+                        const isRejected = reg.registrationStatus === RegistrationStatus.Rejected || Number(reg.registrationStatus) === 3;
+                        const isSelected = selectedRegIds.includes(reg.id);
+
+                        return (
+                          <div
+                            key={reg.id}
+                            className={`p-3.5 rounded-xl bg-slate-950 border transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                              isSelected ? 'border-blue-500/50 bg-blue-950/20 shadow-sm shadow-blue-500/10' : 'border-slate-800 hover:border-slate-700'
+                            }`}
+                          >
+                            <div className="flex items-center gap-3">
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={() => handleToggleSelectReg(reg.id)}
+                                className="rounded border-slate-700 text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer shrink-0"
+                              />
+
+                              <div className="w-9 h-9 rounded-xl overflow-hidden bg-slate-900 border border-slate-800 shrink-0 flex items-center justify-center text-amber-400 font-bold">
+                                {reg.playerName?.charAt(0) || 'P'}
+                              </div>
+
+                              <div>
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <h4 className="font-bold text-white text-xs">{reg.playerName}</h4>
+                                  <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-slate-800 text-slate-300">
+                                    {reg.country || 'India'}
+                                  </span>
+
+                                  {/* PLAYER-WISE STATUS BADGE */}
+                                  {isApproved && (
+                                    <span className="px-2 py-0.5 rounded-full text-[9px] font-bold font-mono bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+                                      <CheckCircle className="w-2.5 h-2.5" /> APPROVED IN POOL
+                                    </span>
+                                  )}
+                                  {isPending && (
+                                    <span className="px-2 py-0.5 rounded-full text-[9px] font-bold font-mono bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center gap-1">
+                                      <Clock className="w-2.5 h-2.5" /> PENDING REVIEW
+                                    </span>
+                                  )}
+                                  {isRejected && (
+                                    <span className="px-2 py-0.5 rounded-full text-[9px] font-bold font-mono bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center gap-1">
+                                      <XCircle className="w-2.5 h-2.5" /> REJECTED
+                                    </span>
+                                  )}
+                                </div>
+
+                                <div className="flex items-center gap-2 text-[11px] text-slate-400 font-mono mt-0.5">
+                                  <span className="text-slate-300">{reg.categoryName || 'General'}</span>
+                                  <span>•</span>
+                                  <span className="text-amber-400 font-bold">Base: {formatCurrency(reg.basePrice)}</span>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* APPROVE & REJECT ACTION CONTROLS */}
+                            <div className="flex items-center gap-2 self-end sm:self-center">
+                              {isPending ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleApprovePlayerInHub(reg.id)}
+                                    className="px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition flex items-center gap-1 cursor-pointer shadow-sm shadow-emerald-500/20"
+                                    title="Approve player nomination into auction pool"
+                                  >
+                                    <Check className="w-3 h-3" /> Approve
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRejectPlayerInHub(reg.id)}
+                                    className="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-semibold flex items-center gap-1 cursor-pointer transition"
+                                    title="Reject player nomination"
+                                  >
+                                    <X className="w-3 h-3" /> Reject
+                                  </button>
+                                </>
+                              ) : isApproved ? (
+                                <button
+                                  type="button"
+                                  onClick={() => handleRejectPlayerInHub(reg.id)}
+                                  className="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-semibold flex items-center gap-1 cursor-pointer transition"
+                                  title="Reject player nomination and remove from auction pool"
+                                >
+                                  <X className="w-3 h-3" /> Reject
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => handleApprovePlayerInHub(reg.id)}
+                                  className="px-3 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 text-xs font-bold transition flex items-center gap-1 cursor-pointer"
+                                  title="Re-approve player nomination into auction pool"
+                                >
+                                  <Check className="w-3 h-3" /> Approve
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+          </div>
+        </Modal>
+      )}
+
+      {/* ========================================================================= */}
+      {/* SUB-MODAL 1: ADD / EDIT FRANCHISE IN HUB */}
+      {/* ========================================================================= */}
+      <Modal
+        isOpen={isAddTeamModalOpen}
+        onClose={() => setIsAddTeamModalOpen(false)}
+        title={editingTeamInHub ? `Edit Franchise: ${editingTeamInHub.teamName}` : `Add Franchise to ${selectedSeasonForHub?.name}`}
+        subtitle="Configure team name, short code, owner, manager and purse allocation"
+        maxWidth="lg"
+      >
+        <form onSubmit={handleSaveTeamInHub} className="space-y-4 text-xs">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Franchise Name *</label>
+              <input
+                type="text"
+                required
+                value={teamFormData.teamName}
+                onChange={(e) => setTeamFormData({ ...teamFormData, teamName: e.target.value })}
+                placeholder="e.g. Royal Challengers Mumbai"
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Short Code *</label>
+              <input
+                type="text"
+                required
+                maxLength={4}
+                value={teamFormData.shortCode}
+                onChange={(e) => setTeamFormData({ ...teamFormData, shortCode: e.target.value.toUpperCase() })}
+                placeholder="e.g. RCM"
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white uppercase focus:outline-none focus:border-blue-500 font-mono"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Owner Name *</label>
+              <input
+                type="text"
+                required
+                value={teamFormData.ownerName}
+                onChange={(e) => setTeamFormData({ ...teamFormData, ownerName: e.target.value })}
+                placeholder="e.g. Rahul Verma"
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Manager Name</label>
+              <input
+                type="text"
+                value={teamFormData.managerName}
+                onChange={(e) => setTeamFormData({ ...teamFormData, managerName: e.target.value })}
+                placeholder="e.g. Rahul Verma"
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-blue-500"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Home City</label>
+              <input
+                type="text"
+                value={teamFormData.homeCity}
+                onChange={(e) => setTeamFormData({ ...teamFormData, homeCity: e.target.value })}
+                placeholder="e.g. Mumbai"
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Primary Color</label>
+              <input
+                type="color"
+                value={teamFormData.primaryColor}
+                onChange={(e) => setTeamFormData({ ...teamFormData, primaryColor: e.target.value })}
+                className="w-full h-9 rounded-xl bg-slate-950 border border-slate-700 cursor-pointer"
+              />
+            </div>
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Secondary Color</label>
+              <input
+                type="color"
+                value={teamFormData.secondaryColor}
+                onChange={(e) => setTeamFormData({ ...teamFormData, secondaryColor: e.target.value })}
+                className="w-full h-9 rounded-xl bg-slate-950 border border-slate-700 cursor-pointer"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-slate-300 font-semibold mb-1">Purse Budget (₹) *</label>
+            <input
+              type="number"
+              step="10000000"
+              value={teamFormData.initialPurse}
+              onChange={(e) => setTeamFormData({ 
+                ...teamFormData, 
+                initialPurse: Number(e.target.value),
+                currentPurse: Number(e.target.value)
+              })}
+              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-blue-500 font-mono"
+            />
+            <p className="text-[10px] text-emerald-400 font-mono mt-1">
+              ₹{(teamFormData.initialPurse / 10000000).toFixed(2)} Crore
+            </p>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+            <button
+              type="button"
+              onClick={() => setIsAddTeamModalOpen(false)}
+              className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white transition cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold transition shadow-lg shadow-blue-500/20 disabled:opacity-50 cursor-pointer"
+            >
+              {isSubmitting ? 'Saving...' : editingTeamInHub ? 'Update Franchise' : 'Create Franchise'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* ========================================================================= */}
+      {/* SUB-MODAL 2: APPROVE PENDING FRANCHISE WITH PURSE */}
+      {/* ========================================================================= */}
+      <Modal
+        isOpen={isApproveTeamModalOpen}
+        onClose={() => setIsApproveTeamModalOpen(false)}
+        title={`Approve Franchise: ${teamToApprove?.teamName}`}
+        subtitle="Confirm franchise purse budget and squad sizes before unlocking live bidding"
+        maxWidth="md"
+      >
+        <form onSubmit={handleConfirmApproveFranchise} className="space-y-4 text-xs">
+          <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1 font-mono text-[11px]">
+            <div className="flex justify-between">
+              <span className="text-slate-400">Team Name:</span>
+              <strong className="text-white">{teamToApprove?.teamName}</strong>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-400">Owner:</span>
+              <strong className="text-slate-200">{teamToApprove?.ownerName}</strong>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-400">Requested Purse:</span>
+              <strong className="text-amber-400">{formatCurrency(teamToApprove?.initialPurse || 0)}</strong>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-slate-300 font-semibold mb-1">Approved Franchise Purse (₹) *</label>
+            <input
+              type="number"
+              step="10000000"
+              required
+              value={teamApproveData.approvedPurse}
+              onChange={(e) => setTeamApproveData({ ...teamApproveData, approvedPurse: Number(e.target.value) })}
+              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500 font-mono"
+            />
+            <p className="text-[10px] text-emerald-400 font-mono mt-1">
+              ₹{(teamApproveData.approvedPurse / 10000000).toFixed(2)} Crore
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Max Squad Size</label>
+              <input
+                type="number"
+                value={teamApproveData.maxSquadSize}
+                onChange={(e) => setTeamApproveData({ ...teamApproveData, maxSquadSize: Number(e.target.value) })}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono"
+              />
+            </div>
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Max Overseas Players</label>
+              <input
+                type="number"
+                value={teamApproveData.maxForeignPlayers}
+                onChange={(e) => setTeamApproveData({ ...teamApproveData, maxForeignPlayers: Number(e.target.value) })}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+            <button
+              type="button"
+              onClick={() => setIsApproveTeamModalOpen(false)}
+              className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white transition cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition shadow-lg shadow-emerald-500/20 disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+            >
+              <Check className="w-4 h-4" /> {isSubmitting ? 'Approving...' : 'Confirm & Approve'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* ========================================================================= */}
+      {/* SUB-MODAL 3: ADJUST PURSE IN HUB */}
+      {/* ========================================================================= */}
+      <Modal
+        isOpen={isAdjustModalOpen}
+        onClose={() => setIsAdjustModalOpen(false)}
+        title={`Adjust Purse: ${adjustingTeamInHub?.teamName}`}
+        subtitle="Credit or debit purse budget for this franchise"
+        maxWidth="md"
+      >
+        <form onSubmit={handleSavePurseAdjust} className="space-y-4 text-xs">
+          <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 flex justify-between font-mono text-[11px]">
+            <span className="text-slate-400">Current Balance:</span>
+            <strong className="text-emerald-400">{formatCurrency(adjustingTeamInHub?.currentPurse || 0)}</strong>
+          </div>
+
+          <div>
+            <label className="block text-slate-300 font-semibold mb-1">Adjustment Amount (₹) *</label>
+            <input
+              type="number"
+              step="1000000"
+              required
+              value={purseAdjustData.amount}
+              onChange={(e) => setPurseAdjustData({ ...purseAdjustData, amount: Number(e.target.value) })}
+              placeholder="e.g. 50000000 (+5 Cr) or -20000000 (-2 Cr)"
+              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-amber-500 font-mono"
+            />
+            <p className="text-[10px] text-slate-500 mt-1">Use positive value to add purse, negative to deduct.</p>
+          </div>
+
+          <div>
+            <label className="block text-slate-300 font-semibold mb-1">Reason / Description</label>
+            <input
+              type="text"
+              required
+              value={purseAdjustData.description}
+              onChange={(e) => setPurseAdjustData({ ...purseAdjustData, description: e.target.value })}
+              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-amber-500"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+            <button
+              type="button"
+              onClick={() => setIsAdjustModalOpen(false)}
+              className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white transition cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold transition shadow-lg shadow-amber-500/20 disabled:opacity-50 cursor-pointer"
+            >
+              {isSubmitting ? 'Adjusting...' : 'Save Purse Adjustment'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* ========================================================================= */}
+      {/* SUB-MODAL 4: REGISTER PLAYER TO AUCTION POOL IN HUB */}
+      {/* ========================================================================= */}
+      <Modal
+        isOpen={isRegisterPlayerModalOpen}
+        onClose={() => setIsRegisterPlayerModalOpen(false)}
+        title={`Register Player to ${selectedSeasonForHub?.name}`}
+        subtitle="Select a talent pool player, assign auction category and set base price"
+        maxWidth="lg"
+      >
+        <form onSubmit={handleRegisterPlayerInHub} className="space-y-4 text-xs">
+          <div>
+            <label className="block text-slate-300 font-semibold mb-1">Select Player from Master Pool *</label>
+            <select
+              value={playerRegisterData.playerId}
+              onChange={(e) => setPlayerRegisterData({ ...playerRegisterData, playerId: Number(e.target.value) })}
+              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500"
+            >
+              {allMasterPlayers.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.displayName || `${p.firstName} ${p.lastName}`} ({p.country} • {formatPlayerType(p.playerType)})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Category *</label>
+              <select
+                value={playerRegisterData.categoryId}
+                onChange={(e) => {
+                  const catId = Number(e.target.value);
+                  const matched = categories.find(c => c.id === catId);
+                  setPlayerRegisterData({
+                    ...playerRegisterData,
+                    categoryId: catId,
+                    basePrice: matched?.defaultBasePrice || playerRegisterData.basePrice
+                  });
+                }}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500 font-mono"
+              >
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} (Default: ₹{(c.defaultBasePrice / 100000).toFixed(0)} Lakh)
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Base Price (₹) *</label>
+              <input
+                type="number"
+                step="100000"
+                value={playerRegisterData.basePrice}
+                onChange={(e) => setPlayerRegisterData({ ...playerRegisterData, basePrice: Number(e.target.value) })}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500 font-mono"
+              />
+              <p className="text-[10px] text-amber-400 font-mono mt-1">
+                ₹{(playerRegisterData.basePrice / 100000).toFixed(2)} Lakh
+              </p>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+            <button
+              type="button"
+              onClick={() => setIsRegisterPlayerModalOpen(false)}
+              className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white transition cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition shadow-lg shadow-emerald-500/20 disabled:opacity-50 cursor-pointer"
+            >
+              {isSubmitting ? 'Registering...' : 'Register to Auction Pool'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* ========================================================================= */}
+      {/* SUB-MODAL 5: BULK REGISTER TALENT POOL PLAYERS IN HUB */}
+      {/* ========================================================================= */}
+      <Modal
+        isOpen={isBulkRegisterModalOpen}
+        onClose={() => setIsBulkRegisterModalOpen(false)}
+        title={`Bulk Register Players: ${selectedSeasonForHub?.name}`}
+        subtitle="Select available talent pool players to enroll into this tournament auction pool"
+        maxWidth="2xl"
+      >
+        <form onSubmit={handleExecuteBulkRegister} className="space-y-4 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-slate-950 border border-slate-800">
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Assign Category *</label>
+              <select
+                value={bulkCategoryId}
+                onChange={(e) => {
+                  const catId = Number(e.target.value);
+                  const matched = categories.find(c => c.id === catId);
+                  setBulkCategoryId(catId);
+                  if (matched) setBulkBasePrice(matched.defaultBasePrice);
+                }}
+                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-blue-500 font-mono"
+              >
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} (Default: ₹{(c.defaultBasePrice / 100000).toFixed(0)} Lakh)
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Default Base Price (₹) *</label>
+              <input
+                type="number"
+                step="100000"
+                value={bulkBasePrice}
+                onChange={(e) => setBulkBasePrice(Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-blue-500 font-mono"
+              />
+              <p className="text-[10px] text-amber-400 font-mono mt-1">
+                ₹{(bulkBasePrice / 100000).toFixed(2)} Lakh
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="relative flex-1">
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                <input
+                  type="text"
+                  placeholder="Search available talent pool players..."
+                  value={bulkSearchTerm}
+                  onChange={(e) => setBulkSearchTerm(e.target.value)}
+                  className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const filtered = unregisteredMasterPlayers.filter(p => 
+                    !bulkSearchTerm || 
+                    (p.displayName || `${p.firstName} ${p.lastName}`).toLowerCase().includes(bulkSearchTerm.toLowerCase()) ||
+                    p.country?.toLowerCase().includes(bulkSearchTerm.toLowerCase())
+                  );
+                  if (bulkSelectedPlayerIds.length === filtered.length) {
+                    setBulkSelectedPlayerIds([]);
+                  } else {
+                    setBulkSelectedPlayerIds(filtered.map(p => p.id));
+                  }
+                }}
+                className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold cursor-pointer transition shrink-0"
+              >
+                Toggle Select All
+              </button>
+            </div>
+
+            <div className="text-[11px] text-slate-400 flex justify-between px-1">
+              <span>{unregisteredMasterPlayers.length} unassigned players available</span>
+              <span className="text-blue-400 font-bold">{bulkSelectedPlayerIds.length} Selected</span>
+            </div>
+
+            <div className="max-h-60 overflow-y-auto space-y-1.5 border border-slate-800/80 rounded-xl p-2 bg-slate-950/40">
+              {unregisteredMasterPlayers.length === 0 ? (
+                <div className="py-8 text-center text-slate-500 text-xs">
+                  All master talent players are already registered in this tournament!
+                </div>
+              ) : (
+                unregisteredMasterPlayers
+                  .filter(p => 
+                    !bulkSearchTerm || 
+                    (p.displayName || `${p.firstName} ${p.lastName}`).toLowerCase().includes(bulkSearchTerm.toLowerCase()) ||
+                    p.country?.toLowerCase().includes(bulkSearchTerm.toLowerCase())
+                  )
+                  .map((player) => {
+                    const isChecked = bulkSelectedPlayerIds.includes(player.id);
+                    return (
+                      <label
+                        key={player.id}
+                        className={`flex items-center justify-between p-2.5 rounded-xl border transition cursor-pointer ${
+                          isChecked 
+                            ? 'bg-blue-950/30 border-blue-500/40 text-white' 
+                            : 'bg-slate-950/60 border-slate-800/60 text-slate-400 hover:bg-slate-900'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => {
+                              setBulkSelectedPlayerIds(prev =>
+                                prev.includes(player.id) ? prev.filter(id => id !== player.id) : [...prev, player.id]
+                              );
+                            }}
+                            className="rounded border-slate-700 text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer"
+                          />
+                          <div>
+                            <span className="font-bold text-white text-xs mr-2">
+                              {player.displayName || `${player.firstName} ${player.lastName}`}
+                            </span>
+                            <span className="px-1.5 py-0.2 rounded text-[9px] font-mono bg-slate-800 text-slate-300">
+                              {player.country}
+                            </span>
+                          </div>
+                        </div>
+                        <span className="text-[10px] text-slate-400 font-mono">
+                          {formatPlayerType(player.playerType)}
+                        </span>
+                      </label>
+                    );
+                  })
+              )}
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+            <button
+              type="button"
+              onClick={() => setIsBulkRegisterModalOpen(false)}
+              className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white transition cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting || bulkSelectedPlayerIds.length === 0}
+              className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold transition shadow-lg shadow-blue-500/20 disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+            >
+              <Sparkles className="w-4 h-4 text-amber-300" />
+              {isSubmitting ? 'Registering...' : `Enrol Selected (${bulkSelectedPlayerIds.length}) Players`}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* ========================================================================= */}
+      {/* SEASON CREATE / EDIT MODAL */}
+      {/* ========================================================================= */}
       <Modal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title={editingSeason ? 'Edit League Season' : 'Create League Season'}
+        subtitle="Configure season metadata, franchise entry amount, purse budgets and registration window"
+        maxWidth="lg"
       >
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+          {/* Validation Alert Box */}
+          {validationErrors.length > 0 && (
+            <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 space-y-1 animate-in fade-in">
+              <div className="flex items-center gap-2 font-bold text-xs text-rose-400">
+                <AlertCircle className="w-4 h-4" />
+                <span>Please fix the following issues:</span>
+              </div>
+              <ul className="list-disc list-inside space-y-0.5 text-[11px] pl-1">
+                {validationErrors.map((err, idx) => (
+                  <li key={idx}>{err}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <div>
-            <label className="block text-slate-300 font-semibold mb-1">Season Name</label>
+            <label className="block text-slate-300 font-semibold mb-1">Season Name *</label>
             <input
               type="text"
               required
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-              placeholder="e.g. 2027 Premier Cricket League"
+              placeholder="e.g. Saurashtra Premier League 2027"
               className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-slate-300 font-semibold mb-1">Short Code</label>
+              <label className="block text-slate-300 font-semibold mb-1">Short Code *</label>
               <input
                 type="text"
                 required
                 value={formData.code}
-                onChange={(e) => setFormData({ ...formData, code: e.target.value })}
-                placeholder="PCL-2027"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none"
+                onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
+                placeholder="e.g. SPL-2027"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white uppercase focus:border-amber-400 focus:outline-none font-mono"
               />
             </div>
             <div>
               <label className="block text-slate-300 font-semibold mb-1">Status</label>
               <select
                 value={formData.status}
-                onChange={(e) => setFormData({ ...formData, status: parseInt(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none"
+                onChange={(e) => setFormData({ ...formData, status: Number(e.target.value) })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none font-mono"
               >
-                <option value={SeasonStatus.Upcoming}>Upcoming</option>
+                <option value={SeasonStatus.Draft}>Draft</option>
                 <option value={SeasonStatus.Active}>Active</option>
                 <option value={SeasonStatus.Completed}>Completed</option>
                 <option value={SeasonStatus.Archived}>Archived</option>
@@ -203,46 +1960,111 @@ export const SeasonManagement: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <DateInput
-              label="Start Date"
-              required
-              value={formData.startDate}
-              onChange={(val) => setFormData({ ...formData, startDate: val })}
-            />
-            <DateInput
-              label="End Date"
-              required
-              value={formData.endDate}
-              min={formData.startDate}
-              onChange={(val) => setFormData({ ...formData, endDate: val })}
-            />
-          </div>
-
           <div>
             <label className="block text-slate-300 font-semibold mb-1">Description</label>
             <textarea
-              rows={3}
+              rows={2}
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              placeholder="Season details and edition highlights..."
+              placeholder="Season highlights, details, or sponsor branding..."
               className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none"
             />
           </div>
 
-          <div className="pt-3 flex justify-end space-x-2">
+          {/* Franchise Financials */}
+          <div className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-3">
+            <div className="text-[11px] font-bold text-amber-400 font-mono uppercase flex items-center gap-1.5">
+              <Coins className="w-3.5 h-3.5" />
+              <span>Franchise Financial Configurations</span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-slate-400 font-semibold mb-1 text-[11px]">
+                  Franchise Entry Amount (₹)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="1000"
+                  value={formData.franchiseRegistrationFee}
+                  onChange={(e) => setFormData({ ...formData, franchiseRegistrationFee: e.target.value })}
+                  placeholder="0 (Free Entry)"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:border-amber-400 focus:outline-none font-mono"
+                />
+                <p className="text-[10px] text-slate-500 mt-1">Set 0 for Free Entry</p>
+              </div>
+
+              <div>
+                <label className="block text-slate-400 font-semibold mb-1 text-[11px]">
+                  Default Team Purse (₹)
+                </label>
+                <input
+                  type="number"
+                  min="1000000"
+                  step="10000000"
+                  value={formData.franchiseDefaultPurse}
+                  onChange={(e) => setFormData({ ...formData, franchiseDefaultPurse: e.target.value })}
+                  placeholder="1000000000 (100 Cr)"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:border-amber-400 focus:outline-none font-mono"
+                />
+                <p className="text-[10px] text-emerald-400 font-mono mt-1">
+                  ₹{(Number(formData.franchiseDefaultPurse || 0) / 10000000).toFixed(2)} Crore
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Tournament Dates */}
+          <div className="grid grid-cols-2 gap-3">
+            <DateInput
+              label="Tournament Start Date *"
+              value={formData.startDate}
+              onChange={(val) => setFormData({ ...formData, startDate: val })}
+              required
+            />
+            <DateInput
+              label="Tournament End Date *"
+              value={formData.endDate}
+              onChange={(val) => setFormData({ ...formData, endDate: val })}
+              required
+            />
+          </div>
+
+          {/* Registration Window */}
+          <div className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-3">
+            <div className="text-[11px] font-bold text-amber-400 font-mono uppercase flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5" />
+              <span>Public Registration Window (Optional)</span>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <DateInput
+                label="Registration Opens"
+                value={formData.registrationStartDate}
+                onChange={(val) => setFormData({ ...formData, registrationStartDate: val })}
+              />
+              <DateInput
+                label="Registration Closes"
+                value={formData.registrationEndDate}
+                onChange={(val) => setFormData({ ...formData, registrationEndDate: val })}
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end space-x-2 pt-4 border-t border-slate-800">
             <button
               type="button"
               onClick={() => setIsModalOpen(false)}
-              className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 font-bold hover:bg-slate-700"
+              className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white transition cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold uppercase tracking-wider shadow-lg shadow-amber-500/20"
+              disabled={isSubmitting}
+              className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-black font-extrabold transition shadow-lg shadow-amber-500/20 disabled:opacity-50 cursor-pointer"
             >
-              {editingSeason ? 'Save Changes' : 'Create Season'}
+              {isSubmitting ? 'Saving...' : editingSeason ? 'Update Season' : 'Create Season'}
             </button>
           </div>
         </form>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { cricketApi } from '../../services/api';
 import { Match, LiveMatchState, Player, MatchReport } from '../../types';
 import {
@@ -22,6 +22,7 @@ import {
   Lock,
   Sparkles,
   BarChart2,
+  Calendar,
   X
 } from 'lucide-react';
 import { StartMatchModal } from '../../components/StartMatchModal';
@@ -85,29 +86,33 @@ export default function AdminLiveScorer() {
     try {
       setLoading(true);
       const [matchesRes, playersRes, teamsRes] = await Promise.all([
-        cricketApi.getMatches({ pageSize: 50 }),
-        cricketApi.getPlayers({ pageSize: 100, isActive: true }),
-        cricketApi.getTeams({ pageSize: 50 })
+        cricketApi.getMatches({ pageSize: 100 }).catch(() => ({ data: { success: false, data: { items: [] } } })),
+        cricketApi.getPlayers({ pageSize: 250, isActive: true }).catch(() => ({ data: { success: false, data: { items: [] } } })),
+        cricketApi.getTeams({ pageSize: 100 }).catch(() => ({ data: { success: false, data: { items: [] } } }))
       ]);
 
-      if (matchesRes.data.success && matchesRes.data.data) {
+      if (matchesRes?.data?.success && matchesRes.data.data) {
         const items = matchesRes.data.data.items || [];
         setMatches(items);
-        if (items.length > 0 && !selectedMatchId) {
+        
+        const qMatchId = searchParams.get('matchId') ? Number(searchParams.get('matchId')) : null;
+        if (qMatchId && items.some(m => m.id === qMatchId)) {
+          setSelectedMatchId(qMatchId);
+        } else if (items.length > 0 && (!selectedMatchId || !items.some(m => m.id === selectedMatchId))) {
           const live = items.find((m) => m.status === 'Live');
           setSelectedMatchId(live ? live.id : items[0].id);
         }
       }
 
-      if (playersRes.data.success && playersRes.data.data) {
-        setAllPlayers((playersRes.data.data.items || []).filter((p) => p.isActive !== false));
+      if (playersRes?.data?.success && playersRes.data.data) {
+        setAllPlayers((playersRes.data.data.items || []).filter((p: any) => p.isActive !== false));
       }
 
-      if (teamsRes.data.success && teamsRes.data.data) {
+      if (teamsRes?.data?.success && teamsRes.data.data) {
         setTeams(teamsRes.data.data.items || []);
       }
     } catch (err) {
-      console.error('Error fetching data:', err);
+      console.error('Error fetching data in AdminLiveScorer:', err);
     } finally {
       setLoading(false);
     }
@@ -155,21 +160,20 @@ export default function AdminLiveScorer() {
     };
   };
 
-  const filterPlayersByTeam = (teamId?: number, teamName?: string, fallbackToAll = true) => {
-    if (!teamId && !teamName) return allPlayers;
-    
+  const filterPlayersByTeam = (teamId?: number | null, teamName?: string) => {
+    if (!teamId && !teamName) return [];
+    const teamObj = teams.find(t => t.id === teamId);
+    const targetName = (teamName || teamObj?.teamName || '').trim().toLowerCase();
+
     const matched = allPlayers.filter(p => {
-      if (p.currentTeamId && p.currentTeamId === teamId) return true;
-      if (teamId) {
-        const teamObj = teams.find(t => t.id === teamId);
-        if (teamObj && teamObj.countryId && p.countryId === teamObj.countryId) return true;
-        if (teamObj && p.countryName && teamObj.teamName.toLowerCase().includes(p.countryName.toLowerCase())) return true;
-      }
-      if (teamName && p.countryName && teamName.toLowerCase().includes(p.countryName.toLowerCase())) return true;
+      if (teamId && p.currentTeamId === teamId) return true;
+      if (teamId && p.teamIds && p.teamIds.includes(teamId)) return true;
+      if (targetName && p.currentTeamName && p.currentTeamName.trim().toLowerCase() === targetName) return true;
+      if (targetName && p.teamNames && p.teamNames.some(tn => tn.trim().toLowerCase() === targetName)) return true;
       return false;
     });
 
-    return matched.length > 0 ? matched : (fallbackToAll ? allPlayers : []);
+    return matched;
   };
 
   const fetchLiveState = async (matchId: number) => {
@@ -186,6 +190,13 @@ export default function AdminLiveScorer() {
   useEffect(() => {
     fetchMatches();
   }, []);
+
+  useEffect(() => {
+    const qMatchId = searchParams.get('matchId') ? Number(searchParams.get('matchId')) : null;
+    if (qMatchId && qMatchId !== selectedMatchId) {
+      setSelectedMatchId(qMatchId);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     if (selectedMatchId) {
@@ -443,17 +454,21 @@ export default function AdminLiveScorer() {
         {/* Top Actions: Match Selector + Report + Start Match Button */}
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-slate-400">Active Match:</span>
+            <span className="text-xs font-bold text-slate-400 font-mono">Active Match:</span>
             <select
               value={selectedMatchId || ''}
               onChange={(e) => setSelectedMatchId(Number(e.target.value))}
-              className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-bold focus:border-emerald-500 outline-none"
+              className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-bold focus:border-emerald-500 outline-none max-w-xs sm:max-w-md truncate cursor-pointer shadow-md"
             >
-              {matches.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.team1ShortName} vs {m.team2ShortName} ({m.status})
-                </option>
-              ))}
+              {matches.length === 0 ? (
+                <option value="" disabled>No Matches Scheduled (Click 'Start New Match')</option>
+              ) : (
+                matches.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    🏏 {m.team1ShortName || m.team1Name || 'Team 1'} vs {m.team2ShortName || m.team2Name || 'Team 2'} • {m.tournamentName || m.matchType || ''} [{m.status}]
+                  </option>
+                ))
+              )}
             </select>
           </div>
 
@@ -463,7 +478,7 @@ export default function AdminLiveScorer() {
                 fetchMatchReport(selectedMatchId);
                 setShowReportModal(true);
               }}
-              className="px-3.5 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 font-bold text-xs flex items-center gap-1.5 transition active:scale-95 shadow-md"
+              className="px-3.5 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 border border-amber-500/30 font-bold text-xs flex items-center gap-1.5 transition active:scale-95 shadow-md cursor-pointer"
             >
               <Trophy className="w-4 h-4" /> Match Awards Report
             </button>
@@ -471,7 +486,7 @@ export default function AdminLiveScorer() {
 
           <button
             onClick={() => setShowStartMatchModal(true)}
-            className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 active:scale-95 transition"
+            className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 active:scale-95 transition cursor-pointer"
           >
             <Zap className="w-4 h-4" /> Start New Match
           </button>
@@ -1047,58 +1062,76 @@ export default function AdminLiveScorer() {
                 Quick Squad Pick ({batsmanTeamFilter === 'Batting' ? liveState?.battingTeamName : 'All Players'}):
               </div>
               <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
-                {(batsmanTeamFilter === 'Batting' 
-                  ? filterPlayersByTeam(liveState?.battingTeamId, liveState?.battingTeamName) 
-                  : allPlayers
-                ).map((p) => {
-                  const status = getBatsmanStatus(p.id);
-                  const isSelected = selectedNewBatsmanId === p.id;
-                  return (
-                    <div
-                      key={p.id}
-                      onClick={() => {
-                        if (!status.disabled) setSelectedNewBatsmanId(p.id);
-                      }}
-                      className={`p-2.5 rounded-xl border flex items-center justify-between text-xs transition cursor-pointer ${
-                        status.isOut
-                          ? 'bg-rose-950/20 border-rose-900/40 opacity-60 cursor-not-allowed'
-                          : status.status === 'STRIKER' || status.status === 'NON_STRIKER'
-                          ? 'bg-amber-950/20 border-amber-900/40 opacity-70 cursor-not-allowed'
-                          : isSelected
-                          ? 'bg-emerald-500/20 border-emerald-500 text-white shadow-md'
-                          : 'bg-slate-800/80 border-slate-700 hover:border-slate-500 text-slate-200'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2">
-                        <div className="w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center font-bold text-[10px] text-white">
-                          {p.displayName.charAt(0)}
-                        </div>
-                        <div>
-                          <span className="font-bold text-white block">{p.displayName}</span>
-                          <span className="text-[10px] text-slate-400">{p.playingRole} • {p.battingStyle || 'Right Hand'}</span>
-                        </div>
-                      </div>
+                {(() => {
+                  const playersToShow = batsmanTeamFilter === 'Batting'
+                    ? filterPlayersByTeam(liveState?.battingTeamId, liveState?.battingTeamName)
+                    : allPlayers;
 
-                      <div>
-                        {status.isOut ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-400 border border-rose-500/30">
-                            🔴 OUT / WICKET
-                          </span>
-                        ) : status.status === 'STRIKER' || status.status === 'NON_STRIKER' ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30">
-                            🟢 ON PITCH ({status.status === 'STRIKER' ? 'Striker' : 'Non-Striker'})
-                          </span>
-                        ) : (
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            isSelected ? 'bg-emerald-500 text-black' : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                          }`}>
-                            {isSelected ? '✓ Selected' : '🏏 Yet to Bat'}
-                          </span>
-                        )}
+                  if (playersToShow.length === 0) {
+                    return (
+                      <div className="p-4 text-center rounded-xl bg-slate-800/50 border border-slate-700/50 text-xs text-slate-400">
+                        No players found for {liveState?.battingTeamName || 'this squad'}.{' '}
+                        <button
+                          type="button"
+                          onClick={() => setBatsmanTeamFilter('All')}
+                          className="text-emerald-400 font-bold underline hover:text-emerald-300 ml-1"
+                        >
+                          Switch to All Players
+                        </button>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  }
+
+                  return playersToShow.map((p) => {
+                    const status = getBatsmanStatus(p.id);
+                    const isSelected = selectedNewBatsmanId === p.id;
+                    return (
+                      <div
+                        key={p.id}
+                        onClick={() => {
+                          if (!status.disabled) setSelectedNewBatsmanId(p.id);
+                        }}
+                        className={`p-2.5 rounded-xl border flex items-center justify-between text-xs transition cursor-pointer ${
+                          status.isOut
+                            ? 'bg-rose-950/20 border-rose-900/40 opacity-60 cursor-not-allowed'
+                            : status.status === 'STRIKER' || status.status === 'NON_STRIKER'
+                            ? 'bg-amber-950/20 border-amber-900/40 opacity-70 cursor-not-allowed'
+                            : isSelected
+                            ? 'bg-emerald-500/20 border-emerald-500 text-white shadow-md'
+                            : 'bg-slate-800/80 border-slate-700 hover:border-slate-500 text-slate-200'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <div className="w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center font-bold text-[10px] text-white">
+                            {p.displayName.charAt(0)}
+                          </div>
+                          <div>
+                            <span className="font-bold text-white block">{p.displayName}</span>
+                            <span className="text-[10px] text-slate-400">{p.playingRole} • {p.battingStyle || 'Right Hand'}</span>
+                          </div>
+                        </div>
+
+                        <div>
+                          {status.isOut ? (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-400 border border-rose-500/30">
+                              🔴 OUT / WICKET
+                            </span>
+                          ) : status.status === 'STRIKER' || status.status === 'NON_STRIKER' ? (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                              🟢 ON PITCH ({status.status === 'STRIKER' ? 'Striker' : 'Non-Striker'})
+                            </span>
+                          ) : (
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                              isSelected ? 'bg-emerald-500 text-black' : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                            }`}>
+                              {isSelected ? '✓ Selected' : '🏏 Yet to Bat'}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  });
+                })()}
               </div>
             </div>
 
@@ -1291,6 +1324,82 @@ export default function AdminLiveScorer() {
                   );
                 })}
               </select>
+            </div>
+
+            {/* Visual Quick-Select Bowler Squad Cards */}
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                Quick Bowler Pick ({bowlerTeamFilter === 'Bowling' ? liveState?.bowlingTeamName : 'All Players'}):
+              </div>
+              <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
+                {(() => {
+                  const bowlersToShow = bowlerTeamFilter === 'Bowling'
+                    ? filterPlayersByTeam(liveState?.bowlingTeamId, liveState?.bowlingTeamName)
+                    : allPlayers;
+
+                  if (bowlersToShow.length === 0) {
+                    return (
+                      <div className="p-4 text-center rounded-xl bg-slate-800/50 border border-slate-700/50 text-xs text-slate-400">
+                        No bowlers found for {liveState?.bowlingTeamName || 'this squad'}.{' '}
+                        <button
+                          type="button"
+                          onClick={() => setBowlerTeamFilter('All')}
+                          className="text-teal-400 font-bold underline hover:text-teal-300 ml-1"
+                        >
+                          Switch to All Players
+                        </button>
+                      </div>
+                    );
+                  }
+
+                  return bowlersToShow.map((p) => {
+                    const bowlerStats = liveState?.inningsBowlers?.find(b => b.playerId === p.id);
+                    const isSelected = selectedNewBowlerId === p.id;
+                    const isCurrentBowler = liveState?.currentBowler?.playerId === p.id;
+                    return (
+                      <div
+                        key={p.id}
+                        onClick={() => setSelectedNewBowlerId(p.id)}
+                        className={`p-2.5 rounded-xl border flex items-center justify-between text-xs transition cursor-pointer ${
+                          isSelected
+                            ? 'bg-teal-500/20 border-teal-500 text-white shadow-md'
+                            : isCurrentBowler
+                            ? 'bg-amber-950/20 border-amber-900/40 text-amber-200'
+                            : 'bg-slate-800/80 border-slate-700 hover:border-slate-500 text-slate-200'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          <div className="w-7 h-7 rounded-full bg-slate-700 flex items-center justify-center font-bold text-[10px] text-white">
+                            {p.displayName.charAt(0)}
+                          </div>
+                          <div>
+                            <span className="font-bold text-white block">{p.displayName}</span>
+                            <span className="text-[10px] text-slate-400">{p.bowlingStyle || p.playingRole}</span>
+                          </div>
+                        </div>
+
+                        <div>
+                          {isCurrentBowler ? (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                              ⚡ Current Bowler
+                            </span>
+                          ) : bowlerStats ? (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-teal-500/20 text-teal-300 border border-teal-500/30">
+                              {bowlerStats.wickets}w / {bowlerStats.runsConceded}r ({bowlerStats.overs} ov)
+                            </span>
+                          ) : (
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                              isSelected ? 'bg-teal-500 text-black' : 'bg-slate-700 text-slate-300'
+                            }`}>
+                              {isSelected ? '✓ Selected' : 'Ready'}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  });
+                })()}
+              </div>
             </div>
 
             <button
@@ -1656,6 +1765,19 @@ export default function AdminLiveScorer() {
         onClose={() => setShowReportModal(false)}
         report={matchReport}
         loading={loadingReport}
+      />
+
+      {/* MODAL 8: START NEW MATCH & QUICK WIZARD MODAL */}
+      <StartMatchModal
+        isOpen={showStartMatchModal}
+        onClose={() => setShowStartMatchModal(false)}
+        onMatchStarted={async (newId) => {
+          setShowStartMatchModal(false);
+          await fetchMatches();
+          setSelectedMatchId(newId);
+          await fetchLiveState(newId);
+          setSuccessMessage('Match initialized! You can now start live ball-by-ball scoring.');
+        }}
       />
     </div>
   );

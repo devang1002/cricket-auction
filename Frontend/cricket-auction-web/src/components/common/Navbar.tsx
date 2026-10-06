@@ -47,59 +47,27 @@ export const Navbar: React.FC = () => {
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <span className="font-extrabold text-lg tracking-tight text-white font-display">PCL AUCTION</span>
+                <span className="font-extrabold text-lg tracking-tight text-white font-display">CRICKIO</span>
                 <span className="px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-gradient-to-r from-amber-500 to-red-500 text-black tracking-wider sports-badge">
                   PRO
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 font-medium">{auctionName}</p>
+              <p className="text-[11px] text-slate-400 font-medium">{auctionName || 'Auction & Warroom Engine'}</p>
             </div>
           </Link>
-
-          {/* Quick Nav Links */}
-          <nav className="hidden md:flex items-center space-x-1 pl-6 border-l border-slate-800">
-            {isLive ? (
-              <Link
-                to={`/auction/${activeAuctionId}`}
-                className="flex items-center space-x-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-red-500/15 text-red-400 border border-red-500/40 hover:bg-red-500/25 transition shadow-sm shadow-red-500/20 animate-pulse"
-              >
-                <span className="w-2 h-2 rounded-full bg-red-500 animate-ping inline-block" />
-                <span>LIVE FLOOR</span>
-              </Link>
-            ) : (
-              <Link
-                to={`/auction/${activeAuctionId}`}
-                className="px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800/60 rounded-lg transition"
-              >
-                Auction Floor
-              </Link>
-            )}
-
-            <Link
-              to="/leaderboard"
-              className="px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800/60 rounded-lg transition"
-            >
-              Leaderboard
-            </Link>
-
-            <Link
-              to="/gallery/teams"
-              className="px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800/60 rounded-lg transition"
-            >
-              Franchises
-            </Link>
-
-            <Link
-              to="/gallery/players"
-              className="px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800/60 rounded-lg transition"
-            >
-              Player Pool
-            </Link>
-          </nav>
         </div>
 
-        {/* Right Section: Team Info, Role Switcher Demo, User Profile */}
+        {/* Right Section: CricketHeroes Switcher, Role Switcher Demo, User Profile */}
         <div className="flex items-center space-x-3">
+          <a
+            href="http://localhost:5175"
+            target="_blank"
+            rel="noreferrer"
+            className="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 text-xs font-bold rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-500 hover:to-indigo-500 shadow-md shadow-blue-500/20 transition"
+          >
+            <span>⚡ CricketHeroes Match Hub</span>
+            <span className="text-[10px] bg-white/20 px-1 py-0.2 rounded font-mono">5175</span>
+          </a>
           
           {/* Quick Demo Role Switcher Dropdown */}
           <div className="relative">
@@ -188,13 +156,21 @@ export const Navbar: React.FC = () => {
                     <p className="text-[10px] text-slate-400 truncate">{user.email}</p>
                   </div>
                   
+                  <Link
+                    to="/player/my-hub"
+                    onClick={() => setShowUserMenu(false)}
+                    className="block px-3 py-2 text-xs text-emerald-400 hover:bg-slate-800 hover:text-emerald-300 font-semibold"
+                  >
+                    👤 My Player Profile & Team Status
+                  </Link>
+
                   {isTeamManager && (
                     <Link
                       to="/team/squad"
                       onClick={() => setShowUserMenu(false)}
                       className="block px-3 py-2 text-xs text-slate-300 hover:bg-slate-800 hover:text-white"
                     >
-                      My Franchise Squad
+                      🏏 My Franchise Squad
                     </Link>
                   )}
 
@@ -222,8 +198,9 @@ export const Navbar: React.FC = () => {
                     onClick={() => {
                       logout();
                       setShowUserMenu(false);
+                      navigate('/login');
                     }}
-                    className="w-full text-left px-3 py-2 text-xs text-red-400 hover:bg-red-500/10 flex items-center space-x-1.5 border-t border-slate-800"
+                    className="w-full text-left px-3 py-2 text-xs text-red-400 hover:bg-red-500/10 flex items-center space-x-1.5 border-t border-slate-800 cursor-pointer"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>Sign Out</span>

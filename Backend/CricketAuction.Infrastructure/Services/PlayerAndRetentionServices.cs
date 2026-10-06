@@ -376,6 +376,11 @@ namespace CricketAuction.Infrastructure.Services
             reg.ApprovedBy = _currentUserService.Username ?? "Admin";
             reg.ApprovedAt = DateTime.UtcNow;
 
+            if (request.CategoryId.HasValue && request.CategoryId.Value > 0)
+            {
+                reg.CategoryId = request.CategoryId.Value;
+            }
+
             if (request.FinalBasePrice.HasValue && request.FinalBasePrice.Value > 0)
             {
                 reg.BasePrice = request.FinalBasePrice.Value;
@@ -412,6 +417,192 @@ namespace CricketAuction.Infrastructure.Services
             await _auditService.LogActionAsync(request.IsApproved ? "REGISTRATION_APPROVED" : "REGISTRATION_REJECTED", "Players", "PlayerRegistration", reg.Id.ToString(), null, $"Registration for {reg.Player?.DisplayName} {reg.RegistrationStatus}");
 
             return ApiResponse<PlayerRegistrationDto>.Ok(_mapper.Map<PlayerRegistrationDto>(reg), $"Registration {(request.IsApproved ? "approved" : "rejected")} successfully.");
+        }
+
+        public async Task<ApiResponse<PlayerRegistrationDto>> SelfNominatePlayerAsync(SelfNominatePlayerDto request)
+        {
+            var auction = request.AuctionId > 0 ? await _unitOfWork.Auctions.GetByIdAsync(request.AuctionId) : null;
+            if (auction == null)
+            {
+                var seasonAuctions = await _unitOfWork.Auctions.GetAsync(a => (a.SeasonId == request.AuctionId || (request.SeasonId.HasValue && a.SeasonId == request.SeasonId.Value)) && !a.IsDeleted);
+                auction = seasonAuctions.FirstOrDefault();
+                if (auction == null)
+                {
+                    var targetSeason = await _unitOfWork.Seasons.GetByIdAsync(request.AuctionId);
+                    if (targetSeason == null && request.SeasonId.HasValue)
+                    {
+                        targetSeason = await _unitOfWork.Seasons.GetByIdAsync(request.SeasonId.Value);
+                    }
+
+                    if (targetSeason != null)
+                    {
+                        auction = new Auction
+                        {
+                            SeasonId = targetSeason.Id,
+                            Name = $"{targetSeason.Name} Auction",
+                            AuctionType = AuctionType.MegaAuction,
+                            StartDate = targetSeason.StartDate,
+                            Status = AuctionStatus.RegistrationOpen
+                        };
+                        await _unitOfWork.Auctions.AddAsync(auction);
+                        await _unitOfWork.SaveChangesAsync();
+                    }
+                }
+            }
+
+            if (auction == null)
+            {
+                return ApiResponse<PlayerRegistrationDto>.Fail("Selected league / auction not found.");
+            }
+
+            // Validate Season Registration Window & Status
+            var season = await _unitOfWork.Seasons.GetByIdAsync(auction.SeasonId);
+            if (season != null)
+            {
+                if (season.IsDeleted || season.Status == SeasonStatus.Completed || season.Status == SeasonStatus.Archived)
+                {
+                    return ApiResponse<PlayerRegistrationDto>.Fail("This tournament season is completed or archived.");
+                }
+
+                var now = DateTime.UtcNow;
+                if (season.RegistrationEndDate.HasValue && now > season.RegistrationEndDate.Value)
+                {
+                    return ApiResponse<PlayerRegistrationDto>.Fail($"Registration is closed for this tournament. The registration deadline was {season.RegistrationEndDate.Value:dd/MM/yyyy}.");
+                }
+
+                if (season.RegistrationStartDate.HasValue && now < season.RegistrationStartDate.Value)
+                {
+                    return ApiResponse<PlayerRegistrationDto>.Fail($"Registration has not opened yet. Registration begins on {season.RegistrationStartDate.Value:dd/MM/yyyy}.");
+                }
+            }
+
+            // Check if player profile exists or create one
+            var displayName = $"{request.FirstName.Trim()} {request.LastName.Trim()}".Trim();
+            var existingPlayers = await _unitOfWork.Players.GetAsync(p => p.DisplayName.ToLower() == displayName.ToLower() && !p.IsDeleted);
+            var player = existingPlayers.FirstOrDefault();
+
+            if (player == null)
+            {
+                player = new Player
+                {
+                    FirstName = request.FirstName.Trim(),
+                    LastName = request.LastName.Trim(),
+                    DisplayName = displayName,
+                    Country = string.IsNullOrWhiteSpace(request.Country) ? "India" : request.Country,
+                    Nationality = string.IsNullOrWhiteSpace(request.Country) ? "Indian" : request.Country,
+                    IsOverseas = !string.Equals(request.Country, "India", StringComparison.OrdinalIgnoreCase),
+                    PlayerType = request.PlayerType,
+                    BattingStyle = request.BattingStyle,
+                    BowlingStyle = request.BowlingStyle,
+                    BowlingType = request.BowlingType,
+                    WicketKeeper = request.WicketKeeper,
+                    DateOfBirth = request.DateOfBirth,
+                    Biography = request.Biography,
+                    ProfileImage = string.IsNullOrWhiteSpace(request.ProfileImage) ? "https://images.unsplash.com/photo-1534447677768-be436bb09401?w=150" : request.ProfileImage,
+                    IsActive = true
+                };
+
+                await _unitOfWork.Players.AddAsync(player);
+                await _unitOfWork.SaveChangesAsync();
+
+                // Create initial career stats
+                var stats = new PlayerCareerStats
+                {
+                    PlayerId = player.Id,
+                    Matches = 0,
+                    Runs = 0,
+                    Wickets = 0,
+                    BattingAverage = 0,
+                    StrikeRate = 0,
+                    BowlingAverage = 0,
+                    Economy = 0
+                };
+                await _unitOfWork.PlayerCareerStats.AddAsync(stats);
+                await _unitOfWork.SaveChangesAsync();
+            }
+
+            // Check if already registered for this auction
+            var exists = await _unitOfWork.PlayerRegistrations.AnyAsync(r => r.AuctionId == auction.Id && r.PlayerId == player.Id);
+            if (exists)
+            {
+                return ApiResponse<PlayerRegistrationDto>.Fail("You have already applied/registered for this league auction.");
+            }
+
+            // Get default category
+            var categories = await _unitOfWork.PlayerCategories.GetAsync(c => c.IsActive, orderBy: q => q.OrderBy(c => c.Sequence));
+            var defaultCategory = categories.FirstOrDefault() ?? new PlayerCategory { Id = 1, DefaultBasePrice = 20000000 };
+
+            var basePrice = request.RequestedBasePrice.HasValue && request.RequestedBasePrice.Value > 0
+                ? request.RequestedBasePrice.Value
+                : defaultCategory.DefaultBasePrice;
+
+            var reg = new PlayerRegistration
+            {
+                AuctionId = auction.Id,
+                PlayerId = player.Id,
+                CategoryId = defaultCategory.Id,
+                BasePrice = basePrice,
+                JerseyNumber = request.JerseyNumber,
+                SetNumber = 1,
+                RegistrationStatus = RegistrationStatus.Pending,
+                AuctionStatus = PlayerAuctionStatus.Pending
+            };
+
+            await _unitOfWork.PlayerRegistrations.AddAsync(reg);
+            await _unitOfWork.SaveChangesAsync();
+
+            // Create or update Player User Account with manual password
+            if (!string.IsNullOrWhiteSpace(request.Password) && !string.IsNullOrWhiteSpace(request.Email))
+            {
+                var existingUser = (await _unitOfWork.Users.GetAsync(u => u.Email == request.Email.Trim())).FirstOrDefault();
+                if (existingUser == null)
+                {
+                    var username = request.Email.Split('@')[0].ToLower();
+                    var baseUsername = username;
+                    int suffix = 1;
+                    while (await _unitOfWork.Users.AnyAsync(u => u.Username == username))
+                    {
+                        username = $"{baseUsername}{suffix++}";
+                    }
+
+                    var roles = await _unitOfWork.Roles.GetAsync(r => r.Name == "Viewer");
+                    var viewerRole = roles.FirstOrDefault();
+
+                    var newUser = new User
+                    {
+                        Username = username,
+                        Email = request.Email.Trim(),
+                        PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
+                        FullName = player.DisplayName,
+                        PhoneNumber = request.PhoneNumber,
+                        RoleType = UserRoleType.Viewer,
+                        RoleId = viewerRole?.Id,
+                        IsActive = true
+                    };
+                    await _unitOfWork.Users.AddAsync(newUser);
+                    await _unitOfWork.SaveChangesAsync();
+                }
+                else
+                {
+                    existingUser.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
+                    await _unitOfWork.Users.UpdateAsync(existingUser);
+                    await _unitOfWork.SaveChangesAsync();
+                }
+            }
+
+            await _auditService.LogActionAsync("PLAYER_SELF_NOMINATION", "Players", "PlayerRegistration", reg.Id.ToString(), null, $"Player '{player.DisplayName}' submitted nomination for auction {auction.Name} (Email: {request.Email}, Phone: {request.PhoneNumber})");
+
+            var result = (await _unitOfWork.PlayerRegistrations.GetAsync(
+                r => r.Id == reg.Id,
+                includes: new List<System.Linq.Expressions.Expression<Func<PlayerRegistration, object>>>
+                {
+                    r => r.Player,
+                    r => r.Auction,
+                    r => r.Category
+                }
+            )).First();
+
+            return ApiResponse<PlayerRegistrationDto>.Ok(_mapper.Map<PlayerRegistrationDto>(result), "Your league registration application has been submitted successfully! You will be notified once the organizer reviews your profile.");
         }
     }
 

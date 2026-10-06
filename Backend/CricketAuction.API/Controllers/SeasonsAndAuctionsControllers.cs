@@ -232,6 +232,17 @@ namespace CricketAuction.API.Controllers
             return Ok(result);
         }
 
+        [HttpPost("{id}/sync-to-cricketheroes")]
+        [Authorize(Roles = "SuperAdmin,Admin,Auctioneer")]
+        public async Task<IActionResult> SyncToCricketHeroes(int id, [FromBody] AuctionSyncRequestDto? request = null)
+        {
+            var syncReq = request ?? new AuctionSyncRequestDto { AuctionId = id };
+            syncReq.AuctionId = id;
+            var result = await _auctionService.SyncAuctionToCricketHeroesAsync(syncReq);
+            if (!result.Success) return BadRequest(result);
+            return Ok(result);
+        }
+
         [HttpPost("{id}/next-player")]
         [Authorize(Roles = "SuperAdmin,Admin,Auctioneer")]
         public async Task<IActionResult> NextPlayer(int id, [FromQuery] int? playerId = null, [FromBody] NextPlayerBody? body = null)

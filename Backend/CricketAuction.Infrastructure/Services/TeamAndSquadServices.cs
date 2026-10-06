@@ -204,6 +204,158 @@ namespace CricketAuction.Infrastructure.Services
 
             return ApiResponse<TeamDashboardDto>.Ok(dashboard);
         }
+
+        public async Task<ApiResponse<TeamDto>> PublicRegisterFranchiseAsync(PublicRegisterFranchiseDto request)
+        {
+            var season = await _unitOfWork.Seasons.GetByIdAsync(request.SeasonId);
+            if (season == null || season.IsDeleted)
+            {
+                return ApiResponse<TeamDto>.Fail("Selected tournament season was not found.");
+            }
+
+            if (season.Status == SeasonStatus.Completed || season.Status == SeasonStatus.Archived)
+            {
+                return ApiResponse<TeamDto>.Fail("This tournament season is completed or archived. Franchise registration is closed.");
+            }
+
+            var now = DateTime.UtcNow;
+            if (season.RegistrationStartDate.HasValue && now < season.RegistrationStartDate.Value)
+            {
+                return ApiResponse<TeamDto>.Fail($"Franchise registration has not opened yet. Registration begins on {season.RegistrationStartDate.Value:dd/MM/yyyy}.");
+            }
+
+            if (season.RegistrationEndDate.HasValue && now > season.RegistrationEndDate.Value)
+            {
+                return ApiResponse<TeamDto>.Fail($"Franchise registration is closed for this tournament. The registration deadline was {season.RegistrationEndDate.Value:dd/MM/yyyy}.");
+            }
+
+            var nameExists = await _unitOfWork.Teams.AnyAsync(t => t.SeasonId == request.SeasonId && !t.IsDeleted && t.TeamName.ToLower() == request.TeamName.Trim().ToLower());
+            if (nameExists)
+            {
+                return ApiResponse<TeamDto>.Fail($"A franchise with the name '{request.TeamName}' is already registered for this tournament.");
+            }
+
+            var codeExists = await _unitOfWork.Teams.AnyAsync(t => t.SeasonId == request.SeasonId && !t.IsDeleted && t.ShortCode.ToUpper() == request.ShortCode.Trim().ToUpper());
+            if (codeExists)
+            {
+                return ApiResponse<TeamDto>.Fail("Team short code is already taken for this league/season.");
+            }
+
+            var team = new Team
+            {
+                SeasonId = request.SeasonId,
+                TeamName = request.TeamName,
+                ShortCode = request.ShortCode.ToUpper(),
+                Logo = string.IsNullOrWhiteSpace(request.Logo) ? "https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=150" : request.Logo,
+                PrimaryColor = string.IsNullOrWhiteSpace(request.PrimaryColor) ? "#1E40AF" : request.PrimaryColor,
+                SecondaryColor = string.IsNullOrWhiteSpace(request.SecondaryColor) ? "#F59E0B" : request.SecondaryColor,
+                OwnerName = request.OwnerName,
+                ManagerName = string.IsNullOrWhiteSpace(request.ManagerName) ? request.OwnerName : request.ManagerName,
+                HomeCity = request.HomeCity,
+                InitialPurse = request.RequestedPurse > 0 ? request.RequestedPurse : 1000000000,
+                CurrentPurse = request.RequestedPurse > 0 ? request.RequestedPurse : 1000000000,
+                MaxSquadSize = 25,
+                MinSquadSize = 18,
+                MaxForeignPlayers = 8,
+                MaxDomesticPlayers = 17,
+                Status = false // Requires Admin Approval
+            };
+
+            await _unitOfWork.Teams.AddAsync(team);
+            await _unitOfWork.SaveChangesAsync();
+
+            // Create or update Franchise Manager User with manual password
+            if (!string.IsNullOrWhiteSpace(request.Password) && !string.IsNullOrWhiteSpace(request.OwnerEmail))
+            {
+                var existingUser = (await _unitOfWork.Users.GetAsync(u => u.Email == request.OwnerEmail.Trim())).FirstOrDefault();
+                if (existingUser == null)
+                {
+                    var username = request.OwnerEmail.Split('@')[0].ToLower();
+                    var baseUsername = username;
+                    int suffix = 1;
+                    while (await _unitOfWork.Users.AnyAsync(u => u.Username == username))
+                    {
+                        username = $"{baseUsername}{suffix++}";
+                    }
+
+                    var roles = await _unitOfWork.Roles.GetAsync(r => r.Name == "TeamManager");
+                    var teamManagerRole = roles.FirstOrDefault();
+
+                    var user = new User
+                    {
+                        Username = username,
+                        Email = request.OwnerEmail.Trim(),
+                        PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
+                        FullName = request.OwnerName,
+                        PhoneNumber = request.OwnerPhone,
+                        RoleType = UserRoleType.TeamManager,
+                        RoleId = teamManagerRole?.Id,
+                        TeamId = team.Id,
+                        IsActive = true
+                    };
+                    await _unitOfWork.Users.AddAsync(user);
+                    await _unitOfWork.SaveChangesAsync();
+                }
+                else
+                {
+                    existingUser.TeamId = team.Id;
+                    if (!string.IsNullOrWhiteSpace(request.Password))
+                    {
+                        existingUser.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
+                    }
+                    existingUser.RoleType = UserRoleType.TeamManager;
+                    await _unitOfWork.Users.UpdateAsync(existingUser);
+                    await _unitOfWork.SaveChangesAsync();
+                }
+            }
+
+            await _auditService.LogActionAsync("FRANCHISE_APPLIED", "Franchises", "Team", team.Id.ToString(), null, $"Public Franchise registration application received for '{team.TeamName}' (Owner: {request.OwnerName}, Email: {request.OwnerEmail})");
+
+            return ApiResponse<TeamDto>.Ok(_mapper.Map<TeamDto>(team), "Franchise registration application submitted successfully! You can log in using your email and the password you set.");
+        }
+
+        public async Task<ApiResponse<TeamDto>> ApproveFranchiseAsync(int teamId, ApproveFranchiseDto request)
+        {
+            var team = await _unitOfWork.Teams.GetByIdAsync(teamId);
+            if (team == null)
+            {
+                return ApiResponse<TeamDto>.Fail("Franchise / Team not found.");
+            }
+
+            team.Status = request.IsApproved;
+            if (request.ApprovedPurse > 0)
+            {
+                team.InitialPurse = request.ApprovedPurse;
+                team.CurrentPurse = request.ApprovedPurse;
+            }
+            if (request.MaxSquadSize > 0) team.MaxSquadSize = request.MaxSquadSize;
+            if (request.MinSquadSize > 0) team.MinSquadSize = request.MinSquadSize;
+            if (request.MaxForeignPlayers > 0) team.MaxForeignPlayers = request.MaxForeignPlayers;
+
+            await _unitOfWork.Teams.UpdateAsync(team);
+
+            // Record initial purse allocation transaction if not exists
+            var existingTx = await _unitOfWork.TeamPurseTransactions.AnyAsync(tx => tx.TeamId == team.Id && tx.TransactionType == TransactionType.InitialAllocation);
+            if (!existingTx && request.IsApproved)
+            {
+                var initialTx = new TeamPurseTransaction
+                {
+                    TeamId = team.Id,
+                    TransactionType = TransactionType.InitialAllocation,
+                    Amount = team.InitialPurse,
+                    BalanceBefore = 0,
+                    BalanceAfter = team.InitialPurse,
+                    Description = $"Initial Franchise Purse Allocation: ₹{(team.InitialPurse / 10000000m):F2} Cr"
+                };
+                await _unitOfWork.TeamPurseTransactions.AddAsync(initialTx);
+            }
+
+            await _unitOfWork.SaveChangesAsync();
+
+            await _auditService.LogActionAsync("FRANCHISE_APPROVED", "Franchises", "Team", team.Id.ToString(), null, $"Franchise '{team.TeamName}' approval status set to {request.IsApproved} with purse ₹{(team.InitialPurse / 10000000m):F2} Cr");
+
+            return await GetTeamByIdAsync(team.Id);
+        }
     }
 
     public class SquadService : ISquadService

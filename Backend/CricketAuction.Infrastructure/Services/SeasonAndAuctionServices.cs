@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
@@ -78,6 +81,33 @@ namespace CricketAuction.Infrastructure.Services
             await _unitOfWork.Seasons.AddAsync(season);
             await _unitOfWork.SaveChangesAsync();
 
+            // Auto-create a linked auction and default rule for this season so registration and bidding are ready immediately
+            var auction = new Auction
+            {
+                SeasonId = season.Id,
+                Name = $"{season.Name} Auction",
+                AuctionType = AuctionType.MegaAuction,
+                StartDate = season.StartDate,
+                Status = AuctionStatus.RegistrationOpen
+            };
+            await _unitOfWork.Auctions.AddAsync(auction);
+            await _unitOfWork.SaveChangesAsync();
+
+            var rule = new AuctionRule
+            {
+                AuctionId = auction.Id,
+                DefaultTeamPurse = season.FranchiseDefaultPurse ?? 1000000000,
+                MaxTeamPurse = season.FranchiseDefaultPurse ?? 1000000000,
+                MinSquadSize = 15,
+                MaxSquadSize = 25,
+                MaxOverseasPlayers = 8,
+                MinDomesticPlayers = 7,
+                DefaultBidTimerSeconds = 20,
+                LowPurseThreshold = 50000000
+            };
+            await _unitOfWork.AuctionRules.AddAsync(rule);
+            await _unitOfWork.SaveChangesAsync();
+
             await _auditService.LogActionAsync("SEASON_CREATED", "Seasons", "Season", season.Id.ToString(), null, $"Season '{season.Name}' created");
 
             return ApiResponse<SeasonDto>.Ok(_mapper.Map<SeasonDto>(season), "Season created successfully.");
@@ -96,6 +126,10 @@ namespace CricketAuction.Infrastructure.Services
             season.Description = request.Description;
             season.StartDate = request.StartDate;
             season.EndDate = request.EndDate;
+            season.RegistrationStartDate = request.RegistrationStartDate;
+            season.RegistrationEndDate = request.RegistrationEndDate;
+            season.FranchiseRegistrationFee = request.FranchiseRegistrationFee;
+            season.FranchiseDefaultPurse = request.FranchiseDefaultPurse > 0 ? request.FranchiseDefaultPurse : 1000000000;
             season.Status = request.Status;
 
             await _unitOfWork.Seasons.UpdateAsync(season);
@@ -514,6 +548,220 @@ namespace CricketAuction.Infrastructure.Services
             await _unitOfWork.SaveChangesAsync();
 
             return ApiResponse.Ok("Player removed from queue successfully.");
+        }
+
+        public async Task<ApiResponse<List<PublicActiveLeagueDto>>> GetActiveLeaguesForPublicAsync()
+        {
+            var seasons = await _unitOfWork.Seasons.GetAsync(
+                s => !s.IsDeleted,
+                orderBy: q => q.OrderByDescending(s => s.StartDate),
+                includes: new List<System.Linq.Expressions.Expression<Func<Season, object>>>
+                {
+                    s => s.Auctions,
+                    s => s.Teams
+                }
+            );
+
+            var list = new List<PublicActiveLeagueDto>();
+
+            foreach (var s in seasons)
+            {
+                var auction = s.Auctions?.FirstOrDefault(a => !a.IsDeleted);
+                if (auction == null)
+                {
+                    auction = new Auction
+                    {
+                        SeasonId = s.Id,
+                        Name = $"{s.Name} Auction",
+                        AuctionType = AuctionType.MegaAuction,
+                        StartDate = s.StartDate,
+                        Status = AuctionStatus.RegistrationOpen
+                    };
+                    await _unitOfWork.Auctions.AddAsync(auction);
+                    await _unitOfWork.SaveChangesAsync();
+
+                    var rule = new AuctionRule
+                    {
+                        AuctionId = auction.Id,
+                        DefaultTeamPurse = s.FranchiseDefaultPurse ?? 1000000000,
+                        MaxTeamPurse = s.FranchiseDefaultPurse ?? 1000000000,
+                        MinSquadSize = 15,
+                        MaxSquadSize = 25,
+                        MaxOverseasPlayers = 8,
+                        MinDomesticPlayers = 7,
+                        DefaultBidTimerSeconds = 20,
+                        LowPurseThreshold = 50000000
+                    };
+                    await _unitOfWork.AuctionRules.AddAsync(rule);
+                    await _unitOfWork.SaveChangesAsync();
+                }
+
+                var teamCount = await _unitOfWork.Teams.CountAsync(t => t.SeasonId == s.Id && !t.IsDeleted && t.Status);
+                var regCount = await _unitOfWork.PlayerRegistrations.CountAsync(r => r.AuctionId == auction.Id && !r.IsDeleted);
+
+                var statusStr = "RegistrationOpen";
+                var now = DateTime.UtcNow;
+                if (s.RegistrationStartDate.HasValue && s.RegistrationEndDate.HasValue)
+                {
+                    if (now >= s.RegistrationStartDate.Value && now <= s.RegistrationEndDate.Value)
+                    {
+                        statusStr = "RegistrationOpen";
+                    }
+                    else if (now < s.RegistrationStartDate.Value)
+                    {
+                        statusStr = "RegistrationUpcoming";
+                    }
+                    else if (now > s.RegistrationEndDate.Value)
+                    {
+                        statusStr = "RegistrationClosed";
+                    }
+                }
+                else if (s.Status == SeasonStatus.Completed || s.Status == SeasonStatus.Archived)
+                {
+                    statusStr = "Completed";
+                }
+                else
+                {
+                    statusStr = "RegistrationOpen";
+                }
+
+                list.Add(new PublicActiveLeagueDto
+                {
+                    SeasonId = s.Id,
+                    AuctionId = auction.Id,
+                    LeagueName = s.Name,
+                    SeasonCode = s.Code,
+                    Description = s.Description ?? $"{s.Name} - Official Auction League",
+                    StartDate = s.StartDate,
+                    EndDate = s.EndDate,
+                    RegistrationStartDate = s.RegistrationStartDate,
+                    RegistrationEndDate = s.RegistrationEndDate,
+                    Status = statusStr,
+                    RegistrationFee = 0,
+                    FranchiseRegistrationFee = s.FranchiseRegistrationFee ?? 0,
+                    DefaultPurse = s.FranchiseDefaultPurse ?? 1000000000,
+                    FranchiseDefaultPurse = s.FranchiseDefaultPurse ?? 1000000000,
+                    RegisteredTeamsCount = teamCount,
+                    RegisteredPlayersCount = regCount
+                });
+            }
+
+            return ApiResponse<List<PublicActiveLeagueDto>>.Ok(list);
+        }
+
+        public async Task<ApiResponse<AuctionSyncResponseDto>> SyncAuctionToCricketHeroesAsync(AuctionSyncRequestDto request)
+        {
+            var auctions = await _unitOfWork.Auctions.GetAsync(
+                a => a.Id == request.AuctionId && !a.IsDeleted,
+                includes: new List<System.Linq.Expressions.Expression<Func<Auction, object>>>
+                {
+                    a => a.Season,
+                    a => a.Results
+                }
+            );
+            var auction = auctions.FirstOrDefault();
+
+            if (auction == null)
+            {
+                return ApiResponse<AuctionSyncResponseDto>.Fail("Auction not found.");
+            }
+
+            // Get Season Teams and their won squads
+            var teams = await _unitOfWork.Teams.GetAsync(
+                t => t.SeasonId == auction.SeasonId && !t.IsDeleted && t.Status,
+                includes: new List<System.Linq.Expressions.Expression<Func<Team, object>>>
+                {
+                    t => t.SquadMembers
+                }
+            );
+
+            // Get won results with player details
+            var wonResults = await _unitOfWork.AuctionResults.GetAsync(
+                r => r.AuctionId == auction.Id && r.ResultType == AuctionResultType.Sold,
+                includes: new List<System.Linq.Expressions.Expression<Func<AuctionResult, object>>>
+                {
+                    r => r.Player,
+                    r => r.WinningTeam!
+                }
+            );
+
+            var syncPayload = new
+            {
+                TournamentName = string.IsNullOrWhiteSpace(request.TournamentName) ? $"{auction.Season.Name} ({auction.Name})" : request.TournamentName,
+                ShortName = auction.Season.Code,
+                TournamentType = "Franchise",
+                Format = request.Format ?? "T20",
+                Season = auction.Season.Code,
+                StartDate = auction.StartDate,
+                Description = $"Auto-synced from Cricket Auction ID {auction.Id} ({auction.Name})",
+                Teams = teams.Select(t =>
+                {
+                    var teamResults = wonResults.Where(r => r.WinningTeamId == t.Id).ToList();
+                    return new
+                    {
+                        TeamName = t.TeamName,
+                        ShortName = t.ShortCode,
+                        TeamLogo = t.Logo,
+                        OwnerName = t.OwnerName,
+                        HomeGround = t.HomeCity,
+                        TeamType = "Franchise",
+                        Squad = teamResults.Select(r => new
+                        {
+                            FullName = $"{r.Player.FirstName} {r.Player.LastName}".Trim(),
+                            DisplayName = r.Player.DisplayName,
+                            PlayingRole = r.Player.PlayerType.ToString(),
+                            BattingStyle = r.Player.BattingStyle.ToString(),
+                            BowlingStyle = r.Player.BowlingStyle.ToString(),
+                            Country = r.Player.Country,
+                            ProfileImage = r.Player.ProfileImage,
+                            JerseyNumber = r.Player.Registrations.FirstOrDefault(reg => reg.AuctionId == auction.Id)?.JerseyNumber,
+                            BoughtPrice = r.FinalPrice
+                        }).ToList()
+                    };
+                }).ToList()
+            };
+
+            var client = new HttpClient();
+            var baseUrl = string.IsNullOrWhiteSpace(request.CricketHeroesApiUrl) ? "http://localhost:5050" : request.CricketHeroesApiUrl.TrimEnd('/');
+            var targetEndpoint = $"{baseUrl}/api/sync/auction-squads";
+
+            try
+            {
+                var content = new StringContent(JsonSerializer.Serialize(syncPayload), Encoding.UTF8, "application/json");
+                var response = await client.PostAsync(targetEndpoint, content);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    var responseJson = await response.Content.ReadAsStringAsync();
+                    using var doc = JsonDocument.Parse(responseJson);
+                    var root = doc.RootElement;
+                    var tournamentId = root.TryGetProperty("tournamentId", out var tid) ? tid.GetInt32() : 0;
+                    var teamsCount = syncPayload.Teams.Count();
+                    var playersCount = wonResults.Count;
+
+                    await _auditService.LogActionAsync("AUCTION_SYNC_HEROES", "Auctions", "Auction", auction.Id.ToString(), null, $"Synced auction {auction.Name} squads to CricketHeroes (Tournament ID {tournamentId})");
+
+                    return ApiResponse<AuctionSyncResponseDto>.Ok(new AuctionSyncResponseDto
+                    {
+                        Success = true,
+                        Message = $"Successfully synced {teamsCount} teams and {playersCount} players to CricketHeroes Tournament!",
+                        TournamentId = tournamentId,
+                        TournamentName = syncPayload.TournamentName,
+                        TeamsSynced = teamsCount,
+                        PlayersSynced = playersCount,
+                        SyncedTeamNames = syncPayload.Teams.Select(t => t.TeamName).ToList()
+                    }, "Auction squads synced to CricketHeroes successfully.");
+                }
+                else
+                {
+                    var err = await response.Content.ReadAsStringAsync();
+                    return ApiResponse<AuctionSyncResponseDto>.Fail($"CricketHeroes sync failed: {response.StatusCode} - {err}");
+                }
+            }
+            catch (Exception ex)
+            {
+                return ApiResponse<AuctionSyncResponseDto>.Fail($"Failed to reach CricketHeroes API ({targetEndpoint}): {ex.Message}. Make sure CricketHeroes Backend is running on port 5050.");
+            }
         }
     }
 }

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { PageHeader } from '../../components/common/PageHeader';
 import { PlayerRegistration, PlayerCategory, RegistrationStatus, Player, Auction } from '../../types';
 import { playerApi } from '../../api/playerApi';
@@ -8,8 +9,9 @@ import { CheckCircle2, XCircle, Clock, ShieldCheck, Filter, Sparkles, Plus, Sear
 import { Modal } from '../../components/common/Modal';
 
 export const PlayerRegistrationApproval: React.FC = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [auctions, setAuctions] = useState<Auction[]>([]);
-  const [selectedAuctionId, setSelectedAuctionId] = useState<number>(2);
+  const [selectedAuctionId, setSelectedAuctionId] = useState<number>(0);
   const [registrations, setRegistrations] = useState<PlayerRegistration[]>([]);
   const [categories, setCategories] = useState<PlayerCategory[]>([]);
   const [allPlayers, setAllPlayers] = useState<Player[]>([]);
@@ -35,10 +37,24 @@ export const PlayerRegistrationApproval: React.FC = () => {
       const auctionsList = Array.isArray(auctionsData) ? auctionsData : [];
       setAuctions(auctionsList);
       
-      const currentAuctionId = selectedAuctionId || (auctionsList.length > 0 ? auctionsList[0].id : 1);
-      if (!selectedAuctionId && auctionsList.length > 0) {
+      const querySeasonId = searchParams.get('seasonId');
+      const queryAuctionId = searchParams.get('auctionId');
+      let currentAuctionId = selectedAuctionId;
+
+      if (queryAuctionId && auctionsList.some(a => a.id === Number(queryAuctionId))) {
+        currentAuctionId = Number(queryAuctionId);
+        setSelectedAuctionId(currentAuctionId);
+      } else if (querySeasonId) {
+        const matchAuction = auctionsList.find(a => a.seasonId === Number(querySeasonId));
+        if (matchAuction) {
+          currentAuctionId = matchAuction.id;
+          setSelectedAuctionId(matchAuction.id);
+        }
+      } else if (!currentAuctionId && auctionsList.length > 0) {
+        currentAuctionId = auctionsList[0].id;
         setSelectedAuctionId(auctionsList[0].id);
       }
+      currentAuctionId = currentAuctionId || 1;
 
       const regsData = await playerApi.getRegistrations(currentAuctionId, { status: filterStatus });
       setRegistrations(regsData);
@@ -57,11 +73,14 @@ export const PlayerRegistrationApproval: React.FC = () => {
 
   useEffect(() => {
     fetchData();
-  }, [filterStatus, selectedAuctionId]);
+  }, [filterStatus, selectedAuctionId, searchParams]);
 
   const handleApprove = async (id: number, status: number) => {
     try {
-      await playerApi.approveRegistration(id, status);
+      await playerApi.approveRegistration({
+        registrationId: id,
+        isApproved: status === RegistrationStatus.Approved
+      });
       fetchData();
     } catch (err) {
       console.error(err);
@@ -101,7 +120,7 @@ export const PlayerRegistrationApproval: React.FC = () => {
       });
       // Auto approve to ensure they are ready for the auction queue
       if (res && res.id) {
-        await playerApi.approveRegistration(res.id, RegistrationStatus.Approved);
+        await playerApi.approveRegistration({ registrationId: res.id, isApproved: true });
       }
       setIsRegisterModalOpen(false);
       await fetchData();
@@ -194,6 +213,24 @@ export const PlayerRegistrationApproval: React.FC = () => {
           </select>
         </div>
       </PageHeader>
+
+      {/* Season / Auction Filter Active Notification */}
+      {(searchParams.get('seasonId') || searchParams.get('auctionId')) && (
+        <div className="p-3.5 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl flex items-center justify-between text-xs text-emerald-300 animate-in fade-in">
+          <div className="flex items-center gap-2.5">
+            <Filter className="w-4 h-4 text-emerald-400" />
+            <span>
+              Showing Player Registrations for Tournament: <strong>{auctions.find(a => a.id === selectedAuctionId)?.name || `Tournament #${selectedAuctionId}`}</strong>
+            </span>
+          </div>
+          <button 
+            onClick={() => setSearchParams({})}
+            className="px-3 py-1 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 text-xs font-bold transition flex items-center gap-1 cursor-pointer"
+          >
+            <span>Show All</span>
+          </button>
+        </div>
+      )}
 
       {/* Dynamic Player Categories Strip */}
       <div className="glass-panel p-4 rounded-2xl border border-slate-800 bg-slate-900/60">

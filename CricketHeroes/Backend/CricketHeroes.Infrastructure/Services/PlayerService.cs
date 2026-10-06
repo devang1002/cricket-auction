@@ -58,7 +58,11 @@ namespace CricketHeroes.Infrastructure.Services
 
             if (teamId.HasValue && teamId.Value > 0)
             {
-                query = query.Where(p => p.PlayerTeams.Any(pt => pt.TeamId == teamId.Value) || p.CurrentTeamId == teamId.Value);
+                var playerIdsInTeam = await _uow.Repository<PlayerTeam>().Query(asNoTracking: true)
+                    .Where(pt => pt.TeamId == teamId.Value)
+                    .Select(pt => pt.PlayerId)
+                    .ToListAsync(ct);
+                query = query.Where(p => p.CurrentTeamId == teamId.Value || playerIdsInTeam.Contains(p.Id));
             }
 
             if (isRetired.HasValue)
@@ -84,11 +88,12 @@ namespace CricketHeroes.Infrastructure.Services
                 _ => query.OrderByDescending(p => p.HeroScore != null ? p.HeroScore.TotalScore : 0)
             };
 
-            var totalCount = await query.CountAsync(ct);
-            var players = await query
+            var allItems = await query.ToListAsync(ct);
+            var totalCount = allItems.Count;
+            var players = allItems
                 .Skip((pagination.PageNumber - 1) * pagination.PageSize)
                 .Take(pagination.PageSize)
-                .ToListAsync(ct);
+                .ToList();
 
             List<int> userFavs = new();
             List<int> userFollows = new();
@@ -142,7 +147,7 @@ namespace CricketHeroes.Infrastructure.Services
                 IsFavorited = userFavs.Contains(p.Id),
                 IsFollowed = userFollows.Contains(p.Id),
                 TeamNames = p.PlayerTeams.Where(pt => pt.Team != null).Select(pt => pt.Team.TeamName).Distinct().ToList(),
-                TeamIds = p.PlayerTeams.Select(pt => pt.TeamId).Distinct().ToList()
+                TeamIds = p.PlayerTeams.Select(pt => pt.TeamId).Concat(p.CurrentTeamId.HasValue ? new[] { p.CurrentTeamId.Value } : Array.Empty<int>()).Distinct().ToList()
             }).ToList();
 
             return ApiResponse<PagedResponse<PlayerDto>>.Ok(

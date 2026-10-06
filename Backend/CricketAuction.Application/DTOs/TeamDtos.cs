@@ -143,4 +143,60 @@ namespace CricketAuction.Application.DTOs.Team
         public TransactionType TransactionType { get; set; } = TransactionType.Adjustment;
         public string Reason { get; set; } = string.Empty;
     }
+
+    public class PublicRegisterFranchiseDto
+    {
+        public int SeasonId { get; set; }
+        public string TeamName { get; set; } = string.Empty;
+        
+        private string _shortCode = string.Empty;
+        public string ShortCode 
+        { 
+            get => _shortCode; 
+            set => _shortCode = value; 
+        }
+        public string TeamCode 
+        { 
+            get => _shortCode; 
+            set => _shortCode = value; 
+        }
+
+        public string? Logo { get; set; }
+        public string PrimaryColor { get; set; } = "#1E40AF";
+        public string SecondaryColor { get; set; } = "#F59E0B";
+        public string OwnerName { get; set; } = string.Empty;
+        public string OwnerEmail { get; set; } = string.Empty;
+        public string OwnerPhone { get; set; } = string.Empty;
+        public string ManagerName { get; set; } = string.Empty;
+        public string HomeCity { get; set; } = string.Empty;
+
+        private decimal _requestedPurse = 1000000000;
+        public decimal RequestedPurse 
+        { 
+            get => _requestedPurse; 
+            set => _requestedPurse = value; 
+        }
+        public decimal TotalBudget 
+        { 
+            get => _requestedPurse; 
+            set => _requestedPurse = value; 
+        }
+        public decimal PurseBudget 
+        { 
+            get => _requestedPurse; 
+            set => _requestedPurse = value; 
+        }
+
+        public string? Password { get; set; }
+        public string? ApplicationNotes { get; set; }
+    }
+
+    public class ApproveFranchiseDto
+    {
+        public decimal ApprovedPurse { get; set; } = 1000000000;
+        public int MaxSquadSize { get; set; } = 25;
+        public int MinSquadSize { get; set; } = 18;
+        public int MaxForeignPlayers { get; set; } = 8;
+        public bool IsApproved { get; set; } = true;
+    }
 }
