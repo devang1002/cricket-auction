@@ -121,19 +121,40 @@ namespace CricketHeroes.Infrastructure.Services
                 .Include(m => m.Team2)
                 .Include(m => m.WinnerTeam)
                 .Include(m => m.PlayerOfMatch)
-                .Include(m => m.Innings).ThenInclude(i => i.BattingTeam)
-                .Include(m => m.Innings).ThenInclude(i => i.BowlingTeam)
-                .Include(m => m.Innings).ThenInclude(i => i.BattingPerformances).ThenInclude(b => b.Player)
-                .Include(m => m.Innings).ThenInclude(i => i.BowlingPerformances).ThenInclude(b => b.Player)
-                .Include(m => m.Innings).ThenInclude(i => i.BallByBalls).ThenInclude(bb => bb.Batsman)
-                .Include(m => m.Innings).ThenInclude(i => i.BallByBalls).ThenInclude(bb => bb.Bowler)
-                .Include(m => m.Innings).ThenInclude(i => i.Partnerships)
                 .FirstOrDefaultAsync(m => m.Id == id, ct);
 
             if (match == null)
             {
                 return ApiResponse<ScorecardDetailDto>.Fail("Match not found.");
             }
+
+            var allPlayers = await _uow.Repository<Player>().Query(asNoTracking: true).ToListAsync(ct);
+            var playerMap = allPlayers.ToDictionary(p => p.Id);
+
+            var allTeams = await _uow.Repository<Team>().Query(asNoTracking: true).ToListAsync(ct);
+            var teamMap = allTeams.ToDictionary(t => t.Id);
+
+            var innings = await _uow.Repository<MatchInnings>().Query(asNoTracking: true)
+                .Where(i => i.MatchId == id)
+                .ToListAsync(ct);
+
+            var inningsIds = innings.Select(i => i.Id).ToList();
+
+            var battingPerformances = await _uow.Repository<BattingPerformance>().Query(asNoTracking: true)
+                .Where(b => inningsIds.Contains(b.InningsId))
+                .ToListAsync(ct);
+
+            var bowlingPerformances = await _uow.Repository<BowlingPerformance>().Query(asNoTracking: true)
+                .Where(b => inningsIds.Contains(b.InningsId))
+                .ToListAsync(ct);
+
+            var ballByBalls = await _uow.Repository<BallByBall>().Query(asNoTracking: true)
+                .Where(bb => inningsIds.Contains(bb.InningsId))
+                .ToListAsync(ct);
+
+            var partnerships = await _uow.Repository<Partnership>().Query(asNoTracking: true)
+                .Where(p => inningsIds.Contains(p.InningsId))
+                .ToListAsync(ct);
 
             var matchDto = new MatchDto
             {
@@ -144,13 +165,13 @@ namespace CricketHeroes.Infrastructure.Services
                 MatchNumber = match.MatchNumber,
                 Season = match.Season,
                 Team1Id = match.Team1Id,
-                Team1Name = match.Team1.TeamName,
-                Team1ShortName = match.Team1.ShortName,
-                Team1Logo = match.Team1.TeamLogo,
+                Team1Name = match.Team1?.TeamName ?? (teamMap.TryGetValue(match.Team1Id, out var t1) ? t1.TeamName : "Team 1"),
+                Team1ShortName = match.Team1?.ShortName ?? (teamMap.TryGetValue(match.Team1Id, out var t1s) ? t1s.ShortName : "T1"),
+                Team1Logo = match.Team1?.TeamLogo,
                 Team2Id = match.Team2Id,
-                Team2Name = match.Team2.TeamName,
-                Team2ShortName = match.Team2.ShortName,
-                Team2Logo = match.Team2.TeamLogo,
+                Team2Name = match.Team2?.TeamName ?? (teamMap.TryGetValue(match.Team2Id, out var t2) ? t2.TeamName : "Team 2"),
+                Team2ShortName = match.Team2?.ShortName ?? (teamMap.TryGetValue(match.Team2Id, out var t2s) ? t2s.ShortName : "T2"),
+                Team2Logo = match.Team2?.TeamLogo,
                 Venue = match.Venue,
                 City = match.City,
                 MatchDate = match.MatchDate,
@@ -165,83 +186,78 @@ namespace CricketHeroes.Infrastructure.Services
                 PlayerOfMatchName = match.PlayerOfMatch?.FullName
             };
 
-            var inningsDtos = match.Innings.OrderBy(i => i.InningsNumber).Select(i => new MatchInningsDto
+            var inningsDtos = innings.OrderBy(i => i.InningsNumber).Select(i =>
             {
-                Id = i.Id,
-                MatchId = i.MatchId,
-                InningsNumber = i.InningsNumber,
-                BattingTeamId = i.BattingTeamId,
-                BattingTeamName = i.BattingTeam.TeamName,
-                BattingTeamLogo = i.BattingTeam.TeamLogo,
-                BowlingTeamId = i.BowlingTeamId,
-                BowlingTeamName = i.BowlingTeam.TeamName,
-                BowlingTeamLogo = i.BowlingTeam.TeamLogo,
-                TotalRuns = i.TotalRuns,
-                Wickets = i.Wickets,
-                Overs = i.Overs,
-                Extras = i.Extras,
-                Byes = i.Byes,
-                LegByes = i.LegByes,
-                Wides = i.Wides,
-                NoBalls = i.NoBalls,
-                PenaltyRuns = i.PenaltyRuns,
-                IsDeclared = i.IsDeclared,
-                IsCompleted = i.IsCompleted,
+                var bTeam = teamMap.TryGetValue(i.BattingTeamId, out var bt) ? bt : null;
+                var bwTeam = teamMap.TryGetValue(i.BowlingTeamId, out var bwt) ? bwt : null;
 
-                BattingPerformances = i.BattingPerformances.OrderBy(b => b.BattingPosition).Select(b => new BattingPerformanceDto
+                var innBatsmen = battingPerformances.Where(b => b.InningsId == i.Id).OrderBy(b => b.BattingPosition).Select(b =>
                 {
-                    Id = b.Id,
-                    InningsId = b.InningsId,
-                    PlayerId = b.PlayerId,
-                    PlayerName = b.Player.DisplayName,
-                    PlayerImage = b.Player.ProfileImage,
-                    BattingPosition = b.BattingPosition,
-                    Runs = b.Runs,
-                    Balls = b.Balls,
-                    Fours = b.Fours,
-                    Sixes = b.Sixes,
-                    Dismissal = b.Dismissal,
-                    BowlerName = b.BowlerName,
-                    FielderName = b.FielderName,
-                    IsNotOut = b.IsNotOut
-                }).ToList(),
+                    var p = playerMap.TryGetValue(b.PlayerId, out var pl) ? pl : null;
+                    return new BattingPerformanceDto
+                    {
+                        Id = b.Id,
+                        InningsId = b.InningsId,
+                        PlayerId = b.PlayerId,
+                        PlayerName = p?.DisplayName ?? "Batsman",
+                        PlayerImage = p?.ProfileImage,
+                        BattingPosition = b.BattingPosition,
+                        Runs = b.Runs,
+                        Balls = b.Balls,
+                        Fours = b.Fours,
+                        Sixes = b.Sixes,
+                        Dismissal = b.Dismissal,
+                        BowlerName = b.BowlerName ?? (b.BowlerId.HasValue && playerMap.TryGetValue(b.BowlerId.Value, out var bl) ? bl.DisplayName : null),
+                        FielderName = b.FielderName ?? (b.FielderId.HasValue && playerMap.TryGetValue(b.FielderId.Value, out var fl) ? fl.DisplayName : null),
+                        IsNotOut = b.IsNotOut
+                    };
+                }).ToList();
 
-                BowlingPerformances = i.BowlingPerformances.OrderBy(b => b.Id).Select(b => new BowlingPerformanceDto
+                var innBowlers = bowlingPerformances.Where(b => b.InningsId == i.Id).OrderBy(b => b.Id).Select(b =>
                 {
-                    Id = b.Id,
-                    InningsId = b.InningsId,
-                    PlayerId = b.PlayerId,
-                    PlayerName = b.Player.DisplayName,
-                    PlayerImage = b.Player.ProfileImage,
-                    Overs = b.Overs,
-                    Maidens = b.Maidens,
-                    RunsConceded = b.RunsConceded,
-                    Wickets = b.Wickets,
-                    Wides = b.Wides,
-                    NoBalls = b.NoBalls
-                }).ToList(),
+                    var p = playerMap.TryGetValue(b.PlayerId, out var pl) ? pl : null;
+                    return new BowlingPerformanceDto
+                    {
+                        Id = b.Id,
+                        InningsId = b.InningsId,
+                        PlayerId = b.PlayerId,
+                        PlayerName = p?.DisplayName ?? "Bowler",
+                        PlayerImage = p?.ProfileImage,
+                        Overs = b.Overs,
+                        Maidens = b.Maidens,
+                        RunsConceded = b.RunsConceded,
+                        Wickets = b.Wickets,
+                        Wides = b.Wides,
+                        NoBalls = b.NoBalls
+                    };
+                }).ToList();
 
-                RecentBalls = i.BallByBalls.OrderByDescending(bb => bb.Id).Take(24).Select(bb => new BallByBallDto
+                var innBalls = ballByBalls.Where(bb => bb.InningsId == i.Id).OrderByDescending(bb => bb.Id).Take(24).Select(bb =>
                 {
-                    Id = bb.Id,
-                    InningsId = bb.InningsId,
-                    OverNumber = bb.OverNumber,
-                    BallNumber = bb.BallNumber,
-                    BatsmanId = bb.BatsmanId,
-                    BatsmanName = bb.Batsman.DisplayName,
-                    BowlerId = bb.BowlerId,
-                    BowlerName = bb.Bowler.DisplayName,
-                    RunsScored = bb.RunsScored,
-                    Extras = bb.Extras,
-                    ExtraType = bb.ExtraType,
-                    IsWicket = bb.IsWicket,
-                    DismissalType = bb.DismissalType,
-                    BallDisplay = bb.BallDisplay,
-                    Commentary = bb.Commentary,
-                    Timestamp = bb.Timestamp
-                }).ToList(),
+                    var batP = playerMap.TryGetValue(bb.BatsmanId, out var bp) ? bp : null;
+                    var bowlP = playerMap.TryGetValue(bb.BowlerId, out var bwp) ? bwp : null;
+                    return new BallByBallDto
+                    {
+                        Id = bb.Id,
+                        InningsId = bb.InningsId,
+                        OverNumber = bb.OverNumber,
+                        BallNumber = bb.BallNumber,
+                        BatsmanId = bb.BatsmanId,
+                        BatsmanName = batP?.DisplayName ?? "Batsman",
+                        BowlerId = bb.BowlerId,
+                        BowlerName = bowlP?.DisplayName ?? "Bowler",
+                        RunsScored = bb.RunsScored,
+                        Extras = bb.Extras,
+                        ExtraType = bb.ExtraType,
+                        IsWicket = bb.IsWicket,
+                        DismissalType = bb.DismissalType,
+                        BallDisplay = bb.BallDisplay,
+                        Commentary = bb.Commentary,
+                        Timestamp = bb.Timestamp
+                    };
+                }).ToList();
 
-                Partnerships = i.Partnerships.OrderBy(p => p.WicketNumber).Select(p => new PartnershipDto
+                var innPartnerships = partnerships.Where(p => p.InningsId == i.Id).OrderBy(p => p.WicketNumber).Select(p => new PartnershipDto
                 {
                     InningsId = p.InningsId,
                     WicketNumber = p.WicketNumber,
@@ -251,7 +267,35 @@ namespace CricketHeroes.Infrastructure.Services
                     Player2Runs = p.Player2Runs,
                     PartnershipRuns = p.PartnershipRuns,
                     Balls = p.Balls
-                }).ToList()
+                }).ToList();
+
+                return new MatchInningsDto
+                {
+                    Id = i.Id,
+                    MatchId = i.MatchId,
+                    InningsNumber = i.InningsNumber,
+                    BattingTeamId = i.BattingTeamId,
+                    BattingTeamName = bTeam?.TeamName ?? "Batting Team",
+                    BattingTeamLogo = bTeam?.TeamLogo,
+                    BowlingTeamId = i.BowlingTeamId,
+                    BowlingTeamName = bwTeam?.TeamName ?? "Bowling Team",
+                    BowlingTeamLogo = bwTeam?.TeamLogo,
+                    TotalRuns = i.TotalRuns,
+                    Wickets = i.Wickets,
+                    Overs = i.Overs,
+                    Extras = i.Extras,
+                    Byes = i.Byes,
+                    LegByes = i.LegByes,
+                    Wides = i.Wides,
+                    NoBalls = i.NoBalls,
+                    PenaltyRuns = i.PenaltyRuns,
+                    IsDeclared = i.IsDeclared,
+                    IsCompleted = i.IsCompleted,
+                    BattingPerformances = innBatsmen,
+                    BowlingPerformances = innBowlers,
+                    RecentBalls = innBalls,
+                    Partnerships = innPartnerships
+                };
             }).ToList();
 
             var result = new ScorecardDetailDto
@@ -530,6 +574,7 @@ namespace CricketHeroes.Infrastructure.Services
             // Create opening bowler
             if (request.OpeningBowlerPlayerId > 0)
             {
+                innings1.CurrentBowlerPlayerId = request.OpeningBowlerPlayerId;
                 await _uow.Repository<BowlingPerformance>().AddAsync(new BowlingPerformance
                 {
                     InningsId = innings1.Id,
@@ -538,7 +583,8 @@ namespace CricketHeroes.Infrastructure.Services
                     Overs = 0,
                     Maidens = 0,
                     RunsConceded = 0,
-                    Wickets = 0
+                    Wickets = 0,
+                    LastBowledAt = DateTime.UtcNow
                 }, ct);
             }
 
@@ -567,12 +613,6 @@ namespace CricketHeroes.Infrastructure.Services
         public async Task<ApiResponse<LiveMatchStateDto>> GetLiveStateAsync(int matchId, CancellationToken ct = default)
         {
             var match = await _uow.Repository<Match>().Query(asNoTracking: true)
-                .Include(m => m.Innings).ThenInclude(i => i.BattingTeam)
-                .Include(m => m.Innings).ThenInclude(i => i.BowlingTeam)
-                .Include(m => m.Innings).ThenInclude(i => i.BattingPerformances).ThenInclude(b => b.Player)
-                .Include(m => m.Innings).ThenInclude(i => i.BowlingPerformances).ThenInclude(b => b.Player)
-                .Include(m => m.Innings).ThenInclude(i => i.BallByBalls).ThenInclude(bb => bb.Batsman)
-                .Include(m => m.Innings).ThenInclude(i => i.BallByBalls).ThenInclude(bb => bb.Bowler)
                 .FirstOrDefaultAsync(m => m.Id == matchId, ct);
 
             if (match == null)
@@ -580,20 +620,27 @@ namespace CricketHeroes.Infrastructure.Services
                 return ApiResponse<LiveMatchStateDto>.Fail("Match not found.");
             }
 
-            var currentInnings = match.Innings.OrderBy(i => i.InningsNumber).LastOrDefault(i => !i.IsCompleted) 
-                ?? match.Innings.OrderBy(i => i.InningsNumber).LastOrDefault();
+            var allInnings = await _uow.Repository<MatchInnings>().Query(asNoTracking: true)
+                .Where(i => i.MatchId == matchId)
+                .ToListAsync(ct);
+
+            var currentInnings = allInnings.OrderBy(i => i.InningsNumber).LastOrDefault(i => !i.IsCompleted) 
+                ?? allInnings.OrderBy(i => i.InningsNumber).LastOrDefault();
 
             if (currentInnings == null)
             {
                 return ApiResponse<LiveMatchStateDto>.Fail("No innings data available for this match.");
             }
 
-            var firstInnings = match.Innings.FirstOrDefault(i => i.InningsNumber == 1);
+            var battingTeam = await _uow.Repository<Team>().Query(asNoTracking: true).FirstOrDefaultAsync(t => t.Id == currentInnings.BattingTeamId, ct);
+            var bowlingTeam = await _uow.Repository<Team>().Query(asNoTracking: true).FirstOrDefaultAsync(t => t.Id == currentInnings.BowlingTeamId, ct);
+
+            var firstInnings = allInnings.FirstOrDefault(i => i.InningsNumber == 1);
             int? target = currentInnings.InningsNumber == 2 && firstInnings != null ? firstInnings.TotalRuns + 1 : null;
             int? runsNeeded = target.HasValue ? Math.Max(0, target.Value - currentInnings.TotalRuns) : null;
 
             int maxOvers = 20;
-            if (int.TryParse(match.MatchType.Replace("Overs", "").Replace("T", "").Trim(), out int parsedOvers))
+            if (!string.IsNullOrEmpty(match.MatchType) && int.TryParse(match.MatchType.Replace("Overs", "").Replace("T", "").Trim(), out int parsedOvers))
             {
                 maxOvers = parsedOvers;
             }
@@ -605,20 +652,65 @@ namespace CricketHeroes.Infrastructure.Services
 
             decimal? rrr = (target.HasValue && ballsRemaining > 0) ? Math.Round((decimal)runsNeeded!.Value / ballsRemaining * 6m, 2) : null;
 
-            var notOutBatsmen = currentInnings.BattingPerformances.Where(b => b.IsNotOut).OrderBy(b => b.BattingPosition).ToList();
+            var battingPerformances = await _uow.Repository<BattingPerformance>().Query(asNoTracking: true)
+                .Where(b => b.InningsId == currentInnings.Id)
+                .ToListAsync(ct);
+
+            var bowlingPerformances = await _uow.Repository<BowlingPerformance>().Query(asNoTracking: true)
+                .Where(b => b.InningsId == currentInnings.Id)
+                .ToListAsync(ct);
+
+            var recentOverBalls = await _uow.Repository<BallByBall>().Query(asNoTracking: true)
+                .Where(bb => bb.InningsId == currentInnings.Id)
+                .OrderByDescending(bb => bb.Id)
+                .Take(24)
+                .ToListAsync(ct);
+
+            var playerIds = battingPerformances.Select(b => b.PlayerId)
+                .Concat(bowlingPerformances.Select(b => b.PlayerId))
+                .Concat(recentOverBalls.Select(bb => bb.BatsmanId))
+                .Concat(recentOverBalls.Select(bb => bb.BowlerId))
+                .Where(id => id > 0)
+                .Distinct()
+                .ToList();
+
+            var allPlayers = await _uow.Repository<Player>().Query(asNoTracking: true).ToListAsync(ct);
+            var playerMap = allPlayers.ToDictionary(p => p.Id);
+
+            var notOutBatsmen = battingPerformances.Where(b => b.IsNotOut).OrderBy(b => b.BattingPosition).ToList();
             var striker = notOutBatsmen.FirstOrDefault();
             var nonStriker = notOutBatsmen.Skip(1).FirstOrDefault();
 
-            var currentBowler = currentInnings.BowlingPerformances.OrderByDescending(b => b.Id).FirstOrDefault();
+            BowlingPerformance? currentBowler = null;
+            if (currentInnings.CurrentBowlerPlayerId.HasValue && currentInnings.CurrentBowlerPlayerId.Value > 0)
+            {
+                currentBowler = bowlingPerformances.FirstOrDefault(b => b.PlayerId == currentInnings.CurrentBowlerPlayerId.Value);
+            }
 
-            var recentBalls = currentInnings.BallByBalls.OrderByDescending(b => b.Id).Take(12).Select(bb => new BallByBallDto
+            if (currentBowler == null)
+            {
+                var lastBall = recentOverBalls.FirstOrDefault();
+                if (lastBall != null && lastBall.BowlerId > 0)
+                {
+                    currentBowler = bowlingPerformances.FirstOrDefault(b => b.PlayerId == lastBall.BowlerId);
+                }
+            }
+
+            if (currentBowler == null)
+            {
+                currentBowler = bowlingPerformances.OrderByDescending(b => b.LastBowledAt ?? DateTime.MinValue).ThenByDescending(b => b.Id).FirstOrDefault();
+            }
+
+            var recentBallsDto = recentOverBalls.Select(bb => new BallByBallDto
             {
                 Id = bb.Id,
                 InningsId = bb.InningsId,
                 OverNumber = bb.OverNumber,
                 BallNumber = bb.BallNumber,
-                BatsmanName = bb.Batsman?.DisplayName ?? "Batsman",
-                BowlerName = bb.Bowler?.DisplayName ?? "Bowler",
+                BatsmanId = bb.BatsmanId,
+                BatsmanName = playerMap.TryGetValue(bb.BatsmanId, out var batP) ? batP.DisplayName : "Batsman",
+                BowlerId = bb.BowlerId,
+                BowlerName = playerMap.TryGetValue(bb.BowlerId, out var bowlP) ? bowlP.DisplayName : "Bowler",
                 RunsScored = bb.RunsScored,
                 Extras = bb.Extras,
                 ExtraType = bb.ExtraType,
@@ -627,47 +719,59 @@ namespace CricketHeroes.Infrastructure.Services
                 Commentary = bb.Commentary
             }).ToList();
 
-            var allBatsmen = currentInnings.BattingPerformances.OrderBy(b => b.BattingPosition).Select(b => new BattingPerformanceDto
+            var allBatsmenDto = battingPerformances.OrderBy(b => b.BattingPosition).Select(b =>
             {
-                Id = b.Id,
-                InningsId = b.InningsId,
-                PlayerId = b.PlayerId,
-                PlayerName = b.Player?.DisplayName ?? "Batsman",
-                PlayerImage = b.Player?.ProfileImage,
-                BattingPosition = b.BattingPosition,
-                Runs = b.Runs,
-                Balls = b.Balls,
-                Fours = b.Fours,
-                Sixes = b.Sixes,
-                Dismissal = b.Dismissal ?? "not out",
-                IsNotOut = b.IsNotOut,
-                BowlerName = b.Bowler?.DisplayName,
-                FielderName = b.Fielder?.DisplayName
+                var p = playerMap.TryGetValue(b.PlayerId, out var pl) ? pl : null;
+                return new BattingPerformanceDto
+                {
+                    Id = b.Id,
+                    InningsId = b.InningsId,
+                    PlayerId = b.PlayerId,
+                    PlayerName = p?.DisplayName ?? "Batsman",
+                    PlayerImage = p?.ProfileImage,
+                    BattingPosition = b.BattingPosition,
+                    Runs = b.Runs,
+                    Balls = b.Balls,
+                    Fours = b.Fours,
+                    Sixes = b.Sixes,
+                    Dismissal = b.Dismissal ?? "not out",
+                    IsNotOut = b.IsNotOut,
+                    BowlerName = b.BowlerId.HasValue && playerMap.TryGetValue(b.BowlerId.Value, out var bl) ? bl.DisplayName : null,
+                    FielderName = b.FielderId.HasValue && playerMap.TryGetValue(b.FielderId.Value, out var fl) ? fl.DisplayName : null
+                };
             }).ToList();
 
-            var allBowlers = currentInnings.BowlingPerformances.OrderByDescending(b => b.Id).Select(b => new BowlingPerformanceDto
+            var allBowlersDto = bowlingPerformances.OrderByDescending(b => b.Id).Select(b =>
             {
-                Id = b.Id,
-                InningsId = b.InningsId,
-                PlayerId = b.PlayerId,
-                PlayerName = b.Player?.DisplayName ?? "Bowler",
-                PlayerImage = b.Player?.ProfileImage,
-                Overs = b.Overs,
-                Maidens = b.Maidens,
-                RunsConceded = b.RunsConceded,
-                Wickets = b.Wickets,
-                Wides = b.Wides,
-                NoBalls = b.NoBalls
+                var p = playerMap.TryGetValue(b.PlayerId, out var pl) ? pl : null;
+                return new BowlingPerformanceDto
+                {
+                    Id = b.Id,
+                    InningsId = b.InningsId,
+                    PlayerId = b.PlayerId,
+                    PlayerName = p?.DisplayName ?? "Bowler",
+                    PlayerImage = p?.ProfileImage,
+                    Overs = b.Overs,
+                    Maidens = b.Maidens,
+                    RunsConceded = b.RunsConceded,
+                    Wickets = b.Wickets,
+                    Wides = b.Wides,
+                    NoBalls = b.NoBalls
+                };
             }).ToList();
+
+            Player? strPl = striker != null && playerMap.TryGetValue(striker.PlayerId, out var spl) ? spl : null;
+            Player? nstrPl = nonStriker != null && playerMap.TryGetValue(nonStriker.PlayerId, out var nspl) ? nspl : null;
+            Player? bwlPl = currentBowler != null && playerMap.TryGetValue(currentBowler.PlayerId, out var bpl) ? bpl : null;
 
             var state = new LiveMatchStateDto
             {
                 MatchId = match.Id,
                 CurrentInningsNumber = currentInnings.InningsNumber,
                 BattingTeamId = currentInnings.BattingTeamId,
-                BattingTeamName = currentInnings.BattingTeam.TeamName,
+                BattingTeamName = battingTeam?.TeamName ?? "Batting Team",
                 BowlingTeamId = currentInnings.BowlingTeamId,
-                BowlingTeamName = currentInnings.BowlingTeam.TeamName,
+                BowlingTeamName = bowlingTeam?.TeamName ?? "Bowling Team",
                 TotalRuns = currentInnings.TotalRuns,
                 Wickets = currentInnings.Wickets,
                 Overs = currentInnings.Overs,
@@ -681,8 +785,8 @@ namespace CricketHeroes.Infrastructure.Services
                     Id = striker.Id,
                     InningsId = striker.InningsId,
                     PlayerId = striker.PlayerId,
-                    PlayerName = striker.Player?.DisplayName ?? "Striker",
-                    PlayerImage = striker.Player?.ProfileImage,
+                    PlayerName = strPl?.DisplayName ?? "Striker",
+                    PlayerImage = strPl?.ProfileImage,
                     BattingPosition = striker.BattingPosition,
                     Runs = striker.Runs,
                     Balls = striker.Balls,
@@ -695,8 +799,8 @@ namespace CricketHeroes.Infrastructure.Services
                     Id = nonStriker.Id,
                     InningsId = nonStriker.InningsId,
                     PlayerId = nonStriker.PlayerId,
-                    PlayerName = nonStriker.Player?.DisplayName ?? "Non-Striker",
-                    PlayerImage = nonStriker.Player?.ProfileImage,
+                    PlayerName = nstrPl?.DisplayName ?? "Non-Striker",
+                    PlayerImage = nstrPl?.ProfileImage,
                     BattingPosition = nonStriker.BattingPosition,
                     Runs = nonStriker.Runs,
                     Balls = nonStriker.Balls,
@@ -709,8 +813,8 @@ namespace CricketHeroes.Infrastructure.Services
                     Id = currentBowler.Id,
                     InningsId = currentBowler.InningsId,
                     PlayerId = currentBowler.PlayerId,
-                    PlayerName = currentBowler.Player?.DisplayName ?? "Bowler",
-                    PlayerImage = currentBowler.Player?.ProfileImage,
+                    PlayerName = bwlPl?.DisplayName ?? "Bowler",
+                    PlayerImage = bwlPl?.ProfileImage,
                     Overs = currentBowler.Overs,
                     Maidens = currentBowler.Maidens,
                     RunsConceded = currentBowler.RunsConceded,
@@ -718,12 +822,12 @@ namespace CricketHeroes.Infrastructure.Services
                     Wides = currentBowler.Wides,
                     NoBalls = currentBowler.NoBalls
                 },
-                RecentOverBalls = recentBalls,
-                InningsBatsmen = allBatsmen,
-                InningsBowlers = allBowlers,
+                RecentOverBalls = recentBallsDto,
+                InningsBatsmen = allBatsmenDto,
+                InningsBowlers = allBowlersDto,
                 StatusSummary = target.HasValue 
-                    ? $"{currentInnings.BattingTeam.ShortName} need {runsNeeded} runs from {ballsRemaining} balls" 
-                    : $"{currentInnings.BattingTeam.ShortName} chose to bat"
+                    ? $"{battingTeam?.ShortName ?? "Team"} need {runsNeeded} runs from {ballsRemaining} balls" 
+                    : $"{battingTeam?.ShortName ?? "Team"} chose to bat"
             };
 
             return ApiResponse<LiveMatchStateDto>.Ok(state);
@@ -732,10 +836,6 @@ namespace CricketHeroes.Infrastructure.Services
         public async Task<ApiResponse<LiveMatchStateDto>> UpdateLiveBallAsync(UpdateLiveScoreDto request, int? userId = null, CancellationToken ct = default)
         {
             var match = await _uow.Repository<Match>().Query(asNoTracking: false)
-                .Include(m => m.Innings).ThenInclude(i => i.BattingPerformances)
-                .Include(m => m.Innings).ThenInclude(i => i.BowlingPerformances)
-                .Include(m => m.Innings).ThenInclude(i => i.BattingTeam)
-                .Include(m => m.Innings).ThenInclude(i => i.BowlingTeam)
                 .FirstOrDefaultAsync(m => m.Id == request.MatchId, ct);
 
             if (match == null) return ApiResponse<LiveMatchStateDto>.Fail("Match not found.");
@@ -745,7 +845,9 @@ namespace CricketHeroes.Infrastructure.Services
                 return ApiResponse<LiveMatchStateDto>.Fail("This match is completed and locked. Score changes are disabled.");
             }
 
-            var inn = match.Innings.FirstOrDefault(i => i.InningsNumber == request.InningsNumber);
+            var inn = await _uow.Repository<MatchInnings>().Query(asNoTracking: false)
+                .FirstOrDefaultAsync(i => i.MatchId == match.Id && i.InningsNumber == request.InningsNumber, ct);
+
             if (inn == null) return ApiResponse<LiveMatchStateDto>.Fail("Innings not found.");
 
             // Calculate over and ball
@@ -776,8 +878,16 @@ namespace CricketHeroes.Infrastructure.Services
                 inn.Wickets += 1;
             }
 
+            var battingPerformances = await _uow.Repository<BattingPerformance>().Query(asNoTracking: false)
+                .Where(b => b.InningsId == inn.Id)
+                .ToListAsync(ct);
+
+            var bowlingPerformances = await _uow.Repository<BowlingPerformance>().Query(asNoTracking: false)
+                .Where(b => b.InningsId == inn.Id)
+                .ToListAsync(ct);
+
             // Update Batting Performance
-            var batting = inn.BattingPerformances.FirstOrDefault(b => b.PlayerId == request.BatsmanId);
+            var batting = battingPerformances.FirstOrDefault(b => b.PlayerId == request.BatsmanId);
             if (batting == null)
             {
                 batting = new BattingPerformance
@@ -785,10 +895,11 @@ namespace CricketHeroes.Infrastructure.Services
                     InningsId = inn.Id,
                     MatchId = match.Id,
                     PlayerId = request.BatsmanId,
-                    BattingPosition = inn.BattingPerformances.Count + 1,
+                    BattingPosition = battingPerformances.Count + 1,
                     IsNotOut = true
                 };
                 await _uow.Repository<BattingPerformance>().AddAsync(batting, ct);
+                battingPerformances.Add(batting);
             }
 
             batting.Runs += request.RunsScored;
@@ -799,7 +910,7 @@ namespace CricketHeroes.Infrastructure.Services
             if (request.IsWicket)
             {
                 int dismissedId = request.DismissedBatsmanId ?? request.BatsmanId;
-                var dismissedBatting = inn.BattingPerformances.FirstOrDefault(b => b.PlayerId == dismissedId) ?? batting;
+                var dismissedBatting = battingPerformances.FirstOrDefault(b => b.PlayerId == dismissedId) ?? batting;
                 dismissedBatting.IsNotOut = false;
                 dismissedBatting.Dismissal = request.DismissalType ?? "Caught";
                 dismissedBatting.BowlerId = request.BowlerId;
@@ -813,7 +924,7 @@ namespace CricketHeroes.Infrastructure.Services
                         InningsId = inn.Id,
                         MatchId = match.Id,
                         PlayerId = request.NewBatsmanId.Value,
-                        BattingPosition = inn.BattingPerformances.Count + 1,
+                        BattingPosition = battingPerformances.Count + 1,
                         Runs = 0,
                         Balls = 0,
                         Fours = 0,
@@ -822,21 +933,30 @@ namespace CricketHeroes.Infrastructure.Services
                         Dismissal = "not out"
                     };
                     await _uow.Repository<BattingPerformance>().AddAsync(newBatting, ct);
+                    battingPerformances.Add(newBatting);
                 }
             }
 
             // Update Bowling Performance
-            var bowling = inn.BowlingPerformances.FirstOrDefault(b => b.PlayerId == request.BowlerId);
+            var bowling = bowlingPerformances.FirstOrDefault(b => b.PlayerId == request.BowlerId);
             if (bowling == null)
             {
                 bowling = new BowlingPerformance
                 {
                     InningsId = inn.Id,
                     MatchId = match.Id,
-                    PlayerId = request.BowlerId
+                    PlayerId = request.BowlerId,
+                    LastBowledAt = DateTime.UtcNow
                 };
                 await _uow.Repository<BowlingPerformance>().AddAsync(bowling, ct);
+                bowlingPerformances.Add(bowling);
             }
+            else
+            {
+                bowling.LastBowledAt = DateTime.UtcNow;
+            }
+
+            inn.CurrentBowlerPlayerId = request.BowlerId;
 
             bowling.RunsConceded += totalRunsThisBall;
             if (isLegalBall)
@@ -878,7 +998,7 @@ namespace CricketHeroes.Infrastructure.Services
 
             if (shouldRotateStrike)
             {
-                var notOutBatsmen = inn.BattingPerformances.Where(b => b.IsNotOut).OrderBy(b => b.BattingPosition).ToList();
+                var notOutBatsmen = battingPerformances.Where(b => b.IsNotOut).OrderBy(b => b.BattingPosition).ToList();
                 if (notOutBatsmen.Count >= 2)
                 {
                     int p1 = notOutBatsmen[0].BattingPosition;
@@ -892,13 +1012,17 @@ namespace CricketHeroes.Infrastructure.Services
             // Check if 2nd Innings Target reached
             if (inn.InningsNumber == 2)
             {
-                var inn1 = match.Innings.FirstOrDefault(i => i.InningsNumber == 1);
+                var inn1 = await _uow.Repository<MatchInnings>().Query(asNoTracking: true)
+                    .FirstOrDefaultAsync(i => i.MatchId == match.Id && i.InningsNumber == 1, ct);
+
                 if (inn1 != null && inn.TotalRuns > inn1.TotalRuns)
                 {
                     match.Status = "Completed";
                     match.WinnerTeamId = inn.BattingTeamId;
                     int wktsRemaining = 10 - inn.Wickets;
-                    match.ResultSummary = $"{inn.BattingTeam.ShortName} won by {wktsRemaining} wickets!";
+                    var battingTeam = await _uow.Repository<Team>().Query(asNoTracking: true).FirstOrDefaultAsync(t => t.Id == inn.BattingTeamId, ct);
+                    string tShort = battingTeam?.ShortName ?? "Batting team";
+                    match.ResultSummary = $"{tShort} won by {wktsRemaining} wickets!";
                     inn.IsCompleted = true;
                 }
             }
@@ -910,7 +1034,6 @@ namespace CricketHeroes.Infrastructure.Services
         public async Task<ApiResponse<LiveMatchStateDto>> ChangeBowlerAsync(ChangeBowlerDto request, int? userId = null, CancellationToken ct = default)
         {
             var match = await _uow.Repository<Match>().Query(asNoTracking: false)
-                .Include(m => m.Innings).ThenInclude(i => i.BowlingPerformances)
                 .FirstOrDefaultAsync(m => m.Id == request.MatchId, ct);
 
             if (match == null) return ApiResponse<LiveMatchStateDto>.Fail("Match not found.");
@@ -920,10 +1043,14 @@ namespace CricketHeroes.Infrastructure.Services
                 return ApiResponse<LiveMatchStateDto>.Fail("This match is completed and locked. Bowler changes are disabled.");
             }
 
-            var inn = match.Innings.FirstOrDefault(i => i.InningsNumber == request.InningsNumber);
+            var inn = await _uow.Repository<MatchInnings>().Query(asNoTracking: false)
+                .FirstOrDefaultAsync(i => i.MatchId == match.Id && i.InningsNumber == request.InningsNumber, ct);
+
             if (inn == null) return ApiResponse<LiveMatchStateDto>.Fail("Innings not found.");
 
-            var bowling = inn.BowlingPerformances.FirstOrDefault(b => b.PlayerId == request.BowlerId);
+            var bowling = await _uow.Repository<BowlingPerformance>().Query(asNoTracking: false)
+                .FirstOrDefaultAsync(b => b.InningsId == inn.Id && b.PlayerId == request.BowlerId, ct);
+
             if (bowling == null)
             {
                 bowling = new BowlingPerformance
@@ -934,11 +1061,18 @@ namespace CricketHeroes.Infrastructure.Services
                     Overs = 0,
                     Maidens = 0,
                     RunsConceded = 0,
-                    Wickets = 0
+                    Wickets = 0,
+                    LastBowledAt = DateTime.UtcNow
                 };
                 await _uow.Repository<BowlingPerformance>().AddAsync(bowling, ct);
-                await _uow.SaveChangesAsync(ct);
             }
+            else
+            {
+                bowling.LastBowledAt = DateTime.UtcNow;
+            }
+
+            inn.CurrentBowlerPlayerId = request.BowlerId;
+            await _uow.SaveChangesAsync(ct);
 
             return await GetLiveStateAsync(request.MatchId, ct);
         }
@@ -946,7 +1080,6 @@ namespace CricketHeroes.Infrastructure.Services
         public async Task<ApiResponse<LiveMatchStateDto>> ChangeBatsmanAsync(ChangeBatsmanDto request, int? userId = null, CancellationToken ct = default)
         {
             var match = await _uow.Repository<Match>().Query(asNoTracking: false)
-                .Include(m => m.Innings).ThenInclude(i => i.BattingPerformances)
                 .FirstOrDefaultAsync(m => m.Id == request.MatchId, ct);
 
             if (match == null) return ApiResponse<LiveMatchStateDto>.Fail("Match not found.");
@@ -956,11 +1089,17 @@ namespace CricketHeroes.Infrastructure.Services
                 return ApiResponse<LiveMatchStateDto>.Fail("This match is completed and locked. Batsman changes are disabled.");
             }
 
-            var inn = match.Innings.FirstOrDefault(i => i.InningsNumber == request.InningsNumber);
+            var inn = await _uow.Repository<MatchInnings>().Query(asNoTracking: false)
+                .FirstOrDefaultAsync(i => i.MatchId == match.Id && i.InningsNumber == request.InningsNumber, ct);
+
             if (inn == null) return ApiResponse<LiveMatchStateDto>.Fail("Innings not found.");
 
+            var battingPerformances = await _uow.Repository<BattingPerformance>().Query(asNoTracking: false)
+                .Where(b => b.InningsId == inn.Id)
+                .ToListAsync(ct);
+
             // 1. Validation: Prevent selecting batsman who is already OUT (WICKET) in this innings
-            var alreadyDismissed = inn.BattingPerformances.FirstOrDefault(b => b.PlayerId == request.IncomingPlayerId && !b.IsNotOut);
+            var alreadyDismissed = battingPerformances.FirstOrDefault(b => b.PlayerId == request.IncomingPlayerId && !b.IsNotOut);
             if (alreadyDismissed != null)
             {
                 var p = await _uow.Repository<Player>().Query(asNoTracking: true).FirstOrDefaultAsync(pl => pl.Id == request.IncomingPlayerId, ct);
@@ -968,7 +1107,7 @@ namespace CricketHeroes.Infrastructure.Services
                 return ApiResponse<LiveMatchStateDto>.Fail($"{pName} is already OUT (Wicket: {alreadyDismissed.Dismissal}, {alreadyDismissed.Runs} runs) and cannot bat again in this innings.");
             }
 
-            var notOuts = inn.BattingPerformances.Where(b => b.IsNotOut).OrderBy(b => b.BattingPosition).ToList();
+            var notOuts = battingPerformances.Where(b => b.IsNotOut).OrderBy(b => b.BattingPosition).ToList();
             bool isStrikerSlot = request.ReplacingPosition?.ToLower() == "striker";
 
             // 2. Validation: Prevent selecting batsman who is already active at the other position
@@ -1030,7 +1169,6 @@ namespace CricketHeroes.Infrastructure.Services
         public async Task<ApiResponse<LiveMatchStateDto>> SwapStrikeAsync(int matchId, int? userId = null, CancellationToken ct = default)
         {
             var match = await _uow.Repository<Match>().Query(asNoTracking: false)
-                .Include(m => m.Innings).ThenInclude(i => i.BattingPerformances)
                 .FirstOrDefaultAsync(m => m.Id == matchId, ct);
 
             if (match == null) return ApiResponse<LiveMatchStateDto>.Fail("Match not found.");
@@ -1040,12 +1178,20 @@ namespace CricketHeroes.Infrastructure.Services
                 return ApiResponse<LiveMatchStateDto>.Fail("This match is completed and locked. Strike rotation is disabled.");
             }
 
-            var currentInnings = match.Innings.OrderBy(i => i.InningsNumber).LastOrDefault(i => !i.IsCompleted) 
-                ?? match.Innings.OrderBy(i => i.InningsNumber).LastOrDefault();
+            var allInnings = await _uow.Repository<MatchInnings>().Query(asNoTracking: false)
+                .Where(i => i.MatchId == matchId)
+                .ToListAsync(ct);
+
+            var currentInnings = allInnings.OrderBy(i => i.InningsNumber).LastOrDefault(i => !i.IsCompleted) 
+                ?? allInnings.OrderBy(i => i.InningsNumber).LastOrDefault();
 
             if (currentInnings != null)
             {
-                var notOutBatsmen = currentInnings.BattingPerformances.Where(b => b.IsNotOut).OrderBy(b => b.BattingPosition).ToList();
+                var battingPerformances = await _uow.Repository<BattingPerformance>().Query(asNoTracking: false)
+                    .Where(b => b.InningsId == currentInnings.Id)
+                    .ToListAsync(ct);
+
+                var notOutBatsmen = battingPerformances.Where(b => b.IsNotOut).OrderBy(b => b.BattingPosition).ToList();
                 if (notOutBatsmen.Count >= 2)
                 {
                     int p1 = notOutBatsmen[0].BattingPosition;
@@ -1063,9 +1209,6 @@ namespace CricketHeroes.Infrastructure.Services
         public async Task<ApiResponse<LiveMatchStateDto>> UndoLastBallAsync(int matchId, int? userId = null, CancellationToken ct = default)
         {
             var match = await _uow.Repository<Match>().Query(asNoTracking: false)
-                .Include(m => m.Innings).ThenInclude(i => i.BallByBalls)
-                .Include(m => m.Innings).ThenInclude(i => i.BattingPerformances)
-                .Include(m => m.Innings).ThenInclude(i => i.BowlingPerformances)
                 .FirstOrDefaultAsync(m => m.Id == matchId, ct);
 
             if (match == null) return ApiResponse<LiveMatchStateDto>.Fail("Match not found.");
@@ -1075,15 +1218,28 @@ namespace CricketHeroes.Infrastructure.Services
                 return ApiResponse<LiveMatchStateDto>.Fail("This match is completed and locked. Undo is disabled.");
             }
 
-            var currentInnings = match.Innings.OrderBy(i => i.InningsNumber).LastOrDefault(i => !i.IsCompleted) 
-                ?? match.Innings.OrderBy(i => i.InningsNumber).LastOrDefault();
+            var allInnings = await _uow.Repository<MatchInnings>().Query(asNoTracking: false)
+                .Where(i => i.MatchId == matchId)
+                .ToListAsync(ct);
 
-            if (currentInnings == null || !currentInnings.BallByBalls.Any())
+            var currentInnings = allInnings.OrderBy(i => i.InningsNumber).LastOrDefault(i => !i.IsCompleted) 
+                ?? allInnings.OrderBy(i => i.InningsNumber).LastOrDefault();
+
+            if (currentInnings == null)
+            {
+                return ApiResponse<LiveMatchStateDto>.Fail("No innings data available.");
+            }
+
+            var balls = await _uow.Repository<BallByBall>().Query(asNoTracking: false)
+                .Where(b => b.InningsId == currentInnings.Id)
+                .ToListAsync(ct);
+
+            if (!balls.Any())
             {
                 return ApiResponse<LiveMatchStateDto>.Fail("No balls recorded to undo.");
             }
 
-            var lastBall = currentInnings.BallByBalls.OrderByDescending(b => b.Id).First();
+            var lastBall = balls.OrderByDescending(b => b.Id).First();
             int totalRunsThisBall = lastBall.RunsScored + lastBall.Extras;
             currentInnings.TotalRuns = Math.Max(0, currentInnings.TotalRuns - totalRunsThisBall);
 
@@ -1100,8 +1256,16 @@ namespace CricketHeroes.Infrastructure.Services
                 currentInnings.Wickets = Math.Max(0, currentInnings.Wickets - 1);
             }
 
+            var battingPerformances = await _uow.Repository<BattingPerformance>().Query(asNoTracking: false)
+                .Where(b => b.InningsId == currentInnings.Id)
+                .ToListAsync(ct);
+
+            var bowlingPerformances = await _uow.Repository<BowlingPerformance>().Query(asNoTracking: false)
+                .Where(b => b.InningsId == currentInnings.Id)
+                .ToListAsync(ct);
+
             // Rollback batsman
-            var batsman = currentInnings.BattingPerformances.FirstOrDefault(b => b.PlayerId == lastBall.BatsmanId);
+            var batsman = battingPerformances.FirstOrDefault(b => b.PlayerId == lastBall.BatsmanId);
             if (batsman != null)
             {
                 batsman.Runs = Math.Max(0, batsman.Runs - lastBall.RunsScored);
@@ -1116,7 +1280,7 @@ namespace CricketHeroes.Infrastructure.Services
             }
 
             // Rollback bowler
-            var bowler = currentInnings.BowlingPerformances.FirstOrDefault(b => b.PlayerId == lastBall.BowlerId);
+            var bowler = bowlingPerformances.FirstOrDefault(b => b.PlayerId == lastBall.BowlerId);
             if (bowler != null)
             {
                 bowler.RunsConceded = Math.Max(0, bowler.RunsConceded - totalRunsThisBall);
@@ -1130,6 +1294,18 @@ namespace CricketHeroes.Infrastructure.Services
             }
 
             _uow.Repository<BallByBall>().Remove(lastBall);
+
+            var remainingBalls = await _uow.Repository<BallByBall>().Query(asNoTracking: true)
+                .Where(bb => bb.InningsId == currentInnings.Id && bb.Id != lastBall.Id)
+                .OrderByDescending(bb => bb.Id)
+                .ToListAsync(ct);
+
+            var prevBall = remainingBalls.FirstOrDefault();
+            if (prevBall != null && prevBall.BowlerId > 0)
+            {
+                currentInnings.CurrentBowlerPlayerId = prevBall.BowlerId;
+            }
+
             await _uow.SaveChangesAsync(ct);
 
             return await GetLiveStateAsync(matchId, ct);
@@ -1138,10 +1314,6 @@ namespace CricketHeroes.Infrastructure.Services
         public async Task<ApiResponse<LiveMatchStateDto>> EndInningsAsync(EndInningsDto request, int? userId = null, CancellationToken ct = default)
         {
             var match = await _uow.Repository<Match>().Query(asNoTracking: false)
-                .Include(m => m.Innings).ThenInclude(i => i.BattingPerformances)
-                .Include(m => m.Innings).ThenInclude(i => i.BowlingPerformances)
-                .Include(m => m.Team1)
-                .Include(m => m.Team2)
                 .FirstOrDefaultAsync(m => m.Id == request.MatchId, ct);
 
             if (match == null) return ApiResponse<LiveMatchStateDto>.Fail("Match not found.");
@@ -1151,7 +1323,11 @@ namespace CricketHeroes.Infrastructure.Services
                 return ApiResponse<LiveMatchStateDto>.Fail("This match is completed and locked. Innings cannot be changed.");
             }
 
-            var inn1 = match.Innings.FirstOrDefault(i => i.InningsNumber == request.InningsNumber);
+            var allInnings = await _uow.Repository<MatchInnings>().Query(asNoTracking: false)
+                .Where(i => i.MatchId == match.Id)
+                .ToListAsync(ct);
+
+            var inn1 = allInnings.FirstOrDefault(i => i.InningsNumber == request.InningsNumber);
             if (inn1 != null)
             {
                 inn1.IsCompleted = true;
@@ -1162,7 +1338,7 @@ namespace CricketHeroes.Infrastructure.Services
                 match.CurrentInningsNumber = 2;
                 match.TargetRuns = (inn1?.TotalRuns ?? 0) + 1;
 
-                var inn2 = match.Innings.FirstOrDefault(i => i.InningsNumber == 2);
+                var inn2 = allInnings.FirstOrDefault(i => i.InningsNumber == 2);
                 if (inn2 == null)
                 {
                     int inn2BattingTeam = inn1 != null ? inn1.BowlingTeamId : match.Team2Id;
@@ -1195,7 +1371,11 @@ namespace CricketHeroes.Infrastructure.Services
                 // Add 2nd innings striker
                 if (request.NextStrikerId.HasValue && request.NextStrikerId.Value > 0)
                 {
-                    var existingStriker = inn2.BattingPerformances.FirstOrDefault(b => b.PlayerId == request.NextStrikerId.Value);
+                    var inn2Batting = await _uow.Repository<BattingPerformance>().Query(asNoTracking: false)
+                        .Where(b => b.InningsId == inn2.Id)
+                        .ToListAsync(ct);
+
+                    var existingStriker = inn2Batting.FirstOrDefault(b => b.PlayerId == request.NextStrikerId.Value);
                     if (existingStriker == null)
                     {
                         await _uow.Repository<BattingPerformance>().AddAsync(new BattingPerformance
@@ -1222,7 +1402,11 @@ namespace CricketHeroes.Infrastructure.Services
                 // Add 2nd innings non-striker
                 if (request.NextNonStrikerId.HasValue && request.NextNonStrikerId.Value > 0)
                 {
-                    var existingNonStriker = inn2.BattingPerformances.FirstOrDefault(b => b.PlayerId == request.NextNonStrikerId.Value);
+                    var inn2Batting = await _uow.Repository<BattingPerformance>().Query(asNoTracking: false)
+                        .Where(b => b.InningsId == inn2.Id)
+                        .ToListAsync(ct);
+
+                    var existingNonStriker = inn2Batting.FirstOrDefault(b => b.PlayerId == request.NextNonStrikerId.Value);
                     if (existingNonStriker == null)
                     {
                         await _uow.Repository<BattingPerformance>().AddAsync(new BattingPerformance
@@ -1249,7 +1433,11 @@ namespace CricketHeroes.Infrastructure.Services
                 // Add 2nd innings opening bowler
                 if (request.NextOpeningBowlerId.HasValue && request.NextOpeningBowlerId.Value > 0)
                 {
-                    var existingBowler = inn2.BowlingPerformances.FirstOrDefault(b => b.PlayerId == request.NextOpeningBowlerId.Value);
+                    var inn2Bowling = await _uow.Repository<BowlingPerformance>().Query(asNoTracking: false)
+                        .Where(b => b.InningsId == inn2.Id)
+                        .ToListAsync(ct);
+
+                    var existingBowler = inn2Bowling.FirstOrDefault(b => b.PlayerId == request.NextOpeningBowlerId.Value);
                     if (existingBowler == null)
                     {
                         await _uow.Repository<BowlingPerformance>().AddAsync(new BowlingPerformance
@@ -1274,11 +1462,6 @@ namespace CricketHeroes.Infrastructure.Services
         public async Task<ApiResponse<MatchDto>> CompleteMatchAsync(CompleteMatchDto request, int? userId = null, CancellationToken ct = default)
         {
             var match = await _uow.Repository<Match>().Query(asNoTracking: false)
-                .Include(m => m.Innings)
-                .Include(m => m.Team1)
-                .Include(m => m.Team2)
-                .Include(m => m.WinnerTeam)
-                .Include(m => m.PlayerOfMatch)
                 .FirstOrDefaultAsync(m => m.Id == request.MatchId, ct);
 
             if (match == null) return ApiResponse<MatchDto>.Fail("Match not found.");
@@ -1288,7 +1471,11 @@ namespace CricketHeroes.Infrastructure.Services
             if (!string.IsNullOrWhiteSpace(request.ResultSummary)) match.ResultSummary = request.ResultSummary.Trim();
             if (request.PlayerOfMatchId.HasValue) match.PlayerOfMatchId = request.PlayerOfMatchId.Value;
 
-            foreach (var inn in match.Innings)
+            var innings = await _uow.Repository<MatchInnings>().Query(asNoTracking: false)
+                .Where(i => i.MatchId == match.Id)
+                .ToListAsync(ct);
+
+            foreach (var inn in innings)
             {
                 inn.IsCompleted = true;
             }
@@ -1296,40 +1483,114 @@ namespace CricketHeroes.Infrastructure.Services
             await _uow.SaveChangesAsync(ct);
             await _auditLog.LogActionAsync(userId, "CompleteMatch", "Match", match.Id.ToString(), null, $"Match completed: {match.ResultSummary}", null, ct);
 
+            var team1 = await _uow.Repository<Team>().Query(asNoTracking: true).FirstOrDefaultAsync(t => t.Id == match.Team1Id, ct);
+            var team2 = await _uow.Repository<Team>().Query(asNoTracking: true).FirstOrDefaultAsync(t => t.Id == match.Team2Id, ct);
+            var winner = match.WinnerTeamId.HasValue ? await _uow.Repository<Team>().Query(asNoTracking: true).FirstOrDefaultAsync(t => t.Id == match.WinnerTeamId.Value, ct) : null;
+            var pom = match.PlayerOfMatchId.HasValue ? await _uow.Repository<Player>().Query(asNoTracking: true).FirstOrDefaultAsync(p => p.Id == match.PlayerOfMatchId.Value, ct) : null;
+
             return ApiResponse<MatchDto>.Ok(new MatchDto
             {
                 Id = match.Id,
                 MatchType = match.MatchType,
                 Team1Id = match.Team1Id,
-                Team1Name = match.Team1.TeamName,
+                Team1Name = team1?.TeamName ?? "Team 1",
                 Team2Id = match.Team2Id,
-                Team2Name = match.Team2.TeamName,
+                Team2Name = team2?.TeamName ?? "Team 2",
                 Status = match.Status,
                 WinnerTeamId = match.WinnerTeamId,
-                WinnerTeamName = match.WinnerTeam?.TeamName,
+                WinnerTeamName = winner?.TeamName,
                 ResultSummary = match.ResultSummary,
-                PlayerOfMatchName = match.PlayerOfMatch?.DisplayName
+                PlayerOfMatchName = pom?.DisplayName
             }, "Match successfully finalized.");
         }
 
         public async Task<ApiResponse<MatchReportDto>> GetMatchReportAsync(int matchId, CancellationToken ct = default)
         {
             var match = await _uow.Repository<Match>().Query(asNoTracking: true)
-                .Include(m => m.Tournament)
-                .Include(m => m.Team1)
-                .Include(m => m.Team2)
-                .Include(m => m.WinnerTeam)
-                .Include(m => m.PlayerOfMatch)
-                .Include(m => m.Innings).ThenInclude(i => i.BattingTeam)
-                .Include(m => m.Innings).ThenInclude(i => i.BowlingTeam)
-                .Include(m => m.Innings).ThenInclude(i => i.BattingPerformances).ThenInclude(b => b.Player)
-                .Include(m => m.Innings).ThenInclude(i => i.BattingPerformances).ThenInclude(b => b.Bowler)
-                .Include(m => m.Innings).ThenInclude(i => i.BattingPerformances).ThenInclude(b => b.Fielder)
-                .Include(m => m.Innings).ThenInclude(i => i.BowlingPerformances).ThenInclude(b => b.Player)
-                .Include(m => m.Innings).ThenInclude(i => i.BallByBalls).ThenInclude(bb => bb.Batsman)
-                .Include(m => m.Innings).ThenInclude(i => i.BallByBalls).ThenInclude(bb => bb.Bowler)
-                .Include(m => m.Innings).ThenInclude(i => i.Partnerships)
                 .FirstOrDefaultAsync(m => m.Id == matchId, ct);
+
+            if (match == null) return ApiResponse<MatchReportDto>.Fail("Match not found.");
+
+            var tournament = match.TournamentId.HasValue ? await _uow.Repository<Tournament>().Query(asNoTracking: true).FirstOrDefaultAsync(t => t.Id == match.TournamentId.Value, ct) : null;
+            var team1 = await _uow.Repository<Team>().Query(asNoTracking: true).FirstOrDefaultAsync(t => t.Id == match.Team1Id, ct);
+            var team2 = await _uow.Repository<Team>().Query(asNoTracking: true).FirstOrDefaultAsync(t => t.Id == match.Team2Id, ct);
+            var winnerTeam = match.WinnerTeamId.HasValue ? await _uow.Repository<Team>().Query(asNoTracking: true).FirstOrDefaultAsync(t => t.Id == match.WinnerTeamId.Value, ct) : null;
+            var playerOfMatch = match.PlayerOfMatchId.HasValue ? await _uow.Repository<Player>().Query(asNoTracking: true).FirstOrDefaultAsync(p => p.Id == match.PlayerOfMatchId.Value, ct) : null;
+
+            var innings = await _uow.Repository<MatchInnings>().Query(asNoTracking: true)
+                .Where(i => i.MatchId == matchId)
+                .ToListAsync(ct);
+
+            var inningsIds = innings.Select(i => i.Id).ToList();
+
+            var battingPerformances = await _uow.Repository<BattingPerformance>().Query(asNoTracking: true)
+                .Where(b => inningsIds.Contains(b.InningsId))
+                .ToListAsync(ct);
+
+            var bowlingPerformances = await _uow.Repository<BowlingPerformance>().Query(asNoTracking: true)
+                .Where(b => inningsIds.Contains(b.InningsId))
+                .ToListAsync(ct);
+
+            var ballByBalls = await _uow.Repository<BallByBall>().Query(asNoTracking: true)
+                .Where(b => inningsIds.Contains(b.InningsId))
+                .ToListAsync(ct);
+
+            var partnerships = await _uow.Repository<Partnership>().Query(asNoTracking: true)
+                .Where(p => inningsIds.Contains(p.InningsId))
+                .ToListAsync(ct);
+
+            var allPlayerIds = battingPerformances.Select(b => b.PlayerId)
+                .Concat(battingPerformances.Where(b => b.BowlerId.HasValue).Select(b => b.BowlerId!.Value))
+                .Concat(battingPerformances.Where(b => b.FielderId.HasValue).Select(b => b.FielderId!.Value))
+                .Concat(bowlingPerformances.Select(b => b.PlayerId))
+                .Concat(ballByBalls.Select(bb => bb.BatsmanId))
+                .Concat(ballByBalls.Select(bb => bb.BowlerId))
+                .Where(id => id > 0)
+                .Distinct()
+                .ToList();
+
+            var allPlayers = await _uow.Repository<Player>().Query(asNoTracking: true).ToListAsync(ct);
+            var playerMap = allPlayers.ToDictionary(p => p.Id);
+
+            var allTeams = await _uow.Repository<Team>().Query(asNoTracking: true).ToListAsync(ct);
+            var teamMap = allTeams.ToDictionary(t => t.Id);
+
+            // Link in-memory navigation properties so subsequent calculations work seamlessly
+            foreach (var inn in innings)
+            {
+                if (teamMap.TryGetValue(inn.BattingTeamId, out var bTeam)) inn.BattingTeam = bTeam;
+                if (teamMap.TryGetValue(inn.BowlingTeamId, out var bwTeam)) inn.BowlingTeam = bwTeam;
+
+                inn.BattingPerformances = battingPerformances.Where(b => b.InningsId == inn.Id).ToList();
+                foreach (var b in inn.BattingPerformances)
+                {
+                    if (playerMap.TryGetValue(b.PlayerId, out var bp)) b.Player = bp;
+                    if (b.BowlerId.HasValue && playerMap.TryGetValue(b.BowlerId.Value, out var bl)) b.Bowler = bl;
+                    if (b.FielderId.HasValue && playerMap.TryGetValue(b.FielderId.Value, out var fl)) b.Fielder = fl;
+                }
+
+                inn.BowlingPerformances = bowlingPerformances.Where(b => b.InningsId == inn.Id).ToList();
+                foreach (var bw in inn.BowlingPerformances)
+                {
+                    if (playerMap.TryGetValue(bw.PlayerId, out var bwp)) bw.Player = bwp;
+                }
+
+                inn.BallByBalls = ballByBalls.Where(b => b.InningsId == inn.Id).ToList();
+                foreach (var bb in inn.BallByBalls)
+                {
+                    if (playerMap.TryGetValue(bb.BatsmanId, out var bbp)) bb.Batsman = bbp;
+                    if (playerMap.TryGetValue(bb.BowlerId, out var bbw)) bb.Bowler = bbw;
+                }
+
+                inn.Partnerships = partnerships.Where(p => p.InningsId == inn.Id).ToList();
+            }
+
+            match.Innings = innings;
+            match.Tournament = tournament;
+            if (team1 != null) match.Team1 = team1;
+            if (team2 != null) match.Team2 = team2;
+            match.WinnerTeam = winnerTeam;
+            match.PlayerOfMatch = playerOfMatch;
 
             if (match == null) return ApiResponse<MatchReportDto>.Fail("Match not found.");
 
@@ -1420,7 +1681,7 @@ namespace CricketHeroes.Infrastructure.Services
             var topPartnerships = allPartnerships.OrderByDescending(p => p.PartnershipRuns).Take(5).ToList();
 
             // Comprehensive Player Impact Points Calculations
-            var playerMap = new Dictionary<int, Player>();
+            var impactPlayerMap = new Dictionary<int, Player>(playerMap);
             var battingMap = new Dictionary<int, (int runs, int balls, int fours, int sixes, bool isNotOut, string dismissal, int teamId, string teamName, string teamShort)>();
             var bowlingMap = new Dictionary<int, (decimal overs, int maidens, int runsConceded, int wickets, int dotBalls, decimal econ, int teamId, string teamName, string teamShort)>();
             var fieldingMap = new Dictionary<int, (int catches, int stumpings, int runOuts, int teamId, string teamName, string teamShort)>();
@@ -1430,9 +1691,9 @@ namespace CricketHeroes.Infrastructure.Services
                 // Batting
                 foreach (var b in inn.BattingPerformances)
                 {
-                    if (b.Player != null && !playerMap.ContainsKey(b.PlayerId))
+                    if (b.Player != null && !impactPlayerMap.ContainsKey(b.PlayerId))
                     {
-                        playerMap[b.PlayerId] = b.Player;
+                        impactPlayerMap[b.PlayerId] = b.Player;
                     }
 
                     int tId = inn.BattingTeamId;
@@ -1453,9 +1714,9 @@ namespace CricketHeroes.Infrastructure.Services
                     if (b.FielderId.HasValue && b.FielderId.Value > 0)
                     {
                         int fId = b.FielderId.Value;
-                        if (b.Fielder != null && !playerMap.ContainsKey(fId))
+                        if (b.Fielder != null && !impactPlayerMap.ContainsKey(fId))
                         {
-                            playerMap[fId] = b.Fielder;
+                            impactPlayerMap[fId] = b.Fielder;
                         }
 
                         int fTeamId = inn.BowlingTeamId;
@@ -1482,9 +1743,9 @@ namespace CricketHeroes.Infrastructure.Services
                 // Bowling
                 foreach (var bw in inn.BowlingPerformances)
                 {
-                    if (bw.Player != null && !playerMap.ContainsKey(bw.PlayerId))
+                    if (bw.Player != null && !impactPlayerMap.ContainsKey(bw.PlayerId))
                     {
-                        playerMap[bw.PlayerId] = bw.Player;
+                        impactPlayerMap[bw.PlayerId] = bw.Player;
                     }
 
                     int tId = inn.BowlingTeamId;
@@ -1510,11 +1771,11 @@ namespace CricketHeroes.Infrastructure.Services
 
             // Now calculate Impact points for each unique player
             var playerRankings = new List<PlayerImpactRankingDto>();
-            var allPlayerIds = playerMap.Keys.Union(battingMap.Keys).Union(bowlingMap.Keys).Union(fieldingMap.Keys).Distinct();
+            var impactPlayerIds = impactPlayerMap.Keys.Union(battingMap.Keys).Union(bowlingMap.Keys).Union(fieldingMap.Keys).Distinct();
 
-            foreach (var pId in allPlayerIds)
+            foreach (var pId in impactPlayerIds)
             {
-                var player = playerMap.ContainsKey(pId) ? playerMap[pId] : null;
+                var player = impactPlayerMap.ContainsKey(pId) ? impactPlayerMap[pId] : null;
                 string pName = player?.DisplayName ?? $"Player #{pId}";
                 string? pImage = player?.ProfileImage;
 

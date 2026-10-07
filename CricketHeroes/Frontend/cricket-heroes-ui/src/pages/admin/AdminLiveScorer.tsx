@@ -161,19 +161,29 @@ export default function AdminLiveScorer() {
   };
 
   const filterPlayersByTeam = (teamId?: number | null, teamName?: string) => {
-    if (!teamId && !teamName) return [];
+    if (!teamId && !teamName) return allPlayers;
     const teamObj = teams.find(t => t.id === teamId);
     const targetName = (teamName || teamObj?.teamName || '').trim().toLowerCase();
+    const targetShort = (teamObj?.shortName || '').trim().toLowerCase();
 
     const matched = allPlayers.filter(p => {
       if (teamId && p.currentTeamId === teamId) return true;
       if (teamId && p.teamIds && p.teamIds.includes(teamId)) return true;
-      if (targetName && p.currentTeamName && p.currentTeamName.trim().toLowerCase() === targetName) return true;
-      if (targetName && p.teamNames && p.teamNames.some(tn => tn.trim().toLowerCase() === targetName)) return true;
+      
+      const pTeamName = (p.currentTeamName || '').trim().toLowerCase();
+      if (targetName && pTeamName && (pTeamName === targetName || pTeamName.includes(targetName) || targetName.includes(pTeamName))) return true;
+      if (targetShort && pTeamName && pTeamName.includes(targetShort)) return true;
+
+      if (p.teamNames && p.teamNames.some(tn => {
+        const tnl = tn.trim().toLowerCase();
+        return (targetName && (tnl === targetName || tnl.includes(targetName) || targetName.includes(tnl))) ||
+               (targetShort && tnl.includes(targetShort));
+      })) return true;
+
       return false;
     });
 
-    return matched;
+    return matched.length > 0 ? matched : allPlayers;
   };
 
   const fetchLiveState = async (matchId: number) => {
@@ -257,13 +267,23 @@ export default function AdminLiveScorer() {
         commentary: commentary.trim() || undefined
       };
 
+      const prevOvers = liveState.overs;
       const res = await cricketApi.updateLiveBall(payload);
       if (res.data.success && res.data.data) {
-        setLiveState(res.data.data);
+        const nextState = res.data.data;
+        setLiveState(nextState);
         const totalThisBall = runsScored + extrasVal;
-        setSuccessMessage(`Delivery registered: ${totalThisBall} run(s) ${extraType ? `(${extraType})` : ''}`);
         setCommentary('');
         setShowExtrasModal(false);
+
+        const isOverEnded = Math.floor(nextState.overs) > Math.floor(prevOvers) && (nextState.overs % 1 === 0);
+        if (isOverEnded && !isMatchCompleted) {
+          setSuccessMessage(`🔔 Over ${Math.floor(nextState.overs)} completed! Select bowler for next over.`);
+          setSelectedNewBowlerId(null);
+          setShowChangeBowlerModal(true);
+        } else {
+          setSuccessMessage(`Delivery registered: ${totalThisBall} run(s) ${extraType ? `(${extraType})` : ''}`);
+        }
       }
     } catch (err: any) {
       console.error('Error recording ball:', err);
@@ -292,14 +312,24 @@ export default function AdminLiveScorer() {
         commentary: commentary.trim() || `WICKET! ${liveState.striker?.playerName} dismissed (${wicketType}).`
       };
 
+      const prevOvers = liveState.overs;
       const res = await cricketApi.updateLiveBall(payload);
       if (res.data.success && res.data.data) {
-        setLiveState(res.data.data);
+        const nextState = res.data.data;
+        setLiveState(nextState);
         setShowWicketModal(false);
         setNewBatsmanId(null);
         setWicketFielderId(null);
         setCommentary('');
-        setSuccessMessage(`Wicket registered! ${wicketType}.`);
+
+        const isOverEnded = Math.floor(nextState.overs) > Math.floor(prevOvers) && (nextState.overs % 1 === 0);
+        if (isOverEnded && !isMatchCompleted) {
+          setSuccessMessage(`Wicket registered! Over ${Math.floor(nextState.overs)} completed. Select bowler for next over.`);
+          setSelectedNewBowlerId(null);
+          setShowChangeBowlerModal(true);
+        } else {
+          setSuccessMessage(`Wicket registered! ${wicketType}.`);
+        }
       }
     } catch (err) {
       console.error('Error recording wicket:', err);
@@ -1292,6 +1322,11 @@ export default function AdminLiveScorer() {
               </button>
             </div>
 
+            {/* Cricket Rules Note Banner */}
+            <div className="p-2.5 rounded-xl bg-teal-500/10 border border-teal-500/20 text-[11px] text-teal-800 dark:text-teal-300 leading-relaxed">
+              💡 <strong>Cricket Rule:</strong> Players who bowled earlier can bowl their <strong>2nd or 3rd over</strong>. The bowler who bowled the immediate previous over cannot bowl back-to-back overs.
+            </div>
+
             {/* Team Filter Tabs */}
             <div className="flex items-center gap-2">
               <button
@@ -1332,10 +1367,12 @@ export default function AdminLiveScorer() {
                   : allPlayers
                 ).map((p) => {
                   const bowlerStats = liveState?.inningsBowlers?.find(b => b.playerId === p.id);
+                  const isCurrentBowler = liveState?.currentBowler?.playerId === p.id;
                   const statText = bowlerStats ? `(${bowlerStats.wickets}-${bowlerStats.runsConceded} in ${bowlerStats.overs} ov)` : '';
+                  const tag = isCurrentBowler ? ' [Last Over Bowler]' : bowlerStats ? ' [Ready for 2nd/3rd over]' : '';
                   return (
                     <option key={p.id} value={p.id}>
-                      {p.displayName} ({p.bowlingStyle || p.playingRole}) {statText}
+                      {p.displayName} ({p.bowlingStyle || p.playingRole}) {statText}{tag}
                     </option>
                   );
                 })}
@@ -1397,7 +1434,7 @@ export default function AdminLiveScorer() {
                         <div>
                           {isCurrentBowler ? (
                             <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-700 dark:text-amber-400 border border-amber-500/30">
-                              ⚡ Current Bowler
+                              ⚡ Bowled Last Over
                             </span>
                           ) : bowlerStats ? (
                             <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-teal-500/20 text-teal-700 dark:text-teal-300 border border-teal-500/30">
