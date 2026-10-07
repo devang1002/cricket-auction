@@ -49,6 +49,13 @@ export const SeasonManagement: React.FC = () => {
   const [hubSearchTerm, setHubSearchTerm] = useState('');
   const [hubPlayerStatusFilter, setHubPlayerStatusFilter] = useState<'all' | 'pending' | 'approved' | 'rejected'>('all');
 
+  const isPendingStatus = (status: any) =>
+    status === RegistrationStatus.Pending || Number(status) === 1 || String(status).toLowerCase() === 'pending';
+  const isApprovedStatus = (status: any) =>
+    status === RegistrationStatus.Approved || Number(status) === 2 || String(status).toLowerCase() === 'approved';
+  const isRejectedStatus = (status: any) =>
+    status === RegistrationStatus.Rejected || Number(status) === 3 || String(status).toLowerCase() === 'rejected';
+
   // Player multi-selection for tournament list
   const [selectedRegIds, setSelectedRegIds] = useState<number[]>([]);
 
@@ -110,6 +117,23 @@ export const SeasonManagement: React.FC = () => {
     basePrice: 5000000,
     jerseyNumber: ''
   });
+
+  // Edit Player Registration State (Change Base Price, Tier, Set Number)
+  const [isEditRegModalOpen, setIsEditRegModalOpen] = useState(false);
+  const [editingRegInHub, setEditingRegInHub] = useState<PlayerRegistration | null>(null);
+  const [editRegFormData, setEditRegFormData] = useState({
+    categoryId: 1,
+    basePrice: 5000000,
+    setNumber: 1
+  });
+
+  // Bulk Update Base Price Modal State
+  const [isBulkPriceModalOpen, setIsBulkPriceModalOpen] = useState(false);
+  const [bulkPriceTargetScope, setBulkPriceTargetScope] = useState<'selected' | 'all' | 'pending' | 'approved'>('selected');
+  const [bulkPriceCategoryId, setBulkPriceCategoryId] = useState<number | 'keep'>('keep');
+  const [bulkUpdateBasePrice, setBulkUpdateBasePrice] = useState<number>(20000);
+  const [bulkPriceSetNumber, setBulkPriceSetNumber] = useState<number | 'keep'>('keep');
+  const [bulkPriceAutoApprove, setBulkPriceAutoApprove] = useState<boolean>(true);
   
   const [formData, setFormData] = useState<SeasonFormState>({
     name: '',
@@ -168,7 +192,20 @@ export const SeasonManagement: React.FC = () => {
   const loadHubData = async (season: Season) => {
     setIsLoadingHub(true);
     try {
-      const seasonAuction = auctions.find(a => a.seasonId === season.id);
+      let currentAuctions = auctions;
+      if (!currentAuctions || currentAuctions.length === 0) {
+        const auctionsData = await auctionApi.getAuctions();
+        currentAuctions = Array.isArray(auctionsData) ? auctionsData : [];
+        setAuctions(currentAuctions);
+      }
+      let seasonAuction = currentAuctions.find(a => a.seasonId === season.id);
+      if (!seasonAuction) {
+        const auctionsData = await auctionApi.getAuctions();
+        currentAuctions = Array.isArray(auctionsData) ? auctionsData : [];
+        setAuctions(currentAuctions);
+        seasonAuction = currentAuctions.find(a => a.seasonId === season.id);
+      }
+
       if (seasonAuction) {
         const regs = await playerApi.getRegistrations(seasonAuction.id);
         setHubRegistrations(Array.isArray(regs) ? regs : []);
@@ -370,14 +407,150 @@ export const SeasonManagement: React.FC = () => {
         playerId: playerRegisterData.playerId,
         categoryId: playerRegisterData.categoryId,
         basePrice: playerRegisterData.basePrice,
+        customBasePrice: playerRegisterData.basePrice,
         jerseyNumber: playerRegisterData.jerseyNumber ? Number(playerRegisterData.jerseyNumber) : undefined
       });
-      setActionSuccess('✅ Player registered and approved for tournament auction pool!');
+      setActionSuccess('✅ Player base price & registration updated in tournament auction pool!');
       setIsRegisterPlayerModalOpen(false);
       await loadHubData(selectedSeasonForHub);
       await fetchAllData();
     } catch (err: any) {
-      setActionError(err.response?.data?.message || err.message || 'Failed to register player.');
+      setActionError(err.response?.data?.message || err.message || 'Failed to register/update player.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleOpenEditRegInHub = (reg: PlayerRegistration) => {
+    setEditingRegInHub(reg);
+    setEditRegFormData({
+      categoryId: reg.categoryId || (categories[0]?.id || 1),
+      basePrice: reg.basePrice || 5000000,
+      setNumber: reg.setNumber || 1
+    });
+    setIsEditRegModalOpen(true);
+  };
+
+  const handleSaveEditRegInHub = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingRegInHub) return;
+
+    try {
+      setIsSubmitting(true);
+      const matchedCat = categories.find(c => c.id === editRegFormData.categoryId);
+      // Optimistic update
+      setHubRegistrations(prev =>
+        prev.map(r =>
+          r.id === editingRegInHub.id
+            ? {
+                ...r,
+                categoryId: editRegFormData.categoryId,
+                categoryName: matchedCat?.name || r.categoryName,
+                basePrice: editRegFormData.basePrice,
+                setNumber: editRegFormData.setNumber,
+                registrationStatus: RegistrationStatus.Approved
+              }
+            : r
+        )
+      );
+
+      await playerApi.approveRegistration({
+        registrationId: editingRegInHub.id,
+        isApproved: true,
+        categoryId: editRegFormData.categoryId,
+        finalBasePrice: editRegFormData.basePrice,
+        basePrice: editRegFormData.basePrice,
+        setNumber: editRegFormData.setNumber
+      });
+
+      setActionSuccess(`✅ Base price for ${editingRegInHub.playerName} updated to ${formatCurrency(editRegFormData.basePrice)}!`);
+      setIsEditRegModalOpen(false);
+      setEditingRegInHub(null);
+      if (selectedSeasonForHub) await loadHubData(selectedSeasonForHub);
+    } catch (err: any) {
+      setActionError(err.response?.data?.message || err.message || 'Failed to update player base price.');
+      if (selectedSeasonForHub) await loadHubData(selectedSeasonForHub);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleOpenBulkPriceModal = (defaultScope: 'selected' | 'all' | 'pending' | 'approved' = 'selected') => {
+    if (defaultScope === 'selected' && selectedRegIds.length === 0) {
+      setBulkPriceTargetScope('all');
+    } else {
+      setBulkPriceTargetScope(defaultScope);
+    }
+    setBulkPriceCategoryId('keep');
+    setBulkUpdateBasePrice(categories[0]?.defaultBasePrice || 5000000);
+    setBulkPriceSetNumber('keep');
+    setBulkPriceAutoApprove(true);
+    setIsBulkPriceModalOpen(true);
+  };
+
+  const handleExecuteBulkPriceUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedSeasonForHub) return;
+    const seasonAuction = auctions.find(a => a.seasonId === selectedSeasonForHub.id);
+    if (!seasonAuction) {
+      setActionError('Auction not found for this tournament.');
+      return;
+    }
+
+    let targetRegIds: number[] = [];
+    if (bulkPriceTargetScope === 'selected') {
+      targetRegIds = selectedRegIds;
+    } else if (bulkPriceTargetScope === 'pending') {
+      targetRegIds = hubRegistrations.filter(r => isPendingStatus(r.registrationStatus)).map(r => r.id);
+    } else if (bulkPriceTargetScope === 'approved') {
+      targetRegIds = hubRegistrations.filter(r => isApprovedStatus(r.registrationStatus)).map(r => r.id);
+    } else {
+      targetRegIds = hubRegistrations.map(r => r.id);
+    }
+
+    if (targetRegIds.length === 0) {
+      setActionError('No players match the chosen scope to update.');
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      const catId = bulkPriceCategoryId === 'keep' ? undefined : Number(bulkPriceCategoryId);
+      const setNum = bulkPriceSetNumber === 'keep' ? undefined : Number(bulkPriceSetNumber);
+      const matchedCat = catId ? categories.find(c => c.id === catId) : undefined;
+
+      // Optimistic update
+      setHubRegistrations(prev =>
+        prev.map(r => {
+          if (!targetRegIds.includes(r.id)) return r;
+          return {
+            ...r,
+            basePrice: bulkUpdateBasePrice,
+            categoryId: catId || r.categoryId,
+            categoryName: matchedCat?.name || r.categoryName,
+            setNumber: setNum || r.setNumber,
+            registrationStatus: bulkPriceAutoApprove ? RegistrationStatus.Approved : r.registrationStatus
+          };
+        })
+      );
+
+      await playerApi.bulkUpdateRegistrations({
+        registrationIds: targetRegIds,
+        auctionId: seasonAuction.id,
+        categoryId: catId,
+        basePrice: bulkUpdateBasePrice,
+        customBasePrice: bulkUpdateBasePrice,
+        setNumber: setNum,
+        isApproved: bulkPriceAutoApprove ? true : undefined
+      });
+
+      setActionSuccess(`✅ Bulk updated base price to ${formatCurrency(bulkUpdateBasePrice)} for ${targetRegIds.length} players!`);
+      setIsBulkPriceModalOpen(false);
+      setSelectedRegIds([]);
+      if (selectedSeasonForHub) await loadHubData(selectedSeasonForHub);
+    } catch (err: any) {
+      setActionError(err.response?.data?.message || err.message || 'Failed to bulk update player prices.');
+      if (selectedSeasonForHub) await loadHubData(selectedSeasonForHub);
     } finally {
       setIsSubmitting(false);
     }
@@ -401,6 +574,10 @@ export const SeasonManagement: React.FC = () => {
     if (selectedRegIds.length === 0) return;
     try {
       setIsLoadingHub(true);
+      // Instant optimistic UI update
+      setHubRegistrations(prev =>
+        prev.map(r => selectedRegIds.includes(r.id) ? { ...r, registrationStatus: RegistrationStatus.Approved } : r)
+      );
       await Promise.all(selectedRegIds.map(id => playerApi.approveRegistration({ registrationId: id, isApproved: true })));
       setActionSuccess(`✅ Approved ${selectedRegIds.length} players into the tournament auction pool!`);
       setSelectedRegIds([]);
@@ -408,6 +585,7 @@ export const SeasonManagement: React.FC = () => {
       await fetchAllData();
     } catch (err: any) {
       setActionError(err.response?.data?.message || err.message || 'Failed to approve selected players.');
+      if (selectedSeasonForHub) await loadHubData(selectedSeasonForHub);
     } finally {
       setIsLoadingHub(false);
     }
@@ -418,6 +596,10 @@ export const SeasonManagement: React.FC = () => {
     if (window.confirm(`Are you sure you want to reject ${selectedRegIds.length} player nominations?`)) {
       try {
         setIsLoadingHub(true);
+        // Instant optimistic UI update
+        setHubRegistrations(prev =>
+          prev.map(r => selectedRegIds.includes(r.id) ? { ...r, registrationStatus: RegistrationStatus.Rejected } : r)
+        );
         await Promise.all(selectedRegIds.map(id => playerApi.approveRegistration({ registrationId: id, isApproved: false })));
         setActionSuccess(`Rejected ${selectedRegIds.length} player nominations.`);
         setSelectedRegIds([]);
@@ -425,6 +607,7 @@ export const SeasonManagement: React.FC = () => {
         await fetchAllData();
       } catch (err: any) {
         setActionError(err.response?.data?.message || err.message || 'Failed to reject selected players.');
+        if (selectedSeasonForHub) await loadHubData(selectedSeasonForHub);
       } finally {
         setIsLoadingHub(false);
       }
@@ -435,6 +618,11 @@ export const SeasonManagement: React.FC = () => {
     if (pendingRegs.length === 0) return;
     try {
       setIsLoadingHub(true);
+      const pendingIds = pendingRegs.map(r => r.id);
+      // Instant optimistic UI update
+      setHubRegistrations(prev =>
+        prev.map(r => pendingIds.includes(r.id) ? { ...r, registrationStatus: RegistrationStatus.Approved } : r)
+      );
       await Promise.all(pendingRegs.map(r => playerApi.approveRegistration({ registrationId: r.id, isApproved: true })));
       setActionSuccess(`✅ Approved all ${pendingRegs.length} pending players into the auction pool!`);
       setSelectedRegIds([]);
@@ -442,6 +630,7 @@ export const SeasonManagement: React.FC = () => {
       await fetchAllData();
     } catch (err: any) {
       setActionError(err.response?.data?.message || err.message || 'Failed to bulk approve pending players.');
+      if (selectedSeasonForHub) await loadHubData(selectedSeasonForHub);
     } finally {
       setIsLoadingHub(false);
     }
@@ -483,6 +672,10 @@ export const SeasonManagement: React.FC = () => {
 
   const handleApprovePlayerInHub = async (regId: number) => {
     try {
+      // Instant optimistic UI update so player immediately reflects Approved status
+      setHubRegistrations(prev =>
+        prev.map(r => r.id === regId ? { ...r, registrationStatus: RegistrationStatus.Approved } : r)
+      );
       await playerApi.approveRegistration({
         registrationId: regId,
         isApproved: true
@@ -494,11 +687,18 @@ export const SeasonManagement: React.FC = () => {
       await fetchAllData();
     } catch (err: any) {
       setActionError(err.response?.data?.message || err.message || 'Failed to approve player.');
+      if (selectedSeasonForHub) {
+        await loadHubData(selectedSeasonForHub);
+      }
     }
   };
 
   const handleRejectPlayerInHub = async (regId: number) => {
     try {
+      // Instant optimistic UI update so player immediately reflects Rejected status
+      setHubRegistrations(prev =>
+        prev.map(r => r.id === regId ? { ...r, registrationStatus: RegistrationStatus.Rejected } : r)
+      );
       await playerApi.approveRegistration({
         registrationId: regId,
         isApproved: false
@@ -510,6 +710,9 @@ export const SeasonManagement: React.FC = () => {
       await fetchAllData();
     } catch (err: any) {
       setActionError(err.response?.data?.message || err.message || 'Failed to reject player.');
+      if (selectedSeasonForHub) {
+        await loadHubData(selectedSeasonForHub);
+      }
     }
   };
 
@@ -1121,14 +1324,14 @@ export const SeasonManagement: React.FC = () => {
 
             {/* TAB 2: PLAYER NOMINATIONS & REGISTRATIONS */}
             {hubTab === 'players' && (() => {
-              const pendingRegs = hubRegistrations.filter(r => r.registrationStatus === RegistrationStatus.Pending || Number(r.registrationStatus) === 1);
-              const approvedRegs = hubRegistrations.filter(r => r.registrationStatus === RegistrationStatus.Approved || Number(r.registrationStatus) === 2);
-              const rejectedRegs = hubRegistrations.filter(r => r.registrationStatus === RegistrationStatus.Rejected || Number(r.registrationStatus) === 3);
+              const pendingRegs = hubRegistrations.filter(r => isPendingStatus(r.registrationStatus));
+              const approvedRegs = hubRegistrations.filter(r => isApprovedStatus(r.registrationStatus));
+              const rejectedRegs = hubRegistrations.filter(r => isRejectedStatus(r.registrationStatus));
 
               const filteredHubRegistrations = hubRegistrations.filter((reg) => {
-                const isPending = reg.registrationStatus === RegistrationStatus.Pending || Number(reg.registrationStatus) === 1;
-                const isApproved = reg.registrationStatus === RegistrationStatus.Approved || Number(reg.registrationStatus) === 2;
-                const isRejected = reg.registrationStatus === RegistrationStatus.Rejected || Number(reg.registrationStatus) === 3;
+                const isPending = isPendingStatus(reg.registrationStatus);
+                const isApproved = isApprovedStatus(reg.registrationStatus);
+                const isRejected = isRejectedStatus(reg.registrationStatus);
 
                 if (hubPlayerStatusFilter === 'pending' && !isPending) return false;
                 if (hubPlayerStatusFilter === 'approved' && !isApproved) return false;
@@ -1148,31 +1351,17 @@ export const SeasonManagement: React.FC = () => {
 
               return (
                 <div className="space-y-4">
-                  {/* Action Bar */}
+                  {/* Action Bar & Filter Controls */}
                   <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <div className="relative w-full sm:w-56">
-                        <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-                        <input
-                          type="text"
-                          placeholder="Search player name, country..."
-                          value={hubSearchTerm}
-                          onChange={(e) => setHubSearchTerm(e.target.value)}
-                          className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
-                        />
-                      </div>
-                      
-                      {/* Status Filter Chips */}
-                      <select
-                        value={hubPlayerStatusFilter}
-                        onChange={(e: any) => setHubPlayerStatusFilter(e.target.value)}
-                        className="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-300 focus:outline-none"
-                      >
-                        <option value="all">All Status ({hubRegistrations.length})</option>
-                        <option value="pending">Pending Review ({pendingRegs.length})</option>
-                        <option value="approved">Approved in Pool ({approvedRegs.length})</option>
-                        <option value="rejected">Rejected ({rejectedRegs.length})</option>
-                      </select>
+                    <div className="relative w-full sm:w-64">
+                      <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                      <input
+                        type="text"
+                        placeholder="Search player name, country..."
+                        value={hubSearchTerm}
+                        onChange={(e) => setHubSearchTerm(e.target.value)}
+                        className="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                      />
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
@@ -1180,7 +1369,7 @@ export const SeasonManagement: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleBulkApproveAllPendingInHub(pendingRegs)}
-                          className="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="px-3.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
                           title="Approve all currently pending player nominations in one click"
                         >
                           <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
@@ -1190,8 +1379,18 @@ export const SeasonManagement: React.FC = () => {
 
                       <button
                         type="button"
+                        onClick={() => handleOpenBulkPriceModal(selectedRegIds.length > 0 ? 'selected' : 'all')}
+                        className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-md shadow-amber-500/20 cursor-pointer"
+                        title="Bulk update base prices and categories for tournament players"
+                      >
+                        <DollarSign className="w-3.5 h-3.5" />
+                        <span>Bulk Update Price</span>
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={handleOpenRegisterPlayerModal}
-                        className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/20 cursor-pointer"
+                        className="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/20 cursor-pointer"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>Register Player</span>
@@ -1200,13 +1399,79 @@ export const SeasonManagement: React.FC = () => {
                       <button
                         type="button"
                         onClick={handleOpenBulkRegisterModal}
-                        className="px-3 py-1.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/30 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="px-3.5 py-1.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/30 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
                         title="Select and enroll available talent pool players into this tournament"
                       >
                         <Sparkles className="w-3.5 h-3.5 text-amber-400" />
                         <span>Bulk Register ({unregisteredMasterPlayers.length} Unassigned)</span>
                       </button>
                     </div>
+                  </div>
+
+                  {/* Status Filter Tabs */}
+                  <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-xl bg-slate-950 border border-slate-800/80">
+                    <button
+                      type="button"
+                      onClick={() => setHubPlayerStatusFilter('all')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-2 ${
+                        hubPlayerStatusFilter === 'all'
+                          ? 'bg-slate-800 text-white shadow-sm'
+                          : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      <span>All Players</span>
+                      <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-700/80 text-slate-300 font-mono">
+                        {hubRegistrations.length}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setHubPlayerStatusFilter('pending')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-2 ${
+                        hubPlayerStatusFilter === 'pending'
+                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm'
+                          : 'text-slate-400 hover:text-amber-300'
+                      }`}
+                    >
+                      <Clock className="w-3 h-3 text-amber-400" />
+                      <span>Pending Review</span>
+                      <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-500/20 text-amber-300 font-mono font-bold">
+                        {pendingRegs.length}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setHubPlayerStatusFilter('approved')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-2 ${
+                        hubPlayerStatusFilter === 'approved'
+                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm'
+                          : 'text-slate-400 hover:text-emerald-300'
+                      }`}
+                    >
+                      <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                      <span>Approved in Pool</span>
+                      <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-500/20 text-emerald-300 font-mono font-bold">
+                        {approvedRegs.length}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setHubPlayerStatusFilter('rejected')}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-2 ${
+                        hubPlayerStatusFilter === 'rejected'
+                          ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 shadow-sm'
+                          : 'text-slate-400 hover:text-rose-300'
+                      }`}
+                    >
+                      <XCircle className="w-3 h-3 text-rose-400" />
+                      <span>Rejected</span>
+                      <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-500/20 text-rose-300 font-mono font-bold">
+                        {rejectedRegs.length}
+                      </span>
+                    </button>
                   </div>
 
                   {/* Multi-Selection Floating Action Bar */}
@@ -1217,6 +1482,13 @@ export const SeasonManagement: React.FC = () => {
                         <span className="font-bold">{selectedRegIds.length}</span> players selected in this list
                       </div>
                       <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenBulkPriceModal('selected')}
+                          className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-md shadow-amber-500/20"
+                        >
+                          <DollarSign className="w-3.5 h-3.5" /> Update Price ({selectedRegIds.length})
+                        </button>
                         <button
                           type="button"
                           onClick={handleBulkApproveSelectedInHub}
@@ -1269,14 +1541,17 @@ export const SeasonManagement: React.FC = () => {
                     </div>
                   ) : filteredHubRegistrations.length === 0 ? (
                     <div className="p-8 text-center rounded-xl bg-slate-950/60 border border-dashed border-slate-800 text-slate-500 text-xs">
-                      No player nominations match your search/filter. Click "+ Register Player" or "Bulk Register" to populate the auction talent pool.
+                      {hubPlayerStatusFilter === 'pending' && 'No pending player registrations for this tournament.'}
+                      {hubPlayerStatusFilter === 'approved' && 'No approved players in pool yet. Click "+ Register Player" or "Bulk Register" to add players.'}
+                      {hubPlayerStatusFilter === 'rejected' && 'No rejected player applications.'}
+                      {hubPlayerStatusFilter === 'all' && 'No player nominations match your search/filter.'}
                     </div>
                   ) : (
                     <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
                       {filteredHubRegistrations.map((reg) => {
-                        const isPending = reg.registrationStatus === RegistrationStatus.Pending || Number(reg.registrationStatus) === 1;
-                        const isApproved = reg.registrationStatus === RegistrationStatus.Approved || Number(reg.registrationStatus) === 2;
-                        const isRejected = reg.registrationStatus === RegistrationStatus.Rejected || Number(reg.registrationStatus) === 3;
+                        const isPending = isPendingStatus(reg.registrationStatus);
+                        const isApproved = isApprovedStatus(reg.registrationStatus);
+                        const isRejected = isRejectedStatus(reg.registrationStatus);
                         const isSelected = selectedRegIds.includes(reg.id);
 
                         return (
@@ -1308,7 +1583,7 @@ export const SeasonManagement: React.FC = () => {
                                   {/* PLAYER-WISE STATUS BADGE */}
                                   {isApproved && (
                                     <span className="px-2 py-0.5 rounded-full text-[9px] font-bold font-mono bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
-                                      <CheckCircle className="w-2.5 h-2.5" /> APPROVED IN POOL
+                                      <CheckCircle2 className="w-2.5 h-2.5" /> APPROVED IN POOL
                                     </span>
                                   )}
                                   {isPending && (
@@ -1331,8 +1606,17 @@ export const SeasonManagement: React.FC = () => {
                               </div>
                             </div>
 
-                            {/* APPROVE & REJECT ACTION CONTROLS */}
+                            {/* ACTION CONTROLS */}
                             <div className="flex items-center gap-2 self-end sm:self-center">
+                              <button
+                                type="button"
+                                onClick={() => handleOpenEditRegInHub(reg)}
+                                className="px-2.5 py-1 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-blue-300 border border-blue-500/30 text-xs font-bold transition flex items-center gap-1 cursor-pointer"
+                                title="Change player base price, category tier or set number"
+                              >
+                                <Sliders className="w-3 h-3 text-blue-400" /> Edit Price
+                              </button>
+
                               {isPending ? (
                                 <>
                                   <button
@@ -1365,7 +1649,7 @@ export const SeasonManagement: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => handleApprovePlayerInHub(reg.id)}
-                                  className="px-3 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 text-xs font-bold transition flex items-center gap-1 cursor-pointer"
+                                  className="px-3 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold transition flex items-center gap-1 cursor-pointer"
                                   title="Re-approve player nomination into auction pool"
                                 >
                                   <Check className="w-3 h-3" /> Approve
@@ -1480,7 +1764,8 @@ export const SeasonManagement: React.FC = () => {
             <label className="block text-slate-300 font-semibold mb-1">Purse Budget (₹) *</label>
             <input
               type="number"
-              step="10000000"
+              min="0"
+              step="any"
               value={teamFormData.initialPurse}
               onChange={(e) => setTeamFormData({ 
                 ...teamFormData, 
@@ -1543,7 +1828,8 @@ export const SeasonManagement: React.FC = () => {
             <label className="block text-slate-300 font-semibold mb-1">Approved Franchise Purse (₹) *</label>
             <input
               type="number"
-              step="10000000"
+              min="0"
+              step="any"
               required
               value={teamApproveData.approvedPurse}
               onChange={(e) => setTeamApproveData({ ...teamApproveData, approvedPurse: Number(e.target.value) })}
@@ -1614,7 +1900,7 @@ export const SeasonManagement: React.FC = () => {
             <label className="block text-slate-300 font-semibold mb-1">Adjustment Amount (₹) *</label>
             <input
               type="number"
-              step="1000000"
+              step="any"
               required
               value={purseAdjustData.amount}
               onChange={(e) => setPurseAdjustData({ ...purseAdjustData, amount: Number(e.target.value) })}
@@ -1708,7 +1994,8 @@ export const SeasonManagement: React.FC = () => {
               <label className="block text-slate-300 font-semibold mb-1">Base Price (₹) *</label>
               <input
                 type="number"
-                step="100000"
+                min="0"
+                step="any"
                 value={playerRegisterData.basePrice}
                 onChange={(e) => setPlayerRegisterData({ ...playerRegisterData, basePrice: Number(e.target.value) })}
                 className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500 font-mono"
@@ -1774,7 +2061,8 @@ export const SeasonManagement: React.FC = () => {
               <label className="block text-slate-300 font-semibold mb-1">Default Base Price (₹) *</label>
               <input
                 type="number"
-                step="100000"
+                min="0"
+                step="any"
                 value={bulkBasePrice}
                 onChange={(e) => setBulkBasePrice(Number(e.target.value))}
                 className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-blue-500 font-mono"
@@ -1896,6 +2184,259 @@ export const SeasonManagement: React.FC = () => {
       </Modal>
 
       {/* ========================================================================= */}
+      {/* SUB-MODAL 6: EDIT PLAYER BASE PRICE & CATEGORY IN HUB */}
+      {/* ========================================================================= */}
+      <Modal
+        isOpen={isEditRegModalOpen}
+        onClose={() => setIsEditRegModalOpen(false)}
+        title={`Edit Base Price: ${editingRegInHub?.playerName}`}
+        subtitle="Update auction tier category, base price and queue set number for this player"
+        maxWidth="md"
+      >
+        <form onSubmit={handleSaveEditRegInHub} className="space-y-4 text-xs">
+          <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1 font-mono text-[11px]">
+            <div className="flex justify-between">
+              <span className="text-slate-400">Player:</span>
+              <strong className="text-white">{editingRegInHub?.playerName}</strong>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-400">Country / Role:</span>
+              <strong className="text-slate-300">{editingRegInHub?.country || 'India'}</strong>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-400">Current Base Price:</span>
+              <strong className="text-amber-400">{formatCurrency(editingRegInHub?.basePrice || 0)}</strong>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-slate-300 font-semibold mb-1">Category / Tier *</label>
+            <select
+              value={editRegFormData.categoryId}
+              onChange={(e) => {
+                const catId = Number(e.target.value);
+                const matched = categories.find(c => c.id === catId);
+                setEditRegFormData({
+                  ...editRegFormData,
+                  categoryId: catId,
+                  basePrice: matched?.defaultBasePrice || editRegFormData.basePrice
+                });
+              }}
+              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-blue-500 font-mono"
+            >
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} (Default: ₹{(c.defaultBasePrice / 100000).toFixed(0)} Lakh)
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Base Price (₹) *</label>
+              <input
+                type="number"
+                min="0"
+                step="any"
+                required
+                value={editRegFormData.basePrice}
+                onChange={(e) => setEditRegFormData({ ...editRegFormData, basePrice: Number(e.target.value) })}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-blue-500 font-mono"
+              />
+              <p className="text-[10px] text-amber-400 font-mono mt-1">
+                {editRegFormData.basePrice >= 10000000 
+                  ? `₹${(editRegFormData.basePrice / 10000000).toFixed(2)} Crore`
+                  : `₹${(editRegFormData.basePrice / 100000).toFixed(2)} Lakh`}
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Queue Set Number</label>
+              <input
+                type="number"
+                min="1"
+                max="20"
+                value={editRegFormData.setNumber}
+                onChange={(e) => setEditRegFormData({ ...editRegFormData, setNumber: Number(e.target.value) })}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:outline-none focus:border-blue-500"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+            <button
+              type="button"
+              onClick={() => setIsEditRegModalOpen(false)}
+              className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white transition cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold transition shadow-lg shadow-blue-500/20 disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+            >
+              <Check className="w-4 h-4" /> {isSubmitting ? 'Saving...' : 'Save & Update Base Price'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* ========================================================================= */}
+      {/* SUB-MODAL 7: BULK UPDATE BASE PRICE & TIER IN HUB */}
+      {/* ========================================================================= */}
+      <Modal
+        isOpen={isBulkPriceModalOpen}
+        onClose={() => setIsBulkPriceModalOpen(false)}
+        title={`Bulk Update Player Base Prices: ${selectedSeasonForHub?.name}`}
+        subtitle="Batch update auction category tier and base prices for tournament players"
+        maxWidth="lg"
+      >
+        <form onSubmit={handleExecuteBulkPriceUpdate} className="space-y-4 text-xs">
+          {/* Target Scope Selection */}
+          <div>
+            <label className="block text-slate-300 font-semibold mb-1">Apply Update To *</label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button
+                type="button"
+                onClick={() => setBulkPriceTargetScope('selected')}
+                disabled={selectedRegIds.length === 0}
+                className={`p-2 rounded-xl border text-center font-bold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                  bulkPriceTargetScope === 'selected'
+                    ? 'bg-amber-500/20 border-amber-500/60 text-amber-300'
+                    : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                }`}
+              >
+                <div>Selected</div>
+                <div className="text-[10px] font-mono opacity-80">({selectedRegIds.length})</div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setBulkPriceTargetScope('all')}
+                className={`p-2 rounded-xl border text-center font-bold transition cursor-pointer ${
+                  bulkPriceTargetScope === 'all'
+                    ? 'bg-amber-500/20 border-amber-500/60 text-amber-300'
+                    : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                }`}
+              >
+                <div>All Players</div>
+                <div className="text-[10px] font-mono opacity-80">({hubRegistrations.length})</div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setBulkPriceTargetScope('pending')}
+                className={`p-2 rounded-xl border text-center font-bold transition cursor-pointer ${
+                  bulkPriceTargetScope === 'pending'
+                    ? 'bg-amber-500/20 border-amber-500/60 text-amber-300'
+                    : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                }`}
+              >
+                <div>Pending Review</div>
+                <div className="text-[10px] font-mono opacity-80">
+                  ({hubRegistrations.filter(r => isPendingStatus(r.registrationStatus)).length})
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setBulkPriceTargetScope('approved')}
+                className={`p-2 rounded-xl border text-center font-bold transition cursor-pointer ${
+                  bulkPriceTargetScope === 'approved'
+                    ? 'bg-amber-500/20 border-amber-500/60 text-amber-300'
+                    : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                }`}
+              >
+                <div>Approved Pool</div>
+                <div className="text-[10px] font-mono opacity-80">
+                  ({hubRegistrations.filter(r => isApprovedStatus(r.registrationStatus)).length})
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-950 border border-slate-800">
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Set Category / Tier</label>
+              <select
+                value={bulkPriceCategoryId}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === 'keep') {
+                    setBulkPriceCategoryId('keep');
+                  } else {
+                    const catId = Number(val);
+                    setBulkPriceCategoryId(catId);
+                    const matched = categories.find(c => c.id === catId);
+                    if (matched) setBulkUpdateBasePrice(matched.defaultBasePrice);
+                  }
+                }}
+                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-amber-400 font-mono"
+              >
+                <option value="keep">Keep Current Player Categories</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} (Default: ₹{(c.defaultBasePrice / 100000).toFixed(0)} Lakh)
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">New Base Price (₹) *</label>
+              <input
+                type="number"
+                min="0"
+                step="any"
+                required
+                value={bulkUpdateBasePrice}
+                onChange={(e) => setBulkUpdateBasePrice(Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-amber-400 font-mono"
+              />
+              <p className="text-[10px] text-amber-400 font-mono mt-1">
+                {bulkUpdateBasePrice >= 10000000 
+                  ? `₹${(bulkUpdateBasePrice / 10000000).toFixed(2)} Crore`
+                  : `₹${(bulkUpdateBasePrice / 100000).toFixed(2)} Lakh`}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between p-3 rounded-xl bg-slate-950/60 border border-slate-800">
+            <div>
+              <div className="font-semibold text-white">Auto-Approve Target Players</div>
+              <div className="text-[10px] text-slate-400">Ensure all updated players are marked Approved in the live auction pool</div>
+            </div>
+            <input
+              type="checkbox"
+              checked={bulkPriceAutoApprove}
+              onChange={(e) => setBulkPriceAutoApprove(e.target.checked)}
+              className="w-4 h-4 rounded border-slate-700 text-amber-500 focus:ring-amber-400 cursor-pointer"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+            <button
+              type="button"
+              onClick={() => setIsBulkPriceModalOpen(false)}
+              className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white transition cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold transition shadow-lg shadow-amber-500/20 disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+            >
+              <Sparkles className="w-4 h-4" />
+              {isSubmitting ? 'Updating...' : `Apply Bulk Price (${formatCurrency(bulkUpdateBasePrice)})`}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* ========================================================================= */}
       {/* SEASON CREATE / EDIT MODAL */}
       {/* ========================================================================= */}
       <Modal
@@ -1986,7 +2527,7 @@ export const SeasonManagement: React.FC = () => {
                 <input
                   type="number"
                   min="0"
-                  step="1000"
+                  step="any"
                   value={formData.franchiseRegistrationFee}
                   onChange={(e) => setFormData({ ...formData, franchiseRegistrationFee: e.target.value })}
                   placeholder="0 (Free Entry)"
@@ -2001,8 +2542,8 @@ export const SeasonManagement: React.FC = () => {
                 </label>
                 <input
                   type="number"
-                  min="1000000"
-                  step="10000000"
+                  min="0"
+                  step="any"
                   value={formData.franchiseDefaultPurse}
                   onChange={(e) => setFormData({ ...formData, franchiseDefaultPurse: e.target.value })}
                   placeholder="1000000000 (100 Cr)"

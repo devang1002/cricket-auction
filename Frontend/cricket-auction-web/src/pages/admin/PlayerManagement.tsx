@@ -412,7 +412,7 @@ export const PlayerManagement: React.FC = () => {
                 <label className="block text-slate-400 text-[10px]">STRIKE RATE</label>
                 <input
                   type="number"
-                  step="0.1"
+                  step="any"
                   value={formData.strikeRate}
                   onChange={(e) => setFormData({ ...formData, strikeRate: parseFloat(e.target.value) })}
                   className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white"
@@ -422,7 +422,7 @@ export const PlayerManagement: React.FC = () => {
                 <label className="block text-slate-400 text-[10px]">BAT AVG</label>
                 <input
                   type="number"
-                  step="0.1"
+                  step="any"
                   value={formData.battingAverage}
                   onChange={(e) => setFormData({ ...formData, battingAverage: parseFloat(e.target.value) })}
                   className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white"
@@ -441,7 +441,7 @@ export const PlayerManagement: React.FC = () => {
                 <label className="block text-slate-400 text-[10px]">ECONOMY</label>
                 <input
                   type="number"
-                  step="0.01"
+                  step="any"
                   value={formData.bowlingEconomy}
                   onChange={(e) => setFormData({ ...formData, bowlingEconomy: parseFloat(e.target.value) })}
                   className="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-white"

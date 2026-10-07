@@ -48,18 +48,24 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
     Number(state.currentWinningTeamId) === Number(user.teamId)
   );
   
-  const currentPrice = state.currentBid || state.currentPlayerRegistration?.basePrice || state.currentRegistration?.basePrice || 0;
+  const basePrice = Number(state.currentPlayerRegistration?.basePrice || state.currentRegistration?.basePrice || state.basePrice || 0);
+  const currentPrice = state.currentWinningTeamId
+    ? Number(state.currentBid || 0)
+    : (basePrice > 0 ? basePrice : Number(state.currentBid || 0));
   
   const getDynamicIncrement = (val: number) => {
-    if (val < 10000000) return 1000000;       // < 1 Cr => +10 Lakh
-    if (val < 50000000) return 2500000;       // 1-5 Cr => +25 Lakh
-    if (val < 100000000) return 5000000;      // 5-10 Cr => +50 Lakh
-    return 10000000;                          // 10+ Cr => +1 Cr
+    if (val < 100000) return 10000;          // < 1 Lakh => +10k
+    if (val < 1000000) return 50000;         // 1 - 10 Lakh => +50k
+    if (val < 5000000) return 200000;        // 10 - 50 Lakh => +2 Lakh
+    if (val < 10000000) return 500000;       // 50 Lakh - 1 Cr => +5 Lakh
+    if (val < 50000000) return 2500000;      // 1-5 Cr => +25 Lakh
+    if (val < 100000000) return 5000000;     // 5-10 Cr => +50 Lakh
+    return 10000000;                         // 10+ Cr => +1 Cr
   };
 
   const increment = getDynamicIncrement(currentPrice);
   const calculatedNext = state.currentWinningTeamId ? (currentPrice + increment) : currentPrice;
-  const nextMinBid = (state.nextValidBid && state.nextValidBid >= calculatedNext)
+  const nextMinBid = (state.currentWinningTeamId && state.nextValidBid && state.nextValidBid >= calculatedNext)
     ? state.nextValidBid
     : calculatedNext;
 
@@ -225,10 +231,10 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
         {/* Current Bid Display */}
         <div className="my-6 text-center">
           <div className="text-xs font-bold text-slate-400 uppercase tracking-widest font-mono">
-            CURRENT HIGHEST BID
+            {state.currentWinningTeamName ? 'CURRENT HIGHEST BID' : 'BASE PRICE / OPENING BID'}
           </div>
           <div className="text-4xl sm:text-6xl font-black text-amber-400 font-mono tracking-tight my-2 gold-gradient-text drop-shadow-md">
-            {formatCurrency(state.currentBid || 0)}
+            {formatCurrency(currentPrice)}
           </div>
 
           {/* Current Winning Franchise Badge */}
@@ -250,7 +256,7 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
             </div>
           ) : (
             <div className="text-xs text-slate-500 italic bg-slate-950/60 inline-block px-4 py-1.5 rounded-xl border border-dashed border-slate-800">
-              Awaiting opening bid at base price {formatCurrency(state.currentPlayerRegistration?.basePrice || state.currentRegistration?.basePrice || state.currentBid || 0)}
+              Awaiting opening bid at base price {formatCurrency(basePrice > 0 ? basePrice : currentPrice)}
             </div>
           )}
         </div>
@@ -305,24 +311,41 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
                 <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider font-mono mb-2">
                   Quick Bid Increment
                 </div>
+
+                {/* Insufficient Purse Balance Warning */}
+                {currentTeamSummary.currentPurse < nextMinBid && (
+                  <div className="mb-3 p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs flex items-center gap-2.5 animate-in fade-in">
+                    <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                    <div>
+                      <span className="font-bold">Insufficient Purse: </span>
+                      Your franchise has <span className="font-mono text-white font-bold">{formatCurrency(currentTeamSummary.currentPurse)}</span> remaining, but the minimum required bid is <span className="font-mono text-amber-300 font-bold">{formatCurrency(nextMinBid)}</span>.
+                    </div>
+                  </div>
+                )}
                 
                 {/* Quick Bid Button Grid */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
-                  {quickBidOptions.map((opt, index) => (
-                    <button
-                      key={index}
-                      type="button"
-                      disabled={isSubmitting || currentTeamSummary.currentPurse < opt || !isLive || !hasPlayer}
-                      onClick={() => handleQuickBid(opt)}
-                      className={`px-3 py-2.5 rounded-xl font-mono font-bold text-xs border transition-all ${
-                        index === 0
-                          ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-black border-amber-400 hover:scale-[1.02] shadow-lg shadow-amber-500/20'
-                          : 'bg-slate-950 text-slate-200 border-slate-700 hover:border-amber-400 hover:bg-slate-800'
-                      } disabled:opacity-40 disabled:cursor-not-allowed`}
-                    >
-                      {formatCurrency(opt)}
-                    </button>
-                  ))}
+                  {quickBidOptions.map((opt, index) => {
+                    const isAffordable = currentTeamSummary.currentPurse >= opt;
+                    return (
+                      <button
+                        key={index}
+                        type="button"
+                        disabled={isSubmitting || !isAffordable || !isLive || !hasPlayer}
+                        onClick={() => handleQuickBid(opt)}
+                        title={!isAffordable ? `Requires ${formatCurrency(opt)} (Purse: ${formatCurrency(currentTeamSummary.currentPurse)})` : `Bid ${formatCurrency(opt)}`}
+                        className={`px-3 py-2.5 rounded-xl font-mono font-bold text-xs border transition-all ${
+                          index === 0 && isAffordable
+                            ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-black border-amber-400 hover:scale-[1.02] shadow-lg shadow-amber-500/20'
+                            : isAffordable
+                            ? 'bg-slate-950 text-slate-200 border-slate-700 hover:border-amber-400 hover:bg-slate-800'
+                            : 'bg-slate-950/60 text-slate-600 border-slate-800/80 cursor-not-allowed opacity-40'
+                        }`}
+                      >
+                        {formatCurrency(opt)}
+                      </button>
+                    );
+                  })}
                 </div>
 
                 {/* Primary Raise Bid Button */}
@@ -330,10 +353,33 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
                   type="button"
                   disabled={isSubmitting || currentTeamSummary.currentPurse < nextMinBid || !isLive || !hasPlayer}
                   onClick={() => handleQuickBid(nextMinBid)}
-                  className="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 hover:from-amber-400 hover:to-yellow-200 text-black font-extrabold text-base tracking-wide uppercase transition-all shadow-xl shadow-amber-500/25 flex items-center justify-center space-x-2 font-display disabled:opacity-40"
+                  title={
+                    currentTeamSummary.currentPurse < nextMinBid
+                      ? `Insufficient purse: Required ${formatCurrency(nextMinBid)}, but your team only has ${formatCurrency(currentTeamSummary.currentPurse)}`
+                      : !isLive
+                      ? 'Auction is not live'
+                      : !hasPlayer
+                      ? 'No player on floor'
+                      : `Click to place bid of ${formatCurrency(nextMinBid)}`
+                  }
+                  className={`w-full py-4 rounded-2xl font-extrabold text-base tracking-wide uppercase transition-all shadow-xl flex items-center justify-center space-x-2 font-display ${
+                    currentTeamSummary.currentPurse < nextMinBid
+                      ? 'bg-slate-900 text-slate-500 border border-slate-800 cursor-not-allowed opacity-60'
+                      : 'bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-300 hover:from-amber-400 hover:to-yellow-200 text-black shadow-amber-500/25 cursor-pointer'
+                  }`}
                 >
                   <Gavel className="w-5 h-5" />
-                  <span>{isSubmitting ? 'PLACING BID...' : `BID ${formatCurrency(nextMinBid)}`}</span>
+                  <span>
+                    {isSubmitting
+                      ? 'PLACING BID...'
+                      : currentTeamSummary.currentPurse < nextMinBid
+                      ? `INSUFFICIENT PURSE (${formatCurrency(currentTeamSummary.currentPurse)} < ${formatCurrency(nextMinBid)})`
+                      : !isLive
+                      ? 'AUCTION PAUSED'
+                      : !hasPlayer
+                      ? 'WAITING FOR PLAYER'
+                      : `BID ${formatCurrency(nextMinBid)}`}
+                  </span>
                 </button>
               </div>
             )}

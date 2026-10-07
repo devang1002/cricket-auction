@@ -283,19 +283,73 @@ namespace CricketAuction.Infrastructure.Services
 
         public async Task<ApiResponse<PlayerRegistrationDto>> RegisterPlayerAsync(RegisterPlayerDto request)
         {
-            var exists = await _unitOfWork.PlayerRegistrations.AnyAsync(r => r.AuctionId == request.AuctionId && r.PlayerId == request.PlayerId);
-            if (exists)
-            {
-                return ApiResponse<PlayerRegistrationDto>.Fail("Player is already registered for this auction.");
-            }
-
             var category = await _unitOfWork.PlayerCategories.GetByIdAsync(request.CategoryId);
             if (category == null)
             {
                 return ApiResponse<PlayerRegistrationDto>.Fail("Category not found.");
             }
 
-            var basePrice = request.CustomBasePrice ?? category.DefaultBasePrice;
+            var basePrice = request.CustomBasePrice ?? request.BasePrice ?? category.DefaultBasePrice;
+
+            var existingReg = (await _unitOfWork.PlayerRegistrations.GetAsync(
+                r => r.AuctionId == request.AuctionId && r.PlayerId == request.PlayerId,
+                includes: new List<System.Linq.Expressions.Expression<Func<PlayerRegistration, object>>>
+                {
+                    r => r.Player,
+                    r => r.Auction,
+                    r => r.Category
+                }
+            )).FirstOrDefault();
+
+            if (existingReg != null)
+            {
+                // Update existing registration with new base price, category and status
+                existingReg.CategoryId = request.CategoryId;
+                existingReg.BasePrice = basePrice;
+                if (request.JerseyNumber.HasValue) existingReg.JerseyNumber = request.JerseyNumber;
+                if (request.SetNumber > 0) existingReg.SetNumber = request.SetNumber;
+                existingReg.RegistrationStatus = RegistrationStatus.Approved;
+                existingReg.AuctionStatus = PlayerAuctionStatus.Queued;
+                existingReg.ApprovedBy = _currentUserService.Username ?? "Admin";
+                existingReg.ApprovedAt = DateTime.UtcNow;
+
+                await _unitOfWork.PlayerRegistrations.UpdateAsync(existingReg);
+
+                // Ensure player is active in the auction queue
+                var queueExists = await _unitOfWork.AuctionQueues.AnyAsync(q => q.AuctionId == existingReg.AuctionId && q.PlayerId == existingReg.PlayerId);
+                if (!queueExists)
+                {
+                    var count = await _unitOfWork.AuctionQueues.CountAsync(q => q.AuctionId == existingReg.AuctionId);
+                    await _unitOfWork.AuctionQueues.AddAsync(new AuctionQueue
+                    {
+                        AuctionId = existingReg.AuctionId,
+                        PlayerId = existingReg.PlayerId,
+                        SetNumber = existingReg.SetNumber,
+                        OrderIndex = count + 1,
+                        Status = PlayerAuctionStatus.Queued,
+                        RoundNumber = 1
+                    });
+                }
+                else
+                {
+                    var queueItems = await _unitOfWork.AuctionQueues.GetAsync(q => q.AuctionId == existingReg.AuctionId && q.PlayerId == existingReg.PlayerId);
+                    var qItem = queueItems.FirstOrDefault();
+                    if (qItem != null)
+                    {
+                        qItem.SetNumber = existingReg.SetNumber;
+                        if (qItem.Status == PlayerAuctionStatus.Withdrawn || qItem.Status == PlayerAuctionStatus.Pending)
+                        {
+                            qItem.Status = PlayerAuctionStatus.Queued;
+                        }
+                        await _unitOfWork.AuctionQueues.UpdateAsync(qItem);
+                    }
+                }
+
+                await _unitOfWork.SaveChangesAsync();
+                await _auditService.LogActionAsync("PLAYER_REGISTRATION_UPDATED", "Players", "PlayerRegistration", existingReg.Id.ToString(), null, $"Player ID {request.PlayerId} registration updated with base price {basePrice}");
+
+                return ApiResponse<PlayerRegistrationDto>.Ok(_mapper.Map<PlayerRegistrationDto>(existingReg), "Player base price and auction category updated successfully.");
+            }
 
             var reg = new PlayerRegistration
             {
@@ -304,17 +358,32 @@ namespace CricketAuction.Infrastructure.Services
                 CategoryId = request.CategoryId,
                 BasePrice = basePrice,
                 JerseyNumber = request.JerseyNumber,
-                SetNumber = request.SetNumber,
-                RegistrationStatus = RegistrationStatus.Pending,
-                AuctionStatus = PlayerAuctionStatus.Pending
+                SetNumber = request.SetNumber > 0 ? request.SetNumber : 1,
+                RegistrationStatus = RegistrationStatus.Approved,
+                AuctionStatus = PlayerAuctionStatus.Queued,
+                ApprovedBy = _currentUserService.Username ?? "Admin",
+                ApprovedAt = DateTime.UtcNow
             };
 
             await _unitOfWork.PlayerRegistrations.AddAsync(reg);
             await _unitOfWork.SaveChangesAsync();
 
-            await _auditService.LogActionAsync("PLAYER_REGISTERED", "Players", "PlayerRegistration", reg.Id.ToString(), null, $"Player ID {request.PlayerId} registered for auction ID {request.AuctionId}");
+            // Add to queue
+            var queueCount = await _unitOfWork.AuctionQueues.CountAsync(q => q.AuctionId == reg.AuctionId);
+            await _unitOfWork.AuctionQueues.AddAsync(new AuctionQueue
+            {
+                AuctionId = reg.AuctionId,
+                PlayerId = reg.PlayerId,
+                SetNumber = reg.SetNumber,
+                OrderIndex = queueCount + 1,
+                Status = PlayerAuctionStatus.Queued,
+                RoundNumber = 1
+            });
+            await _unitOfWork.SaveChangesAsync();
 
-            return ApiResponse<PlayerRegistrationDto>.Ok(_mapper.Map<PlayerRegistrationDto>(reg), "Player registered successfully. Awaiting approval.");
+            await _auditService.LogActionAsync("PLAYER_REGISTERED", "Players", "PlayerRegistration", reg.Id.ToString(), null, $"Player ID {request.PlayerId} registered for auction ID {request.AuctionId} with base price {basePrice}");
+
+            return ApiResponse<PlayerRegistrationDto>.Ok(_mapper.Map<PlayerRegistrationDto>(reg), "Player registered and approved for auction pool successfully.");
         }
 
         public async Task<ApiResponse> BulkRegisterPlayersAsync(BulkRegisterPlayersDto request)
@@ -325,13 +394,13 @@ namespace CricketAuction.Infrastructure.Services
                 return ApiResponse.Fail("Category not found.");
             }
 
-            var basePrice = request.CustomBasePrice ?? category.DefaultBasePrice;
+            var basePrice = request.CustomBasePrice ?? request.BasePrice ?? category.DefaultBasePrice;
             var newRegs = new List<PlayerRegistration>();
 
             foreach (var pid in request.PlayerIds)
             {
-                var exists = await _unitOfWork.PlayerRegistrations.AnyAsync(r => r.AuctionId == request.AuctionId && r.PlayerId == pid);
-                if (!exists)
+                var existing = (await _unitOfWork.PlayerRegistrations.GetAsync(r => r.AuctionId == request.AuctionId && r.PlayerId == pid)).FirstOrDefault();
+                if (existing == null)
                 {
                     newRegs.Add(new PlayerRegistration
                     {
@@ -339,19 +408,33 @@ namespace CricketAuction.Infrastructure.Services
                         PlayerId = pid,
                         CategoryId = request.CategoryId,
                         BasePrice = basePrice,
-                        SetNumber = request.SetNumber,
+                        SetNumber = request.SetNumber > 0 ? request.SetNumber : 1,
                         RegistrationStatus = RegistrationStatus.Approved,
                         AuctionStatus = PlayerAuctionStatus.Queued,
                         ApprovedBy = _currentUserService.Username ?? "Admin",
                         ApprovedAt = DateTime.UtcNow
                     });
                 }
+                else
+                {
+                    existing.CategoryId = request.CategoryId;
+                    existing.BasePrice = basePrice;
+                    existing.SetNumber = request.SetNumber > 0 ? request.SetNumber : existing.SetNumber;
+                    existing.RegistrationStatus = RegistrationStatus.Approved;
+                    existing.AuctionStatus = PlayerAuctionStatus.Queued;
+                    existing.ApprovedBy = _currentUserService.Username ?? "Admin";
+                    existing.ApprovedAt = DateTime.UtcNow;
+                    await _unitOfWork.PlayerRegistrations.UpdateAsync(existing);
+                }
             }
 
-            await _unitOfWork.PlayerRegistrations.AddRangeAsync(newRegs);
+            if (newRegs.Count > 0)
+            {
+                await _unitOfWork.PlayerRegistrations.AddRangeAsync(newRegs);
+            }
             await _unitOfWork.SaveChangesAsync();
 
-            return ApiResponse.Ok($"Bulk registered {newRegs.Count} players successfully.");
+            return ApiResponse.Ok($"Processed {request.PlayerIds.Count} players for tournament auction pool.");
         }
 
         public async Task<ApiResponse<PlayerRegistrationDto>> ApproveRegistrationAsync(ApproveRegistrationDto request)
@@ -381,19 +464,20 @@ namespace CricketAuction.Infrastructure.Services
                 reg.CategoryId = request.CategoryId.Value;
             }
 
-            if (request.FinalBasePrice.HasValue && request.FinalBasePrice.Value > 0)
+            var effectiveBasePrice = request.FinalBasePrice ?? request.BasePrice;
+            if (effectiveBasePrice.HasValue && effectiveBasePrice.Value >= 0)
             {
-                reg.BasePrice = request.FinalBasePrice.Value;
+                reg.BasePrice = effectiveBasePrice.Value;
             }
 
-            if (request.SetNumber.HasValue)
+            if (request.SetNumber.HasValue && request.SetNumber.Value > 0)
             {
                 reg.SetNumber = request.SetNumber.Value;
             }
 
             await _unitOfWork.PlayerRegistrations.UpdateAsync(reg);
 
-            // Add to queue if approved
+            // Add or update in queue if approved
             if (request.IsApproved)
             {
                 var queueExists = await _unitOfWork.AuctionQueues.AnyAsync(q => q.AuctionId == reg.AuctionId && q.PlayerId == reg.PlayerId);
@@ -410,13 +494,118 @@ namespace CricketAuction.Infrastructure.Services
                         RoundNumber = 1
                     });
                 }
+                else
+                {
+                    var queueItems = await _unitOfWork.AuctionQueues.GetAsync(q => q.AuctionId == reg.AuctionId && q.PlayerId == reg.PlayerId);
+                    var qItem = queueItems.FirstOrDefault();
+                    if (qItem != null)
+                    {
+                        qItem.SetNumber = reg.SetNumber;
+                        if (qItem.Status == PlayerAuctionStatus.Withdrawn || qItem.Status == PlayerAuctionStatus.Pending)
+                        {
+                            qItem.Status = PlayerAuctionStatus.Queued;
+                        }
+                        await _unitOfWork.AuctionQueues.UpdateAsync(qItem);
+                    }
+                }
             }
 
             await _unitOfWork.SaveChangesAsync();
 
-            await _auditService.LogActionAsync(request.IsApproved ? "REGISTRATION_APPROVED" : "REGISTRATION_REJECTED", "Players", "PlayerRegistration", reg.Id.ToString(), null, $"Registration for {reg.Player?.DisplayName} {reg.RegistrationStatus}");
+            await _auditService.LogActionAsync(request.IsApproved ? "REGISTRATION_APPROVED" : "REGISTRATION_REJECTED", "Players", "PlayerRegistration", reg.Id.ToString(), null, $"Registration for {reg.Player?.DisplayName} {reg.RegistrationStatus} with BasePrice {reg.BasePrice}");
 
-            return ApiResponse<PlayerRegistrationDto>.Ok(_mapper.Map<PlayerRegistrationDto>(reg), $"Registration {(request.IsApproved ? "approved" : "rejected")} successfully.");
+            return ApiResponse<PlayerRegistrationDto>.Ok(_mapper.Map<PlayerRegistrationDto>(reg), $"Player registration {(request.IsApproved ? "approved and updated" : "rejected")} successfully.");
+        }
+
+        public async Task<ApiResponse> BulkUpdateRegistrationsAsync(BulkUpdateRegistrationsDto request)
+        {
+            if (request == null) return ApiResponse.Fail("Invalid request payload.");
+
+            var effectiveBasePrice = request.CustomBasePrice ?? request.BasePrice;
+
+            List<PlayerRegistration> targetRegs;
+            if (request.RegistrationIds != null && request.RegistrationIds.Count > 0)
+            {
+                targetRegs = (await _unitOfWork.PlayerRegistrations.GetAsync(r => request.RegistrationIds.Contains(r.Id))).ToList();
+            }
+            else if (request.AuctionId.HasValue && request.AuctionId.Value > 0)
+            {
+                targetRegs = (await _unitOfWork.PlayerRegistrations.GetAsync(r => r.AuctionId == request.AuctionId.Value)).ToList();
+            }
+            else
+            {
+                return ApiResponse.Fail("No target player registrations or tournament specified.");
+            }
+
+            if (targetRegs.Count == 0)
+            {
+                return ApiResponse.Fail("No matching player registrations found.");
+            }
+
+            foreach (var reg in targetRegs)
+            {
+                if (request.CategoryId.HasValue && request.CategoryId.Value > 0)
+                {
+                    reg.CategoryId = request.CategoryId.Value;
+                }
+
+                if (effectiveBasePrice.HasValue && effectiveBasePrice.Value >= 0)
+                {
+                    reg.BasePrice = effectiveBasePrice.Value;
+                }
+
+                if (request.SetNumber.HasValue && request.SetNumber.Value > 0)
+                {
+                    reg.SetNumber = request.SetNumber.Value;
+                }
+
+                if (request.IsApproved.HasValue)
+                {
+                    reg.RegistrationStatus = request.IsApproved.Value ? RegistrationStatus.Approved : RegistrationStatus.Rejected;
+                    reg.AuctionStatus = request.IsApproved.Value ? PlayerAuctionStatus.Queued : PlayerAuctionStatus.Withdrawn;
+                    reg.ApprovedBy = _currentUserService.Username ?? "Admin";
+                    reg.ApprovedAt = DateTime.UtcNow;
+
+                    if (request.IsApproved.Value)
+                    {
+                        var queueExists = await _unitOfWork.AuctionQueues.AnyAsync(q => q.AuctionId == reg.AuctionId && q.PlayerId == reg.PlayerId);
+                        if (!queueExists)
+                        {
+                            var count = await _unitOfWork.AuctionQueues.CountAsync(q => q.AuctionId == reg.AuctionId);
+                            await _unitOfWork.AuctionQueues.AddAsync(new AuctionQueue
+                            {
+                                AuctionId = reg.AuctionId,
+                                PlayerId = reg.PlayerId,
+                                SetNumber = reg.SetNumber,
+                                OrderIndex = count + 1,
+                                Status = PlayerAuctionStatus.Queued,
+                                RoundNumber = 1
+                            });
+                        }
+                        else
+                        {
+                            var queueItems = await _unitOfWork.AuctionQueues.GetAsync(q => q.AuctionId == reg.AuctionId && q.PlayerId == reg.PlayerId);
+                            var qItem = queueItems.FirstOrDefault();
+                            if (qItem != null)
+                            {
+                                qItem.SetNumber = reg.SetNumber;
+                                if (qItem.Status == PlayerAuctionStatus.Withdrawn || qItem.Status == PlayerAuctionStatus.Pending)
+                                {
+                                    qItem.Status = PlayerAuctionStatus.Queued;
+                                }
+                                await _unitOfWork.AuctionQueues.UpdateAsync(qItem);
+                            }
+                        }
+                    }
+                }
+
+                await _unitOfWork.PlayerRegistrations.UpdateAsync(reg);
+            }
+
+            await _unitOfWork.SaveChangesAsync();
+            await _auditService.LogActionAsync("BULK_PLAYER_REGISTRATIONS_UPDATED", "Players", "PlayerRegistration", null, null, $"Bulk updated {targetRegs.Count} registrations with BasePrice {effectiveBasePrice}");
+
+            return ApiResponse.Ok($"Successfully updated {targetRegs.Count} players with new base price / tier.");
         }
 
         public async Task<ApiResponse<PlayerRegistrationDto>> SelfNominatePlayerAsync(SelfNominatePlayerDto request)
@@ -521,13 +710,6 @@ namespace CricketAuction.Infrastructure.Services
                 await _unitOfWork.SaveChangesAsync();
             }
 
-            // Check if already registered for this auction
-            var exists = await _unitOfWork.PlayerRegistrations.AnyAsync(r => r.AuctionId == auction.Id && r.PlayerId == player.Id);
-            if (exists)
-            {
-                return ApiResponse<PlayerRegistrationDto>.Fail("You have already applied/registered for this league auction.");
-            }
-
             // Get default category
             var categories = await _unitOfWork.PlayerCategories.GetAsync(c => c.IsActive, orderBy: q => q.OrderBy(c => c.Sequence));
             var defaultCategory = categories.FirstOrDefault() ?? new PlayerCategory { Id = 1, DefaultBasePrice = 20000000 };
@@ -535,6 +717,30 @@ namespace CricketAuction.Infrastructure.Services
             var basePrice = request.RequestedBasePrice.HasValue && request.RequestedBasePrice.Value > 0
                 ? request.RequestedBasePrice.Value
                 : defaultCategory.DefaultBasePrice;
+
+            // Check if already registered for this auction
+            var existingRegList = await _unitOfWork.PlayerRegistrations.GetAsync(r => r.AuctionId == auction.Id && r.PlayerId == player.Id && !r.IsDeleted);
+            var existingReg = existingRegList.FirstOrDefault();
+            if (existingReg != null)
+            {
+                if (existingReg.RegistrationStatus == RegistrationStatus.Rejected || existingReg.RegistrationStatus == RegistrationStatus.Withdrawn)
+                {
+                    // Allow re-applying by updating rejected registration back to Pending
+                    existingReg.RegistrationStatus = RegistrationStatus.Pending;
+                    existingReg.AuctionStatus = PlayerAuctionStatus.Pending;
+                    existingReg.BasePrice = basePrice;
+                    existingReg.JerseyNumber = request.JerseyNumber;
+                    existingReg.ApprovedBy = null;
+                    existingReg.ApprovedAt = null;
+                    await _unitOfWork.PlayerRegistrations.UpdateAsync(existingReg);
+                    await _unitOfWork.SaveChangesAsync();
+                    return ApiResponse<PlayerRegistrationDto>.Ok(_mapper.Map<PlayerRegistrationDto>(existingReg), "Re-application submitted successfully. Awaiting administrator review.");
+                }
+                else
+                {
+                    return ApiResponse<PlayerRegistrationDto>.Fail("You have already applied/registered for this league auction.");
+                }
+            }
 
             var reg = new PlayerRegistration
             {

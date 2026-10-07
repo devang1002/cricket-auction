@@ -5,7 +5,7 @@ import { PlayerRegistration, PlayerCategory, RegistrationStatus, Player, Auction
 import { playerApi } from '../../api/playerApi';
 import { auctionApi } from '../../api/auctionApi';
 import { formatCurrency, formatPlayerType } from '../../utils/formatters';
-import { CheckCircle2, XCircle, Clock, ShieldCheck, Filter, Sparkles, Plus, Search, UserCheck, RefreshCw } from 'lucide-react';
+import { CheckCircle2, XCircle, Clock, ShieldCheck, Filter, Sparkles, Plus, Search, UserCheck, RefreshCw, Sliders, Edit2, Check, DollarSign } from 'lucide-react';
 import { Modal } from '../../components/common/Modal';
 
 export const PlayerRegistrationApproval: React.FC = () => {
@@ -26,6 +26,22 @@ export const PlayerRegistrationApproval: React.FC = () => {
   const [customBasePrice, setCustomBasePrice] = useState<number>(5000000);
   const [setNumber, setSetNumber] = useState<number>(1);
   const [submitting, setSubmitting] = useState(false);
+
+  // Edit Registration Modal State
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editingReg, setEditingReg] = useState<PlayerRegistration | null>(null);
+  const [editCategoryId, setEditCategoryId] = useState<number>(1);
+  const [editBasePrice, setEditBasePrice] = useState<number>(5000000);
+  const [editSetNumber, setEditSetNumber] = useState<number>(1);
+
+  // Multi-Select and Bulk Update State
+  const [selectedRegIds, setSelectedRegIds] = useState<number[]>([]);
+  const [isBulkPriceModalOpen, setIsBulkPriceModalOpen] = useState(false);
+  const [bulkPriceTargetScope, setBulkPriceTargetScope] = useState<'selected' | 'all' | 'pending' | 'approved'>('selected');
+  const [bulkPriceCategoryId, setBulkPriceCategoryId] = useState<number | 'keep'>('keep');
+  const [bulkUpdateBasePrice, setBulkUpdateBasePrice] = useState<number>(5000000);
+  const [bulkPriceSetNumber, setBulkPriceSetNumber] = useState<number | 'keep'>('keep');
+  const [bulkPriceAutoApprove, setBulkPriceAutoApprove] = useState<boolean>(true);
 
   const fetchData = async () => {
     try {
@@ -56,7 +72,7 @@ export const PlayerRegistrationApproval: React.FC = () => {
       }
       currentAuctionId = currentAuctionId || 1;
 
-      const regsData = await playerApi.getRegistrations(currentAuctionId, { status: filterStatus });
+      const regsData = await playerApi.getRegistrations(currentAuctionId);
       setRegistrations(regsData);
       setCategories(catsData);
       setAllPlayers(playersData.items || []);
@@ -73,10 +89,22 @@ export const PlayerRegistrationApproval: React.FC = () => {
 
   useEffect(() => {
     fetchData();
-  }, [filterStatus, selectedAuctionId, searchParams]);
+  }, [selectedAuctionId, searchParams]);
+
+  const isPendingStatus = (status: any) =>
+    status === RegistrationStatus.Pending || Number(status) === 1 || String(status).toLowerCase() === 'pending';
+  const isApprovedStatus = (status: any) =>
+    status === RegistrationStatus.Approved || Number(status) === 2 || String(status).toLowerCase() === 'approved';
+  const isRejectedStatus = (status: any) =>
+    status === RegistrationStatus.Rejected || Number(status) === 3 || String(status).toLowerCase() === 'rejected';
+
+  const pendingCount = registrations.filter(r => isPendingStatus(r.registrationStatus)).length;
+  const approvedCount = registrations.filter(r => isApprovedStatus(r.registrationStatus)).length;
+  const rejectedCount = registrations.filter(r => isRejectedStatus(r.registrationStatus)).length;
 
   const handleApprove = async (id: number, status: number) => {
     try {
+      setRegistrations(prev => prev.map(r => r.id === id ? { ...r, registrationStatus: status } : r));
       await playerApi.approveRegistration({
         registrationId: id,
         isApproved: status === RegistrationStatus.Approved
@@ -84,6 +112,7 @@ export const PlayerRegistrationApproval: React.FC = () => {
       fetchData();
     } catch (err) {
       console.error(err);
+      fetchData();
     }
   };
 
@@ -116,11 +145,19 @@ export const PlayerRegistrationApproval: React.FC = () => {
         playerId: Number(selectedPlayerId),
         categoryId: Number(selectedCategoryId),
         basePrice: customBasePrice,
+        customBasePrice: customBasePrice,
         jerseyNumber: setNumber
       });
       // Auto approve to ensure they are ready for the auction queue
       if (res && res.id) {
-        await playerApi.approveRegistration({ registrationId: res.id, isApproved: true });
+        await playerApi.approveRegistration({ 
+          registrationId: res.id, 
+          isApproved: true,
+          categoryId: Number(selectedCategoryId),
+          finalBasePrice: customBasePrice,
+          basePrice: customBasePrice,
+          setNumber: setNumber
+        });
       }
       setIsRegisterModalOpen(false);
       await fetchData();
@@ -129,6 +166,183 @@ export const PlayerRegistrationApproval: React.FC = () => {
       alert(err?.response?.data?.message || 'Error registering player');
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleOpenEditModal = (reg: PlayerRegistration) => {
+    setEditingReg(reg);
+    setEditCategoryId(reg.categoryId || (categories[0]?.id || 1));
+    setEditBasePrice(reg.basePrice || 5000000);
+    setEditSetNumber(reg.setNumber || 1);
+    setIsEditModalOpen(true);
+  };
+
+  const handleEditSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingReg) return;
+    setSubmitting(true);
+    try {
+      const matchedCat = categories.find(c => c.id === editCategoryId);
+      // Optimistic UI update
+      setRegistrations(prev =>
+        prev.map(r =>
+          r.id === editingReg.id
+            ? {
+                ...r,
+                categoryId: editCategoryId,
+                categoryName: matchedCat?.name || r.categoryName,
+                basePrice: editBasePrice,
+                setNumber: editSetNumber,
+                registrationStatus: RegistrationStatus.Approved
+              }
+            : r
+        )
+      );
+
+      await playerApi.approveRegistration({
+        registrationId: editingReg.id,
+        isApproved: true,
+        categoryId: editCategoryId,
+        finalBasePrice: editBasePrice,
+        basePrice: editBasePrice,
+        setNumber: editSetNumber
+      });
+
+      setIsEditModalOpen(false);
+      setEditingReg(null);
+      await fetchData();
+    } catch (err: any) {
+      console.error(err);
+      alert(err?.response?.data?.message || 'Failed to update player base price.');
+      await fetchData();
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleToggleSelectReg = (id: number) => {
+    setSelectedRegIds(prev => prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]);
+  };
+
+  const handleSelectAllFiltered = (regs: PlayerRegistration[]) => {
+    if (selectedRegIds.length === regs.length && regs.length > 0) {
+      setSelectedRegIds([]);
+    } else {
+      setSelectedRegIds(regs.map(r => r.id));
+    }
+  };
+
+  const handleOpenBulkPriceModal = (defaultScope: 'selected' | 'all' | 'pending' | 'approved' = 'selected') => {
+    if (defaultScope === 'selected' && selectedRegIds.length === 0) {
+      setBulkPriceTargetScope('all');
+    } else {
+      setBulkPriceTargetScope(defaultScope);
+    }
+    setBulkPriceCategoryId('keep');
+    setBulkUpdateBasePrice(categories[0]?.defaultBasePrice || 5000000);
+    setBulkPriceSetNumber('keep');
+    setBulkPriceAutoApprove(true);
+    setIsBulkPriceModalOpen(true);
+  };
+
+  const handleExecuteBulkPriceUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedAuctionId) return;
+
+    let targetRegIds: number[] = [];
+    if (bulkPriceTargetScope === 'selected') {
+      targetRegIds = selectedRegIds;
+    } else if (bulkPriceTargetScope === 'pending') {
+      targetRegIds = registrations.filter(r => isPendingStatus(r.registrationStatus)).map(r => r.id);
+    } else if (bulkPriceTargetScope === 'approved') {
+      targetRegIds = registrations.filter(r => isApprovedStatus(r.registrationStatus)).map(r => r.id);
+    } else {
+      targetRegIds = registrations.map(r => r.id);
+    }
+
+    if (targetRegIds.length === 0) {
+      alert('No players match the selected scope to update.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const catId = bulkPriceCategoryId === 'keep' ? undefined : Number(bulkPriceCategoryId);
+      const setNum = bulkPriceSetNumber === 'keep' ? undefined : Number(bulkPriceSetNumber);
+      const matchedCat = catId ? categories.find(c => c.id === catId) : undefined;
+
+      // Optimistic UI update
+      setRegistrations(prev =>
+        prev.map(r => {
+          if (!targetRegIds.includes(r.id)) return r;
+          return {
+            ...r,
+            basePrice: bulkUpdateBasePrice,
+            categoryId: catId || r.categoryId,
+            categoryName: matchedCat?.name || r.categoryName,
+            setNumber: setNum || r.setNumber,
+            registrationStatus: bulkPriceAutoApprove ? RegistrationStatus.Approved : r.registrationStatus
+          };
+        })
+      );
+
+      await playerApi.bulkUpdateRegistrations({
+        registrationIds: targetRegIds,
+        auctionId: selectedAuctionId,
+        categoryId: catId,
+        basePrice: bulkUpdateBasePrice,
+        customBasePrice: bulkUpdateBasePrice,
+        setNumber: setNum,
+        isApproved: bulkPriceAutoApprove ? true : undefined
+      });
+
+      setIsBulkPriceModalOpen(false);
+      setSelectedRegIds([]);
+      await fetchData();
+    } catch (err: any) {
+      console.error(err);
+      alert(err?.response?.data?.message || 'Failed to bulk update player base prices.');
+      await fetchData();
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleBulkApproveSelected = async () => {
+    if (selectedRegIds.length === 0) return;
+    setSubmitting(true);
+    try {
+      setRegistrations(prev =>
+        prev.map(r => selectedRegIds.includes(r.id) ? { ...r, registrationStatus: RegistrationStatus.Approved } : r)
+      );
+      await Promise.all(selectedRegIds.map(id => playerApi.approveRegistration({ registrationId: id, isApproved: true })));
+      setSelectedRegIds([]);
+      await fetchData();
+    } catch (err: any) {
+      console.error(err);
+      await fetchData();
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleBulkRejectSelected = async () => {
+    if (selectedRegIds.length === 0) return;
+    if (window.confirm(`Reject ${selectedRegIds.length} selected player registrations?`)) {
+      setSubmitting(true);
+      try {
+        setRegistrations(prev =>
+          prev.map(r => selectedRegIds.includes(r.id) ? { ...r, registrationStatus: RegistrationStatus.Rejected } : r)
+        );
+        await Promise.all(selectedRegIds.map(id => playerApi.approveRegistration({ registrationId: id, isApproved: false })));
+        setSelectedRegIds([]);
+        await fetchData();
+      } catch (err: any) {
+        console.error(err);
+        await fetchData();
+      } finally {
+        setSubmitting(false);
+      }
     }
   };
 
@@ -152,6 +366,14 @@ export const PlayerRegistrationApproval: React.FC = () => {
   };
 
   const filteredRegistrations = registrations.filter(reg => {
+    const isPending = isPendingStatus(reg.registrationStatus);
+    const isApproved = isApprovedStatus(reg.registrationStatus);
+    const isRejected = isRejectedStatus(reg.registrationStatus);
+
+    if (filterStatus === RegistrationStatus.Pending && !isPending) return false;
+    if (filterStatus === RegistrationStatus.Approved && !isApproved) return false;
+    if (filterStatus === RegistrationStatus.Rejected && !isRejected) return false;
+
     if (!searchTerm) return true;
     const term = searchTerm.toLowerCase();
     return (
@@ -184,33 +406,32 @@ export const PlayerRegistrationApproval: React.FC = () => {
 
           <button
             type="button"
+            onClick={() => handleOpenBulkPriceModal(selectedRegIds.length > 0 ? 'selected' : 'all')}
+            className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-black font-extrabold text-xs flex items-center space-x-1.5 transition shadow-lg shadow-amber-500/20 cursor-pointer"
+            title="Bulk update player base prices, categories, and approval status"
+          >
+            <DollarSign className="w-3.5 h-3.5" />
+            <span>⚡ Bulk Update Base Price</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleBulkRegisterAll}
             disabled={isBulkRegistering}
-            className="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 border border-amber-500/40 text-xs font-bold flex items-center space-x-1.5 transition disabled:opacity-50"
+            className="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 border border-amber-500/40 text-xs font-bold flex items-center space-x-1.5 transition disabled:opacity-50 cursor-pointer"
             title="Register all master pool players to the current auction in one click"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isBulkRegistering ? 'animate-spin' : ''}`} />
-            <span>{isBulkRegistering ? 'Registering...' : '⚡ Bulk Register All Players'}</span>
+            <span>{isBulkRegistering ? 'Registering...' : 'Bulk Register Pool'}</span>
           </button>
 
           <button
             onClick={handleOpenRegisterModal}
-            className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs flex items-center space-x-1.5 transition shadow-lg shadow-amber-500/20"
+            className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center space-x-1.5 transition shadow-lg shadow-emerald-500/20 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Register Player</span>
           </button>
-
-          <select
-            value={filterStatus === undefined ? '' : filterStatus}
-            onChange={(e) => setFilterStatus(e.target.value === '' ? undefined : parseInt(e.target.value))}
-            className="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white"
-          >
-            <option value="">All Registrations</option>
-            <option value={RegistrationStatus.Pending}>Pending Only</option>
-            <option value={RegistrationStatus.Approved}>Approved Only</option>
-            <option value={RegistrationStatus.Rejected}>Rejected</option>
-          </select>
         </div>
       </PageHeader>
 
@@ -250,16 +471,124 @@ export const PlayerRegistrationApproval: React.FC = () => {
         </div>
       </div>
 
-      {/* Search and Table Filter */}
-      <div className="glass-panel p-3.5 rounded-2xl border border-slate-800 bg-slate-900/60 flex items-center space-x-2">
-        <Search className="w-4 h-4 text-slate-400" />
-        <input
-          type="text"
-          placeholder="Filter registered players by name, category, or country..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full bg-transparent text-xs text-white placeholder:text-slate-500 focus:outline-none"
-        />
+      {/* Search and Status Filter Tabs */}
+      <div className="glass-panel p-3.5 rounded-2xl border border-slate-800 bg-slate-900/60 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            placeholder="Filter registered players by name, category, or country..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-9 pr-3 py-1.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400"
+          />
+        </div>
+
+        {/* Multi-Selection Floating Action Bar */}
+        {selectedRegIds.length > 0 && (
+          <div className="p-3 rounded-xl bg-blue-950/80 border border-blue-500/40 backdrop-blur-md flex flex-wrap items-center justify-between gap-3 animate-in fade-in slide-in-from-top-2">
+            <div className="flex items-center gap-2 text-xs text-blue-200">
+              <CheckCircle2 className="w-4 h-4 text-blue-400" />
+              <span className="font-bold">{selectedRegIds.length}</span> players selected
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleOpenBulkPriceModal('selected')}
+                className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-md shadow-amber-500/20"
+              >
+                <DollarSign className="w-3.5 h-3.5" /> Update Price ({selectedRegIds.length})
+              </button>
+              <button
+                type="button"
+                onClick={handleBulkApproveSelected}
+                className="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-md shadow-emerald-500/20"
+              >
+                <Check className="w-3.5 h-3.5" /> Approve Selected
+              </button>
+              <button
+                type="button"
+                onClick={handleBulkRejectSelected}
+                className="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
+              >
+                <XCircle className="w-3.5 h-3.5" /> Reject Selected
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedRegIds([])}
+                className="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white text-xs font-semibold cursor-pointer"
+              >
+                Clear Selection
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Filter Pills */}
+        <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-slate-950 border border-slate-800">
+          <button
+            type="button"
+            onClick={() => setFilterStatus(undefined)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
+              filterStatus === undefined
+                ? 'bg-slate-800 text-white shadow-sm'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <span>All</span>
+            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-slate-700/80 text-slate-300 font-mono">
+              {registrations.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setFilterStatus(RegistrationStatus.Pending)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
+              filterStatus === RegistrationStatus.Pending
+                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm'
+                : 'text-slate-400 hover:text-amber-300'
+            }`}
+          >
+            <Clock className="w-3 h-3 text-amber-400" />
+            <span>Pending</span>
+            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-500/20 text-amber-300 font-mono font-bold">
+              {pendingCount}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setFilterStatus(RegistrationStatus.Approved)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
+              filterStatus === RegistrationStatus.Approved
+                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm'
+                : 'text-slate-400 hover:text-emerald-300'
+            }`}
+          >
+            <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+            <span>Approved</span>
+            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-500/20 text-emerald-300 font-mono font-bold">
+              {approvedCount}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setFilterStatus(RegistrationStatus.Rejected)}
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
+              filterStatus === RegistrationStatus.Rejected
+                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 shadow-sm'
+                : 'text-slate-400 hover:text-rose-300'
+            }`}
+          >
+            <XCircle className="w-3 h-3 text-rose-400" />
+            <span>Rejected</span>
+            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-500/20 text-rose-300 font-mono font-bold">
+              {rejectedCount}
+            </span>
+          </button>
+        </div>
       </div>
 
       {/* Registrations Table */}
@@ -268,6 +597,14 @@ export const PlayerRegistrationApproval: React.FC = () => {
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="text-slate-400 border-b border-slate-800 bg-slate-950/60 font-mono uppercase">
+                <th className="py-3 px-4 w-10">
+                  <input
+                    type="checkbox"
+                    checked={filteredRegistrations.length > 0 && filteredRegistrations.every(r => selectedRegIds.includes(r.id))}
+                    onChange={() => handleSelectAllFiltered(filteredRegistrations)}
+                    className="w-3.5 h-3.5 rounded border-slate-700 text-amber-500 focus:ring-amber-400 cursor-pointer"
+                  />
+                </th>
                 <th className="py-3 px-4">Player</th>
                 <th className="py-3 px-4">Role</th>
                 <th className="py-3 px-4">Category</th>
@@ -277,86 +614,137 @@ export const PlayerRegistrationApproval: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
-              {filteredRegistrations.map((reg) => (
-                <tr key={reg.id} className="hover:bg-slate-800/40 transition">
-                  <td className="py-3.5 px-4">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-9 h-9 rounded-lg overflow-hidden bg-slate-950 border border-slate-700 shrink-0">
-                        <img
-                          src={reg.playerImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80&auto=format&fit=crop&q=80'}
-                          alt={reg.playerName}
-                          className="w-full h-full object-cover"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80&auto=format&fit=crop&q=80';
-                          }}
-                        />
-                      </div>
-                      <div>
-                        <div className="font-bold text-white text-sm">{reg.playerName}</div>
-                        <div className="text-[10px] text-slate-400">
-                          {reg.country} {reg.isOverseas && <span className="text-amber-400 font-bold">• Overseas</span>}
-                        </div>
-                      </div>
-                    </div>
-                  </td>
-
-                  <td className="py-3.5 px-4 font-semibold text-slate-300">
-                    {formatPlayerType(reg.playerType)}
-                  </td>
-
-                  <td className="py-3.5 px-4">
-                    <span className="px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[11px] font-bold">
-                      {reg.categoryName}
-                    </span>
-                  </td>
-
-                  <td className="py-3.5 px-4 text-right font-mono font-bold text-amber-400 text-sm">
-                    {formatCurrency(reg.basePrice)}
-                  </td>
-
-                  <td className="py-3.5 px-4 text-center">
-                    {reg.registrationStatus === RegistrationStatus.Approved && (
-                      <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold uppercase font-mono">
-                        <CheckCircle2 className="w-3 h-3" />
-                        <span>Approved</span>
-                      </span>
-                    )}
-                    {reg.registrationStatus === RegistrationStatus.Pending && (
-                      <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400 text-[10px] font-bold uppercase font-mono">
-                        <Clock className="w-3 h-3" />
-                        <span>Pending</span>
-                      </span>
-                    )}
-                    {reg.registrationStatus === RegistrationStatus.Rejected && (
-                      <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-400 text-[10px] font-bold uppercase font-mono">
-                        <XCircle className="w-3 h-3" />
-                        <span>Rejected</span>
-                      </span>
-                    )}
-                  </td>
-
-                  <td className="py-3.5 px-4 text-right">
-                    <div className="flex items-center justify-end space-x-2">
-                      {reg.registrationStatus !== RegistrationStatus.Approved && (
-                        <button
-                          onClick={() => handleApprove(reg.id, RegistrationStatus.Approved)}
-                          className="px-3 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 border border-emerald-500/40 text-xs font-bold transition"
-                        >
-                          Approve
-                        </button>
-                      )}
-                      {reg.registrationStatus !== RegistrationStatus.Rejected && (
-                        <button
-                          onClick={() => handleApprove(reg.id, RegistrationStatus.Rejected)}
-                          className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 text-xs font-bold transition"
-                        >
-                          Reject
-                        </button>
-                      )}
-                    </div>
+              {filteredRegistrations.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-8 text-center text-slate-500 text-xs">
+                    {filterStatus === RegistrationStatus.Pending && 'No pending player registrations.'}
+                    {filterStatus === RegistrationStatus.Approved && 'No approved player registrations.'}
+                    {filterStatus === RegistrationStatus.Rejected && 'No rejected player registrations.'}
+                    {filterStatus === undefined && 'No player registrations match your filter/search.'}
                   </td>
                 </tr>
-              ))}
+              ) : (
+                filteredRegistrations.map((reg) => {
+                  const isPending = isPendingStatus(reg.registrationStatus);
+                  const isApproved = isApprovedStatus(reg.registrationStatus);
+                  const isRejected = isRejectedStatus(reg.registrationStatus);
+                  const isSelected = selectedRegIds.includes(reg.id);
+
+                  return (
+                    <tr key={reg.id} className={`transition ${isSelected ? 'bg-blue-950/30' : 'hover:bg-slate-800/40'}`}>
+                      <td className="py-3.5 px-4">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={() => handleToggleSelectReg(reg.id)}
+                          className="w-3.5 h-3.5 rounded border-slate-700 text-amber-500 focus:ring-amber-400 cursor-pointer"
+                        />
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <div className="flex items-center space-x-3">
+                          <div className="w-9 h-9 rounded-lg overflow-hidden bg-slate-950 border border-slate-700 shrink-0">
+                            <img
+                              src={reg.playerImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80&auto=format&fit=crop&q=80'}
+                              alt={reg.playerName}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80&auto=format&fit=crop&q=80';
+                              }}
+                            />
+                          </div>
+                          <div>
+                            <div className="font-bold text-white text-sm">{reg.playerName}</div>
+                            <div className="text-[10px] text-slate-400">
+                              {reg.country} {reg.isOverseas && <span className="text-amber-400 font-bold">• Overseas</span>}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="py-3.5 px-4 font-semibold text-slate-300">
+                        {formatPlayerType(reg.playerType)}
+                      </td>
+
+                      <td className="py-3.5 px-4">
+                        <span className="px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[11px] font-bold">
+                          {reg.categoryName}
+                        </span>
+                      </td>
+
+                      <td className="py-3.5 px-4 text-right font-mono font-bold text-amber-400 text-sm">
+                        {formatCurrency(reg.basePrice)}
+                      </td>
+
+                      <td className="py-3.5 px-4 text-center">
+                        {isApproved && (
+                          <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold uppercase font-mono">
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>Approved in Pool</span>
+                          </span>
+                        )}
+                        {isPending && (
+                          <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400 text-[10px] font-bold uppercase font-mono">
+                            <Clock className="w-3 h-3" />
+                            <span>Pending Review</span>
+                          </span>
+                        )}
+                        {isRejected && (
+                          <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-400 text-[10px] font-bold uppercase font-mono">
+                            <XCircle className="w-3 h-3" />
+                            <span>Rejected</span>
+                          </span>
+                        )}
+                      </td>
+
+                      <td className="py-3.5 px-4 text-right">
+                        <div className="flex items-center justify-end space-x-2">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditModal(reg)}
+                            className="px-2.5 py-1 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-blue-300 border border-blue-500/30 text-xs font-bold transition flex items-center gap-1 cursor-pointer"
+                            title="Change Player Base Price & Tier"
+                          >
+                            <Sliders className="w-3 h-3 text-blue-400" /> Edit Price
+                          </button>
+
+                          {isPending ? (
+                            <>
+                              <button
+                                onClick={() => handleApprove(reg.id, RegistrationStatus.Approved)}
+                                className="px-3 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition shadow-sm cursor-pointer"
+                              >
+                                Approve
+                              </button>
+                              <button
+                                onClick={() => handleApprove(reg.id, RegistrationStatus.Rejected)}
+                                className="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-bold transition cursor-pointer"
+                              >
+                                Reject
+                              </button>
+                            </>
+                          ) : isApproved ? (
+                            <button
+                              onClick={() => handleApprove(reg.id, RegistrationStatus.Rejected)}
+                              className="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-bold transition cursor-pointer"
+                              title="Reject registration"
+                            >
+                              Reject
+                            </button>
+                          ) : (
+                            <button
+                              onClick={() => handleApprove(reg.id, RegistrationStatus.Approved)}
+                              className="px-3 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold transition cursor-pointer"
+                              title="Re-approve registration"
+                            >
+                              Approve
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
@@ -407,8 +795,8 @@ export const PlayerRegistrationApproval: React.FC = () => {
               <label className="block text-slate-300 font-semibold mb-1">Base Price (INR ₹)</label>
               <input
                 type="number"
-                step={500000}
-                min={1000000}
+                step="any"
+                min={0}
                 required
                 value={customBasePrice}
                 onChange={(e) => setCustomBasePrice(Number(e.target.value))}
@@ -442,6 +830,246 @@ export const PlayerRegistrationApproval: React.FC = () => {
               className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold uppercase tracking-wider shadow-lg shadow-amber-500/20 disabled:opacity-50"
             >
               {submitting ? 'Registering...' : 'Register & Approve'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Modal: Edit Base Price & Tier for Registered Player */}
+      <Modal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        title={`Edit Base Price: ${editingReg?.playerName}`}
+        subtitle="Update auction tier category, base price and queue set number for this player"
+      >
+        <form onSubmit={handleEditSubmit} className="space-y-4 text-xs">
+          <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1 font-mono text-[11px]">
+            <div className="flex justify-between">
+              <span className="text-slate-400">Player:</span>
+              <strong className="text-white">{editingReg?.playerName}</strong>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-400">Country / Role:</span>
+              <strong className="text-slate-300">{editingReg?.country || 'India'}</strong>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-slate-400">Current Base Price:</span>
+              <strong className="text-amber-400">{formatCurrency(editingReg?.basePrice || 0)}</strong>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-slate-300 font-semibold mb-1">Auction Category / Bracket</label>
+            <select
+              value={editCategoryId}
+              onChange={(e) => {
+                const catId = Number(e.target.value);
+                setEditCategoryId(catId);
+                const matched = categories.find(c => c.id === catId);
+                if (matched) setEditBasePrice(matched.defaultBasePrice);
+              }}
+              required
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-400 focus:outline-none"
+            >
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} (Default: {formatCurrency(c.defaultBasePrice)})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Base Price (INR ₹) *</label>
+              <input
+                type="number"
+                step="any"
+                min={0}
+                required
+                value={editBasePrice}
+                onChange={(e) => setEditBasePrice(Number(e.target.value))}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-400 focus:outline-none font-mono"
+              />
+              <p className="text-[10px] text-amber-400 font-mono mt-1">
+                {editBasePrice >= 10000000 
+                  ? `₹${(editBasePrice / 10000000).toFixed(2)} Crore`
+                  : `₹${(editBasePrice / 100000).toFixed(2)} Lakh`}
+              </p>
+            </div>
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Queue Set Number</label>
+              <input
+                type="number"
+                min={1}
+                max={20}
+                value={editSetNumber}
+                onChange={(e) => setEditSetNumber(Number(e.target.value))}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-400 focus:outline-none font-mono"
+              />
+            </div>
+          </div>
+
+          <div className="pt-3 flex justify-end space-x-2 border-t border-slate-800">
+            <button
+              type="button"
+              onClick={() => setIsEditModalOpen(false)}
+              className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 font-bold hover:bg-slate-700"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold uppercase tracking-wider shadow-lg shadow-blue-500/20 disabled:opacity-50 flex items-center gap-1.5"
+            >
+              <Check className="w-4 h-4" />
+              {submitting ? 'Saving...' : 'Save & Update Base Price'}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Modal: Bulk Update Base Price & Tier for Registered Players */}
+      <Modal
+        isOpen={isBulkPriceModalOpen}
+        onClose={() => setIsBulkPriceModalOpen(false)}
+        title={`Bulk Update Player Base Prices (${auctions.find(a => a.id === selectedAuctionId)?.name || 'Auction'})`}
+        subtitle="Batch update auction bracket categories and base prices for players"
+      >
+        <form onSubmit={handleExecuteBulkPriceUpdate} className="space-y-4 text-xs">
+          <div>
+            <label className="block text-slate-300 font-semibold mb-1">Apply Update To *</label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button
+                type="button"
+                onClick={() => setBulkPriceTargetScope('selected')}
+                disabled={selectedRegIds.length === 0}
+                className={`p-2 rounded-xl border text-center font-bold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                  bulkPriceTargetScope === 'selected'
+                    ? 'bg-amber-500/20 border-amber-500/60 text-amber-300'
+                    : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                }`}
+              >
+                <div>Selected</div>
+                <div className="text-[10px] font-mono opacity-80">({selectedRegIds.length})</div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setBulkPriceTargetScope('all')}
+                className={`p-2 rounded-xl border text-center font-bold transition cursor-pointer ${
+                  bulkPriceTargetScope === 'all'
+                    ? 'bg-amber-500/20 border-amber-500/60 text-amber-300'
+                    : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                }`}
+              >
+                <div>All Players</div>
+                <div className="text-[10px] font-mono opacity-80">({registrations.length})</div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setBulkPriceTargetScope('pending')}
+                className={`p-2 rounded-xl border text-center font-bold transition cursor-pointer ${
+                  bulkPriceTargetScope === 'pending'
+                    ? 'bg-amber-500/20 border-amber-500/60 text-amber-300'
+                    : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                }`}
+              >
+                <div>Pending</div>
+                <div className="text-[10px] font-mono opacity-80">({pendingCount})</div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setBulkPriceTargetScope('approved')}
+                className={`p-2 rounded-xl border text-center font-bold transition cursor-pointer ${
+                  bulkPriceTargetScope === 'approved'
+                    ? 'bg-amber-500/20 border-amber-500/60 text-amber-300'
+                    : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+                }`}
+              >
+                <div>Approved</div>
+                <div className="text-[10px] font-mono opacity-80">({approvedCount})</div>
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-950 border border-slate-800">
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Set Category / Tier</label>
+              <select
+                value={bulkPriceCategoryId}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === 'keep') {
+                    setBulkPriceCategoryId('keep');
+                  } else {
+                    const catId = Number(val);
+                    setBulkPriceCategoryId(catId);
+                    const matched = categories.find(c => c.id === catId);
+                    if (matched) setBulkUpdateBasePrice(matched.defaultBasePrice);
+                  }
+                }}
+                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-amber-400 font-mono"
+              >
+                <option value="keep">Keep Current Categories</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} (Default: {formatCurrency(c.defaultBasePrice)})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">New Base Price (₹) *</label>
+              <input
+                type="number"
+                min="0"
+                step="any"
+                required
+                value={bulkUpdateBasePrice}
+                onChange={(e) => setBulkUpdateBasePrice(Number(e.target.value))}
+                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-amber-400 font-mono"
+              />
+              <p className="text-[10px] text-amber-400 font-mono mt-1">
+                {bulkUpdateBasePrice >= 10000000 
+                  ? `₹${(bulkUpdateBasePrice / 10000000).toFixed(2)} Crore`
+                  : `₹${(bulkUpdateBasePrice / 100000).toFixed(2)} Lakh`}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between p-3 rounded-xl bg-slate-950/60 border border-slate-800">
+            <div>
+              <div className="font-semibold text-white">Auto-Approve Target Players</div>
+              <div className="text-[10px] text-slate-400">Ensure all updated players are marked Approved in the live auction pool</div>
+            </div>
+            <input
+              type="checkbox"
+              checked={bulkPriceAutoApprove}
+              onChange={(e) => setBulkPriceAutoApprove(e.target.checked)}
+              className="w-4 h-4 rounded border-slate-700 text-amber-500 focus:ring-amber-400 cursor-pointer"
+            />
+          </div>
+
+          <div className="pt-3 flex justify-end space-x-2 border-t border-slate-800">
+            <button
+              type="button"
+              onClick={() => setIsBulkPriceModalOpen(false)}
+              className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 font-bold hover:bg-slate-700"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold uppercase tracking-wider shadow-lg shadow-amber-500/20 disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
+            >
+              <Sparkles className="w-4 h-4" />
+              {submitting ? 'Updating...' : `Apply Bulk Price (${formatCurrency(bulkUpdateBasePrice)})`}
             </button>
           </div>
         </form>

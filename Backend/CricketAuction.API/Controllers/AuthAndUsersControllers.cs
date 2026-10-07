@@ -46,6 +46,17 @@ namespace CricketAuction.API.Controllers
             return Ok(result);
         }
 
+        [HttpPost("signup")]
+        [HttpPost("register-public")]
+        [AllowAnonymous]
+        public async Task<IActionResult> PublicSignup([FromBody] RegisterUserDto request)
+        {
+            request.RoleType = UserRoleType.Viewer;
+            var result = await _authService.RegisterUserAsync(request);
+            if (!result.Success) return BadRequest(result);
+            return Ok(result);
+        }
+
         [HttpGet("me")]
         [Authorize]
         public async Task<IActionResult> GetCurrentUser()

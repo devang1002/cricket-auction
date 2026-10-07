@@ -22,9 +22,12 @@ import {
   ChevronDown,
   Newspaper,
   Crown,
-  ShieldCheck
+  ShieldCheck,
+  Sun,
+  Moon
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { useSettings, useTheme } from '../contexts/SettingsContext';
 import { cricketApi } from '../services/api';
 import { GlobalSearchResult, Notification } from '../types';
 import { StartMatchModal } from './StartMatchModal';
@@ -34,6 +37,8 @@ import { CreatePlayerModal } from './CreatePlayerModal';
 
 export const Navbar: React.FC = () => {
   const { user, isAuthenticated, isSuperAdmin, isAdmin, isContentManager, logout } = useAuth();
+  const { appName, tagline } = useSettings();
+  const { theme, toggleTheme, isDark } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -110,7 +115,6 @@ export const Navbar: React.FC = () => {
 
   const moreNavLinks: NavLinkItem[] = [
     { name: 'Compare Players', path: '/compare', icon: <Zap className="w-4 h-4 text-amber-400" /> },
-    { name: 'ICC Rankings', path: '/rankings', icon: <Award className="w-4 h-4 text-emerald-400" /> },
     { name: 'Cricket Records', path: '/records', icon: <BookOpen className="w-4 h-4 text-blue-400" /> },
     { name: 'News & Media', path: '/news', icon: <Newspaper className="w-4 h-4 text-purple-400" /> },
   ];
@@ -138,8 +142,13 @@ export const Navbar: React.FC = () => {
     ? user.name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase()
     : 'U';
 
+  const cleanAppName = (appName || 'CRICKET HEROES').replace(/_/g, ' ');
+  const nameParts = cleanAppName.trim().split(' ');
+  const firstWord = nameParts[0] || 'CRICKET';
+  const restWords = nameParts.slice(1).join(' ') || 'HEROES';
+
   return (
-    <header className="sticky top-0 z-50 bg-[#0a0f1d]/95 backdrop-blur-md border-b border-slate-800/80">
+    <header className="sticky top-0 z-50 bg-white/95 dark:bg-[#0a0f1d]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800/80 shadow-xs transition-colors">
       <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-6">
         <div className="flex items-center justify-between h-16 gap-3 sm:gap-4">
           
@@ -149,10 +158,15 @@ export const Navbar: React.FC = () => {
               <Trophy className="w-5 h-5 text-white" />
             </div>
             <div>
-              <div className="flex items-center gap-1.5 font-black text-base sm:text-lg tracking-tight text-white">
-                CRICKET <span className="text-emerald-400">HEROES</span>
+              <div className="flex items-center gap-1.5 font-black text-base sm:text-lg tracking-tight text-slate-900 dark:text-white">
+                {firstWord}{' '}
+                <span className="text-emerald-500">
+                  {restWords}
+                </span>
               </div>
-              <p className="text-[8px] uppercase tracking-widest text-slate-400 hidden sm:block">Discover • Compare • Score</p>
+              <p className="text-[8px] uppercase tracking-widest text-slate-500 dark:text-slate-400 hidden sm:block truncate max-w-[200px]">
+                {tagline}
+              </p>
             </div>
           </Link>
 
@@ -296,6 +310,20 @@ export const Navbar: React.FC = () => {
                 <span className="md:hidden">Match</span>
               </button>
             )}
+
+            {/* Theme Switcher Button */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 text-slate-700 dark:text-amber-400 hover:scale-105 transition-all shadow-sm cursor-pointer shrink-0"
+              title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+            >
+              {isDark ? (
+                <Sun className="w-4 h-4 text-amber-400" />
+              ) : (
+                <Moon className="w-4 h-4 text-indigo-600" />
+              )}
+            </button>
 
             {/* User Profile / Auth State */}
             {isAuthenticated ? (

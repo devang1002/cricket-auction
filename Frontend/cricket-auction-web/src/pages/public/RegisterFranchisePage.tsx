@@ -99,43 +99,61 @@ export const RegisterFranchisePage: React.FC = () => {
     applicationNotes: ''
   });
 
-  // Local franchise application cache helpers
-  const getAppliedFranchiseSeasonIds = (): number[] => {
-    try {
-      const storageKey = `applied_franchise_season_ids_${user?.id || user?.email || 'guest'}`;
-      const saved = localStorage.getItem(storageKey);
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    return [];
-  };
+  const [appliedFranchises, setAppliedFranchises] = useState<any[]>([]);
 
-  const markFranchiseSeasonAsApplied = (seasonId: number) => {
+  // Clean up any stale legacy franchise nomination caches
+  useEffect(() => {
     try {
-      const storageKey = `applied_franchise_season_ids_${user?.id || user?.email || 'guest'}`;
-      const current = getAppliedFranchiseSeasonIds();
-      if (!current.includes(seasonId)) {
-        current.push(seasonId);
-        localStorage.setItem(storageKey, JSON.stringify(current));
+      localStorage.removeItem('applied_franchise_season_ids');
+      localStorage.removeItem('applied_franchise_season_ids_guest');
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && (key.startsWith('applied_franchise_season_ids_') || key.startsWith('nominated_franchise_'))) {
+          localStorage.removeItem(key);
+        }
       }
     } catch {}
+  }, [user]);
+
+  const markFranchiseSeasonAsApplied = (seasonId: number, details?: any) => {
+    setAppliedFranchises(prev => [
+      ...prev.filter(f => Number(f.seasonId) !== seasonId),
+      {
+        seasonId,
+        teamName: details?.teamName || formData.teamName || user?.teamName || `${user?.fullName || 'My'} Franchise`,
+        shortCode: (details?.shortCode || formData.shortCode || (user?.teamName ? user.teamName.slice(0, 3) : 'FRN')).toUpperCase(),
+        ownerName: details?.ownerName || user?.fullName || formData.ownerName || 'Franchise Owner',
+        ownerEmail: details?.ownerEmail || user?.email || formData.ownerEmail || '',
+        requestedPurse: details?.requestedPurse || formData.requestedPurse || 1000000000,
+        status: 'Pending Review'
+      }
+    ]);
   };
 
   const getExistingFranchise = (league: any) => {
     const seasonId = Number(league.seasonId || league.auctionId);
-    const savedIds = getAppliedFranchiseSeasonIds();
-    const isSavedLocally = savedIds.includes(seasonId);
+    if (!seasonId) return null;
 
-    if (isSavedLocally) {
+    // 1. Check if user is already assigned a team in this season
+    if (user?.teamId) {
       return {
         seasonId,
-        teamName: formData.teamName || user?.teamName || `${user?.fullName || 'My'} Franchise`,
-        shortCode: (formData.shortCode || (user?.teamName ? user.teamName.slice(0, 3) : 'FRN')).toUpperCase(),
-        ownerName: user?.fullName || formData.ownerName || 'Franchise Owner',
-        ownerEmail: user?.email || formData.ownerEmail || '',
+        teamId: user.teamId,
+        teamName: user.teamName || 'My Team',
+        shortCode: (user.teamName || 'FRN').slice(0, 3).toUpperCase(),
+        ownerName: user.fullName || user.username || 'Franchise Owner',
+        ownerEmail: user.email || '',
         requestedPurse: league.franchiseDefaultPurse || league.defaultPurse || 1000000000,
-        status: 'Pending Review'
+        status: 'Active Team'
       };
     }
+
+    // 2. Check active in-memory session applications
+    const match = appliedFranchises.find(f => Number(f.seasonId) === seasonId);
+    if (match) {
+      return match;
+    }
+
     return null;
   };
 
@@ -1699,7 +1717,8 @@ export const RegisterFranchisePage: React.FC = () => {
                       name="requestedPurse"
                       value={formData.requestedPurse}
                       onChange={handleChange}
-                      step="10000000"
+                      min="0"
+                      step="any"
                       className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs font-mono"
                     />
                   </div>

@@ -68,17 +68,48 @@ export const playerApi = {
     return Array.isArray(res.data.data) ? res.data.data : [];
   },
 
-  registerPlayer: async (data: { auctionId: number; playerId: number; categoryId: number; basePrice: number; jerseyNumber?: number }): Promise<PlayerRegistration> => {
-    const res = await apiClient.post<ApiResponse<PlayerRegistration>>('/players/register', data);
+  registerPlayer: async (data: { auctionId: number; playerId: number; categoryId: number; basePrice: number; customBasePrice?: number; jerseyNumber?: number; setNumber?: number }): Promise<PlayerRegistration> => {
+    const res = await apiClient.post<ApiResponse<PlayerRegistration>>('/players/register', {
+      ...data,
+      customBasePrice: data.customBasePrice ?? data.basePrice,
+      basePrice: data.basePrice
+    });
     return res.data.data!;
   },
 
-  bulkRegisterPlayers: async (auctionId: number, playerIds: number[], categoryId: number, basePrice: number): Promise<void> => {
-    await apiClient.post('/players/register/bulk', { auctionId, playerIds, categoryId, basePrice });
+  bulkRegisterPlayers: async (auctionId: number, playerIds: number[], categoryId: number, basePrice: number, setNumber?: number): Promise<void> => {
+    await apiClient.post('/players/register/bulk', { 
+      auctionId, 
+      playerIds, 
+      categoryId, 
+      basePrice,
+      customBasePrice: basePrice,
+      setNumber: setNumber || 1
+    });
   },
 
-  approveRegistration: async (data: { registrationId: number; isApproved: boolean; categoryId?: number; finalBasePrice?: number; setNumber?: number }): Promise<void> => {
-    await apiClient.post('/players/registrations/approve', data);
+  approveRegistration: async (data: { registrationId: number; isApproved: boolean; categoryId?: number; finalBasePrice?: number; basePrice?: number; setNumber?: number }): Promise<void> => {
+    await apiClient.post('/players/registrations/approve', {
+      ...data,
+      finalBasePrice: data.finalBasePrice ?? data.basePrice,
+      basePrice: data.basePrice ?? data.finalBasePrice
+    });
+  },
+
+  bulkUpdateRegistrations: async (data: {
+    registrationIds?: number[];
+    auctionId?: number;
+    categoryId?: number;
+    basePrice?: number;
+    customBasePrice?: number;
+    setNumber?: number;
+    isApproved?: boolean;
+  }): Promise<void> => {
+    await apiClient.post('/players/registrations/bulk-update', {
+      ...data,
+      customBasePrice: data.customBasePrice ?? data.basePrice,
+      basePrice: data.basePrice ?? data.customBasePrice
+    });
   },
 
   selfNominatePlayer: async (data: any): Promise<any> => {
