@@ -182,7 +182,7 @@ namespace CricketHeroes.API.Data
                 };
 
                 var staticPlayers = await context.Players
-                    .Where(p => staticPlayerNames.Contains(p.FullName) || staticPlayerNames.Contains(p.DisplayName) || (p.Id >= 1 && p.Id <= 30))
+                    .Where(p => staticPlayerNames.Contains(p.FullName) || staticPlayerNames.Contains(p.DisplayName))
                     .ToListAsync();
 
                 if (staticPlayers.Any())

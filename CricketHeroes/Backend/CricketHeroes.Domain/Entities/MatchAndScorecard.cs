@@ -59,6 +59,7 @@ namespace CricketHeroes.Domain.Entities
         public int PenaltyRuns { get; set; }
         public bool IsDeclared { get; set; }
         public bool IsCompleted { get; set; }
+        public int? CurrentBowlerPlayerId { get; set; }
 
         public virtual Match Match { get; set; } = null!;
         public virtual Team BattingTeam { get; set; } = null!;
@@ -113,6 +114,7 @@ namespace CricketHeroes.Domain.Entities
         public int Wides { get; set; }
         public int NoBalls { get; set; }
         public int DotBalls { get; set; }
+        public DateTime? LastBowledAt { get; set; }
 
         public virtual MatchInnings Innings { get; set; } = null!;
         public virtual Match? Match { get; set; }
