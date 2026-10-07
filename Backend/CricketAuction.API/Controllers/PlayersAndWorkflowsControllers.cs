@@ -144,6 +144,16 @@ namespace CricketAuction.API.Controllers
             if (!result.Success) return BadRequest(result);
             return Ok(result);
         }
+
+        [HttpPost("registrations/bulk-update")]
+        [HttpPost("/api/player-registrations/bulk-update")]
+        [Authorize(Roles = "SuperAdmin,Admin")]
+        public async Task<IActionResult> BulkUpdateRegistrations([FromBody] BulkUpdateRegistrationsDto request)
+        {
+            var result = await _playerService.BulkUpdateRegistrationsAsync(request);
+            if (!result.Success) return BadRequest(result);
+            return Ok(result);
+        }
     }
 
     [ApiController]

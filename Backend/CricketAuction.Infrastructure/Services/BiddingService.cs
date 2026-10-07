@@ -114,6 +114,18 @@ namespace CricketAuction.Infrastructure.Services
                 {
                     state.CurrentPlayerRegistration = _mapper.Map<PlayerRegistrationDto>(reg);
                     state.BasePrice = reg.BasePrice;
+
+                    // If no active winning team bid exists yet for this spotlight player, sync current bid to player's base price
+                    if (!auction.CurrentWinningTeamId.HasValue)
+                    {
+                        state.CurrentBid = reg.BasePrice;
+                        if (auction.CurrentBid != reg.BasePrice)
+                        {
+                            auction.CurrentBid = reg.BasePrice;
+                            await _unitOfWork.Auctions.UpdateAsync(auction);
+                            await _unitOfWork.SaveChangesAsync();
+                        }
+                    }
                 }
 
                 // Calculate Next Valid Bid & Quick Options
@@ -336,17 +348,20 @@ namespace CricketAuction.Infrastructure.Services
             }
 
             // Calculate Required Minimum Bid
-            decimal requiredMinBid = CalculateNextBid(auction.CurrentBid, reg.BasePrice, auction.CurrentWinningTeamId.HasValue, rule);
+            decimal currentBidToUse = auction.CurrentWinningTeamId.HasValue ? auction.CurrentBid : reg.BasePrice;
+            decimal requiredMinBid = CalculateNextBid(currentBidToUse, reg.BasePrice, auction.CurrentWinningTeamId.HasValue, rule);
             if (request.BidAmount < requiredMinBid)
             {
-                return ApiResponse<BidResponseDto>.Fail($"Invalid bid amount. Minimum valid bid is ₹{(requiredMinBid / 10000000m):F2} Cr.");
+                string minBidFormatted = requiredMinBid >= 10000000m ? $"₹{(requiredMinBid / 10000000m):F2} Cr" : $"₹{(requiredMinBid / 100000m):F2} Lakh";
+                return ApiResponse<BidResponseDto>.Fail($"Invalid bid amount. Minimum valid bid is {minBidFormatted}.");
             }
 
             // Validate Increment
-            decimal increment = CalculateIncrement(auction.CurrentBid, rule);
+            decimal increment = CalculateIncrement(currentBidToUse, rule);
             if (auction.CurrentWinningTeamId.HasValue && (request.BidAmount - auction.CurrentBid) % increment != 0 && request.BidAmount < requiredMinBid)
             {
-                return ApiResponse<BidResponseDto>.Fail($"Bid amount does not match the valid increment of ₹{(increment / 10000000m):F2} Cr.");
+                string incFormatted = increment >= 10000000m ? $"₹{(increment / 10000000m):F2} Cr" : $"₹{(increment / 100000m):F2} Lakh";
+                return ApiResponse<BidResponseDto>.Fail($"Bid amount does not match the valid increment of {incFormatted}.");
             }
 
             // 5. Place Bid (Atomic)
@@ -377,10 +392,11 @@ namespace CricketAuction.Infrastructure.Services
             await _unitOfWork.Auctions.UpdateAsync(auction);
             await _unitOfWork.SaveChangesAsync();
 
+            string acceptedAmountFormatted = request.BidAmount >= 10000000m ? $"₹{(request.BidAmount / 10000000m):F2} Cr" : $"₹{(request.BidAmount / 100000m):F2} Lakh";
             var responseDto = new BidResponseDto
             {
                 Success = true,
-                Message = $"Bid of ₹{(request.BidAmount / 10000000m):F2} Cr accepted for {team.TeamName}.",
+                Message = $"Bid of {acceptedAmountFormatted} accepted for {team.TeamName}.",
                 BidId = bid.Id,
                 AuctionId = auction.Id,
                 PlayerId = player.Id,
@@ -1046,10 +1062,13 @@ namespace CricketAuction.Infrastructure.Services
             }
 
             // Fallback standard IPL/PCL increments
-            if (currentBid < 10000000) return 1000000;       // < 1 Cr => +10 Lakh
-            if (currentBid < 50000000) return 2500000;       // 1 - 5 Cr => +25 Lakh
-            if (currentBid < 100000000) return 5000000;      // 5 - 10 Cr => +50 Lakh
-            return 10000000;                                 // 10+ Cr => +1 Cr
+            if (currentBid < 100000) return 10000;          // < 1 Lakh => +10k
+            if (currentBid < 1000000) return 50000;         // 1 - 10 Lakh => +50k
+            if (currentBid < 5000000) return 200000;        // 10 - 50 Lakh => +2 Lakh
+            if (currentBid < 10000000) return 500000;       // 50 Lakh - 1 Cr => +5 Lakh
+            if (currentBid < 50000000) return 2500000;      // 1 - 5 Cr => +25 Lakh
+            if (currentBid < 100000000) return 5000000;     // 5 - 10 Cr => +50 Lakh
+            return 10000000;                                // 10+ Cr => +1 Cr
         }
 
         private static List<decimal> GenerateQuickBidOptions(decimal nextMinBid, AuctionRule? rule)

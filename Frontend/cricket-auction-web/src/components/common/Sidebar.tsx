@@ -35,7 +35,7 @@ export const Sidebar: React.FC = () => {
     }`;
 
   return (
-    <aside className="w-64 min-h-[calc(100vh-4rem)] border-r border-slate-800/80 bg-slate-950/95 p-4 flex flex-col justify-between shrink-0">
+    <aside className="w-64 h-full border-r border-slate-800/80 bg-slate-950/95 p-4 flex flex-col justify-between shrink-0 overflow-y-auto select-none">
       <div className="space-y-6">
         
         {/* Main Section */}

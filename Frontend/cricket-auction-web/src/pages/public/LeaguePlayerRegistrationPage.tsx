@@ -29,7 +29,8 @@ import {
   Zap,
   Check,
   X,
-  FileCheck
+  FileCheck,
+  RefreshCw
 } from 'lucide-react';
 import { playerApi } from '../../api/playerApi';
 import { useAuth } from '../../contexts/AuthContext';
@@ -58,6 +59,25 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
   const [isAlreadyAppliedModalOpen, setIsAlreadyAppliedModalOpen] = useState(false);
   const [alreadyAppliedLeague, setAlreadyAppliedLeague] = useState<any | null>(null);
   const [alreadyAppliedRegistration, setAlreadyAppliedRegistration] = useState<any | null>(null);
+
+  // 1-Click Direct Application Modal State
+  const [isQuickNominateModalOpen, setIsQuickNominateModalOpen] = useState(false);
+  const [selectedLeagueForModal, setSelectedLeagueForModal] = useState<any | null>(null);
+  const [quickNominateData, setQuickNominateData] = useState({
+    firstName: '',
+    lastName: '',
+    email: '',
+    phoneNumber: '',
+    playerType: 3,
+    battingStyle: 1,
+    bowlingStyle: 1,
+    bowlingType: 'Right-arm Fast Medium',
+    wicketKeeper: false,
+    jerseyNumber: '',
+    requestedBasePrice: 20000000,
+    country: 'India',
+    profileImage: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?w=150'
+  });
 
   const [formData, setFormData] = useState({
     auctionId: '',
@@ -142,39 +162,35 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
     }
   };
 
-  // Local nomination cache helpers
-  const getNominatedAuctionIds = (): number[] => {
+  // Clean up any stale legacy nomination caches
+  useEffect(() => {
     try {
-      const storageKey = `nominated_auction_ids_${user?.id || user?.email || 'guest'}`;
-      const saved = localStorage.getItem(storageKey);
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    return [];
-  };
-
-  const markLeagueAsNominated = (auctionId: number) => {
-    try {
-      const storageKey = `nominated_auction_ids_${user?.id || user?.email || 'guest'}`;
-      const current = getNominatedAuctionIds();
-      if (!current.includes(auctionId)) {
-        current.push(auctionId);
-        localStorage.setItem(storageKey, JSON.stringify(current));
+      localStorage.removeItem('nominated_auction_ids');
+      localStorage.removeItem('applied_auction_ids');
+      localStorage.removeItem('nominated_auction_ids_guest');
+      // Clean up any legacy wildcards
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && (key.startsWith('nominated_auction_ids_') || key.startsWith('applied_auction_ids_'))) {
+          localStorage.removeItem(key);
+        }
       }
     } catch {}
-  };
+  }, [user]);
 
-  // Helper to check if the current user already applied for this league
+  // Helper to check if the current user already applied for this league from REAL backend registrations
   const getExistingRegistration = (league: any) => {
     const auctionId = Number(league.auctionId || league.seasonId);
-    
-    // Check local nomination cache
-    const savedIds = getNominatedAuctionIds();
-    const isSavedLocally = savedIds.includes(auctionId);
+    if (!auctionId) return null;
 
     const userAny = user as any;
-    const userFullName = (user?.fullName || userAny?.name || user?.username || `${formData.firstName} ${formData.lastName}`).trim().toLowerCase();
-    const userEmail = (user?.email || formData.email || '').trim().toLowerCase();
-    const userWords = userFullName.split(/\s+/).filter((w: string) => w.length > 1);
+    const userFullName = (user?.fullName || userAny?.name || '').trim().toLowerCase();
+    const userEmail = (user?.email || '').trim().toLowerCase();
+
+    // If user is not logged in or has no identity info, they have not applied
+    if (!userFullName && !userEmail && !userAny?.playerId) {
+      return null;
+    }
 
     const matched = myRegistrations.find((r: any) => {
       const matchAuction = r.auctionId === auctionId || r.seasonId === auctionId;
@@ -183,52 +199,123 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
       const regName = (r.playerName || '').trim().toLowerCase();
       const regEmail = (r.playerEmail || '').trim().toLowerCase();
 
-      if (userEmail && regEmail && userEmail === regEmail) return true;
-      if (userAny?.playerId && r.playerId === userAny.playerId) return true;
-      if (userFullName && regName) {
-        if (userFullName === regName) return true;
-        if (regName.includes(userFullName) || userFullName.includes(regName)) return true;
-        if (userWords.length >= 2 && userWords.every((w: string) => regName.includes(w))) return true;
+      // 1. Direct PlayerId link
+      if (userAny?.playerId && r.playerId && userAny.playerId === r.playerId) {
+        return true;
       }
+
+      // 2. Exact match by player email if available
+      if (userEmail && regEmail && userEmail === regEmail) {
+        return true;
+      }
+
+      // 3. Exact match by full name only if user is logged in with that exact name
+      if (userFullName && regName && userFullName === regName) {
+        if (userEmail && regEmail) {
+          return userEmail === regEmail;
+        }
+        return Boolean(user?.id);
+      }
+
       return false;
     });
 
-    if (matched) return matched;
-    if (isSavedLocally) {
-      return {
-        auctionId,
-        playerName: user?.fullName || `${formData.firstName} ${formData.lastName}`.trim() || 'Nominated Player',
-        playerEmail: user?.email || formData.email || '',
-        playerType: formData.playerType,
-        basePrice: formData.requestedBasePrice,
-        registrationStatus: 'Pending'
-      };
-    }
-    return null;
+    return matched || null;
   };
 
-  const handleSelectTournamentToRegister = (league: any) => {
+  // Open 1-Click Application Modal or navigate to form
+  const handleOpenApplyModal = (league: any, isReapply: boolean = false) => {
     if (league.status !== 'RegistrationOpen') {
       return;
     }
 
     const existing = getExistingRegistration(league);
-    if (existing) {
-      // User already applied: Open beautiful Pop-Up Modal instead of alert!
+    const isRejected = existing && (
+      existing.registrationStatus === 3 || 
+      existing.registrationStatus === 'Rejected' || 
+      existing.registrationStatus === 4 || 
+      existing.registrationStatus === 'Withdrawn'
+    );
+
+    if (existing && !isRejected && !isReapply) {
       setAlreadyAppliedLeague(league);
       setAlreadyAppliedRegistration(existing);
       setIsAlreadyAppliedModalOpen(true);
       return;
     }
 
-    setFormData(prev => ({
-      ...prev,
-      auctionId: (league.auctionId || league.seasonId).toString()
-    }));
-    setActiveTab('form');
-    setSuccessMessage(null);
-    setErrorMessage(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    const targetAuctionId = (league.auctionId || league.seasonId).toString();
+    setSelectedLeagueForModal(league);
+
+    const parts = (user?.fullName || user?.username || `${formData.firstName} ${formData.lastName}`).trim().split(' ');
+    const fName = parts[0] || formData.firstName || 'Player';
+    const lName = parts.slice(1).join(' ') || formData.lastName || '';
+
+    setQuickNominateData({
+      firstName: fName,
+      lastName: lName,
+      email: user?.email || formData.email || '',
+      phoneNumber: user?.phoneNumber || formData.phoneNumber || '+91 9876543210',
+      playerType: formData.playerType || 3,
+      battingStyle: formData.battingStyle || 1,
+      bowlingStyle: formData.bowlingStyle || 1,
+      bowlingType: formData.bowlingType || 'Right-arm Fast Medium',
+      wicketKeeper: formData.wicketKeeper || false,
+      jerseyNumber: formData.jerseyNumber || '',
+      requestedBasePrice: league.registrationFee || formData.requestedBasePrice || 20000000,
+      country: formData.country || 'India',
+      profileImage: user?.avatarUrl || formData.profileImage || 'https://images.unsplash.com/photo-1534447677768-be436bb09401?w=150'
+    });
+
+    if (isUserLoggedIn) {
+      setIsQuickNominateModalOpen(true);
+    } else {
+      setFormData(prev => ({ ...prev, auctionId: targetAuctionId }));
+      setActiveTab('form');
+      setSuccessMessage(null);
+      setErrorMessage(null);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  // Submit 1-Click Quick Nomination
+  const handleConfirmQuickNomination = async () => {
+    if (!selectedLeagueForModal) return;
+    try {
+      setIsSubmitting(true);
+      const targetAuctionId = Number(selectedLeagueForModal.auctionId || selectedLeagueForModal.seasonId);
+      
+      const res = await playerApi.selfNominatePlayer({
+        ...quickNominateData,
+        auctionId: targetAuctionId,
+        jerseyNumber: quickNominateData.jerseyNumber ? Number(quickNominateData.jerseyNumber) : null,
+        requestedBasePrice: quickNominateData.requestedBasePrice
+      });
+
+      if (res) {
+        setMyRegistrations(prev => [
+          ...prev.filter((r: any) => (r.auctionId || r.seasonId) !== targetAuctionId),
+          res
+        ]);
+      }
+
+      setIsQuickNominateModalOpen(false);
+      setSuccessMessage('Application Submitted Successfully! Your profile is nominated for the league and is waiting for administrator approval.');
+
+      // Refresh data from server
+      await loadData();
+    } catch (err: any) {
+      const errData = err.response?.data;
+      const msg = (typeof errData === 'string' ? errData : errData?.message || errData?.title || err.message || '').toString();
+      setErrorMessage(msg || 'Failed to submit player nomination request.');
+      setIsQuickNominateModalOpen(false);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleSelectTournamentToRegister = (league: any) => {
+    handleOpenApplyModal(league);
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
@@ -285,18 +372,24 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
     try {
       setIsSubmitting(true);
       const targetAuctionId = Number(formData.auctionId);
-      await playerApi.selfNominatePlayer({
+      const res = await playerApi.selfNominatePlayer({
         ...formData,
         auctionId: targetAuctionId,
         jerseyNumber: formData.jerseyNumber ? Number(formData.jerseyNumber) : null,
         dateOfBirth: formData.dateOfBirth ? new Date(formData.dateOfBirth).toISOString() : null
       });
 
-      markLeagueAsNominated(targetAuctionId);
+      if (res) {
+        setMyRegistrations(prev => [
+          ...prev.filter((r: any) => (r.auctionId || r.seasonId) !== targetAuctionId),
+          res
+        ]);
+      }
+
       setSuccessMessage('Application Submitted Successfully! Your profile is now registered for the league and is waiting for organizer review and auction pool assignment.');
       
       // Refresh registrations
-      playerApi.getRegistrations().then(data => setMyRegistrations(Array.isArray(data) ? data : [])).catch(() => {});
+      await loadData();
     } catch (err: any) {
       const errData = err.response?.data;
       const msg = (typeof errData === 'string' ? errData : errData?.message || errData?.title || err.message || '').toString();
@@ -307,9 +400,6 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
         msg.toLowerCase().includes('already exists') ||
         msg.toLowerCase().includes('duplicate')
       ) {
-        const targetId = Number(selectedLeagueObj?.auctionId || selectedLeagueObj?.seasonId);
-        markLeagueAsNominated(targetId);
-        
         // Show the clean Pop-Up Modal on duplicate registration (NO RAW ALERTS)
         setAlreadyAppliedLeague(selectedLeagueObj);
         setAlreadyAppliedRegistration({
@@ -487,12 +577,28 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                   );
                 };
 
+                const isRejected = existingReg && (
+                  existingReg.registrationStatus === 3 || 
+                  existingReg.registrationStatus === 'Rejected' || 
+                  existingReg.registrationStatus === 4 || 
+                  existingReg.registrationStatus === 'Withdrawn'
+                );
+                const isApproved = existingReg && (
+                  existingReg.registrationStatus === 2 || 
+                  existingReg.registrationStatus === 'Approved'
+                );
+                const isPending = existingReg && !isRejected && !isApproved;
+
                 return (
                   <div
                     key={league.auctionId}
                     className={`rounded-2xl border transition-all duration-200 flex flex-col justify-between overflow-hidden group ${
-                      existingReg
-                        ? 'bg-gradient-to-b from-slate-900/90 to-slate-950/90 border-emerald-500/40 shadow-lg shadow-emerald-500/5'
+                      isApproved
+                        ? 'bg-gradient-to-b from-slate-900/90 to-slate-950/90 border-emerald-500/50 shadow-lg shadow-emerald-500/10'
+                        : isRejected
+                        ? 'bg-gradient-to-b from-slate-900/90 to-slate-950/90 border-rose-500/40 shadow-lg shadow-rose-500/5'
+                        : isPending
+                        ? 'bg-gradient-to-b from-slate-900/90 to-slate-950/90 border-amber-500/40 shadow-lg shadow-amber-500/5'
                         : isOpen
                         ? 'bg-gradient-to-b from-slate-900/90 to-slate-950/90 border-slate-800 hover:border-emerald-500/50 hover:shadow-xl hover:shadow-emerald-500/5'
                         : isUpcoming
@@ -507,10 +613,22 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                           <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400 font-mono text-[10px] font-bold uppercase">
                             {league.seasonCode || 'LEAGUE'}
                           </span>
-                          {existingReg && (
+                          {isApproved && (
                             <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold text-[9px] font-mono flex items-center gap-1">
                               <Check className="w-3 h-3 text-emerald-400" />
-                              APPLIED
+                              IN AUCTION POOL
+                            </span>
+                          )}
+                          {isPending && (
+                            <span className="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold text-[9px] font-mono flex items-center gap-1">
+                              <Clock className="w-3 h-3 text-amber-400" />
+                              UNDER REVIEW
+                            </span>
+                          )}
+                          {isRejected && (
+                            <span className="px-2 py-0.5 rounded-md bg-rose-500/20 border border-rose-500/40 text-rose-300 font-bold text-[9px] font-mono flex items-center gap-1">
+                              <X className="w-3 h-3 text-rose-400" />
+                              REJECTED
                             </span>
                           )}
                         </div>
@@ -577,7 +695,16 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
 
                     {/* Card Action Button */}
                     <div className="p-4 bg-slate-950/80 border-t border-slate-800/80">
-                      {existingReg ? (
+                      {isRejected ? (
+                        <button
+                          type="button"
+                          onClick={() => handleOpenApplyModal(league, true)}
+                          className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 text-slate-950 font-bold text-xs shadow-lg flex items-center justify-center gap-2 transition cursor-pointer"
+                        >
+                          <RefreshCw className="w-4 h-4" />
+                          <span>Application Rejected - Click to Re-Apply</span>
+                        </button>
+                      ) : isApproved ? (
                         <button
                           type="button"
                           onClick={() => {
@@ -588,15 +715,29 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                           className="w-full py-2.5 px-4 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
                         >
                           <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                          <span>Already Applied - View Details</span>
+                          <span>Approved & In Auction - View Details</span>
+                        </button>
+                      ) : isPending ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAlreadyAppliedLeague(league);
+                            setAlreadyAppliedRegistration(existingReg);
+                            setIsAlreadyAppliedModalOpen(true);
+                          }}
+                          className="w-full py-2.5 px-4 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
+                        >
+                          <Clock className="w-4 h-4 text-amber-400" />
+                          <span>Under Review - View Details</span>
                         </button>
                       ) : isOpen ? (
                         <button
                           type="button"
-                          onClick={() => handleSelectTournamentToRegister(league)}
+                          onClick={() => handleOpenApplyModal(league)}
                           className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition cursor-pointer"
                         >
-                          <span>Register / Nominate for League</span>
+                          <Sparkles className="w-4 h-4" />
+                          <span>{isUserLoggedIn ? '1-Click Nominate & Apply' : 'Register / Nominate for League'}</span>
                           <ArrowRight className="w-4 h-4" />
                         </button>
                       ) : isUpcoming ? (
@@ -632,6 +773,180 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
             </div>
           )}
         </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* 1-CLICK QUICK NOMINATION CONFIRMATION MODAL */}
+      {/* ========================================================================= */}
+      {isQuickNominateModalOpen && selectedLeagueForModal && (
+        <Modal
+          isOpen={isQuickNominateModalOpen}
+          onClose={() => setIsQuickNominateModalOpen(false)}
+          title="Confirm Player Nomination"
+          subtitle="Directly submit your player application to the tournament organizer"
+          maxWidth="lg"
+        >
+          <div className="space-y-5 animate-in fade-in">
+            {/* Target Tournament Summary Banner */}
+            <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/15 via-slate-950 to-slate-900 border border-amber-500/30 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+                  <Trophy className="w-5 h-5" />
+                </div>
+                <div>
+                  <span className="text-[10px] font-bold text-amber-400 font-mono uppercase">TOURNAMENT</span>
+                  <h4 className="text-base font-black text-white">{selectedLeagueForModal.leagueName}</h4>
+                  <span className="text-xs text-slate-400 font-mono">Season Code: {selectedLeagueForModal.seasonCode || 'LEAGUE'}</span>
+                </div>
+              </div>
+              <div className="text-right">
+                <span className="text-[10px] text-slate-500 block uppercase font-mono">Entry Fee</span>
+                <span className="text-sm font-black text-emerald-400 font-mono">
+                  {selectedLeagueForModal.registrationFee ? `₹${selectedLeagueForModal.registrationFee}` : 'Free Entry'}
+                </span>
+              </div>
+            </div>
+
+            {/* Quick Nomination Form Fields */}
+            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3.5 text-xs">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-800/80">
+                <span className="text-slate-400 font-bold uppercase text-[10px] tracking-wider font-mono">
+                  Player Application Profile
+                </span>
+                {user && (
+                  <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-[10px] font-bold font-mono text-emerald-300 border border-emerald-500/30">
+                    LOGGED IN: {user.fullName || user.username}
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-400 text-[11px] mb-1 font-semibold">First Name *</label>
+                  <input
+                    type="text"
+                    value={quickNominateData.firstName}
+                    onChange={(e) => setQuickNominateData(prev => ({ ...prev, firstName: e.target.value }))}
+                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500 font-semibold"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-400 text-[11px] mb-1 font-semibold">Last Name</label>
+                  <input
+                    type="text"
+                    value={quickNominateData.lastName}
+                    onChange={(e) => setQuickNominateData(prev => ({ ...prev, lastName: e.target.value }))}
+                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500 font-semibold"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-400 text-[11px] mb-1 font-semibold">Playing Role *</label>
+                  <select
+                    value={quickNominateData.playerType}
+                    onChange={(e) => setQuickNominateData(prev => ({ ...prev, playerType: Number(e.target.value) }))}
+                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500"
+                  >
+                    <option value={1}>🏏 Pure Batsman</option>
+                    <option value={2}>🎯 Pure Bowler</option>
+                    <option value={3}>⚡ All-Rounder</option>
+                    <option value={4}>🧤 Wicket Keeper</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-slate-400 text-[11px] mb-1 font-semibold">Batting Style</label>
+                  <select
+                    value={quickNominateData.battingStyle}
+                    onChange={(e) => setQuickNominateData(prev => ({ ...prev, battingStyle: Number(e.target.value) }))}
+                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500"
+                  >
+                    <option value={1}>Right Hand</option>
+                    <option value={2}>Left Hand</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Admin Decision Notice for Base Price */}
+              <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] flex items-center gap-2">
+                <Shield className="w-4 h-4 text-amber-400 shrink-0" />
+                <span>
+                  <strong>Auction Base Price:</strong> Evaluated & assigned by League Administrator during application review.
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-slate-400 text-[11px] mb-1 font-semibold">Email *</label>
+                  <input
+                    type="email"
+                    value={quickNominateData.email}
+                    onChange={(e) => setQuickNominateData(prev => ({ ...prev, email: e.target.value }))}
+                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 text-xs focus:outline-none focus:border-amber-500 font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-slate-400 text-[11px] mb-1 font-semibold">Phone Number *</label>
+                  <input
+                    type="tel"
+                    value={quickNominateData.phoneNumber}
+                    onChange={(e) => setQuickNominateData(prev => ({ ...prev, phoneNumber: e.target.value }))}
+                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 text-xs focus:outline-none focus:border-amber-500 font-mono"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Actions */}
+            <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsQuickNominateModalOpen(false);
+                  setFormData(prev => ({ ...prev, auctionId: (selectedLeagueForModal.auctionId || selectedLeagueForModal.seasonId).toString() }));
+                  setActiveTab('form');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs transition"
+              >
+                Fill Full Registration Form Instead
+              </button>
+
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => setIsQuickNominateModalOpen(false)}
+                  className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400 font-semibold text-xs transition"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleConfirmQuickNomination}
+                  disabled={isSubmitting || !quickNominateData.firstName || !quickNominateData.email}
+                  className="flex-1 sm:flex-initial px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 disabled:opacity-50 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <div className="w-3.5 h-3.5 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
+                      <span>Submitting...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-4 h-4" />
+                      <span>⚡ 1-Click Confirm & Nominate</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </Modal>
       )}
 
       {/* ========================================================================= */}
@@ -1043,16 +1358,11 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-400 mb-1.5">Requested Base Price (₹)</label>
-                    <input
-                      type="number"
-                      name="requestedBasePrice"
-                      value={formData.requestedBasePrice}
-                      onChange={handleChange}
-                      step="500000"
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs font-mono"
-                    />
-                    <span className="text-[10px] text-amber-400 font-mono mt-0.5 block">{formatCurrency(formData.requestedBasePrice)}</span>
+                    <label className="block text-xs font-semibold text-slate-400 mb-1.5">Auction Base Price</label>
+                    <div className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-2.5 text-amber-400 text-xs font-mono flex items-center gap-2">
+                      <Shield className="w-4 h-4 text-amber-400 shrink-0" />
+                      <span>Assigned by League Admin upon Approval</span>
+                    </div>
                   </div>
                 </div>
 

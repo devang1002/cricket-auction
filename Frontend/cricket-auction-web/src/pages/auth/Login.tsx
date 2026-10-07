@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { playerApi } from '../../api/playerApi';
 import { teamApi } from '../../api/teamApi';
+import { authApi } from '../../api/authApi';
 
 export const Login: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -187,7 +188,7 @@ export const Login: React.FC = () => {
     setSuccess(null);
 
     if (!playerForm.firstName || !playerForm.lastName || !playerForm.email || !playerForm.phoneNumber || !playerForm.password) {
-      setError('Please fill in all mandatory player fields.');
+      setError('Please fill in all mandatory fields.');
       return;
     }
 
@@ -198,35 +199,26 @@ export const Login: React.FC = () => {
 
     setLoading(true);
     try {
-      const payload = {
-        auctionId: Number(playerForm.auctionId) || 1,
-        firstName: playerForm.firstName,
-        lastName: playerForm.lastName,
-        email: playerForm.email,
-        phoneNumber: playerForm.phoneNumber,
-        country: playerForm.country,
-        city: playerForm.city || 'Mumbai',
-        playerType: Number(playerForm.playerType),
-        battingStyle: Number(playerForm.battingStyle),
-        bowlingStyle: Number(playerForm.bowlingStyle),
-        requestedBasePrice: Number(playerForm.requestedBasePrice),
+      const fullName = `${playerForm.firstName} ${playerForm.lastName}`.trim();
+      await authApi.registerUser({
+        fullName,
+        email: playerForm.email.trim().toLowerCase(),
+        phoneNumber: playerForm.phoneNumber.trim(),
         password: playerForm.password
-      };
-
-      await playerApi.selfNominatePlayer(payload);
+      });
 
       // Auto-login immediately with newly created credentials
       try {
-        await login(playerForm.email, playerForm.password);
-        navigate('/');
+        await login(playerForm.email.trim(), playerForm.password);
+        navigate('/tournaments/register');
       } catch {
-        setSuccess('Player nomination submitted! Please sign in using your Email and Password.');
+        setSuccess('Account created successfully! Please sign in using your Email and Password.');
         setLoginIdentifier(playerForm.email);
         setLoginPassword(playerForm.password);
         setActiveTab('login');
       }
     } catch (err: any) {
-      setError(err.message || 'Failed to submit player nomination.');
+      setError(err.message || 'Failed to create account.');
     } finally {
       setLoading(false);
     }
@@ -306,7 +298,7 @@ export const Login: React.FC = () => {
               }`}
             >
               <UserPlus className="w-4 h-4" />
-              <span>Player Sign Up</span>
+              <span>Sign Up / Create Account</span>
             </button>
           </div>
 
@@ -555,10 +547,13 @@ export const Login: React.FC = () => {
           {/* ========================================================================= */}
           {/* TAB 3: PLAYER SIGN UP */}
           {/* ========================================================================= */}
+          {/* ========================================================================= */}
+          {/* TAB 3: CREATE USER ACCOUNT */}
+          {/* ========================================================================= */}
           {activeTab === 'player' && (
             <div className="space-y-4 animate-in fade-in text-xs">
               <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs">
-                🏏 Self-nominate your profile for the upcoming league auction pool. Once approved by the administrator, you will be eligible for bidding.
+                ✨ Create your player / audience user account. Once registered, you can browse all tournament seasons and apply or nominate with 1 click anytime!
               </div>
 
               <form onSubmit={handlePlayerSubmit} className="space-y-3.5">
@@ -568,7 +563,7 @@ export const Login: React.FC = () => {
                     <input
                       type="text"
                       required
-                      placeholder="e.g. Hardik"
+                      placeholder="e.g. Prem"
                       value={playerForm.firstName}
                       onChange={(e) => setPlayerForm({ ...playerForm, firstName: e.target.value })}
                       className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-600 focus:border-emerald-400 focus:outline-none"
@@ -580,7 +575,7 @@ export const Login: React.FC = () => {
                     <input
                       type="text"
                       required
-                      placeholder="e.g. Pandya"
+                      placeholder="e.g. Mistry"
                       value={playerForm.lastName}
                       onChange={(e) => setPlayerForm({ ...playerForm, lastName: e.target.value })}
                       className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-600 focus:border-emerald-400 focus:outline-none"
@@ -590,11 +585,11 @@ export const Login: React.FC = () => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-semibold text-slate-300 mb-1">Email Address *</label>
+                    <label className="block font-semibold text-slate-300 mb-1">Email Address (Login Username) *</label>
                     <input
                       type="email"
                       required
-                      placeholder="player@cricketmail.com"
+                      placeholder="prem@example.com"
                       value={playerForm.email}
                       onChange={(e) => setPlayerForm({ ...playerForm, email: e.target.value })}
                       className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-600 focus:border-emerald-400 focus:outline-none"
@@ -610,44 +605,6 @@ export const Login: React.FC = () => {
                       value={playerForm.phoneNumber}
                       onChange={(e) => setPlayerForm({ ...playerForm, phoneNumber: e.target.value })}
                       className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-600 focus:border-emerald-400 focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div>
-                    <label className="block font-semibold text-slate-300 mb-1">Playing Role *</label>
-                    <select
-                      value={playerForm.playerType}
-                      onChange={(e) => setPlayerForm({ ...playerForm, playerType: Number(e.target.value) })}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-emerald-400 focus:outline-none"
-                    >
-                      <option value={1}>Batter</option>
-                      <option value={2}>Bowler</option>
-                      <option value={3}>All-Rounder</option>
-                      <option value={4}>Wicket-Keeper</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block font-semibold text-slate-300 mb-1">Batting Style</label>
-                    <select
-                      value={playerForm.battingStyle}
-                      onChange={(e) => setPlayerForm({ ...playerForm, battingStyle: Number(e.target.value) })}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-emerald-400 focus:outline-none"
-                    >
-                      <option value={1}>Right Hand</option>
-                      <option value={2}>Left Hand</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block font-semibold text-slate-300 mb-1">Base Price (₹)</label>
-                    <input
-                      type="number"
-                      value={playerForm.requestedBasePrice}
-                      onChange={(e) => setPlayerForm({ ...playerForm, requestedBasePrice: Number(e.target.value) })}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:border-emerald-400 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -681,9 +638,10 @@ export const Login: React.FC = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-white font-extrabold text-xs uppercase tracking-wider transition shadow-lg shadow-emerald-500/20 disabled:opacity-50"
+                  className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-white font-extrabold text-xs uppercase tracking-wider transition shadow-lg shadow-emerald-500/20 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
                 >
-                  {loading ? 'Submitting Nomination...' : 'Submit Player Nomination'}
+                  <UserPlus className="w-4 h-4" />
+                  <span>{loading ? 'Creating Account...' : 'Create Account & Sign In'}</span>
                 </button>
               </form>
             </div>

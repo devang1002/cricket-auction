@@ -155,6 +155,7 @@ namespace CricketAuction.Application.DTOs.Player
         public int PlayerId { get; set; }
         public int CategoryId { get; set; }
         public decimal? CustomBasePrice { get; set; }
+        public decimal? BasePrice { get; set; }
         public int? JerseyNumber { get; set; }
         public int SetNumber { get; set; } = 1;
     }
@@ -165,16 +166,29 @@ namespace CricketAuction.Application.DTOs.Player
         public List<int> PlayerIds { get; set; } = new List<int>();
         public int CategoryId { get; set; }
         public decimal? CustomBasePrice { get; set; }
+        public decimal? BasePrice { get; set; }
         public int SetNumber { get; set; } = 1;
     }
 
     public class ApproveRegistrationDto
     {
         public int RegistrationId { get; set; }
-        public bool IsApproved { get; set; }
+        public bool IsApproved { get; set; } = true;
         public int? CategoryId { get; set; }
         public decimal? FinalBasePrice { get; set; }
+        public decimal? BasePrice { get; set; }
         public int? SetNumber { get; set; }
+    }
+
+    public class BulkUpdateRegistrationsDto
+    {
+        public int? AuctionId { get; set; }
+        public List<int> RegistrationIds { get; set; } = new List<int>();
+        public int? CategoryId { get; set; }
+        public decimal? BasePrice { get; set; }
+        public decimal? CustomBasePrice { get; set; }
+        public int? SetNumber { get; set; }
+        public bool? IsApproved { get; set; } = true;
     }
 
     public class SelfNominatePlayerDto

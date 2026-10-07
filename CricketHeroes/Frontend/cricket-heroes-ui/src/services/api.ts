@@ -189,7 +189,7 @@ export const cricketApi = {
 
   // Settings & Audit Logs
   getSettings: () => api.get<ApiResponse<any[]>>('/settings'),
-  updateSetting: (key: string, value: string) => api.put<ApiResponse<boolean>>(`/settings/${encodeURIComponent(key)}`, value),
+  updateSetting: (key: string, value: string) => api.put<ApiResponse<boolean>>(`/settings/${encodeURIComponent(key)}`, { value, settingValue: value }),
   getAuditLogs: (params?: { pageNumber?: number; pageSize?: number; module?: string }) =>
     api.get<ApiResponse<PagedResponse<any>>>('/audit-logs', { params }),
 

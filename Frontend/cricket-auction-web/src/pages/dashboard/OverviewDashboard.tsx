@@ -44,9 +44,12 @@ import {
 } from '../../types';
 import { formatCurrency, formatPlayerType, formatDate } from '../../utils/formatters';
 import { useAuctionStatus } from '../../hooks/useAuctionStatus';
+import { useAuth } from '../../contexts/AuthContext';
 
 export const OverviewDashboard: React.FC = () => {
   const navigate = useNavigate();
+  const { user, hasAdminPrivileges, isSuperAdmin, isAdmin, isAuctioneer } = useAuth();
+  const isOrganizer = hasAdminPrivileges || isAuctioneer;
   const { isLive: hookIsLive, status: hookStatus, auctionName: hookAuctionName, activeAuctionId: hookAuctionId } = useAuctionStatus();
   
   const [seasons, setSeasons] = useState<Season[]>([]);
@@ -260,30 +263,33 @@ export const OverviewDashboard: React.FC = () => {
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={async () => {
-              try {
-                const res = await auctionApi.syncToCricketHeroes(selectedAuctionId);
-                alert(res?.data?.message || res?.message || 'Successfully synced auction squads to CricketHeroes!');
-              } catch (err: any) {
-                alert(err?.response?.data?.message || 'Failed to sync to CricketHeroes. Ensure CricketHeroes backend is running.');
-              }
-            }}
-            className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black font-extrabold flex items-center gap-1.5 shadow-md shadow-amber-500/20 transition cursor-pointer"
-            title="Sync squads to CricketHeroes Match Engine"
-          >
-            <Zap className="w-3.5 h-3.5 fill-black" />
-            <span>Sync to CricketHeroes</span>
-          </button>
+          {isOrganizer && (
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  const res = await auctionApi.syncToCricketHeroes(selectedAuctionId);
+                  alert(res?.data?.message || res?.message || 'Successfully synced auction squads to CricketHeroes!');
+                } catch (err: any) {
+                  alert(err?.response?.data?.message || 'Failed to sync to CricketHeroes. Ensure CricketHeroes backend is running.');
+                }
+              }}
+              className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black font-extrabold flex items-center gap-1.5 shadow-md shadow-amber-500/20 transition cursor-pointer"
+              title="Sync squads to CricketHeroes Match Engine (Organizer Only)"
+            >
+              <Zap className="w-3.5 h-3.5 fill-black" />
+              <span>Sync to CricketHeroes</span>
+            </button>
+          )}
 
           <a
-            href="http://localhost:5175"
+            href={isOrganizer ? "http://localhost:5175/admin/matches" : "http://localhost:5175/matches"}
             target="_blank"
             rel="noreferrer"
             className="px-3.5 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white font-bold flex items-center gap-1.5 transition"
+            title={isOrganizer ? "Open CricketHeroes Organizer Admin Console" : "Open CricketHeroes Match Center"}
           >
-            <span>Match Hub ↗</span>
+            <span>{isOrganizer ? 'Match Hub (Admin) ↗' : 'Match Hub ↗'}</span>
           </a>
         </div>
       </div>
@@ -326,15 +332,29 @@ export const OverviewDashboard: React.FC = () => {
             <div className="pt-2 flex flex-wrap items-center gap-3">
               {isCurrentAuctionCompleted ? (
                 <>
-                  <a
-                    href="http://localhost:5175/admin/matches"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-black font-black text-sm uppercase tracking-wide transition shadow-xl shadow-emerald-500/25 flex items-center space-x-2 font-display hover:scale-[1.02]"
-                  >
-                    <Zap className="w-4 h-4 fill-black" />
-                    <span>Schedule Matches in CricketHeroes ↗</span>
-                  </a>
+                  {isOrganizer ? (
+                    <a
+                      href="http://localhost:5175/admin/matches"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-black font-black text-sm uppercase tracking-wide transition shadow-xl shadow-emerald-500/25 flex items-center space-x-2 font-display hover:scale-[1.02]"
+                      title="Organizer Match Scheduling Panel"
+                    >
+                      <Zap className="w-4 h-4 fill-black" />
+                      <span>Schedule Matches in CricketHeroes ↗</span>
+                    </a>
+                  ) : (
+                    <a
+                      href="http://localhost:5175/matches"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black text-sm uppercase tracking-wide transition shadow-xl shadow-blue-500/25 flex items-center space-x-2 font-display hover:scale-[1.02]"
+                      title="Explore Fixtures & Live Match Scorecards"
+                    >
+                      <Activity className="w-4 h-4 text-white" />
+                      <span>View Match Fixtures & Scores ↗</span>
+                    </a>
+                  )}
 
                   <Link
                     to="/gallery/teams"
@@ -475,15 +495,29 @@ export const OverviewDashboard: React.FC = () => {
 
               {/* Quick Jump Action */}
               {isCurrentAuctionCompleted ? (
-                <a
-                  href="http://localhost:5175/admin/matches"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w-full py-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-xs font-bold font-mono transition flex items-center justify-center space-x-1.5"
-                >
-                  <span>Launch CricketHeroes Match Scorer</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
+                isOrganizer ? (
+                  <a
+                    href="http://localhost:5175/admin/matches"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="w-full py-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-xs font-bold font-mono transition flex items-center justify-center space-x-1.5"
+                    title="Launch Match Scorer in CricketHeroes (Organizer Only)"
+                  >
+                    <span>Launch CricketHeroes Match Scorer</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                ) : (
+                  <a
+                    href="http://localhost:5175/matches"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="w-full py-2.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/30 text-blue-400 text-xs font-bold font-mono transition flex items-center justify-center space-x-1.5"
+                    title="View Tournament Matches & Scorecards"
+                  >
+                    <span>View Tournament Match Fixtures</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )
               ) : (
                 <Link
                   to={`/auction/${selectedAuctionId}`}

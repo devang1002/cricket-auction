@@ -158,6 +158,7 @@ namespace CricketAuction.Application.Interfaces.Services
         Task<ApiResponse<PlayerRegistrationDto>> RegisterPlayerAsync(RegisterPlayerDto request);
         Task<ApiResponse> BulkRegisterPlayersAsync(BulkRegisterPlayersDto request);
         Task<ApiResponse<PlayerRegistrationDto>> ApproveRegistrationAsync(ApproveRegistrationDto request);
+        Task<ApiResponse> BulkUpdateRegistrationsAsync(BulkUpdateRegistrationsDto request);
         Task<ApiResponse<PlayerRegistrationDto>> SelfNominatePlayerAsync(SelfNominatePlayerDto request);
     }
 

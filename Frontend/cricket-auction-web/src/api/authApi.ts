@@ -23,5 +23,13 @@ export const authApi = {
     if (!res.data.success) {
       throw new Error(res.data.message || 'Failed to change password');
     }
+  },
+
+  registerUser: async (data: { fullName: string; email: string; password: string; phoneNumber?: string; username?: string }): Promise<User> => {
+    const res = await apiClient.post<ApiResponse<User>>('/auth/signup', data);
+    if (!res.data.success || !res.data.data) {
+      throw new Error(res.data.message || 'Registration failed');
+    }
+    return res.data.data;
   }
 };

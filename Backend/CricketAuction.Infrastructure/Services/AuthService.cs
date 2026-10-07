@@ -130,16 +130,26 @@ namespace CricketAuction.Infrastructure.Services
 
         public async Task<ApiResponse<UserDto>> RegisterUserAsync(RegisterUserDto request)
         {
-            var usernameExists = await _unitOfWork.Users.AnyAsync(u => u.Username == request.Username);
-            if (usernameExists)
+            if (string.IsNullOrWhiteSpace(request.Username))
             {
-                return ApiResponse<UserDto>.Fail("Username already exists.");
+                request.Username = !string.IsNullOrWhiteSpace(request.Email)
+                    ? request.Email.Split('@')[0].ToLower()
+                    : (request.FullName ?? "user").Replace(" ", "").ToLower();
             }
 
-            var emailExists = await _unitOfWork.Users.AnyAsync(u => u.Email == request.Email);
+            var baseUsername = request.Username.Trim().ToLower();
+            var username = baseUsername;
+            int suffix = 1;
+            while (await _unitOfWork.Users.AnyAsync(u => u.Username == username))
+            {
+                username = $"{baseUsername}{suffix++}";
+            }
+            request.Username = username;
+
+            var emailExists = await _unitOfWork.Users.AnyAsync(u => u.Email == request.Email.Trim());
             if (emailExists)
             {
-                return ApiResponse<UserDto>.Fail("Email already exists.");
+                return ApiResponse<UserDto>.Fail("An account with this email address already exists.");
             }
 
             var user = _mapper.Map<User>(request);

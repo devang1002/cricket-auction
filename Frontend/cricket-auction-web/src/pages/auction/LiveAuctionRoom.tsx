@@ -91,23 +91,25 @@ export const LiveAuctionRoom: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-3 text-xs font-mono">
-          <button
-            onClick={async () => {
-              try {
-                const res = await auctionApi.syncToCricketHeroes(auctionId);
-                alert(res?.data?.message || res?.message || 'Successfully synced auction squads to CricketHeroes!');
-              } catch (err: any) {
-                alert(err?.response?.data?.message || 'Failed to sync to CricketHeroes. Ensure CricketHeroes backend is running.');
-              }
-            }}
-            className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black font-bold text-xs flex items-center gap-1.5 shadow-md shadow-amber-500/20 transition cursor-pointer"
-            title="Sync sold rosters to CricketHeroes for match scoring and fixtures"
-          >
-            <span>⚡ Sync to CricketHeroes</span>
-          </button>
+          {(isSuperAdmin || isAdmin || isAuctioneer) && (
+            <button
+              onClick={async () => {
+                try {
+                  const res = await auctionApi.syncToCricketHeroes(auctionId);
+                  alert(res?.data?.message || res?.message || 'Successfully synced auction squads to CricketHeroes!');
+                } catch (err: any) {
+                  alert(err?.response?.data?.message || 'Failed to sync to CricketHeroes. Ensure CricketHeroes backend is running.');
+                }
+              }}
+              className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black font-bold text-xs flex items-center gap-1.5 shadow-md shadow-amber-500/20 transition cursor-pointer"
+              title="Sync sold rosters to CricketHeroes for match scoring and fixtures (Organizer Only)"
+            >
+              <span>⚡ Sync to CricketHeroes</span>
+            </button>
+          )}
 
           <a
-            href="http://localhost:5175"
+            href={isSuperAdmin || isAdmin || isAuctioneer ? "http://localhost:5175/admin/matches" : "http://localhost:5175"}
             target="_blank"
             rel="noreferrer"
             className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1 transition"

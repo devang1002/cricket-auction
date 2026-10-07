@@ -55,7 +55,7 @@ export default function App() {
         <Route path="/matches" element={<MatchesPage />} />
         <Route path="/matches/:id" element={<MatchDetailPage />} />
         <Route path="/heroes" element={<HeroesPage />} />
-        <Route path="/rankings" element={<RankingsPage />} />
+        <Route path="/rankings" element={<Navigate to="/heroes" replace />} />
         <Route path="/records" element={<RecordsPage />} />
         <Route path="/news" element={<NewsPage />} />
         <Route path="/news/:slug" element={<NewsDetailPage />} />
@@ -73,9 +73,9 @@ export default function App() {
         <Route path="tournaments" element={<AdminTournaments />} />
         <Route path="matches" element={<AdminMatches />} />
         <Route path="live-scorer" element={<AdminLiveScorer />} />
-        <Route path="hero-config" element={<AdminHeroConfig />} />
-        <Route path="rankings" element={<AdminRankings />} />
-        <Route path="achievements" element={<AdminAchievements />} />
+        <Route path="hero-config" element={<Navigate to="/admin/dashboard" replace />} />
+        <Route path="rankings" element={<Navigate to="/admin/dashboard" replace />} />
+        <Route path="achievements" element={<Navigate to="/admin/dashboard" replace />} />
         <Route path="records" element={<AdminRecords />} />
         <Route path="news" element={<AdminNews />} />
         <Route path="users" element={<AdminUsers />} />
