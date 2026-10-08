@@ -7,7 +7,8 @@ import { auctionApi } from '../../api/auctionApi';
 import { formatCurrency } from '../../utils/formatters';
 import { 
   Plus, Users, Edit2, Trash2, Coins, Shield, CheckCircle2, 
-  Clock, AlertTriangle, XCircle, Check, Search, Filter, Sparkles, UserCheck 
+  Clock, AlertTriangle, XCircle, Check, Search, Filter, Sparkles, UserCheck,
+  Upload, Image as ImageIcon
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 
@@ -154,6 +155,21 @@ export const TeamManagement: React.FC = () => {
       isApproved: true
     });
     setIsApproveModalOpen(true);
+  };
+
+  const handleLogoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 2 * 1024 * 1024) {
+        alert('File size exceeds 2MB limit. Please choose a smaller image.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setFormData((prev) => ({ ...prev, logo: reader.result as string }));
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -326,9 +342,23 @@ export const TeamManagement: React.FC = () => {
                 <div>
                   {/* Status & Season Badges */}
                   <div className="flex items-center justify-between mb-3">
-                    <span className="px-2.5 py-1 rounded-lg text-xs font-mono font-black text-black shadow-md" style={{ backgroundColor: team.primaryColor || '#f59e0b' }}>
-                      {team.shortCode || team.teamName.slice(0, 3)}
-                    </span>
+                    <div className="flex items-center gap-2.5">
+                      <div
+                        className="w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center border border-white/20 shadow-md shrink-0"
+                        style={{ backgroundColor: team.primaryColor || '#f59e0b' }}
+                      >
+                        {team.logo ? (
+                          <img src={team.logo} alt={team.teamName} className="w-full h-full object-cover" />
+                        ) : (
+                          <span className="text-xs font-mono font-black text-black">
+                            {team.shortCode || team.teamName.slice(0, 3)}
+                          </span>
+                        )}
+                      </div>
+                      <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-white/10 text-white border border-white/20">
+                        {team.shortCode}
+                      </span>
+                    </div>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1">
                       <Clock className="w-3 h-3" /> PENDING REVIEW
                     </span>
@@ -437,12 +467,23 @@ export const TeamManagement: React.FC = () => {
                 <div>
                   {/* Header */}
                   <div className="flex items-center justify-between mb-3">
-                    <span
-                      className="px-2.5 py-1 rounded-lg text-xs font-black text-black font-mono shadow-md"
-                      style={{ backgroundColor: team.primaryColor || '#f59e0b' }}
-                    >
-                      {team.shortCode || team.teamName.slice(0, 3)}
-                    </span>
+                    <div className="flex items-center gap-2.5">
+                      <div
+                        className="w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center border border-white/20 shadow-md shrink-0"
+                        style={{ backgroundColor: team.primaryColor || '#f59e0b' }}
+                      >
+                        {team.logo ? (
+                          <img src={team.logo} alt={team.teamName} className="w-full h-full object-cover" />
+                        ) : (
+                          <span className="text-xs font-mono font-black text-black">
+                            {team.shortCode || team.teamName.slice(0, 3)}
+                          </span>
+                        )}
+                      </div>
+                      <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-white/10 text-white border border-white/20">
+                        {team.shortCode}
+                      </span>
+                    </div>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                       ACTIVE
                     </span>
@@ -732,6 +773,70 @@ export const TeamManagement: React.FC = () => {
                   value={formData.primaryColor}
                   onChange={(e) => setFormData({ ...formData, primaryColor: e.target.value })}
                   className="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Franchise Logo Upload Section */}
+          <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <label className="font-semibold text-slate-300 flex items-center gap-1.5">
+                <ImageIcon className="w-4 h-4 text-amber-400" />
+                <span>Franchise Team Logo (Upload Image)</span>
+              </label>
+              {formData.logo && (
+                <button
+                  type="button"
+                  onClick={() => setFormData((prev) => ({ ...prev, logo: '' }))}
+                  className="text-[11px] text-red-400 hover:text-red-300 flex items-center gap-1"
+                >
+                  <Trash2 className="w-3 h-3" />
+                  <span>Remove</span>
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-3.5">
+              <div
+                className="w-12 h-12 rounded-xl border-2 border-slate-700 overflow-hidden flex items-center justify-center shrink-0 shadow-inner"
+                style={{ backgroundColor: formData.primaryColor || '#004ba0' }}
+              >
+                {formData.logo ? (
+                  <img
+                    src={formData.logo}
+                    alt="Logo Preview"
+                    className="w-full h-full object-cover"
+                    onError={() => setFormData((prev) => ({ ...prev, logo: '' }))}
+                  />
+                ) : (
+                  <span className="font-bold text-white text-xs">
+                    {formData.shortCode || 'LOGO'}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex-1 space-y-1.5">
+                <div className="flex items-center gap-2">
+                  <label className="cursor-pointer px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs flex items-center gap-1.5 shadow-md transition">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>Choose Image</span>
+                    <input
+                      type="file"
+                      accept="image/png, image/jpeg, image/webp, image/svg+xml"
+                      onChange={handleLogoFileChange}
+                      className="hidden"
+                    />
+                  </label>
+                  <span className="text-[11px] text-slate-400">or enter image URL</span>
+                </div>
+
+                <input
+                  type="url"
+                  placeholder="https://example.com/logo.png"
+                  value={formData.logo}
+                  onChange={(e) => setFormData({ ...formData, logo: e.target.value })}
+                  className="w-full px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs placeholder:text-slate-600 focus:border-amber-400 focus:outline-none"
                 />
               </div>
             </div>

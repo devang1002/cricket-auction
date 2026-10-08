@@ -20,7 +20,11 @@ import {
   UserPlus,
   LogIn,
   Activity,
-  Award
+  Award,
+  Upload,
+  Image as ImageIcon,
+  Trash2,
+  Shield
 } from 'lucide-react';
 import { playerApi } from '../../api/playerApi';
 import { teamApi } from '../../api/teamApi';
@@ -52,6 +56,7 @@ export const Login: React.FC = () => {
     seasonId: '',
     teamName: '',
     shortCode: '',
+    logo: '',
     ownerName: '',
     ownerEmail: '',
     ownerPhone: '',
@@ -62,6 +67,22 @@ export const Login: React.FC = () => {
     password: '',
     confirmPassword: ''
   });
+
+  const handleLogoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 3 * 1024 * 1024) {
+        setError('Image file is too large. Please select an image under 3MB.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (uploadEvent) => {
+        const result = uploadEvent.target?.result as string;
+        setFranchiseForm((prev) => ({ ...prev, logo: result }));
+      };
+      reader.readAsDataURL(file);
+    }
+  };
 
   // 3. Player Sign Up State
   const [playerForm, setPlayerForm] = useState({
@@ -152,6 +173,7 @@ export const Login: React.FC = () => {
         teamName: franchiseForm.teamName,
         shortCode: franchiseForm.shortCode.toUpperCase(),
         teamCode: franchiseForm.shortCode.toUpperCase(),
+        logo: franchiseForm.logo || undefined,
         ownerName: franchiseForm.ownerName,
         ownerEmail: franchiseForm.ownerEmail,
         ownerPhone: franchiseForm.ownerPhone,
@@ -440,6 +462,72 @@ export const Login: React.FC = () => {
                       onChange={(e) => setFranchiseForm({ ...franchiseForm, teamName: e.target.value })}
                       className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-600 focus:border-blue-400 focus:outline-none"
                     />
+                  </div>
+                </div>
+
+                {/* Franchise Logo Upload Section */}
+                <div className="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <label className="font-semibold text-slate-300 flex items-center gap-1.5">
+                      <ImageIcon className="w-4 h-4 text-blue-400" />
+                      <span>Franchise Team Logo (Upload Image)</span>
+                    </label>
+                    {franchiseForm.logo && (
+                      <button
+                        type="button"
+                        onClick={() => setFranchiseForm((prev) => ({ ...prev, logo: '' }))}
+                        className="text-[11px] text-red-400 hover:text-red-300 flex items-center gap-1"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        <span>Remove</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-3.5">
+                    {/* Live Logo Preview Box */}
+                    <div
+                      className="w-14 h-14 rounded-2xl border-2 border-slate-700 overflow-hidden flex items-center justify-center shrink-0 shadow-inner"
+                      style={{ backgroundColor: franchiseForm.primaryColor || '#1E40AF' }}
+                    >
+                      {franchiseForm.logo ? (
+                        <img
+                          src={franchiseForm.logo}
+                          alt="Franchise Logo Preview"
+                          className="w-full h-full object-cover"
+                          onError={() => setFranchiseForm((prev) => ({ ...prev, logo: '' }))}
+                        />
+                      ) : (
+                        <span className="font-extrabold text-white text-base tracking-wider">
+                          {franchiseForm.shortCode || 'LOGO'}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Upload Actions */}
+                    <div className="flex-1 space-y-1.5">
+                      <div className="flex items-center gap-2">
+                        <label className="cursor-pointer px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-md shadow-blue-500/20 transition">
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>Choose Logo Image</span>
+                          <input
+                            type="file"
+                            accept="image/png, image/jpeg, image/webp, image/svg+xml"
+                            onChange={handleLogoFileChange}
+                            className="hidden"
+                          />
+                        </label>
+                        <span className="text-[11px] text-slate-400">or enter image URL</span>
+                      </div>
+
+                      <input
+                        type="url"
+                        placeholder="https://example.com/team-logo.png"
+                        value={franchiseForm.logo}
+                        onChange={(e) => setFranchiseForm({ ...franchiseForm, logo: e.target.value })}
+                        className="w-full px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs placeholder:text-slate-600 focus:border-blue-400 focus:outline-none"
+                      />
+                    </div>
                   </div>
                 </div>
 
