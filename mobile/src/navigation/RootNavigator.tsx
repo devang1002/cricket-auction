@@ -1,0 +1,102 @@
+import React from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useAuth } from '../store/AuthContext';
+import { AuthNavigator } from './AuthNavigator';
+import { MainTabNavigator } from './MainTabNavigator';
+import { LiveAuctionArenaScreen } from '../screens/auction/LiveAuctionArenaScreen';
+import { AuctioneerHammerConsoleScreen } from '../screens/auction/AuctioneerHammerConsoleScreen';
+import { AuctionScheduleScreen } from '../screens/auction/AuctionScheduleScreen';
+import { TeamProfileScreen } from '../screens/teams/TeamProfileScreen';
+import { SquadManagementScreen } from '../screens/teams/SquadManagementScreen';
+import { PurseHistoryScreen } from '../screens/teams/PurseHistoryScreen';
+import { PlayerDetailScreen } from '../screens/players/PlayerDetailScreen';
+import { PlayerRegistrationScreen } from '../screens/players/PlayerRegistrationScreen';
+import { PlayerApprovalScreen } from '../screens/players/PlayerApprovalScreen';
+import { RegisterFranchiseModal } from '../screens/auth/RegisterFranchiseModal';
+import { NotificationCenterScreen } from '../screens/notifications/NotificationCenterScreen';
+import { SettingsScreen } from '../screens/profile/SettingsScreen';
+import { HelpSupportScreen } from '../screens/profile/HelpSupportScreen';
+import { RulesGuideScreen } from '../screens/profile/RulesGuideScreen';
+import { SeasonManagementScreen } from '../screens/admin/SeasonManagementScreen';
+import { SeasonHubScreen } from '../screens/admin/SeasonHubScreen';
+import { AuctionManagementScreen } from '../screens/admin/AuctionManagementScreen';
+import { RetentionReleaseScreen } from '../screens/admin/RetentionReleaseScreen';
+import { AuctionRulesScreen } from '../screens/admin/AuctionRulesScreen';
+import { AuditLogsScreen } from '../screens/admin/AuditLogsScreen';
+import { AuctionCommandCenterScreen } from '../screens/matches/AuctionCommandCenterScreen';
+import { ScheduleMatchScreen } from '../screens/matches/ScheduleMatchScreen';
+import { MatchHubScreen } from '../screens/matches/MatchHubScreen';
+import { MatchDetailScreen } from '../screens/matches/MatchDetailScreen';
+import { AppLoader } from '../components/ui/AppLoader';
+import { RootStackParamList } from '../types/navigation';
+
+const RootStack = createNativeStackNavigator<RootStackParamList>();
+
+export const RootNavigator: React.FC = () => {
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return <AppLoader fullScreen message="Initializing Cricket Auction..." />;
+  }
+
+  return (
+    <NavigationContainer>
+      <RootStack.Navigator
+        screenOptions={{
+          headerShown: false,
+          animation: 'slide_from_right',
+        }}
+      >
+        {!isAuthenticated ? (
+          <RootStack.Screen name="Auth" component={AuthNavigator} />
+        ) : (
+          <>
+            <RootStack.Screen name="MainTabs" component={MainTabNavigator} />
+            <RootStack.Screen
+              name="LiveAuctionArena"
+              component={LiveAuctionArenaScreen}
+              options={{ animation: 'fade_from_bottom' }}
+            />
+            <RootStack.Screen
+              name="AuctioneerConsole"
+              component={AuctioneerHammerConsoleScreen}
+              options={{ presentation: 'modal' }}
+            />
+            <RootStack.Screen name="AuctionSchedule" component={AuctionScheduleScreen} />
+            <RootStack.Screen name="TeamDetail" component={TeamProfileScreen} />
+            <RootStack.Screen name="SquadManagement" component={SquadManagementScreen} />
+            <RootStack.Screen name="PurseTransactions" component={PurseHistoryScreen} />
+            <RootStack.Screen name="PlayerDetail" component={PlayerDetailScreen} />
+            <RootStack.Screen
+              name="PlayerRegistration"
+              component={PlayerRegistrationScreen}
+              options={{ presentation: 'modal' }}
+            />
+            <RootStack.Screen name="PlayerApproval" component={PlayerApprovalScreen} />
+            <RootStack.Screen
+              name="RegisterFranchise"
+              component={RegisterFranchiseModal}
+              options={{ presentation: 'modal' }}
+            />
+            <RootStack.Screen name="NotificationCenter" component={NotificationCenterScreen} />
+            <RootStack.Screen name="Settings" component={SettingsScreen} />
+            <RootStack.Screen name="HelpSupport" component={HelpSupportScreen} />
+            <RootStack.Screen name="RulesGuide" component={RulesGuideScreen} />
+            <RootStack.Screen name="SeasonManagement" component={SeasonManagementScreen} />
+            <RootStack.Screen name="SeasonHub" component={SeasonHubScreen} />
+            <RootStack.Screen name="AuctionManagement" component={AuctionManagementScreen} />
+            <RootStack.Screen name="RetentionRelease" component={RetentionReleaseScreen} />
+            <RootStack.Screen name="AuctionRulesConfig" component={AuctionRulesScreen} />
+            <RootStack.Screen name="AuditLogs" component={AuditLogsScreen} />
+            {/* CricketHeroes Match Engine & Fixtures */}
+            <RootStack.Screen name="AuctionCommandCenter" component={AuctionCommandCenterScreen} />
+            <RootStack.Screen name="MatchHub" component={MatchHubScreen} />
+            <RootStack.Screen name="ScheduleMatch" component={ScheduleMatchScreen} />
+            <RootStack.Screen name="MatchDetail" component={MatchDetailScreen} />
+          </>
+        )}
+      </RootStack.Navigator>
+    </NavigationContainer>
+  );
+};
