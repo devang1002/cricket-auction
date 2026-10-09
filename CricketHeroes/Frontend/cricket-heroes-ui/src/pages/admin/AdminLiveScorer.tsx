@@ -444,6 +444,31 @@ export default function AdminLiveScorer() {
     }
   };
 
+  const openCompleteMatchModal = () => {
+    if (selectedMatch) {
+      // Auto-compute winner and Cricbuzz-style result summary if available from liveState
+      if (liveState) {
+        const target = liveState.targetRuns || liveState.target;
+        const totOvers = liveState.totalOvers || 20;
+        if (liveState.currentInningsNumber === 2 && target) {
+          if (liveState.totalRuns >= target) {
+            if (liveState.battingTeamId) setWinnerTeamId(liveState.battingTeamId);
+            const wktsLeft = Math.max(1, 10 - liveState.wickets);
+            setResultSummary(`${liveState.battingTeamName} won by ${wktsLeft} wickets`);
+          } else if (liveState.isCompleted || liveState.wickets >= 10 || liveState.overs >= totOvers) {
+            if (liveState.bowlingTeamId) setWinnerTeamId(liveState.bowlingTeamId);
+            const runDiff = Math.max(1, (target - 1) - liveState.totalRuns);
+            setResultSummary(`${liveState.bowlingTeamName} won by ${runDiff} runs`);
+          }
+        } else if (!winnerTeamId) {
+          setWinnerTeamId(selectedMatch.team1Id);
+          setResultSummary(`${selectedMatch.team1Name} won the match`);
+        }
+      }
+    }
+    setShowCompleteMatchModal(true);
+  };
+
   const handleCompleteMatch = async () => {
     if (!selectedMatchId) return;
     try {
@@ -790,7 +815,7 @@ export default function AdminLiveScorer() {
               <button
                 type="button"
                 disabled={isMatchCompleted}
-                onClick={() => setShowCompleteMatchModal(true)}
+                onClick={openCompleteMatchModal}
                 className="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition flex items-center justify-center gap-1.5 disabled:opacity-40 shadow-md cursor-pointer"
               >
                 <Trophy className="w-3.5 h-3.5" /> Finalize Match
@@ -1568,7 +1593,16 @@ export default function AdminLiveScorer() {
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">Winner Team</label>
               <select
                 value={winnerTeamId || ''}
-                onChange={(e) => setWinnerTeamId(Number(e.target.value))}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  setWinnerTeamId(val);
+                  if (val && selectedMatch) {
+                    const chosen = val === selectedMatch.team1Id ? selectedMatch.team1Name : selectedMatch.team2Name;
+                    if (!resultSummary || resultSummary.toUpperCase() === 'WIN' || resultSummary === 'Match completed') {
+                      setResultSummary(`${chosen} won the match`);
+                    }
+                  }
+                }}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white text-xs outline-none font-bold"
               >
                 <option value="">Select Winner Team</option>

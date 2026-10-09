@@ -1466,11 +1466,6 @@ namespace CricketHeroes.Infrastructure.Services
 
             if (match == null) return ApiResponse<MatchDto>.Fail("Match not found.");
 
-            match.Status = "Completed";
-            if (request.WinnerTeamId.HasValue) match.WinnerTeamId = request.WinnerTeamId.Value;
-            if (!string.IsNullOrWhiteSpace(request.ResultSummary)) match.ResultSummary = request.ResultSummary.Trim();
-            if (request.PlayerOfMatchId.HasValue) match.PlayerOfMatchId = request.PlayerOfMatchId.Value;
-
             var innings = await _uow.Repository<MatchInnings>().Query(asNoTracking: false)
                 .Where(i => i.MatchId == match.Id)
                 .ToListAsync(ct);
@@ -1480,12 +1475,59 @@ namespace CricketHeroes.Infrastructure.Services
                 inn.IsCompleted = true;
             }
 
+            var team1 = await _uow.Repository<Team>().Query(asNoTracking: true).FirstOrDefaultAsync(t => t.Id == match.Team1Id, ct);
+            var team2 = await _uow.Repository<Team>().Query(asNoTracking: true).FirstOrDefaultAsync(t => t.Id == match.Team2Id, ct);
+
+            match.Status = "Completed";
+            if (request.WinnerTeamId.HasValue) match.WinnerTeamId = request.WinnerTeamId.Value;
+            if (request.PlayerOfMatchId.HasValue) match.PlayerOfMatchId = request.PlayerOfMatchId.Value;
+
+            // Intelligent ResultSummary calculation if generic
+            string finalResult = request.ResultSummary?.Trim() ?? "";
+            if (string.IsNullOrWhiteSpace(finalResult) || finalResult.Equals("WIN", StringComparison.OrdinalIgnoreCase) || finalResult.Equals("Match completed", StringComparison.OrdinalIgnoreCase))
+            {
+                var inn1 = innings.FirstOrDefault(i => i.InningsNumber == 1);
+                var inn2 = innings.FirstOrDefault(i => i.InningsNumber == 2);
+                if (inn1 != null && inn2 != null)
+                {
+                    if (inn2.TotalRuns > inn1.TotalRuns)
+                    {
+                        var chasingTeam = inn2.BattingTeamId == match.Team1Id ? team1 : team2;
+                        int wktsLeft = Math.Max(1, 10 - inn2.Wickets);
+                        int ballsBowled = (int)Math.Floor(inn2.Overs) * 6 + (int)Math.Round((inn2.Overs - Math.Floor(inn2.Overs)) * 10);
+                        int ballsRemaining = Math.Max(0, (match.TotalOvers * 6) - ballsBowled);
+                        finalResult = $"{chasingTeam?.TeamName ?? "Chasing Team"} won by {wktsLeft} wickets{(ballsRemaining > 0 ? $" (with {ballsRemaining} balls left)" : "")}";
+                        if (!match.WinnerTeamId.HasValue) match.WinnerTeamId = inn2.BattingTeamId;
+                    }
+                    else if (inn1.TotalRuns > inn2.TotalRuns)
+                    {
+                        var defendingTeam = inn1.BattingTeamId == match.Team1Id ? team1 : team2;
+                        int runDiff = inn1.TotalRuns - inn2.TotalRuns;
+                        finalResult = $"{defendingTeam?.TeamName ?? "Defending Team"} won by {runDiff} runs";
+                        if (!match.WinnerTeamId.HasValue) match.WinnerTeamId = inn1.BattingTeamId;
+                    }
+                    else
+                    {
+                        finalResult = "Match Tied (Scores Level)";
+                    }
+                }
+                else if (request.WinnerTeamId.HasValue)
+                {
+                    var winTeam = request.WinnerTeamId.Value == match.Team1Id ? team1 : team2;
+                    finalResult = $"{winTeam?.TeamName ?? "Team"} won the match";
+                }
+                else
+                {
+                    finalResult = "Match completed";
+                }
+            }
+
+            match.ResultSummary = finalResult;
+
             await _uow.SaveChangesAsync(ct);
             await _auditLog.LogActionAsync(userId, "CompleteMatch", "Match", match.Id.ToString(), null, $"Match completed: {match.ResultSummary}", null, ct);
 
-            var team1 = await _uow.Repository<Team>().Query(asNoTracking: true).FirstOrDefaultAsync(t => t.Id == match.Team1Id, ct);
-            var team2 = await _uow.Repository<Team>().Query(asNoTracking: true).FirstOrDefaultAsync(t => t.Id == match.Team2Id, ct);
-            var winner = match.WinnerTeamId.HasValue ? await _uow.Repository<Team>().Query(asNoTracking: true).FirstOrDefaultAsync(t => t.Id == match.WinnerTeamId.Value, ct) : null;
+            var winner = match.WinnerTeamId.HasValue ? (match.WinnerTeamId.Value == match.Team1Id ? team1 : team2) : null;
             var pom = match.PlayerOfMatchId.HasValue ? await _uow.Repository<Player>().Query(asNoTracking: true).FirstOrDefaultAsync(p => p.Id == match.PlayerOfMatchId.Value, ct) : null;
 
             return ApiResponse<MatchDto>.Ok(new MatchDto
@@ -1594,6 +1636,9 @@ namespace CricketHeroes.Infrastructure.Services
 
             if (match == null) return ApiResponse<MatchReportDto>.Fail("Match not found.");
 
+            // Helper to format overs in standard cricket notation (e.g. 2.1, 4.0, 20.0)
+            string FormatOvers(decimal overs) => overs.ToString("0.#");
+
             // Innings summaries
             var inningsSummaries = new List<InningsSummaryReportDto>();
             foreach (var inn in match.Innings.OrderBy(i => i.InningsNumber))
@@ -1603,6 +1648,47 @@ namespace CricketHeroes.Infrastructure.Services
 
                 int totalFours = inn.BattingPerformances.Sum(b => b.Fours);
                 int totalSixes = inn.BattingPerformances.Sum(b => b.Sixes);
+
+                var innBatsmen = inn.BattingPerformances.OrderBy(b => b.BattingPosition).Select(b =>
+                {
+                    var p = playerMap.TryGetValue(b.PlayerId, out var pl) ? pl : null;
+                    return new BattingPerformanceDto
+                    {
+                        Id = b.Id,
+                        InningsId = b.InningsId,
+                        PlayerId = b.PlayerId,
+                        PlayerName = p?.DisplayName ?? "Batsman",
+                        PlayerImage = p?.ProfileImage,
+                        BattingPosition = b.BattingPosition,
+                        Runs = b.Runs,
+                        Balls = b.Balls,
+                        Fours = b.Fours,
+                        Sixes = b.Sixes,
+                        Dismissal = b.Dismissal,
+                        BowlerName = b.BowlerName ?? (b.BowlerId.HasValue && playerMap.TryGetValue(b.BowlerId.Value, out var bl) ? bl.DisplayName : null),
+                        FielderName = b.FielderName ?? (b.FielderId.HasValue && playerMap.TryGetValue(b.FielderId.Value, out var fl) ? fl.DisplayName : null),
+                        IsNotOut = b.IsNotOut
+                    };
+                }).ToList();
+
+                var innBowlers = inn.BowlingPerformances.OrderBy(b => b.Id).Select(b =>
+                {
+                    var p = playerMap.TryGetValue(b.PlayerId, out var pl) ? pl : null;
+                    return new BowlingPerformanceDto
+                    {
+                        Id = b.Id,
+                        InningsId = b.InningsId,
+                        PlayerId = b.PlayerId,
+                        PlayerName = p?.DisplayName ?? "Bowler",
+                        PlayerImage = p?.ProfileImage,
+                        Overs = b.Overs,
+                        Maidens = b.Maidens,
+                        RunsConceded = b.RunsConceded,
+                        Wickets = b.Wickets,
+                        Wides = b.Wides,
+                        NoBalls = b.NoBalls
+                    };
+                }).ToList();
 
                 inningsSummaries.Add(new InningsSummaryReportDto
                 {
@@ -1614,17 +1700,26 @@ namespace CricketHeroes.Infrastructure.Services
                     BowlingTeamId = inn.BowlingTeamId,
                     BowlingTeamName = inn.BowlingTeam?.TeamName ?? "Opponent",
                     BowlingTeamShortName = inn.BowlingTeam?.ShortName ?? "OPP",
+                    BowlingTeamLogo = inn.BowlingTeam?.TeamLogo,
                     TotalRuns = inn.TotalRuns,
                     Wickets = inn.Wickets,
                     Overs = inn.Overs,
+                    FormattedOvers = FormatOvers(inn.Overs),
                     RunRate = inn.Overs > 0 ? Math.Round(inn.TotalRuns / Math.Max(0.1m, inn.Overs), 2) : 0,
                     Fours = totalFours,
                     Sixes = totalSixes,
                     Extras = inn.Extras,
+                    Byes = inn.Byes,
+                    LegByes = inn.LegByes,
+                    Wides = inn.Wides,
+                    NoBalls = inn.NoBalls,
+                    PenaltyRuns = inn.PenaltyRuns,
                     TopBatsmanName = topBat?.Player?.DisplayName ?? "None",
                     TopBatsmanScore = topBat != null ? $"{topBat.Runs} ({topBat.Balls}b, {topBat.Fours}x4, {topBat.Sixes}x6)" : "-",
                     TopBowlerName = topBowl?.Player?.DisplayName ?? "None",
-                    TopBowlerFigures = topBowl != null ? $"{topBowl.Wickets}/{topBowl.RunsConceded} ({topBowl.Overs:0.1} ov)" : "-"
+                    TopBowlerFigures = topBowl != null ? $"{topBowl.Wickets}/{topBowl.RunsConceded} ({FormatOvers(topBowl.Overs)} ov)" : "-",
+                    BattingPerformances = innBatsmen,
+                    BowlingPerformances = innBowlers
                 });
             }
 
@@ -1826,7 +1921,7 @@ namespace CricketHeroes.Infrastructure.Services
                         pTeamShort = bowl.teamShort;
                     }
 
-                    bowlSummary = $"{bowl.wickets}/{bowl.runsConceded} ({bowl.overs:0.1} ov, {bowl.dotBalls} dots, Econ {bowl.econ})";
+                    bowlSummary = $"{bowl.wickets}/{bowl.runsConceded} ({FormatOvers(bowl.overs)} ov, {bowl.dotBalls} dots, Econ {bowl.econ})";
 
                     bowlPts += (bowl.wickets * 25.0m);
                     bowlPts += (bowl.maidens * 15.0m);
@@ -1978,7 +2073,7 @@ namespace CricketHeroes.Infrastructure.Services
                     AwardName = "Best Bowler",
                     AwardDescription = "Most Lethal Bowling Spell & Crucial Breakthroughs",
                     PrimaryStat = $"{bwStat.wickets} Wickets for {bwStat.runsConceded} Runs",
-                    SecondaryStat = $"Overs: {bwStat.overs:0.1} | Econ: {bwStat.econ} | Dot Balls: {bwStat.dotBalls}",
+                    SecondaryStat = $"Overs: {FormatOvers(bwStat.overs)} | Econ: {bwStat.econ} | Dot Balls: {bwStat.dotBalls}",
                     Points = topBowlingPlayer.BowlingPoints,
                     MetricBreakdown = new Dictionary<string, string>
                     {
@@ -2074,10 +2169,75 @@ namespace CricketHeroes.Infrastructure.Services
                 };
             }
 
+            // Head to Head Team Scores & Intelligent Result calculation
+            var t1Innings = match.Innings.FirstOrDefault(i => i.BattingTeamId == match.Team1Id);
+            var t2Innings = match.Innings.FirstOrDefault(i => i.BattingTeamId == match.Team2Id);
+
+            int t1Runs = t1Innings?.TotalRuns ?? 0;
+            int t1Wickets = t1Innings?.Wickets ?? 0;
+            string t1Overs = t1Innings != null ? FormatOvers(t1Innings.Overs) : "0.0";
+            string t1ScoreSummary = t1Innings != null ? $"{t1Runs}/{t1Wickets} ({t1Overs} ov)" : "Yet to bat";
+
+            int t2Runs = t2Innings?.TotalRuns ?? 0;
+            int t2Wickets = t2Innings?.Wickets ?? 0;
+            string t2Overs = t2Innings != null ? FormatOvers(t2Innings.Overs) : "0.0";
+            string t2ScoreSummary = t2Innings != null ? $"{t2Runs}/{t2Wickets} ({t2Overs} ov)" : "Yet to bat";
+
+            // Toss summary
+            string? tossSummary = null;
+            string? tossWinnerName = null;
+            if (match.TossWinnerId.HasValue)
+            {
+                var twTeam = match.TossWinnerId.Value == match.Team1Id ? team1 : team2;
+                tossWinnerName = twTeam?.TeamName;
+                tossSummary = $"{twTeam?.TeamName ?? "Team"} won the toss and elected to {match.TossDecision?.ToLower() ?? "bat"} first";
+            }
+
+            // Intelligent Result calculation if saved result is generic or missing
+            string finalResultSummary = match.ResultSummary?.Trim() ?? "";
+            int? determinedWinnerId = match.WinnerTeamId;
+            string? determinedWinnerName = match.WinnerTeam?.TeamName;
+            string? determinedWinnerShort = match.WinnerTeam?.ShortName;
+
+            var inn1 = match.Innings.FirstOrDefault(i => i.InningsNumber == 1);
+            var inn2 = match.Innings.FirstOrDefault(i => i.InningsNumber == 2);
+
+            if (inn1 != null && inn2 != null && (string.IsNullOrWhiteSpace(finalResultSummary) || finalResultSummary.Equals("WIN", StringComparison.OrdinalIgnoreCase) || finalResultSummary.Equals("Match completed", StringComparison.OrdinalIgnoreCase)))
+            {
+                if (inn2.TotalRuns > inn1.TotalRuns)
+                {
+                    var chasingTeam = inn2.BattingTeamId == match.Team1Id ? team1 : team2;
+                    determinedWinnerId = inn2.BattingTeamId;
+                    determinedWinnerName = chasingTeam?.TeamName;
+                    determinedWinnerShort = chasingTeam?.ShortName;
+                    int wktsLeft = Math.Max(1, 10 - inn2.Wickets);
+                    int ballsBowled = (int)Math.Floor(inn2.Overs) * 6 + (int)Math.Round((inn2.Overs - Math.Floor(inn2.Overs)) * 10);
+                    int ballsRemaining = Math.Max(0, (match.TotalOvers * 6) - ballsBowled);
+                    finalResultSummary = $"{chasingTeam?.TeamName ?? "Chasing Team"} won by {wktsLeft} wickets{(ballsRemaining > 0 ? $" (with {ballsRemaining} balls left)" : "")}";
+                }
+                else if (inn1.TotalRuns > inn2.TotalRuns)
+                {
+                    var defendingTeam = inn1.BattingTeamId == match.Team1Id ? team1 : team2;
+                    determinedWinnerId = inn1.BattingTeamId;
+                    determinedWinnerName = defendingTeam?.TeamName;
+                    determinedWinnerShort = defendingTeam?.ShortName;
+                    int runDiff = inn1.TotalRuns - inn2.TotalRuns;
+                    finalResultSummary = $"{defendingTeam?.TeamName ?? "Defending Team"} won by {runDiff} runs";
+                }
+                else if (inn1.TotalRuns == inn2.TotalRuns && inn1.TotalRuns > 0)
+                {
+                    finalResultSummary = "Match Tied (Scores Level)";
+                }
+            }
+            else if (string.IsNullOrWhiteSpace(finalResultSummary))
+            {
+                finalResultSummary = match.Status == "Completed" ? "Match Completed" : "Match in progress";
+            }
+
             var report = new MatchReportDto
             {
                 MatchId = match.Id,
-                MatchTitle = $"{match.Team1?.ShortName ?? "Team 1"} vs {match.Team2?.ShortName ?? "Team 2"}",
+                MatchTitle = $"{match.Team1?.TeamName ?? "Team 1"} vs {match.Team2?.TeamName ?? "Team 2"}",
                 MatchType = match.MatchType,
                 MatchNumber = match.MatchNumber,
                 TournamentName = match.Tournament?.TournamentName,
@@ -2086,9 +2246,38 @@ namespace CricketHeroes.Infrastructure.Services
                 MatchDate = match.MatchDate,
                 Status = match.Status,
                 IsLocked = match.Status == "Completed",
-                WinnerTeamId = match.WinnerTeamId,
-                WinnerTeamName = match.WinnerTeam?.TeamName,
-                ResultSummary = match.ResultSummary,
+
+                // Team 1 details
+                Team1Id = match.Team1Id,
+                Team1Name = team1?.TeamName ?? "Team 1",
+                Team1ShortName = team1?.ShortName ?? "TM1",
+                Team1Logo = team1?.TeamLogo,
+                Team1ScoreSummary = t1ScoreSummary,
+                Team1Runs = t1Runs,
+                Team1Wickets = t1Wickets,
+                Team1Overs = t1Overs,
+
+                // Team 2 details
+                Team2Id = match.Team2Id,
+                Team2Name = team2?.TeamName ?? "Team 2",
+                Team2ShortName = team2?.ShortName ?? "TM2",
+                Team2Logo = team2?.TeamLogo,
+                Team2ScoreSummary = t2ScoreSummary,
+                Team2Runs = t2Runs,
+                Team2Wickets = t2Wickets,
+                Team2Overs = t2Overs,
+
+                // Toss & Result
+                TossWinnerId = match.TossWinnerId,
+                TossWinnerName = tossWinnerName,
+                TossDecision = match.TossDecision,
+                TossSummary = tossSummary,
+                WinnerTeamId = determinedWinnerId,
+                WinnerTeamName = determinedWinnerName,
+                WinnerTeamShortName = determinedWinnerShort,
+                ResultSummary = finalResultSummary,
+
+                // Awards & Summaries
                 PlayerOfTheMatch = potm,
                 BestBatsman = bestBat,
                 BestBowler = bestBowl,

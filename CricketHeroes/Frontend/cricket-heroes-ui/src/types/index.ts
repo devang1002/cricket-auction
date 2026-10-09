@@ -194,6 +194,7 @@ export interface BattingPerformance {
   strikeRate: number;
   dismissal: string;
   bowlerName?: string;
+  fielderName?: string;
   isNotOut: boolean;
 }
 
@@ -311,11 +312,14 @@ export interface LiveMatchState {
   totalRuns: number;
   wickets: number;
   overs: number;
+  totalOvers?: number;
   currentRunRate: number;
   requiredRunRate?: number;
   target?: number;
+  targetRuns?: number;
   runsNeeded?: number;
   ballsRemaining?: number;
+  isCompleted?: boolean;
   striker?: BattingPerformance;
   nonStriker?: BattingPerformance;
   currentBowler?: BowlingPerformance;
@@ -526,17 +530,26 @@ export interface InningsSummaryReport {
   bowlingTeamId: number;
   bowlingTeamName: string;
   bowlingTeamShortName: string;
+  bowlingTeamLogo?: string;
   totalRuns: number;
   wickets: number;
   overs: number;
+  formattedOvers?: string;
   runRate: number;
   fours: number;
   sixes: number;
   extras: number;
+  byes?: number;
+  legByes?: number;
+  wides?: number;
+  noBalls?: number;
+  penaltyRuns?: number;
   topBatsmanName: string;
   topBatsmanScore: string;
   topBowlerName: string;
   topBowlerFigures: string;
+  battingPerformances?: BattingPerformance[];
+  bowlingPerformances?: BowlingPerformance[];
 }
 
 export interface MatchReport {
@@ -550,15 +563,44 @@ export interface MatchReport {
   matchDate: string;
   status: string;
   isLocked: boolean;
+
+  // Head to Head Teams & Scores
+  team1Id?: number;
+  team1Name?: string;
+  team1ShortName?: string;
+  team1Logo?: string;
+  team1ScoreSummary?: string;
+  team1Runs?: number;
+  team1Wickets?: number;
+  team1Overs?: string;
+
+  team2Id?: number;
+  team2Name?: string;
+  team2ShortName?: string;
+  team2Logo?: string;
+  team2ScoreSummary?: string;
+  team2Runs?: number;
+  team2Wickets?: number;
+  team2Overs?: string;
+
+  // Toss & Winner
+  tossWinnerId?: number;
+  tossWinnerName?: string;
+  tossDecision?: string;
+  tossSummary?: string;
   winnerTeamId?: number;
   winnerTeamName?: string;
+  winnerTeamShortName?: string;
   resultSummary?: string;
+
+  // Awards & Superlatives
   playerOfTheMatch?: MatchAwardWinner;
   bestBatsman?: MatchAwardWinner;
   bestBowler?: MatchAwardWinner;
   bestFielder?: MatchAwardWinner;
   superStriker?: MatchAwardWinner;
   maximumSixes?: MatchAwardWinner;
+
   inningsSummaries: InningsSummaryReport[];
   topPartnerships: PartnershipReport[];
   playerImpactRankings: PlayerImpactRanking[];

@@ -321,17 +321,26 @@ namespace CricketHeroes.Application.DTOs
         public int BowlingTeamId { get; set; }
         public string BowlingTeamName { get; set; } = string.Empty;
         public string BowlingTeamShortName { get; set; } = string.Empty;
+        public string? BowlingTeamLogo { get; set; }
         public int TotalRuns { get; set; }
         public int Wickets { get; set; }
         public decimal Overs { get; set; }
+        public string FormattedOvers { get; set; } = "0.0";
         public decimal RunRate { get; set; }
         public int Fours { get; set; }
         public int Sixes { get; set; }
         public int Extras { get; set; }
+        public int Byes { get; set; }
+        public int LegByes { get; set; }
+        public int Wides { get; set; }
+        public int NoBalls { get; set; }
+        public int PenaltyRuns { get; set; }
         public string TopBatsmanName { get; set; } = string.Empty;
         public string TopBatsmanScore { get; set; } = string.Empty;
         public string TopBowlerName { get; set; } = string.Empty;
         public string TopBowlerFigures { get; set; } = string.Empty;
+        public List<BattingPerformanceDto> BattingPerformances { get; set; } = new List<BattingPerformanceDto>();
+        public List<BowlingPerformanceDto> BowlingPerformances { get; set; } = new List<BowlingPerformanceDto>();
     }
 
     public class MatchReportDto
@@ -346,8 +355,35 @@ namespace CricketHeroes.Application.DTOs
         public DateTime MatchDate { get; set; }
         public string Status { get; set; } = "Completed";
         public bool IsLocked { get; set; }
+
+        // Team 1 Info & Score
+        public int Team1Id { get; set; }
+        public string Team1Name { get; set; } = string.Empty;
+        public string Team1ShortName { get; set; } = string.Empty;
+        public string? Team1Logo { get; set; }
+        public string Team1ScoreSummary { get; set; } = string.Empty;
+        public int Team1Runs { get; set; }
+        public int Team1Wickets { get; set; }
+        public string Team1Overs { get; set; } = "0.0";
+
+        // Team 2 Info & Score
+        public int Team2Id { get; set; }
+        public string Team2Name { get; set; } = string.Empty;
+        public string Team2ShortName { get; set; } = string.Empty;
+        public string? Team2Logo { get; set; }
+        public string Team2ScoreSummary { get; set; } = string.Empty;
+        public int Team2Runs { get; set; }
+        public int Team2Wickets { get; set; }
+        public string Team2Overs { get; set; } = "0.0";
+
+        // Toss & Winner Details
+        public int? TossWinnerId { get; set; }
+        public string? TossWinnerName { get; set; }
+        public string? TossDecision { get; set; }
+        public string? TossSummary { get; set; }
         public int? WinnerTeamId { get; set; }
         public string? WinnerTeamName { get; set; }
+        public string? WinnerTeamShortName { get; set; }
         public string? ResultSummary { get; set; }
 
         // Core Awards
