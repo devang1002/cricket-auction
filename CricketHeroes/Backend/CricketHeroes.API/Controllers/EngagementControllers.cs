@@ -506,7 +506,7 @@ namespace CricketHeroes.API.Controllers
     }
 
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/heroes/users")]
     [Authorize(Roles = "SuperAdmin,Admin")]
     public class UsersController : ControllerBase
     {

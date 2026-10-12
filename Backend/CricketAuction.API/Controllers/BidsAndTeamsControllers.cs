@@ -78,7 +78,7 @@ namespace CricketAuction.API.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "SuperAdmin,Admin")]
+        [Authorize(Roles = "SuperAdmin,Admin,Auctioneer,MatchOrganizer")]
         public async Task<IActionResult> CreateTeam([FromBody] CreateTeamDto request)
         {
             var result = await _teamService.CreateTeamAsync(request);
@@ -87,7 +87,7 @@ namespace CricketAuction.API.Controllers
         }
 
         [HttpPut("{id}")]
-        [Authorize(Roles = "SuperAdmin,Admin")]
+        [Authorize(Roles = "SuperAdmin,Admin,Auctioneer,MatchOrganizer")]
         public async Task<IActionResult> UpdateTeam(int id, [FromBody] UpdateTeamDto request)
         {
             var result = await _teamService.UpdateTeamAsync(id, request);

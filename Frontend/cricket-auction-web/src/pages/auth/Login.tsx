@@ -247,13 +247,13 @@ export const Login: React.FC = () => {
   };
 
   const personas = [
-    { username: 'superadmin', password: 'Admin@123', label: '👑 Super Admin', role: 'Full Control', color: 'border-amber-500/40 text-amber-400' },
-    { username: 'admin', password: 'Admin@123', label: '⚙️ League Admin', role: 'Management', color: 'border-purple-500/40 text-purple-400' },
-    { username: 'auctioneer', password: 'Admin@123', label: '🔨 Auctioneer', role: 'Gavel Control', color: 'border-red-500/40 text-red-400' },
-    { username: 'manager_ishan', password: 'Admin@123', label: '🏏 Ishan Super King', role: 'Franchise', color: 'border-yellow-500/40 text-yellow-400' },
-    { username: 'manager_devu', password: 'Admin@123', label: '🏏 Devu Super King', role: 'Franchise', color: 'border-blue-500/40 text-blue-400' },
-    { username: 'manager_prem', password: 'Admin@123', label: '⭐ Prem Star 11', role: 'Franchise', color: 'border-emerald-500/40 text-emerald-400' },
-    { username: 'manager_vanjara', password: 'Admin@123', label: '🏏 Vanjara 11', role: 'Franchise', color: 'border-rose-500/40 text-rose-400' }
+    { username: 'superadmin', password: 'Admin@123', label: '👑 Super Admin', role: 'Full Access', color: 'border-amber-500/40 text-amber-400' },
+    { username: 'organizer', password: 'Admin@123', label: '🎯 Match Organizer', role: 'Scorer & Creator', color: 'border-emerald-500/40 text-emerald-400' },
+    { username: 'yatin', password: 'Admin@123', label: '🏏 YATIN_11', role: 'Franchise Manager', color: 'border-yellow-500/40 text-yellow-400' },
+    { username: 'praharsh', password: 'Admin@123', label: '🏏 Praharsh_11', role: 'Franchise Manager', color: 'border-blue-500/40 text-blue-400' },
+    { username: 'ishan', password: 'Admin@123', label: '👤 Ishan (Player)', role: 'Player Portal', color: 'border-teal-500/40 text-teal-400' },
+    { username: 'prem', password: 'Admin@123', label: '👤 Prem (Player)', role: 'Player Portal', color: 'border-cyan-500/40 text-cyan-400' },
+    { username: 'devangprajapati055', password: 'Admin@123', label: '👤 Devang (Player)', role: 'Player Portal', color: 'border-violet-500/40 text-violet-400' }
   ];
 
   return (

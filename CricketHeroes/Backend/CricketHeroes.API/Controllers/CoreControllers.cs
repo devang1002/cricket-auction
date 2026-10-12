@@ -11,7 +11,7 @@ using CricketHeroes.Application.Interfaces;
 namespace CricketHeroes.API.Controllers
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/heroes/auth")]
     public class AuthController : ControllerBase
     {
         private readonly IAuthService _authService;
@@ -75,7 +75,7 @@ namespace CricketHeroes.API.Controllers
     }
 
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/heroes/players")]
     public class PlayersController : ControllerBase
     {
         private readonly IPlayerService _playerService;
@@ -108,7 +108,7 @@ namespace CricketHeroes.API.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "SuperAdmin,Admin,ContentManager")]
+        [Authorize]
         public async Task<IActionResult> CreatePlayer([FromBody] CreatePlayerDto request, CancellationToken ct)
         {
             int? userId = null;
@@ -120,7 +120,7 @@ namespace CricketHeroes.API.Controllers
         }
 
         [HttpPut("{id}")]
-        [Authorize(Roles = "SuperAdmin,Admin,ContentManager")]
+        [Authorize(Roles = "SuperAdmin,Admin,ContentManager,Auctioneer,MatchOrganizer")]
         public async Task<IActionResult> UpdatePlayer(int id, [FromBody] UpdatePlayerDto request, CancellationToken ct)
         {
             int? userId = null;
@@ -172,7 +172,7 @@ namespace CricketHeroes.API.Controllers
     }
 
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/heroes/teams")]
     public class TeamsController : ControllerBase
     {
         private readonly ITeamService _teamService;
@@ -197,7 +197,7 @@ namespace CricketHeroes.API.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "SuperAdmin,Admin,ContentManager")]
+        [Authorize]
         public async Task<IActionResult> CreateTeam([FromBody] CreateTeamDto request, CancellationToken ct)
         {
             int? userId = null;
@@ -209,7 +209,7 @@ namespace CricketHeroes.API.Controllers
         }
 
         [HttpPut("{id}")]
-        [Authorize(Roles = "SuperAdmin,Admin,ContentManager")]
+        [Authorize(Roles = "SuperAdmin,Admin,ContentManager,Auctioneer,MatchOrganizer")]
         public async Task<IActionResult> UpdateTeam(int id, [FromBody] UpdateTeamDto request, CancellationToken ct)
         {
             int? userId = null;
@@ -421,7 +421,6 @@ namespace CricketHeroes.API.Controllers
         }
 
         [HttpPost("start-match")]
-        [Authorize]
         public async Task<IActionResult> StartMatch([FromBody] StartMatchRequestDto request, CancellationToken ct)
         {
             int? userId = null;
@@ -433,7 +432,6 @@ namespace CricketHeroes.API.Controllers
         }
 
         [HttpPost("update-ball")]
-        [Authorize]
         public async Task<IActionResult> UpdateLiveBall([FromBody] UpdateLiveScoreDto request, CancellationToken ct)
         {
             int? userId = null;
@@ -445,7 +443,6 @@ namespace CricketHeroes.API.Controllers
         }
 
         [HttpPost("change-bowler")]
-        [Authorize]
         public async Task<IActionResult> ChangeBowler([FromBody] ChangeBowlerDto request, CancellationToken ct)
         {
             int? userId = null;
@@ -457,7 +454,6 @@ namespace CricketHeroes.API.Controllers
         }
 
         [HttpPost("change-batsman")]
-        [Authorize]
         public async Task<IActionResult> ChangeBatsman([FromBody] ChangeBatsmanDto request, CancellationToken ct)
         {
             int? userId = null;
@@ -469,7 +465,6 @@ namespace CricketHeroes.API.Controllers
         }
 
         [HttpPost("{matchId}/swap-strike")]
-        [Authorize]
         public async Task<IActionResult> SwapStrike(int matchId, CancellationToken ct)
         {
             int? userId = null;
@@ -481,7 +476,6 @@ namespace CricketHeroes.API.Controllers
         }
 
         [HttpPost("{matchId}/undo")]
-        [Authorize]
         public async Task<IActionResult> UndoLastBall(int matchId, CancellationToken ct)
         {
             int? userId = null;
@@ -493,7 +487,6 @@ namespace CricketHeroes.API.Controllers
         }
 
         [HttpPost("end-innings")]
-        [Authorize]
         public async Task<IActionResult> EndInnings([FromBody] EndInningsDto request, CancellationToken ct)
         {
             int? userId = null;
@@ -505,7 +498,6 @@ namespace CricketHeroes.API.Controllers
         }
 
         [HttpPost("complete-match")]
-        [Authorize]
         public async Task<IActionResult> CompleteMatch([FromBody] CompleteMatchDto request, CancellationToken ct)
         {
             int? userId = null;

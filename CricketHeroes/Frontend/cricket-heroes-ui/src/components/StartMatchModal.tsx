@@ -203,9 +203,13 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
         setQuickTeamName('');
         setQuickTeamShort('');
         setQuickTeamCity('');
+        setError(null);
+      } else {
+        setError(res.data.message || 'Failed to create quick team.');
       }
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to create quick team.');
+      const serverMsg = err.response?.data?.message || err.response?.data?.title || (typeof err.response?.data === 'string' ? err.response.data : null);
+      setError(serverMsg || (err.response?.status === 403 ? 'Access Denied: You do not have permission to create teams.' : 'Failed to create quick team.'));
     }
   };
 

@@ -4,7 +4,8 @@ export enum UserRoleType {
   Admin = 2,
   Auctioneer = 3,
   TeamManager = 4,
-  Viewer = 5
+  Viewer = 5,
+  MatchOrganizer = 6
 }
 
 export interface User {
@@ -297,6 +298,7 @@ export interface PlayerRegistration {
   categoryName: string;
   basePrice: number;
   jerseyNumber?: number;
+  setNumber?: number;
   registrationStatus: RegistrationStatus;
   auctionStatus: PlayerAuctionStatus;
   approvedByName?: string;

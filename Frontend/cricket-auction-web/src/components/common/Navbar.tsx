@@ -9,19 +9,25 @@ import {
   Shield, 
   Activity, 
   ChevronDown,
-  Layers
+  Layers,
+  Coins,
+  Sparkles,
+  Radio
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAuctionStatus } from '../../hooks/useAuctionStatus';
 import { formatCurrency, formatRoleType } from '../../utils/formatters';
 
 export const Navbar: React.FC = () => {
-  const { user, logout, isSuperAdmin, isAdmin, isAuctioneer, isTeamManager } = useAuth();
+  const { user, logout, isSuperAdmin, isAdmin, isAuctioneer, isTeamManager, isViewer, canOrganizeMatches } = useAuth();
   const { isLive, auctionName, activeAuctionId } = useAuctionStatus();
   const navigate = useNavigate();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showRoleSwitcher, setShowRoleSwitcher] = useState(false);
   const { login } = useAuth();
+
+  const hasAdmin = isSuperAdmin || isAdmin;
+  const canAccessScorer = canOrganizeMatches;
 
   const handleQuickLogin = async (username: string) => {
     try {
@@ -52,22 +58,46 @@ export const Navbar: React.FC = () => {
                   PRO
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 font-medium">{auctionName || 'Auction & Warroom Engine'}</p>
+              <p className="text-[11px] text-slate-400 font-medium">Unified Auction & CricHeroes Engine</p>
             </div>
           </Link>
         </div>
 
-        {/* Right Section: CricketHeroes Switcher, Role Switcher Demo, User Profile */}
+        {/* Right Section: Role-Specific Action, Demo Role Switcher, User Profile */}
         <div className="flex items-center space-x-3">
-          <a
-            href="http://localhost:5175"
-            target="_blank"
-            rel="noreferrer"
-            className="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 text-xs font-bold rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-500 hover:to-indigo-500 shadow-md shadow-blue-500/20 transition"
-          >
-            <span>⚡ CricketHeroes Match Hub</span>
-            <span className="text-[10px] bg-white/20 px-1 py-0.2 rounded font-mono">5175</span>
-          </a>
+          
+          {/* Dynamic Role Action Button */}
+          {canAccessScorer ? (
+            <Link
+              to="/heroes/admin/scorer"
+              className="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 text-xs font-bold rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 text-white hover:from-emerald-500 hover:to-teal-500 shadow-md shadow-emerald-500/20 transition"
+              title="Official Match Scorer Desk"
+            >
+              <Radio className="w-3.5 h-3.5 text-white animate-pulse" />
+              <span>🔴 Live Match Scorer</span>
+              <span className="text-[10px] bg-black/20 px-1 py-0.5 rounded font-mono">SCORER</span>
+            </Link>
+          ) : isTeamManager ? (
+            <Link
+              to="/team/dashboard"
+              className="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 text-xs font-bold rounded-xl bg-gradient-to-r from-amber-600 to-yellow-500 text-slate-950 hover:from-amber-500 hover:to-yellow-400 shadow-md shadow-amber-500/20 transition"
+              title="Franchise Bidding & Purse Console"
+            >
+              <Coins className="w-3.5 h-3.5 text-slate-950" />
+              <span>💼 Franchise Console</span>
+              <span className="text-[10px] bg-black/20 text-black px-1 py-0.5 rounded font-mono">FRANCHISE</span>
+            </Link>
+          ) : isViewer ? (
+            <Link
+              to="/player/my-hub"
+              className="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 text-xs font-bold rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 text-slate-950 hover:from-emerald-500 hover:to-teal-400 shadow-md shadow-emerald-500/20 transition"
+              title="Player Hub & Career Profile"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-slate-950" />
+              <span>🏏 Player Hub</span>
+              <span className="text-[10px] bg-black/20 text-black px-1 py-0.5 rounded font-mono">PLAYER</span>
+            </Link>
+          ) : null}
           
           {/* Quick Demo Role Switcher Dropdown */}
           <div className="relative">
@@ -82,51 +112,95 @@ export const Navbar: React.FC = () => {
             </button>
 
             {showRoleSwitcher && (
-              <div className="absolute right-0 mt-2 w-56 rounded-xl glass-panel bg-slate-900/95 border border-slate-700 shadow-2xl py-2 z-50">
-                <div className="px-3 py-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wider border-b border-slate-800">
-                  Switch Demo Persona
+              <div className="absolute right-0 mt-2 w-60 rounded-xl glass-panel bg-slate-900/95 border border-slate-700 shadow-2xl py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
+                <div className="px-3 py-1 text-[11px] font-semibold text-slate-400 uppercase tracking-wider border-b border-slate-800 flex items-center justify-between">
+                  <span>Switch Demo Persona</span>
+                  <span className="text-[9px] text-amber-400 font-mono">Admin@123</span>
                 </div>
+
+                {/* Super Admin */}
                 <button
                   onClick={() => handleQuickLogin('superadmin')}
-                  className="w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-800 hover:text-amber-400 flex items-center justify-between"
+                  className="w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-800 hover:text-amber-400 flex items-center justify-between transition cursor-pointer"
                 >
-                  <span>👑 Super Admin</span>
-                  <span className="text-[10px] text-slate-500 font-mono">full access</span>
+                  <span className="font-bold">👑 Super Admin</span>
+                  <span className="text-[10px] text-amber-400 font-mono bg-amber-500/10 px-1 py-0.2 rounded">Full Access</span>
                 </button>
+
+                {/* League Admin */}
+                <button
+                  onClick={() => handleQuickLogin('admin')}
+                  className="w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-800 hover:text-purple-400 flex items-center justify-between transition cursor-pointer"
+                >
+                  <span className="font-bold">⚙️ League Admin</span>
+                  <span className="text-[10px] text-purple-400 font-mono bg-purple-500/10 px-1 py-0.2 rounded">Manager</span>
+                </button>
+
+                {/* Auctioneer */}
                 <button
                   onClick={() => handleQuickLogin('auctioneer')}
-                  className="w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-800 hover:text-red-400 flex items-center justify-between"
+                  className="w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-800 hover:text-red-400 flex items-center justify-between transition cursor-pointer"
                 >
-                  <span>🔨 Auctioneer</span>
-                  <span className="text-[10px] text-slate-500 font-mono">live gavel</span>
+                  <span className="font-bold">🔨 Auctioneer</span>
+                  <span className="text-[10px] text-red-400 font-mono bg-red-500/10 px-1 py-0.2 rounded">Gavel</span>
+                </button>
+
+                {/* Match Organizer */}
+                <button
+                  onClick={() => handleQuickLogin('organizer')}
+                  className="w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-800 hover:text-emerald-400 flex items-center justify-between transition cursor-pointer"
+                >
+                  <span className="font-bold">🎯 Match Organizer</span>
+                  <span className="text-[10px] text-emerald-400 font-mono bg-emerald-500/10 px-1 py-0.2 rounded">Scorer & Match Creator</span>
+                </button>
+
+                <div className="my-1 border-t border-slate-800" />
+                <div className="px-3 py-0.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider font-mono">
+                  Franchise Managers
+                </div>
+
+                {/* Franchise Managers */}
+                <button
+                  onClick={() => handleQuickLogin('yatin')}
+                  className="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800 hover:text-yellow-400 flex items-center justify-between transition cursor-pointer"
+                >
+                  <span className="font-semibold">🏏 Yatin (YATIN_11)</span>
+                  <span className="text-[10px] text-yellow-400 font-mono">Franchise</span>
                 </button>
                 <button
-                  onClick={() => handleQuickLogin('manager_ishan')}
-                  className="w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-800 hover:text-yellow-400 flex items-center justify-between"
+                  onClick={() => handleQuickLogin('praharsh')}
+                  className="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800 hover:text-blue-400 flex items-center justify-between transition cursor-pointer"
                 >
-                  <span>🏏 Ishan Super King</span>
-                  <span className="text-[10px] text-slate-500 font-mono">manager</span>
+                  <span className="font-semibold">🏏 Praharsh (Praharsh_11)</span>
+                  <span className="text-[10px] text-blue-400 font-mono">Franchise</span>
+                </button>
+
+                <div className="my-1 border-t border-slate-800" />
+                <div className="px-3 py-0.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider font-mono">
+                  Player / Viewer Persona
+                </div>
+
+                {/* Player / Viewer */}
+                <button
+                  onClick={() => handleQuickLogin('ishan')}
+                  className="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800 hover:text-emerald-400 flex items-center justify-between transition cursor-pointer"
+                >
+                  <span className="font-semibold text-emerald-300">👤 Ishan (Player)</span>
+                  <span className="text-[10px] text-emerald-400 font-mono bg-emerald-500/10 px-1 py-0.2 rounded">Restricted</span>
                 </button>
                 <button
-                  onClick={() => handleQuickLogin('manager_devu')}
-                  className="w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-800 hover:text-blue-400 flex items-center justify-between"
+                  onClick={() => handleQuickLogin('prem')}
+                  className="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800 hover:text-teal-400 flex items-center justify-between transition cursor-pointer"
                 >
-                  <span>🏏 Devu Super King</span>
-                  <span className="text-[10px] text-slate-500 font-mono">manager</span>
+                  <span className="font-semibold text-teal-300">👤 Prem (Player)</span>
+                  <span className="text-[10px] text-teal-400 font-mono bg-teal-500/10 px-1 py-0.2 rounded">Restricted</span>
                 </button>
                 <button
-                  onClick={() => handleQuickLogin('manager_prem')}
-                  className="w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-800 hover:text-emerald-400 flex items-center justify-between"
+                  onClick={() => handleQuickLogin('devangprajapati055')}
+                  className="w-full text-left px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800 hover:text-cyan-400 flex items-center justify-between transition cursor-pointer"
                 >
-                  <span>⭐ Prem Star 11</span>
-                  <span className="text-[10px] text-slate-500 font-mono">manager</span>
-                </button>
-                <button
-                  onClick={() => handleQuickLogin('manager_vanjara')}
-                  className="w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-800 hover:text-rose-400 flex items-center justify-between"
-                >
-                  <span>🏏 Vanjara 11</span>
-                  <span className="text-[10px] text-slate-500 font-mono">manager</span>
+                  <span className="font-semibold text-cyan-300">👤 Devang (Player)</span>
+                  <span className="text-[10px] text-cyan-400 font-mono bg-cyan-500/10 px-1 py-0.2 rounded">Restricted</span>
                 </button>
               </div>
             )}
@@ -150,47 +224,52 @@ export const Navbar: React.FC = () => {
               </button>
 
               {showUserMenu && (
-                <div className="absolute right-0 mt-2 w-48 rounded-xl glass-panel bg-slate-900/95 border border-slate-700 shadow-2xl py-1 z-50">
+                <div className="absolute right-0 mt-2 w-52 rounded-xl glass-panel bg-slate-900/95 border border-slate-700 shadow-2xl py-1 z-50">
                   <div className="px-3 py-2 border-b border-slate-800">
                     <p className="text-xs font-medium text-white truncate">{user.fullName}</p>
                     <p className="text-[10px] text-slate-400 truncate">{user.email}</p>
+                    <span className="inline-block mt-1 px-1.5 py-0.2 text-[9px] font-mono rounded bg-amber-500/15 text-amber-400 font-bold uppercase">
+                      {formatRoleType(user.roleType)}
+                    </span>
                   </div>
                   
-                  <Link
-                    to="/player/my-hub"
-                    onClick={() => setShowUserMenu(false)}
-                    className="block px-3 py-2 text-xs text-emerald-400 hover:bg-slate-800 hover:text-emerald-300 font-semibold"
-                  >
-                    👤 My Player Profile & Team Status
-                  </Link>
-
-                  {isTeamManager && (
+                  {/* Dynamic links in user menu based on role */}
+                  {(isViewer || hasAdmin) && (
                     <Link
-                      to="/team/squad"
+                      to="/player/my-hub"
                       onClick={() => setShowUserMenu(false)}
-                      className="block px-3 py-2 text-xs text-slate-300 hover:bg-slate-800 hover:text-white"
+                      className="block px-3 py-2 text-xs text-emerald-400 hover:bg-slate-800 hover:text-emerald-300 font-semibold"
                     >
-                      🏏 My Franchise Squad
+                      🏏 My Player Hub
                     </Link>
                   )}
 
-                  {(isSuperAdmin || isAdmin) && (
-                    <Link
-                      to="/admin/dashboard"
-                      onClick={() => setShowUserMenu(false)}
-                      className="block px-3 py-2 text-xs text-slate-300 hover:bg-slate-800 hover:text-white"
-                    >
-                      Admin Dashboard
-                    </Link>
+                  {(isTeamManager || hasAdmin) && (
+                    <>
+                      <Link
+                        to="/team/dashboard"
+                        onClick={() => setShowUserMenu(false)}
+                        className="block px-3 py-2 text-xs text-amber-400 hover:bg-slate-800 hover:text-amber-300"
+                      >
+                        💼 Franchise Purse & Bids
+                      </Link>
+                      <Link
+                        to="/team/squad"
+                        onClick={() => setShowUserMenu(false)}
+                        className="block px-3 py-2 text-xs text-slate-300 hover:bg-slate-800 hover:text-white"
+                      >
+                        👥 Squad & Captaincy
+                      </Link>
+                    </>
                   )}
 
-                  {isAuctioneer && (
+                  {hasAdmin && (
                     <Link
-                      to={`/auction/${activeAuctionId}`}
+                      to="/admin/rules"
                       onClick={() => setShowUserMenu(false)}
-                      className="block px-3 py-2 text-xs text-slate-300 hover:bg-slate-800 hover:text-white"
+                      className="block px-3 py-2 text-xs text-purple-400 hover:bg-slate-800 hover:text-purple-300"
                     >
-                      Live Auction Floor
+                      ⚙️ Auction Rules Engine
                     </Link>
                   )}
 
@@ -222,3 +301,5 @@ export const Navbar: React.FC = () => {
     </header>
   );
 };
+
+export default Navbar;

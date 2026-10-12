@@ -14,6 +14,8 @@ interface AuthContextType {
   isAuctioneer: boolean;
   isTeamManager: boolean;
   isViewer: boolean;
+  isMatchOrganizer: boolean;
+  canOrganizeMatches: boolean;
   hasAdminPrivileges: boolean;
 }
 
@@ -70,7 +72,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const isAuctioneer = user?.roleType === UserRoleType.Auctioneer;
   const isTeamManager = user?.roleType === UserRoleType.TeamManager;
   const isViewer = user?.roleType === UserRoleType.Viewer;
+  const isMatchOrganizer = user?.roleType === UserRoleType.MatchOrganizer || isAuctioneer;
   const hasAdminPrivileges = isSuperAdmin || isAdmin;
+  const canOrganizeMatches = hasAdminPrivileges || isMatchOrganizer || isTeamManager;
 
   return (
     <AuthContext.Provider
@@ -86,6 +90,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuctioneer,
         isTeamManager,
         isViewer,
+        isMatchOrganizer,
+        canOrganizeMatches,
         hasAdminPrivileges
       }}
     >
