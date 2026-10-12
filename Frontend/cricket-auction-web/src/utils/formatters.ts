@@ -114,11 +114,13 @@ export function formatRoleType(role: UserRoleType): string {
     case UserRoleType.Admin:
       return 'Admin';
     case UserRoleType.Auctioneer:
-      return 'Auctioneer';
+      return 'Auctioneer / Match Organizer';
+    case UserRoleType.MatchOrganizer:
+      return 'Match Organizer';
     case UserRoleType.TeamManager:
       return 'Franchise Manager';
     case UserRoleType.Viewer:
-      return 'Audience / Viewer';
+      return 'Player / Viewer';
     default:
       return 'User';
   }

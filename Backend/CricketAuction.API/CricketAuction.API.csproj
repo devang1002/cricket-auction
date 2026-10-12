@@ -5,6 +5,10 @@
     <ProjectReference Include="..\CricketAuction.Application\CricketAuction.Application.csproj" />
     <ProjectReference Include="..\CricketAuction.Infrastructure\CricketAuction.Infrastructure.csproj" />
     <ProjectReference Include="..\CricketAuction.Persistence\CricketAuction.Persistence.csproj" />
+    <ProjectReference Include="..\CricketHeroes.Domain\CricketHeroes.Domain.csproj" />
+    <ProjectReference Include="..\CricketHeroes.Application\CricketHeroes.Application.csproj" />
+    <ProjectReference Include="..\CricketHeroes.Infrastructure\CricketHeroes.Infrastructure.csproj" />
+    <ProjectReference Include="..\CricketHeroes.API\CricketHeroes.API.csproj" />
   </ItemGroup>
 
   <ItemGroup>

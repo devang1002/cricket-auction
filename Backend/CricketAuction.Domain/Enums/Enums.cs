@@ -6,7 +6,8 @@ namespace CricketAuction.Domain.Enums
         Admin = 2,
         Auctioneer = 3,
         TeamManager = 4,
-        Viewer = 5
+        Viewer = 5,
+        MatchOrganizer = 6
     }
 
     public enum SeasonStatus

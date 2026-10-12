@@ -43,19 +43,17 @@ import {
   LiveAuctionState
 } from '../../types';
 import { formatCurrency, formatPlayerType, formatDate } from '../../utils/formatters';
-import { useAuctionStatus } from '../../hooks/useAuctionStatus';
 import { useAuth } from '../../contexts/AuthContext';
 
 export const OverviewDashboard: React.FC = () => {
   const navigate = useNavigate();
   const { user, hasAdminPrivileges, isSuperAdmin, isAdmin, isAuctioneer } = useAuth();
   const isOrganizer = hasAdminPrivileges || isAuctioneer;
-  const { isLive: hookIsLive, status: hookStatus, auctionName: hookAuctionName, activeAuctionId: hookAuctionId } = useAuctionStatus();
   
   const [seasons, setSeasons] = useState<Season[]>([]);
   const [auctions, setAuctions] = useState<Auction[]>([]);
   const [selectedSeasonId, setSelectedSeasonId] = useState<number | 'all'>('all');
-  const [selectedAuctionId, setSelectedAuctionId] = useState<number>(hookAuctionId || 2);
+  const [selectedAuctionId, setSelectedAuctionId] = useState<number>(2);
   const [hideCompleted, setHideCompleted] = useState<boolean>(true);
   
   const [teams, setTeams] = useState<Team[]>([]);
@@ -151,8 +149,7 @@ export const OverviewDashboard: React.FC = () => {
     (liveState?.status as any) === 'Live' ||
     (currentAuction?.status as any) === AuctionStatus.Live ||
     (currentAuction?.status as any) === 6 ||
-    (currentAuction?.status as any) === 'Live' ||
-    hookIsLive
+    (currentAuction?.status as any) === 'Live'
   );
 
   // Filtered recent results

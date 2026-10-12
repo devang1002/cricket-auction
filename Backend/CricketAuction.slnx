@@ -5,4 +5,8 @@
   <Project Path="CricketAuction.Domain/CricketAuction.Domain.csproj" />
   <Project Path="CricketAuction.Infrastructure/CricketAuction.Infrastructure.csproj" />
   <Project Path="CricketAuction.Persistence/CricketAuction.Persistence.csproj" />
+  <Project Path="CricketHeroes.Domain/CricketHeroes.Domain.csproj" />
+  <Project Path="CricketHeroes.Application/CricketHeroes.Application.csproj" />
+  <Project Path="CricketHeroes.Infrastructure/CricketHeroes.Infrastructure.csproj" />
+  <Project Path="CricketHeroes.API/CricketHeroes.API.csproj" />
 </Solution>
