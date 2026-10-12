@@ -18,15 +18,9 @@ import {
   ChevronRight,
   Radio,
   Swords,
-  Medal,
-  Award,
-  BookOpen,
-  Newspaper,
   GitCompare,
-  TrendingUp,
   Settings,
   Flame,
-  Activity,
   ShieldCheck,
   User as UserIcon
 } from 'lucide-react';
@@ -344,26 +338,6 @@ export const Sidebar: React.FC = () => {
                 <span>Players Directory</span>
               </NavLink>
 
-              <NavLink to="/heroes/heroes" className={heroesItemClass}>
-                <Activity className="w-3.5 h-3.5 text-teal-400" />
-                <span>Hero Score & Stars</span>
-              </NavLink>
-
-              <NavLink to="/heroes/rankings" className={heroesItemClass}>
-                <Medal className="w-3.5 h-3.5 text-yellow-400" />
-                <span>ICC & Hero Rankings</span>
-              </NavLink>
-
-              <NavLink to="/heroes/records" className={heroesItemClass}>
-                <Award className="w-3.5 h-3.5 text-purple-400" />
-                <span>Cricket Records</span>
-              </NavLink>
-
-              <NavLink to="/heroes/news" className={heroesItemClass}>
-                <Newspaper className="w-3.5 h-3.5 text-blue-400" />
-                <span>Cricket News</span>
-              </NavLink>
-
               <NavLink to="/heroes/compare" className={heroesItemClass}>
                 <GitCompare className="w-3.5 h-3.5 text-rose-400" />
                 <span>Compare Players</span>
@@ -376,14 +350,6 @@ export const Sidebar: React.FC = () => {
                     <span>Heroes Admin</span>
                     <span className="text-[9px] bg-purple-500/20 px-1 py-0.2 rounded text-purple-300">ADMIN</span>
                   </div>
-                  <NavLink to="/heroes/admin/dashboard" className={heroesItemClass}>
-                    <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Heroes Console</span>
-                  </NavLink>
-                  <NavLink to="/heroes/admin/hero-config" className={heroesItemClass}>
-                    <Settings className="w-3.5 h-3.5 text-purple-400" />
-                    <span>Hero Score Engine</span>
-                  </NavLink>
                   <NavLink to="/heroes/admin/settings" className={heroesItemClass}>
                     <Settings className="w-3.5 h-3.5 text-slate-400" />
                     <span>Heroes Settings</span>

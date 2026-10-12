@@ -15,12 +15,10 @@ import {
   Radio
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
-import { useAuctionStatus } from '../../hooks/useAuctionStatus';
-import { formatCurrency, formatRoleType } from '../../utils/formatters';
+import { formatRoleType } from '../../utils/formatters';
 
 export const Navbar: React.FC = () => {
   const { user, logout, isSuperAdmin, isAdmin, isAuctioneer, isTeamManager, isViewer, canOrganizeMatches } = useAuth();
-  const { isLive, auctionName, activeAuctionId } = useAuctionStatus();
   const navigate = useNavigate();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showRoleSwitcher, setShowRoleSwitcher] = useState(false);
