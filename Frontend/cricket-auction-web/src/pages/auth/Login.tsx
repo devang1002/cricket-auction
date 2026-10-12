@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { playerApi } from '../../api/playerApi';
 import { teamApi } from '../../api/teamApi';
+import { CricketAuctionLogo } from '../../components/common/CricketAuctionLogo';
 import { authApi } from '../../api/authApi';
 
 export const Login: React.FC = () => {
@@ -265,17 +266,13 @@ export const Login: React.FC = () => {
       <div className="absolute top-10 left-10 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
 
       {/* Header Logo */}
-      <div className="sm:mx-auto sm:w-full sm:max-w-2xl relative z-10 text-center mb-4">
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-tr from-amber-500 via-amber-400 to-yellow-300 p-0.5 shadow-2xl shadow-amber-500/30 mb-3">
-          <div className="w-full h-full bg-slate-950 rounded-[14px] flex items-center justify-center">
-            <Gavel className="w-8 h-8 text-amber-400" />
-          </div>
-        </div>
+      <div className="sm:mx-auto sm:w-full sm:max-w-2xl relative z-10 text-center mb-4 flex flex-col items-center">
+        <CricketAuctionLogo size="xl" className="justify-center mb-2" />
         <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-white font-display">
-          CRICKIO AUCTION <span className="text-amber-400">PRO</span>
+          CRICKET AUCTION
         </h1>
         <p className="mt-1 text-xs sm:text-sm text-slate-400 font-mono">
-          Unified Cricket Auction Engine & Real-time Live Bidding Portal
+          Live Bidding, Franchise Purse & Player Auction Portal
         </p>
       </div>
 

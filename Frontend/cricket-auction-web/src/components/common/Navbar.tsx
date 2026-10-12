@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatRoleType } from '../../utils/formatters';
+import { CricketAuctionLogo } from './CricketAuctionLogo';
 
 export const Navbar: React.FC = () => {
   const { user, logout, isSuperAdmin, isAdmin, isAuctioneer, isTeamManager, isViewer, canOrganizeMatches } = useAuth();
@@ -44,19 +45,10 @@ export const Navbar: React.FC = () => {
         {/* Brand & Logo */}
         <div className="flex items-center space-x-4">
           <Link to="/" className="flex items-center space-x-3 group">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 via-amber-400 to-yellow-300 p-0.5 shadow-lg shadow-amber-500/20 group-hover:scale-105 transition-transform">
-              <div className="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center">
-                <Gavel className="w-5 h-5 text-amber-400 group-hover:rotate-12 transition-transform" />
-              </div>
-            </div>
+            <CricketAuctionLogo size="md" />
             <div>
-              <div className="flex items-center space-x-2">
-                <span className="font-extrabold text-lg tracking-tight text-white font-display">CRICKIO</span>
-                <span className="px-1.5 py-0.5 text-[10px] font-bold uppercase rounded bg-gradient-to-r from-amber-500 to-red-500 text-black tracking-wider sports-badge">
-                  PRO
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-400 font-medium">Unified Auction & CricHeroes Engine</p>
+              <span className="font-extrabold text-lg tracking-tight text-white font-display block">CRICKET AUCTION</span>
+              <p className="text-[11px] text-slate-400 font-mono">Live Bidding & Player Management Portal</p>
             </div>
           </Link>
         </div>

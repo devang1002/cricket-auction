@@ -323,16 +323,6 @@ export const Sidebar: React.FC = () => {
                 <span>Matches & Fixtures</span>
               </NavLink>
 
-              <NavLink to="/heroes/tournaments" className={heroesItemClass}>
-                <Trophy className="w-3.5 h-3.5 text-amber-400" />
-                <span>Tournaments & Standings</span>
-              </NavLink>
-
-              <NavLink to="/heroes/teams" className={heroesItemClass}>
-                <Users className="w-3.5 h-3.5 text-cyan-400" />
-                <span>Teams & Squads</span>
-              </NavLink>
-
               <NavLink to="/heroes/players" className={heroesItemClass}>
                 <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
                 <span>Players Directory</span>
@@ -365,8 +355,8 @@ export const Sidebar: React.FC = () => {
       {/* System Footer Badge with active role indicator */}
       <div className="pt-3 border-t border-slate-800 text-[11px] text-slate-500 flex items-center justify-between">
         <div className="flex flex-col">
-          <span className="font-mono text-[10px] text-slate-400 font-semibold">CRICKIO ECOSYSTEM</span>
-          <span className="text-[9px] text-slate-600">
+          <span className="font-mono text-[10px] text-slate-400 font-semibold">CRICKET AUCTION</span>
+          <span className="text-[9px] text-slate-600 font-mono">
             {isViewer ? 'Mode: Player Hub' : isTeamManager ? 'Mode: Franchise' : isAuctioneer ? 'Mode: Auctioneer' : 'Mode: Full Admin'}
           </span>
         </div>

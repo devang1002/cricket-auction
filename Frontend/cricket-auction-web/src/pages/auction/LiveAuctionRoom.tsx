@@ -86,7 +86,7 @@ export const LiveAuctionRoom: React.FC = () => {
             </div>
           )}
           <h1 className="text-xl sm:text-2xl font-black text-white font-display tracking-tight">
-            {state?.auctionName || 'Crickio Mega Player Auction'}
+            {state?.auctionName || 'Cricket Auction Premier League'}
           </h1>
         </div>
 
