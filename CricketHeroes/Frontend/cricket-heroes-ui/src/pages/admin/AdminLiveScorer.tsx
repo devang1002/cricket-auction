@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { StartMatchModal } from '../../components/StartMatchModal';
 import { MatchReportModal } from '../../components/MatchReportModal';
+import { BallDirectionWheel, BallDirection } from '../../components/BallDirectionWheel';
 
 export default function AdminLiveScorer() {
   const [searchParams] = useSearchParams();
@@ -39,6 +40,10 @@ export default function AdminLiveScorer() {
   const [allPlayers, setAllPlayers] = useState<Player[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+
+  // Ball Direction & Wagon Wheel State
+  const [selectedBallDirection, setSelectedBallDirection] = useState<BallDirection | null>(null);
+  const [autoResetDirection, setAutoResetDirection] = useState<boolean>(true);
 
   // Modals & Popups
   const [showStartMatchModal, setShowStartMatchModal] = useState(false);
@@ -65,6 +70,7 @@ export default function AdminLiveScorer() {
   const [wicketType, setWicketType] = useState<string>('Caught');
   const [wicketFielderId, setWicketFielderId] = useState<number | null>(null);
   const [newBatsmanId, setNewBatsmanId] = useState<number | null>(null);
+  const [nextStrikePosition, setNextStrikePosition] = useState<'Incoming' | 'NonStriker'>('Incoming');
 
   // Bowler Form
   const [selectedNewBowlerId, setSelectedNewBowlerId] = useState<number | null>(null);
@@ -254,6 +260,17 @@ export default function AdminLiveScorer() {
       extrasVal = 1;
     }
 
+    // Include selected ball direction in commentary / metadata without changing core functionality
+    let finalCommentary = commentary.trim();
+    if (selectedBallDirection) {
+      const dirTag = `[${selectedBallDirection.name} ${selectedBallDirection.angle}°]`;
+      if (finalCommentary) {
+        finalCommentary = `${dirTag} ${finalCommentary}`;
+      } else {
+        finalCommentary = `Shot played towards ${selectedBallDirection.label}`;
+      }
+    }
+
     try {
       const payload = {
         matchId: selectedMatchId,
@@ -264,7 +281,7 @@ export default function AdminLiveScorer() {
         isWicket: false,
         batsmanId: liveState.striker.playerId,
         bowlerId: liveState.currentBowler.playerId,
-        commentary: commentary.trim() || undefined
+        commentary: finalCommentary || undefined
       };
 
       const prevOvers = liveState.overs;
@@ -276,13 +293,18 @@ export default function AdminLiveScorer() {
         setCommentary('');
         setShowExtrasModal(false);
 
+        const dirText = selectedBallDirection ? ` [${selectedBallDirection.label} ${selectedBallDirection.arrow}]` : '';
+        if (autoResetDirection) {
+          setSelectedBallDirection(null);
+        }
+
         const isOverEnded = Math.floor(nextState.overs) > Math.floor(prevOvers) && (nextState.overs % 1 === 0);
         if (isOverEnded && !isMatchCompleted) {
           setSuccessMessage(`🔔 Over ${Math.floor(nextState.overs)} completed! Select bowler for next over.`);
           setSelectedNewBowlerId(null);
           setShowChangeBowlerModal(true);
         } else {
-          setSuccessMessage(`Delivery registered: ${totalThisBall} run(s) ${extraType ? `(${extraType})` : ''}`);
+          setSuccessMessage(`Delivery registered: ${totalThisBall} run(s) ${extraType ? `(${extraType})` : ''}${dirText}`);
         }
       }
     } catch (err: any) {
@@ -297,6 +319,16 @@ export default function AdminLiveScorer() {
 
     setSubmitting(true);
     try {
+      let finalCommentary = commentary.trim();
+      if (selectedBallDirection) {
+        const dirTag = `[${selectedBallDirection.name} ${selectedBallDirection.angle}°]`;
+        finalCommentary = finalCommentary
+          ? `${dirTag} ${finalCommentary}`
+          : `WICKET! ${liveState.striker?.playerName} dismissed (${wicketType}) towards ${selectedBallDirection.label}.`;
+      } else if (!finalCommentary) {
+        finalCommentary = `WICKET! ${liveState.striker?.playerName} dismissed (${wicketType}).`;
+      }
+
       const payload = {
         matchId: selectedMatchId,
         inningsNumber: liveState.currentInningsNumber,
@@ -309,7 +341,7 @@ export default function AdminLiveScorer() {
         dismissedBatsmanId: liveState.striker?.playerId,
         fielderId: wicketFielderId,
         newBatsmanId: newBatsmanId,
-        commentary: commentary.trim() || `WICKET! ${liveState.striker?.playerName} dismissed (${wicketType}).`
+        commentary: finalCommentary
       };
 
       const prevOvers = liveState.overs;
@@ -321,6 +353,21 @@ export default function AdminLiveScorer() {
         setNewBatsmanId(null);
         setWicketFielderId(null);
         setCommentary('');
+        if (autoResetDirection) {
+          setSelectedBallDirection(null);
+        }
+
+        if (nextStrikePosition === 'NonStriker') {
+          try {
+            const swapRes = await cricketApi.swapStrike(selectedMatchId);
+            if (swapRes.data?.success && swapRes.data?.data) {
+              setLiveState(swapRes.data.data);
+            }
+          } catch (swapErr) {
+            console.warn("Strike swap error:", swapErr);
+          }
+        }
+        setNextStrikePosition('Incoming');
 
         const isOverEnded = Math.floor(nextState.overs) > Math.floor(prevOvers) && (nextState.overs % 1 === 0);
         if (isOverEnded && !isMatchCompleted) {
@@ -860,18 +907,45 @@ export default function AdminLiveScorer() {
               <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
                 <Zap className="w-5 h-5 text-emerald-500 fill-emerald-500" /> CricHeroes Scoring Keypad
               </h3>
-              <span className={`text-xs font-bold px-3 py-1 rounded-full border ${
-                isMatchCompleted 
-                  ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30' 
-                  : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
-              }`}>
-                {isMatchCompleted ? '🔒 Locked' : '⚡ 1-Touch Instant Scoring'}
-              </span>
+              <div className="flex items-center gap-3">
+                <label className="hidden sm:flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 dark:text-slate-400 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={autoResetDirection}
+                    onChange={(e) => setAutoResetDirection(e.target.checked)}
+                    className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                  />
+                  <span>Auto-reset direction</span>
+                </label>
+                <span className={`text-xs font-bold px-3 py-1 rounded-full border ${
+                  isMatchCompleted 
+                    ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30' 
+                    : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
+                }`}>
+                  {isMatchCompleted ? '🔒 Locked' : '⚡ 1-Touch Instant Scoring'}
+                </span>
+              </div>
             </div>
+
+            {/* Ball Direction / Wagon Wheel Sector Selector */}
+            <BallDirectionWheel
+              selectedDirection={selectedBallDirection}
+              onSelectDirection={setSelectedBallDirection}
+              disabled={isMatchCompleted || submitting}
+            />
 
             {/* Standard Runs Scoring Buttons */}
             <div className="space-y-3">
-              <div className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Run Scoring Buttons:</div>
+              <div className="flex items-center justify-between">
+                <div className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                  Run Scoring Buttons:
+                </div>
+                {selectedBallDirection && (
+                  <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 animate-pulse">
+                    ⚡ Scoring with shot towards: {selectedBallDirection.label} {selectedBallDirection.arrow}
+                  </span>
+                )}
+              </div>
               <div className="grid grid-cols-4 sm:grid-cols-7 gap-2.5">
                 {[0, 1, 2, 3, 4, 5, 6].map((num) => (
                   <button
@@ -1315,6 +1389,38 @@ export default function AdminLiveScorer() {
                   );
                 })}
               </select>
+            </div>
+
+            {/* Who takes Strike for the next ball? */}
+            <div className="space-y-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-200">
+                Who takes Strike for the next ball?
+              </label>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setNextStrikePosition('Incoming')}
+                  className={`py-3 px-3 rounded-2xl font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer border ${
+                    nextStrikePosition === 'Incoming'
+                      ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-md font-black'
+                      : 'bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  <span className="text-sm">🏏</span>
+                  <span>Incoming Player (On Strike)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNextStrikePosition('NonStriker')}
+                  className={`py-3 px-3 rounded-2xl font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer border ${
+                    nextStrikePosition === 'NonStriker'
+                      ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-md font-black'
+                      : 'bg-slate-100 dark:bg-slate-800/90 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  <span>Non-Striker Partner</span>
+                </button>
+              </div>
             </div>
 
             <button
