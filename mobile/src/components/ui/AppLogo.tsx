@@ -30,12 +30,7 @@ export const AppLogo: React.FC<AppLogoProps> = ({
   const { colors } = useTheme();
   const dimension = typeof size === 'number' ? size : SIZE_MAP[size] || 64;
 
-  const imageSource =
-    variant === 'full'
-      ? require('../../assets/images/app_logo.png')
-      : variant === 'round'
-      ? require('../../assets/images/app_icon_round.png')
-      : require('../../assets/images/app_icon.png');
+  const imageSource = require('../../assets/images/cricket_auction_logo.jpg');
 
   return (
     <View style={[styles.container, style]}>
@@ -61,7 +56,7 @@ export const AppLogo: React.FC<AppLogoProps> = ({
             },
             imageStyle,
           ]}
-          resizeMode="contain"
+          resizeMode="cover"
         />
       </View>
 
@@ -77,7 +72,7 @@ export const AppLogo: React.FC<AppLogoProps> = ({
             align="center"
             style={styles.tagline}
           >
-            {tagline || 'PREMIER LEAGUE PRO'}
+            {tagline || 'PREMIER LEAGUE'}
           </AppText>
         </View>
       )}

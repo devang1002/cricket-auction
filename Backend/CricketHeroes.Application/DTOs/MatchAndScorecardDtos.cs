@@ -37,6 +37,8 @@ namespace CricketHeroes.Application.DTOs
         public string? Team1ScoreSummary { get; set; } // "182/4 (20.0 ov)"
         public string? Team2ScoreSummary { get; set; } // "145/6 (17.2 ov)"
         public string? LiveMatchStatusText { get; set; } // "India won by 37 runs" or "India need 38 runs in 16 balls"
+        public int? CreatedByUserId { get; set; }
+        public string? CreatedByUserName { get; set; }
     }
 
     public class CreateMatchDto
@@ -54,6 +56,8 @@ namespace CricketHeroes.Application.DTOs
         public string Status { get; set; } = "Upcoming";
         public int? TossWinnerId { get; set; }
         public string? TossDecision { get; set; }
+        public int? CreatedByUserId { get; set; }
+        public string? CreatedByUserName { get; set; }
     }
 
     public class UpdateMatchDto : CreateMatchDto
@@ -193,6 +197,8 @@ namespace CricketHeroes.Application.DTOs
         public List<BattingPerformanceDto> InningsBatsmen { get; set; } = new List<BattingPerformanceDto>();
         public List<BowlingPerformanceDto> InningsBowlers { get; set; } = new List<BowlingPerformanceDto>();
         public string StatusSummary { get; set; } = string.Empty;
+        public int? CreatedByUserId { get; set; }
+        public string? CreatedByUserName { get; set; }
     }
 
     public class UpdateLiveScoreDto
@@ -226,9 +232,11 @@ namespace CricketHeroes.Application.DTOs
         public string TossDecision { get; set; } = "Batting"; // Batting or Bowling
         public List<int> Team1PlayerIds { get; set; } = new List<int>();
         public List<int> Team2PlayerIds { get; set; } = new List<int>();
-        public int StrikerPlayerId { get; set; }
-        public int NonStrikerPlayerId { get; set; }
-        public int OpeningBowlerPlayerId { get; set; }
+        public int? StrikerPlayerId { get; set; }
+        public int? NonStrikerPlayerId { get; set; }
+        public int? OpeningBowlerPlayerId { get; set; }
+        public int? CreatedByUserId { get; set; }
+        public string? CreatedByUserName { get; set; }
     }
 
     public class ChangeBowlerDto

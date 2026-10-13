@@ -9,7 +9,7 @@ import {
   Image,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Trophy, Calendar, Users, Activity } from 'lucide-react-native';
+import { Trophy, Calendar, Users, Activity } from '../../components/common/Icons';
 import { AppStackParamList } from '../../navigation/types';
 import { colors, spacing, typography } from '../../theme';
 import { cricketApi } from '../../api/client';
@@ -26,7 +26,8 @@ import { formatDate } from '../../utils/formatters';
 type Props = NativeStackScreenProps<AppStackParamList, 'TournamentDetail'>;
 
 export const TournamentDetailScreen: React.FC<Props> = ({ route, navigation }) => {
-  const { id, tournament: initialTournament } = route.params;
+  const id = route.params?.id || route.params?.tournamentId || 1;
+  const initialTournament = route.params?.tournament;
 
   const [tournament, setTournament] = useState<Tournament | null>(initialTournament || null);
   const [pointsTable, setPointsTable] = useState<PointsTableItem[]>([]);
@@ -44,7 +45,7 @@ export const TournamentDetailScreen: React.FC<Props> = ({ route, navigation }) =
       ]);
 
       if (tourneyRes.status === 'fulfilled' && tourneyRes.value.data.success) {
-        setTournament(tourneyRes.value.data.data);
+        setTournament(tourneyRes.value.data.data || null);
       }
 
       if (pointsRes.status === 'fulfilled' && pointsRes.value.data.success) {
@@ -247,7 +248,7 @@ export const TournamentDetailScreen: React.FC<Props> = ({ route, navigation }) =
                 <MatchCard
                   key={m.id}
                   match={m}
-                  onPress={(match) => navigation.navigate('MatchDetail', { id: match.id, match })}
+                  onPress={(match) => navigation.navigate('MatchDetail', { matchId: match.id, title: match.tournamentName || match.matchType })}
                 />
               ))
             ) : (

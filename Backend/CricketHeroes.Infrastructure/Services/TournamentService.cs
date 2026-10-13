@@ -364,5 +364,222 @@ namespace CricketHeroes.Infrastructure.Services
 
             return ApiResponse<bool>.Ok(true, "Team removed from tournament successfully.");
         }
+
+        public async Task<ApiResponse<TournamentReportDto>> GetTournamentReportAsync(int tournamentId, CancellationToken ct = default)
+        {
+            var tournament = await _uow.Repository<Tournament>().Query(asNoTracking: true)
+                .Include(t => t.TournamentTeams)
+                .FirstOrDefaultAsync(t => t.Id == tournamentId, ct);
+
+            if (tournament == null)
+            {
+                return ApiResponse<TournamentReportDto>.Fail("Tournament not found.");
+            }
+
+            var matchesEntities = await _uow.Repository<Match>().Query(asNoTracking: true)
+                .Include(m => m.Innings)
+                .Where(m => m.TournamentId == tournamentId)
+                .OrderBy(m => m.MatchDate)
+                .ToListAsync(ct);
+
+            var teamIds = matchesEntities.SelectMany(m => new[] { m.Team1Id, m.Team2Id })
+                .Concat(tournament.TournamentTeams.Select(tt => tt.TeamId))
+                .Distinct().ToList();
+
+            var teamsDict = await _uow.Repository<Team>().Query(asNoTracking: true)
+                .Where(t => teamIds.Contains(t.Id))
+                .ToDictionaryAsync(t => t.Id, ct);
+
+            var matchDtos = matchesEntities.Select(m => {
+                teamsDict.TryGetValue(m.Team1Id, out var t1);
+                teamsDict.TryGetValue(m.Team2Id, out var t2);
+                return new MatchDto
+                {
+                    Id = m.Id,
+                    TournamentId = m.TournamentId,
+                    TournamentName = tournament.TournamentName,
+                    MatchType = m.MatchType,
+                    MatchNumber = m.MatchNumber,
+                    Team1Id = m.Team1Id,
+                    Team1Name = t1?.TeamName ?? $"Team {m.Team1Id}",
+                    Team1ShortName = t1?.ShortName ?? "T1",
+                    Team1Logo = t1?.TeamLogo,
+                    Team2Id = m.Team2Id,
+                    Team2Name = t2?.TeamName ?? $"Team {m.Team2Id}",
+                    Team2ShortName = t2?.ShortName ?? "T2",
+                    Team2Logo = t2?.TeamLogo,
+                    Venue = m.Venue,
+                    MatchDate = m.MatchDate,
+                    StartTime = m.StartTime,
+                    Status = m.Status,
+                    TossWinnerId = m.TossWinnerId,
+                    TossDecision = m.TossDecision,
+                    WinnerTeamId = m.WinnerTeamId,
+                    WinnerTeamName = m.WinnerTeamId.HasValue && teamsDict.TryGetValue(m.WinnerTeamId.Value, out var wt) ? wt.TeamName : null,
+                    ResultSummary = m.ResultSummary,
+                    CreatedByUserId = m.CreatedByUserId,
+                    CreatedByUserName = m.CreatedByUserName
+                };
+            }).ToList();
+
+            var pointsTableRes = await GetPointsTableAsync(tournamentId, ct);
+            var pointsTable = pointsTableRes.Data ?? new List<PointsTableDto>();
+
+            var matchIds = matchesEntities.Select(m => m.Id).ToList();
+            var battingPerfs = await _uow.Repository<BattingPerformance>().Query(asNoTracking: true)
+                .Where(b => b.MatchId.HasValue && matchIds.Contains(b.MatchId.Value))
+                .ToListAsync(ct);
+
+            var bowlingPerfs = await _uow.Repository<BowlingPerformance>().Query(asNoTracking: true)
+                .Where(b => b.MatchId.HasValue && matchIds.Contains(b.MatchId.Value))
+                .ToListAsync(ct);
+
+            var allPlayerIds = battingPerfs.Select(b => b.PlayerId)
+                .Concat(bowlingPerfs.Select(b => b.PlayerId))
+                .Distinct().ToList();
+
+            var playersDict = await _uow.Repository<Player>().Query(asNoTracking: true)
+                .Where(p => allPlayerIds.Contains(p.Id))
+                .ToDictionaryAsync(p => p.Id, ct);
+
+            // Batting leaderboard
+            var battingGroup = battingPerfs.GroupBy(b => b.PlayerId).Select(g => {
+                var pid = g.Key;
+                playersDict.TryGetValue(pid, out var pl);
+                int runs = g.Sum(x => x.Runs);
+                int balls = g.Sum(x => x.Balls);
+                int fours = g.Sum(x => x.Fours);
+                int sixes = g.Sum(x => x.Sixes);
+                decimal sr = balls > 0 ? Math.Round((decimal)runs / balls * 100m, 1) : 0m;
+                teamsDict.TryGetValue(pl?.CurrentTeamId ?? 0, out var tm);
+                return new TournamentAwardPlayerDto
+                {
+                    PlayerId = pid,
+                    PlayerName = pl?.DisplayName ?? pl?.FullName ?? $"Player #{pid}",
+                    PlayerImage = pl?.ProfileImage,
+                    TeamId = pl?.CurrentTeamId,
+                    TeamName = tm?.TeamName,
+                    TeamShortName = tm?.ShortName,
+                    Runs = runs,
+                    Balls = balls,
+                    Fours = fours,
+                    Sixes = sixes,
+                    StrikeRate = sr,
+                    AwardTitle = "Top Run Scorer (Orange Cap)",
+                    PrimaryStat = $"{runs} Runs",
+                    SecondaryStat = $"{balls} balls, {fours}x4, {sixes}x6, SR: {sr}"
+                };
+            }).OrderByDescending(x => x.Runs).ThenByDescending(x => x.StrikeRate).ToList();
+
+            // Bowling leaderboard
+            var bowlingGroup = bowlingPerfs.GroupBy(b => b.PlayerId).Select(g => {
+                var pid = g.Key;
+                playersDict.TryGetValue(pid, out var pl);
+                int wickets = g.Sum(x => x.Wickets);
+                decimal overs = g.Sum(x => x.Overs);
+                int rc = g.Sum(x => x.RunsConceded);
+                decimal econ = overs > 0 ? Math.Round((decimal)rc / overs, 2) : 0m;
+                teamsDict.TryGetValue(pl?.CurrentTeamId ?? 0, out var tm);
+                return new TournamentAwardPlayerDto
+                {
+                    PlayerId = pid,
+                    PlayerName = pl?.DisplayName ?? pl?.FullName ?? $"Player #{pid}",
+                    PlayerImage = pl?.ProfileImage,
+                    TeamId = pl?.CurrentTeamId,
+                    TeamName = tm?.TeamName,
+                    TeamShortName = tm?.ShortName,
+                    Wickets = wickets,
+                    Overs = overs,
+                    RunsConceded = rc,
+                    Economy = econ,
+                    AwardTitle = "Top Wicket Taker (Purple Cap)",
+                    PrimaryStat = $"{wickets} Wickets",
+                    SecondaryStat = $"{overs} ov, {rc} runs, Econ: {econ}"
+                };
+            }).OrderByDescending(x => x.Wickets).ThenBy(x => x.Economy).ToList();
+
+            // MVP leaderboard
+            var mvpList = allPlayerIds.Select(pid => {
+                playersDict.TryGetValue(pid, out var pl);
+                teamsDict.TryGetValue(pl?.CurrentTeamId ?? 0, out var tm);
+                var bats = battingGroup.FirstOrDefault(b => b.PlayerId == pid);
+                var bowls = bowlingGroup.FirstOrDefault(b => b.PlayerId == pid);
+                int r = bats?.Runs ?? 0;
+                int f = bats?.Fours ?? 0;
+                int s = bats?.Sixes ?? 0;
+                int w = bowls?.Wickets ?? 0;
+                decimal pts = (r * 1m) + (f * 2.5m) + (s * 5m) + (w * 25m);
+                return new TournamentAwardPlayerDto
+                {
+                    PlayerId = pid,
+                    PlayerName = pl?.DisplayName ?? pl?.FullName ?? $"Player #{pid}",
+                    PlayerImage = pl?.ProfileImage,
+                    TeamId = pl?.CurrentTeamId,
+                    TeamName = tm?.TeamName,
+                    TeamShortName = tm?.ShortName,
+                    Runs = r,
+                    Wickets = w,
+                    MvpPoints = Math.Round(pts, 1),
+                    AwardTitle = "Player of the Tournament (MVP)",
+                    PrimaryStat = $"{Math.Round(pts, 1)} MVP Pts",
+                    SecondaryStat = $"{r} Runs & {w} Wickets"
+                };
+            }).OrderByDescending(x => x.MvpPoints).ToList();
+
+            var leadingBat = battingGroup.FirstOrDefault();
+            var leadingBowl = bowlingGroup.FirstOrDefault();
+            var mvp = mvpList.FirstOrDefault();
+
+            TeamDto? champion = null;
+            TeamDto? runnerUp = null;
+            if (pointsTable.Count >= 1 && teamsDict.TryGetValue(pointsTable[0].TeamId, out var champTm))
+            {
+                champion = new TeamDto { Id = champTm.Id, TeamName = champTm.TeamName, ShortName = champTm.ShortName, TeamLogo = champTm.TeamLogo };
+            }
+            if (pointsTable.Count >= 2 && teamsDict.TryGetValue(pointsTable[1].TeamId, out var runTm))
+            {
+                runnerUp = new TeamDto { Id = runTm.Id, TeamName = runTm.TeamName, ShortName = runTm.ShortName, TeamLogo = runTm.TeamLogo };
+            }
+
+            int totMatches = matchesEntities.Count;
+            int completed = matchesEntities.Count(m => m.Status == "Completed");
+            int live = matchesEntities.Count(m => m.Status == "Live");
+            int scheduled = matchesEntities.Count(m => m.Status == "Scheduled" || m.Status == "Upcoming");
+            int totRuns = battingPerfs.Sum(b => b.Runs);
+            int totWickets = bowlingPerfs.Sum(b => b.Wickets);
+            int totSixes = battingPerfs.Sum(b => b.Sixes);
+            int totFours = battingPerfs.Sum(b => b.Fours);
+
+            var report = new TournamentReportDto
+            {
+                TournamentId = tournament.Id,
+                TournamentName = tournament.TournamentName,
+                ShortName = tournament.ShortName,
+                Format = tournament.Format,
+                Season = tournament.Season,
+                TournamentType = tournament.TournamentType,
+                TotalMatches = totMatches,
+                CompletedMatches = completed,
+                LiveMatches = live,
+                ScheduledMatches = scheduled,
+                IsCompleted = totMatches > 0 && completed == totMatches,
+                ChampionTeam = champion,
+                RunnerUpTeam = runnerUp,
+                LeadingRunScorer = leadingBat,
+                LeadingWicketTaker = leadingBowl,
+                PlayerOfTheTournament = mvp,
+                TotalRunsScored = totRuns,
+                TotalWicketsTaken = totWickets,
+                TotalSixes = totSixes,
+                TotalFours = totFours,
+                TournamentRunRate = completed > 0 && totRuns > 0 ? Math.Round((decimal)totRuns / (completed * 20m), 2) : 0m,
+                PointsTable = pointsTable,
+                Matches = matchDtos,
+                TopBatsmen = battingGroup.Take(5).ToList(),
+                TopBowlers = bowlingGroup.Take(5).ToList()
+            };
+
+            return ApiResponse<TournamentReportDto>.Ok(report, "Tournament report generated successfully.");
+        }
     }
 }

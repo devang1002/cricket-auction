@@ -89,6 +89,18 @@ export interface ThemeColors {
   gradientHero: string[];
   gradientButton: string[];
   gradientLive: string[];
+
+  // Cross-module compatibility aliases (CricketHeroes)
+  white: string;
+  black: string;
+  surfaceCard: string;
+  infoCyan: string;
+  liveRed: string;
+  purpleHero: string;
+  primarySubtle: string;
+  goldSubtle: string;
+  text: string;
+  surfaceHighlight: string;
 }
 
 export const darkColors: ThemeColors = {
@@ -175,6 +187,18 @@ export const darkColors: ThemeColors = {
   gradientHero: ['#172440', '#0E1626', '#070C18'],
   gradientButton: ['#F59E0B', '#D97706'],
   gradientLive: ['#EF4444', '#DC2626', '#991B1B'],
+
+  // Compatibility Aliases
+  white: '#FFFFFF',
+  black: '#000000',
+  surfaceCard: '#172440',
+  infoCyan: '#38BDF8',
+  liveRed: '#EF4444',
+  purpleHero: '#A855F7',
+  primarySubtle: 'rgba(56, 189, 248, 0.12)',
+  goldSubtle: 'rgba(245, 158, 11, 0.15)',
+  text: '#F8FAFC',
+  surfaceHighlight: '#1F2E4D',
 };
 
 export const lightColors: ThemeColors = {
@@ -261,6 +285,18 @@ export const lightColors: ThemeColors = {
   gradientHero: ['#FFFFFF', '#F8FAFC'],
   gradientButton: ['#EAB308', '#F59E0B', '#3B82F6', '#1D4ED8'],
   gradientLive: ['#EF4444', '#DC2626', '#B91C1C'],
+
+  // Compatibility Aliases
+  white: '#FFFFFF',
+  black: '#000000',
+  surfaceCard: '#FFFFFF',
+  infoCyan: '#0284C7',
+  liveRed: '#EF4444',
+  purpleHero: '#7C3AED',
+  primarySubtle: 'rgba(29, 78, 216, 0.08)',
+  goldSubtle: 'rgba(234, 179, 8, 0.14)',
+  text: '#0F172A',
+  surfaceHighlight: '#F1F5F9',
 };
 
 export const getThemeColors = (isDark: boolean): ThemeColors => {

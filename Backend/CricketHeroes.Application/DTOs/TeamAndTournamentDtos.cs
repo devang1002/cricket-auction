@@ -119,4 +119,60 @@ namespace CricketHeroes.Application.DTOs
         public List<PlayerDto> TopRunScorers { get; set; } = new List<PlayerDto>();
         public List<PlayerDto> TopWicketTakers { get; set; } = new List<PlayerDto>();
     }
+
+    public class TournamentReportDto
+    {
+        public int TournamentId { get; set; }
+        public string TournamentName { get; set; } = string.Empty;
+        public string? ShortName { get; set; }
+        public string? Format { get; set; }
+        public string? Season { get; set; }
+        public string? TournamentType { get; set; }
+        public int TotalMatches { get; set; }
+        public int CompletedMatches { get; set; }
+        public int LiveMatches { get; set; }
+        public int ScheduledMatches { get; set; }
+        public bool IsCompleted { get; set; }
+        
+        public TeamDto? ChampionTeam { get; set; }
+        public TeamDto? RunnerUpTeam { get; set; }
+        
+        public TournamentAwardPlayerDto? LeadingRunScorer { get; set; }
+        public TournamentAwardPlayerDto? LeadingWicketTaker { get; set; }
+        public TournamentAwardPlayerDto? PlayerOfTheTournament { get; set; }
+        
+        public int TotalRunsScored { get; set; }
+        public int TotalWicketsTaken { get; set; }
+        public int TotalSixes { get; set; }
+        public int TotalFours { get; set; }
+        public decimal TournamentRunRate { get; set; }
+        
+        public List<PointsTableDto> PointsTable { get; set; } = new List<PointsTableDto>();
+        public List<MatchDto> Matches { get; set; } = new List<MatchDto>();
+        public List<TournamentAwardPlayerDto> TopBatsmen { get; set; } = new List<TournamentAwardPlayerDto>();
+        public List<TournamentAwardPlayerDto> TopBowlers { get; set; } = new List<TournamentAwardPlayerDto>();
+    }
+
+    public class TournamentAwardPlayerDto
+    {
+        public int PlayerId { get; set; }
+        public string PlayerName { get; set; } = string.Empty;
+        public string? PlayerImage { get; set; }
+        public int? TeamId { get; set; }
+        public string? TeamName { get; set; }
+        public string? TeamShortName { get; set; }
+        public string AwardTitle { get; set; } = string.Empty;
+        public string PrimaryStat { get; set; } = string.Empty;
+        public string SecondaryStat { get; set; } = string.Empty;
+        public int Runs { get; set; }
+        public int Balls { get; set; }
+        public int Fours { get; set; }
+        public int Sixes { get; set; }
+        public decimal StrikeRate { get; set; }
+        public int Wickets { get; set; }
+        public decimal Overs { get; set; }
+        public int RunsConceded { get; set; }
+        public decimal Economy { get; set; }
+        public decimal MvpPoints { get; set; }
+    }
 }

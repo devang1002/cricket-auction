@@ -243,10 +243,10 @@ export const ProfileScreen: React.FC = () => {
         <View style={styles.brandingFooter}>
           <AppLogo size={42} variant="badge" />
           <AppText variant="caption" weight="800" color={colors.textPrimary} style={{ marginTop: 8 }}>
-            CRICKET AUCTION PRO
+            CRICKET AUCTION
           </AppText>
           <AppText variant="caption" color={colors.textMuted} style={{ marginTop: 2 }}>
-            Version 1.0.0 • Real-time Live Auction Platform
+            Version 1.0.0 • Real-time Auction & CricHeroes Platform
           </AppText>
         </View>
       </View>

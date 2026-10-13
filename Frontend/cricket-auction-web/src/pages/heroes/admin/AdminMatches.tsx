@@ -13,16 +13,37 @@ import {
   ExternalLink,
   MapPin,
   Clock,
+  ShieldCheck,
+  Lock,
+  Trophy,
+  Filter,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useCricketHeroesAuth } from '@/contexts/CricketHeroesAuthContext';
+import { useAuth } from '@/contexts/AuthContext';
+import { TournamentReportModal } from '@/components/heroes/TournamentReportModal';
 
 export default function AdminMatches() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const auctionAuth = useAuth();
+  const heroesAuth = useCricketHeroesAuth();
+  const user = auctionAuth.user || heroesAuth.user;
+  const currentUserId = auctionAuth.user?.id ?? heroesAuth.user?.id;
+  const currentUserName = auctionAuth.user?.fullName || auctionAuth.user?.username || heroesAuth.user?.name || 'Member';
+  const isSuperAdmin = auctionAuth.isSuperAdmin || heroesAuth.isSuperAdmin;
+  const isAdmin = auctionAuth.isAdmin || heroesAuth.isAdmin || isSuperAdmin;
   const [matches, setMatches] = useState<Match[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingMatch, setEditingMatch] = useState<Match | null>(null);
+
+  const [selectedTournamentFilter, setSelectedTournamentFilter] = useState<number | 'ALL'>(() => {
+    const tId = searchParams.get('tournamentId');
+    return tId ? Number(tId) : 'ALL';
+  });
+  const [showReportModal, setShowReportModal] = useState<boolean>(false);
 
   const [formData, setFormData] = useState({
     tournamentId: 1,
@@ -48,7 +69,10 @@ export default function AdminMatches() {
     try {
       setLoading(true);
       const [mRes, tRes, tournRes] = await Promise.all([
-        cricketApi.getMatches({ pageSize: 50 }),
+        cricketApi.getMatches({
+          tournamentId: selectedTournamentFilter === 'ALL' ? undefined : selectedTournamentFilter,
+          pageSize: 50,
+        }),
         cricketApi.getTeams({ pageSize: 50 }),
         cricketApi.getTournaments({ pageSize: 50 }),
       ]);
@@ -65,7 +89,7 @@ export default function AdminMatches() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [selectedTournamentFilter]);
 
   const getTournamentTeams = (tourneyId: number) => {
     const tourney = tournaments.find((t) => t.id === tourneyId);
@@ -147,7 +171,12 @@ export default function AdminMatches() {
           fetchData();
         }
       } else {
-        const res = await cricketApi.createMatch(formData);
+        const payload = {
+          ...formData,
+          createdByUserId: currentUserId,
+          createdByUserName: currentUserName
+        };
+        const res = await cricketApi.createMatch(payload);
         if (res.data.success) {
           setMessage({ type: 'success', text: 'New match scheduled!' });
           setIsModalOpen(false);
@@ -193,7 +222,7 @@ export default function AdminMatches() {
 
         <div className="flex items-center gap-3">
           <Link
-            to="/admin/live-scorer"
+            to="/heroes/admin/scorer"
             className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 font-bold text-xs flex items-center gap-2 border border-slate-700 shadow-xs transition"
           >
             <Radio className="w-4 h-4 animate-pulse" /> Live Scorer Console
@@ -226,6 +255,58 @@ export default function AdminMatches() {
           </button>
         </div>
       )}
+
+      {/* Tournament Filter & Summary Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-md">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-300">
+            <Trophy className="w-4 h-4 text-amber-400" />
+            <span>Filter Tournament:</span>
+          </div>
+          <select
+            value={selectedTournamentFilter}
+            onChange={(e) => {
+              const val = e.target.value === 'ALL' ? 'ALL' : Number(e.target.value);
+              setSelectedTournamentFilter(val);
+              if (val === 'ALL') {
+                searchParams.delete('tournamentId');
+              } else {
+                searchParams.set('tournamentId', val.toString());
+              }
+              setSearchParams(searchParams);
+            }}
+            className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-amber-500 cursor-pointer"
+          >
+            <option value="ALL">All Tournaments & Series</option>
+            {tournaments.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.tournamentName} ({t.format} • {t.season || '2026'})
+              </option>
+            ))}
+          </select>
+          <span className="text-xs text-slate-400 font-mono">
+            {matches.length} {matches.length === 1 ? 'match' : 'matches'} found
+          </span>
+        </div>
+
+        {selectedTournamentFilter !== 'ALL' && (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowReportModal(true)}
+              className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-xs shadow-md transition flex items-center gap-1.5 cursor-pointer"
+            >
+              <Trophy className="w-3.5 h-3.5" /> Full Tournament Report
+            </button>
+            <Link
+              to={`/heroes/tournaments/${selectedTournamentFilter}`}
+              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 hover:text-white font-bold text-xs transition flex items-center gap-1"
+            >
+              Standings & Points Table →
+            </Link>
+          </div>
+        )}
+      </div>
 
       {/* Matches Table */}
       <div className="glass-panel bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
@@ -262,6 +343,17 @@ export default function AdminMatches() {
                         {m.team1ShortName || m.team1Name} vs {m.team2ShortName || m.team2Name}
                       </div>
                       {m.resultSummary && <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">{m.resultSummary}</div>}
+                      {m.createdByUserName ? (
+                        <div className="text-[10px] text-slate-400 font-mono mt-0.5 flex items-center gap-1">
+                          <span>Creator:</span>
+                          <span className={currentUserId && (m.createdByUserId == currentUserId || Number(m.createdByUserId) === Number(currentUserId)) ? 'text-teal-400 font-bold' : 'text-slate-300'}>
+                            {m.createdByUserName}
+                          </span>
+                          {currentUserId && (m.createdByUserId == currentUserId || Number(m.createdByUserId) === Number(currentUserId)) && (
+                            <span className="text-[9px] px-1.5 py-0.2 rounded bg-teal-500/20 text-teal-300 font-bold">You</span>
+                          )}
+                        </div>
+                      ) : null}
                     </td>
 
                     <td className="py-4 px-4">
@@ -295,19 +387,30 @@ export default function AdminMatches() {
 
                     <td className="py-4 px-5 text-right">
                       <div className="flex items-center justify-end gap-2">
-                        <Link
-                          to={`/heroes/admin/scorer?matchId=${m.id}`}
-                          className="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold flex items-center gap-1.5 transition shadow-xs"
-                          title="Open Live Scorer Console"
-                        >
-                          <Radio className="w-3 h-3 animate-pulse" />
-                          <span>Score Live</span>
-                        </Link>
+                        {(currentUserId && (m.createdByUserId == currentUserId || Number(m.createdByUserId) === Number(currentUserId))) || isAdmin || isSuperAdmin ? (
+                          <Link
+                            to={`/heroes/admin/scorer?matchId=${m.id}`}
+                            className="px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition shadow-xs bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 text-emerald-400 border border-emerald-500/30"
+                            title="Open Live Scorer (Authorized Match Creator)"
+                          >
+                            <Radio className="w-3 h-3 animate-pulse" />
+                            <span>Score Live</span>
+                          </Link>
+                        ) : (
+                          <Link
+                            to={`/heroes/matches/${m.id}`}
+                            className="px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition shadow-xs bg-blue-500/15 hover:bg-blue-500 hover:text-white text-blue-300 border border-blue-500/30"
+                            title="View Real-Time Scorecard (Viewer Mode)"
+                          >
+                            <ExternalLink className="w-3 h-3 text-blue-400" />
+                            <span>View Score</span>
+                          </Link>
+                        )}
                         <Link
                           to={`/heroes/matches/${m.id}`}
                           target="_blank"
                           className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition"
-                          title="Public Scorecard View"
+                          title="Open Scorecard in New Tab"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                         </Link>
@@ -557,6 +660,18 @@ export default function AdminMatches() {
           </div>
         </div>
       )}
+
+      {/* Full Tournament Championship Report Modal */}
+      <TournamentReportModal
+        isOpen={showReportModal}
+        onClose={() => setShowReportModal(false)}
+        tournamentId={selectedTournamentFilter !== 'ALL' ? selectedTournamentFilter : null}
+        tournamentName={
+          selectedTournamentFilter !== 'ALL'
+            ? tournaments.find((t) => t.id === selectedTournamentFilter)?.tournamentName
+            : undefined
+        }
+      />
     </div>
   );
 }

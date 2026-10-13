@@ -11,6 +11,7 @@ export type AuthStackParamList = {
 export type MainTabParamList = {
   HomeTab: undefined;
   AuctionsTab: undefined;
+  HeroesTab: undefined;
   TeamsTab: undefined;
   PlayersTab: undefined;
   ReportsTab: undefined;
@@ -22,10 +23,10 @@ export type RootStackParamList = {
   LiveAuctionArena: { auctionId: number; title?: string };
   AuctioneerConsole: { auctionId: number; title?: string };
   AuctionSchedule: { seasonId?: number } | undefined;
-  TeamDetail: { teamId: number; teamName: string };
+  TeamDetail: { teamId?: number; id?: number; teamName?: string; team?: any };
   SquadManagement: { teamId: number; teamName: string };
   PurseTransactions: { teamId: number; teamName: string };
-  PlayerDetail: { playerId: number; playerName: string };
+  PlayerDetail: { playerId?: number; id?: number; player?: any; playerName?: string };
   PlayerRegistration: { seasonId?: number; auctionId?: number } | undefined;
   PlayerApproval: undefined;
   RegisterFranchise: { seasonId?: number } | undefined;
@@ -41,7 +42,14 @@ export type RootStackParamList = {
   RetentionRelease: { seasonId?: number } | undefined;
   AuctionRulesConfig: { auctionId?: number } | undefined;
   AuditLogs: undefined;
-  // CricketHeroes Match Operations & Command Center
+  // CricketHeroes Suite
+  HeroRankings: { role?: string } | undefined;
+  Rankings: { category?: string; format?: string } | undefined;
+  Records: { category?: string; format?: string } | undefined;
+  TournamentsList: undefined;
+  TournamentDetail: { id: number; tournamentId?: number; tournament?: any; tournamentName?: string };
+  NewsList: { category?: string } | undefined;
+  NewsDetail: { slug: string; newsId?: number; news?: any; title?: string };
   AuctionCommandCenter: { auctionId: number; auctionName?: string };
   MatchHub: { tournamentId?: number; auctionId?: number } | undefined;
   ScheduleMatch: { tournamentId?: number; auctionId?: number } | undefined;

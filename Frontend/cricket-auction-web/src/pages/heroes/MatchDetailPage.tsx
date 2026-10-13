@@ -4,9 +4,11 @@ import { Radio, Calendar, Trophy, ArrowLeft, RefreshCw, Activity, Shield, Zap, S
 import { cricketApi } from '@/services/cricketHeroesApi';
 import { ScorecardDetail, LiveMatchState, MatchReport } from '@/types/cricketHeroes';
 import { MatchReportModal } from '@/components/heroes/MatchReportModal';
+import { useAuth } from '@/contexts/AuthContext';
 
 export const MatchDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const { user, isAdmin, isSuperAdmin } = useAuth();
   const [scorecard, setScorecard] = useState<ScorecardDetail | null>(null);
   const [liveState, setLiveState] = useState<LiveMatchState | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -77,7 +79,7 @@ export const MatchDetailPage: React.FC = () => {
       <div className="max-w-md mx-auto py-24 text-center space-y-4">
         <Calendar className="w-12 h-12 text-slate-600 mx-auto" />
         <h2 className="text-xl font-bold text-white">Scorecard Not Found</h2>
-        <Link to="/matches" className="inline-block px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs">
+        <Link to="/heroes/matches" className="inline-block px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs">
           Back to Matches
         </Link>
       </div>
@@ -86,6 +88,10 @@ export const MatchDetailPage: React.FC = () => {
 
   const { match, innings } = scorecard;
   const isLive = match.status === 'Live';
+  const canScore = Boolean(
+    ((user && (match.createdByUserId == user.id || Number(match.createdByUserId) === Number(user.id))) || isAdmin || isSuperAdmin) &&
+    match.status !== 'Completed'
+  );
   const selectedInnings = innings.find((i) => i.inningsNumber === activeInningsTab) || innings[0];
 
   const getBallBadgeStyle = (ball: string) => {
@@ -101,7 +107,7 @@ export const MatchDetailPage: React.FC = () => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 pb-24">
       {/* Back Button & Header */}
       <div className="flex items-center justify-between">
-        <Link to="/matches" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white">
+        <Link to="/heroes/matches" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white">
           <ArrowLeft className="w-4 h-4" /> Back to Matches
         </Link>
         {isLive && (
@@ -176,16 +182,26 @@ export const MatchDetailPage: React.FC = () => {
               <span className="text-[11px] text-slate-400">Venue: <strong className="text-slate-200">{match.venue}</strong></span>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              fetchMatchReport();
-              setShowReportModal(true);
-            }}
-            className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-emerald-400 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-lg shadow-amber-500/20 active:scale-95 transition"
-          >
-            <Trophy className="w-4 h-4" /> Match Awards & Report
-          </button>
+          <div className="flex items-center gap-2.5">
+            {canScore && (
+              <Link
+                to={`/heroes/admin/scorer?matchId=${match.id}`}
+                className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 active:scale-95 transition"
+              >
+                <Radio className="w-4 h-4 animate-pulse" /> Score Live Console
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                fetchMatchReport();
+                setShowReportModal(true);
+              }}
+              className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-emerald-400 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-lg shadow-amber-500/20 active:scale-95 transition"
+            >
+              <Trophy className="w-4 h-4" /> Match Awards & Report
+            </button>
+          </div>
         </div>
       </section>
 

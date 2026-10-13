@@ -6,7 +6,7 @@ import { Platform } from 'react-native';
 export const DEFAULT_DEV_HOST = 'http://localhost:5000';
 
 export const CONFIG = {
-  APP_NAME: 'Cricket Auction Pro',
+  APP_NAME: 'Cricket Auction',
   APP_VERSION: '1.0.0',
   DEFAULT_API_URL: DEFAULT_DEV_HOST,
   API_TIMEOUT_MS: 15000,

@@ -9,7 +9,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Award, Trophy, Calendar } from 'lucide-react-native';
+import { Award, Trophy, Calendar } from '../../components/common/Icons';
 import { colors, spacing, typography } from '../../theme';
 import { cricketApi } from '../../api/client';
 import { CricketRecord } from '../../types';

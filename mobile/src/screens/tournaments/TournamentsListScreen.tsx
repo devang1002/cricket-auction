@@ -7,10 +7,11 @@ import {
   TouchableOpacity,
   RefreshControl,
   Image,
+  ScrollView,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Trophy, Calendar, Users, Activity } from 'lucide-react-native';
+import { Trophy, Calendar, Users, Activity } from '../../components/common/Icons';
 import { AppStackParamList } from '../../navigation/types';
 import { colors, spacing, typography } from '../../theme';
 import { cricketApi } from '../../api/client';
@@ -63,7 +64,50 @@ export const TournamentsListScreen: React.FC = () => {
 
   return (
     <ScreenContainer>
-      <AppHeader title="Tournaments & Leagues" subtitle="Championships & Tables" />
+      <AppHeader title="Tournaments & Leagues" subtitle="CricHeroes Championship & Match Engine" />
+
+      {/* Unified CricHeroes Hub Selector */}
+      <View style={styles.hubContainer}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.hubChipsScroll}
+        >
+          <TouchableOpacity style={[styles.hubChip, styles.hubChipActive]}>
+            <Text style={[styles.hubChipText, styles.hubChipTextActive]}>🏆 Tournaments</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.hubChip}
+            onPress={() => (navigation as any).navigate('MatchHub')}
+          >
+            <Text style={styles.hubChipText}>🔴 Match Center</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.hubChip}
+            onPress={() => (navigation as any).navigate('HeroRankings')}
+          >
+            <Text style={styles.hubChipText}>⭐ Hero Rankings</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.hubChip}
+            onPress={() => (navigation as any).navigate('Records')}
+          >
+            <Text style={styles.hubChipText}>📊 Records</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.hubChip}
+            onPress={() => (navigation as any).navigate('NewsList')}
+          >
+            <Text style={styles.hubChipText}>📰 News</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.hubChip, styles.auctionChip]}
+            onPress={() => (navigation as any).navigate('AuctionsTab')}
+          >
+            <Text style={[styles.hubChipText, styles.auctionChipText]}>🔨 Auction Arena</Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </View>
 
       <View style={styles.filtersHeader}>
         <SearchBar
@@ -175,6 +219,47 @@ export const TournamentsListScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
+  hubContainer: {
+    backgroundColor: colors.surface,
+    paddingVertical: spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  hubChipsScroll: {
+    paddingHorizontal: spacing.screenPadding,
+    gap: 8,
+  },
+  hubChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 20,
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hubChipActive: {
+    backgroundColor: '#7C3AED',
+    borderColor: '#7C3AED',
+  },
+  hubChipText: {
+    ...typography.caption,
+    fontWeight: '700',
+    color: colors.textSecondary,
+  },
+  hubChipTextActive: {
+    color: '#FFFFFF',
+    fontWeight: '800',
+  },
+  auctionChip: {
+    borderColor: colors.gold,
+    backgroundColor: 'rgba(212, 175, 55, 0.1)',
+  },
+  auctionChipText: {
+    color: colors.gold,
+    fontWeight: '800',
+  },
   filtersHeader: {
     paddingHorizontal: spacing.screenPadding,
     backgroundColor: colors.surface,

@@ -26,11 +26,13 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAuctionStatus } from '../../hooks/useAuctionStatus';
+import { useScorerAccess } from '../../hooks/useScorerAccess';
 import { formatRoleType } from '../../utils/formatters';
 
 export const Sidebar: React.FC = () => {
   const { user, isSuperAdmin, isAdmin, isAuctioneer, isTeamManager, isViewer, isMatchOrganizer, canOrganizeMatches } = useAuth();
   const { isLive, activeAuctionId } = useAuctionStatus();
+  const { canAccessScorerMenu, createdMatches } = useScorerAccess();
   const hasAdmin = isSuperAdmin || isAdmin;
 
   // Collapsible section states - both default to expanded
@@ -286,13 +288,17 @@ export const Sidebar: React.FC = () => {
                   <span className="text-[9px] bg-emerald-500/20 px-1 py-0.2 rounded text-emerald-300 font-bold">ALL ROLES</span>
                 </div>
 
-                <NavLink to="/heroes/admin/scorer" className={heroesItemClass}>
-                  <Radio className="w-3.5 h-3.5 text-red-400 animate-pulse" />
-                  <div className="flex items-center justify-between flex-1">
-                    <span className="font-bold text-emerald-300">Live Match Scorer</span>
-                    <span className="px-1.5 py-0.2 text-[8px] bg-red-500/20 text-red-400 rounded font-mono">SCORER</span>
-                  </div>
-                </NavLink>
+                {canAccessScorerMenu && (
+                  <NavLink to="/heroes/admin/scorer" className={heroesItemClass}>
+                    <Radio className="w-3.5 h-3.5 text-red-400 animate-pulse" />
+                    <div className="flex items-center justify-between flex-1">
+                      <span className="font-bold text-emerald-300">Live Match Scorer</span>
+                      <span className="px-1.5 py-0.2 text-[8px] bg-red-500/20 text-red-400 rounded font-mono">
+                        {createdMatches.length > 0 ? `${createdMatches.length} ACTIVE` : 'SCORER'}
+                      </span>
+                    </div>
+                  </NavLink>
+                )}
 
                 <NavLink to="/heroes/admin/matches" className={heroesItemClass}>
                   <Swords className="w-3.5 h-3.5 text-blue-400" />

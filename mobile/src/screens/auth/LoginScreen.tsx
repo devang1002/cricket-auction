@@ -79,10 +79,10 @@ export const LoginScreen: React.FC = () => {
           CRICKET AUCTION
         </AppText>
         <AppText variant="subtitle1" color={colors.gold} weight="800" align="center" style={styles.tagline}>
-          PREMIER LEAGUE PRO
+          PREMIER LEAGUE
         </AppText>
         <AppText variant="body2" color={colors.textSecondary} align="center">
-          Real-time Live Bidding & Squad Management Platform
+          Real-time Live Bidding & CricHeroes Match Platform
         </AppText>
       </View>
 

@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Shield, Sparkles, Trophy, Info } from 'lucide-react-native';
+import { Shield, Sparkles, Trophy, Info } from '../../components/common/Icons';
 import { AppStackParamList } from '../../navigation/types';
 import { colors, spacing, typography } from '../../theme';
 import { cricketApi } from '../../api/client';
@@ -157,7 +157,7 @@ export const HeroRankingsScreen: React.FC = () => {
                 ) : (
                   <View style={styles.avatarPlaceholder}>
                     <Text style={styles.avatarInitial}>
-                      {(item.displayName || item.fullName).charAt(0)}
+                      {(item.displayName || item.fullName || 'P').charAt(0)}
                     </Text>
                   </View>
                 )}

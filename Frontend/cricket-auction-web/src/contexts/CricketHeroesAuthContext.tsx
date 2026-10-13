@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, AuthResponse } from '../types/cricketHeroes';
 import { cricketApi } from '../services/cricketHeroesApi';
+import { useAuth as useAuctionAuth } from './AuthContext';
 
 interface AuthContextType {
   user: User | null;
@@ -19,15 +20,55 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const auctionAuth = useAuctionAuth();
+
   const [user, setUser] = useState<User | null>(() => {
     const saved = localStorage.getItem('cricket_heroes_user');
-    return saved ? JSON.parse(saved) : null;
+    if (saved) {
+      try { return JSON.parse(saved); } catch {}
+    }
+    const auctionSaved = localStorage.getItem('user');
+    if (auctionSaved) {
+      try {
+        const u = JSON.parse(auctionSaved);
+        return {
+          id: u.id,
+          name: u.fullName || u.username || 'Member',
+          email: u.email || '',
+          phone: u.phoneNumber,
+          role: u.roleType === 1 ? 'SuperAdmin' : u.roleType === 2 ? 'Admin' : 'User',
+          profileImage: u.avatarUrl,
+          isActive: u.isActive ?? true,
+          createdAt: u.createdAt || new Date().toISOString()
+        };
+      } catch {}
+    }
+    return null;
   });
-  const [token, setToken] = useState<string | null>(() => localStorage.getItem('cricket_heroes_token'));
+
+  const [token, setToken] = useState<string | null>(() => {
+    return localStorage.getItem('cricket_heroes_token') || localStorage.getItem('token');
+  });
   const [loading, setLoading] = useState<boolean>(true);
 
+  // Derive effective user from either CricHeroes login or Auction login
+  const auctionUser = auctionAuth?.user;
+  const effectiveUser: User | null = user || (auctionUser ? {
+    id: auctionUser.id,
+    name: auctionUser.fullName || auctionUser.username || 'Member',
+    email: auctionUser.email || '',
+    phone: auctionUser.phoneNumber,
+    role: auctionAuth.isSuperAdmin ? 'SuperAdmin' : auctionAuth.isAdmin ? 'Admin' : 'User',
+    profileImage: auctionUser.avatarUrl,
+    isActive: auctionUser.isActive ?? true,
+    createdAt: auctionUser.createdAt || new Date().toISOString()
+  } : null);
+
+  const effectiveToken: string | null = token || auctionAuth?.token || localStorage.getItem('token');
+
   useEffect(() => {
-    if (token) {
+    const heroesToken = localStorage.getItem('cricket_heroes_token');
+    if (heroesToken) {
       refreshUser().finally(() => setLoading(false));
     } else {
       setLoading(false);
@@ -35,6 +76,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [token]);
 
   const refreshUser = async () => {
+    const heroesToken = localStorage.getItem('cricket_heroes_token');
+    if (!heroesToken) return;
     try {
       const res = await cricketApi.getMe();
       if (res.data.success && res.data.data) {
@@ -42,8 +85,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         localStorage.setItem('cricket_heroes_user', JSON.stringify(res.data.data));
       }
     } catch {
-      // Token might be invalid
-      logout();
+      // Heroes token might be invalid
+      localStorage.removeItem('cricket_heroes_token');
+      localStorage.removeItem('cricket_heroes_user');
+      setUser(null);
     }
   };
 
@@ -117,16 +162,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.removeItem('cricket_heroes_user');
   };
 
-  const isSuperAdmin = user?.role === 'SuperAdmin';
-  const isAdmin = isSuperAdmin || user?.role === 'Admin';
-  const isContentManager = isAdmin || user?.role === 'ContentManager';
+  const isSuperAdmin = effectiveUser?.role === 'SuperAdmin' || Boolean(auctionAuth?.isSuperAdmin);
+  const isAdmin = isSuperAdmin || effectiveUser?.role === 'Admin' || Boolean(auctionAuth?.isAdmin);
+  const isContentManager = isAdmin || effectiveUser?.role === 'ContentManager';
 
   return (
     <AuthContext.Provider
       value={{
-        user,
-        token,
-        isAuthenticated: !!token,
+        user: effectiveUser,
+        token: effectiveToken,
+        isAuthenticated: !!effectiveToken,
         isSuperAdmin,
         isAdmin,
         isContentManager,
@@ -134,7 +179,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         register,
         logout,
         refreshUser,
-        loading,
+        loading: loading && (auctionAuth ? auctionAuth.isLoading : false),
       }}
     >
       {children}
@@ -146,12 +191,29 @@ export const useAuth = (): AuthContextType => {
   const context = useContext(AuthContext);
   if (!context) {
     const rawToken = localStorage.getItem('cricket_heroes_token') || localStorage.getItem('token');
+    const auctionUser = localStorage.getItem('user');
+    let fallbackUser: User | null = null;
+    if (auctionUser) {
+      try {
+        const u = JSON.parse(auctionUser);
+        fallbackUser = {
+          id: u.id,
+          name: u.fullName || u.username || 'Member',
+          email: u.email || '',
+          phone: u.phoneNumber,
+          role: u.roleType === 1 ? 'SuperAdmin' : u.roleType === 2 ? 'Admin' : 'User',
+          profileImage: u.avatarUrl,
+          isActive: u.isActive ?? true,
+          createdAt: u.createdAt || new Date().toISOString()
+        };
+      } catch {}
+    }
     return {
-      user: null,
+      user: fallbackUser,
       token: rawToken,
       isAuthenticated: !!rawToken,
-      isSuperAdmin: true,
-      isAdmin: true,
+      isSuperAdmin: fallbackUser?.role === 'SuperAdmin',
+      isAdmin: fallbackUser?.role === 'Admin' || fallbackUser?.role === 'SuperAdmin',
       isContentManager: true,
       login: async () => ({ success: false, message: 'Not initialized' }),
       register: async () => ({ success: false, message: 'Not initialized' }),
@@ -162,3 +224,5 @@ export const useAuth = (): AuthContextType => {
   }
   return context;
 };
+
+export const useCricketHeroesAuth = useAuth;

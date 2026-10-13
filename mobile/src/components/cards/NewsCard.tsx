@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
-import { Calendar, User as UserIcon, Eye } from 'lucide-react-native';
+import { Calendar, User as UserIcon, Eye } from '../common/Icons';
 import { News } from '../../types';
 import { colors, spacing, typography } from '../../theme';
 import { formatDate } from '../../utils/formatters';

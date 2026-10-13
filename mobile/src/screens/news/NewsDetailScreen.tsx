@@ -10,7 +10,7 @@ import {
   Share,
 } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Calendar, User as UserIcon, Eye, Share2 } from 'lucide-react-native';
+import { Calendar, User as UserIcon, Eye, Share2 } from '../../components/common/Icons';
 import { AppStackParamList } from '../../navigation/types';
 import { colors, spacing, typography } from '../../theme';
 import { cricketApi } from '../../api/client';
@@ -25,7 +25,8 @@ import { formatDate } from '../../utils/formatters';
 type Props = NativeStackScreenProps<AppStackParamList, 'NewsDetail'>;
 
 export const NewsDetailScreen: React.FC<Props> = ({ route, navigation }) => {
-  const { slug, news: initialNews } = route.params;
+  const slug = route.params?.slug || 'news';
+  const initialNews = route.params?.news;
 
   const [news, setNews] = useState<News | null>(initialNews || null);
   const [loading, setLoading] = useState(true);
@@ -88,7 +89,7 @@ export const NewsDetailScreen: React.FC<Props> = ({ route, navigation }) => {
         title="Article"
         showBack
         onBack={() => navigation.goBack()}
-        rightAction={
+        rightElement={
           <TouchableOpacity
             style={styles.shareBtn}
             onPress={handleShare}
@@ -262,7 +263,7 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   contentParagraphs: {
-    ...typography.bodyLarge,
+    ...typography.body,
     color: colors.textSecondary,
     lineHeight: 26,
   },

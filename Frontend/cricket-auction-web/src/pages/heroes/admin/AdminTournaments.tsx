@@ -1,14 +1,24 @@
 import React, { useEffect, useState } from 'react';
 import { cricketApi } from '@/services/cricketHeroesApi';
 import { Tournament } from '@/types/cricketHeroes';
-import { Trophy, Plus, Search, Edit2, Trash2, X, CheckCircle2, AlertTriangle, ExternalLink, Calendar } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Trophy, Plus, Search, Edit2, Trash2, X, CheckCircle2, AlertTriangle, ExternalLink, Calendar, Zap, BarChart3, ChevronRight } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { TournamentPointsTableModal } from '@/components/heroes/TournamentPointsTableModal';
+import { TournamentReportModal } from '@/components/heroes/TournamentReportModal';
+import { StartMatchModal } from '@/components/heroes/StartMatchModal';
 
 export default function AdminTournaments() {
+  const navigate = useNavigate();
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTournament, setEditingTournament] = useState<Tournament | null>(null);
+
+  // Tournament Popups
+  const [selectedPointsTableTournament, setSelectedPointsTableTournament] = useState<Tournament | null>(null);
+  const [selectedReportTournament, setSelectedReportTournament] = useState<Tournament | null>(null);
+  const [addMatchTournamentId, setAddMatchTournamentId] = useState<number | null>(null);
+
   const [formData, setFormData] = useState({
     name: '',
     shortName: '',
@@ -206,20 +216,52 @@ export default function AdminTournaments() {
                 <span className="text-teal-400 font-bold">{t.matchesCount || 0} Total Matches</span>
               </div>
 
-              <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between">
-                <Link
-                  to={`/tournaments/${t.id}`}
-                  target="_blank"
-                  className="text-xs font-bold text-teal-400 hover:text-teal-300 hover:underline flex items-center gap-1"
+              {/* Tournament Action Buttons */}
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setSelectedPointsTableTournament(t)}
+                  className="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-teal-500/20 hover:text-teal-300 hover:border-teal-500/40 border border-slate-700/80 text-teal-400 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
+                  title="View In-Page Points Table"
                 >
-                  Points Table <ExternalLink className="w-3 h-3" />
-                </Link>
+                  <BarChart3 className="w-3.5 h-3.5" /> Points Table
+                </button>
 
+                <button
+                  type="button"
+                  onClick={() => setSelectedReportTournament(t)}
+                  className="px-3 py-2 rounded-xl bg-gradient-to-r from-amber-500/20 to-yellow-500/10 hover:from-amber-500/30 hover:to-yellow-500/20 border border-amber-500/40 text-amber-300 font-black text-xs transition flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
+                  title="View Full Series Championship Report"
+                >
+                  <Trophy className="w-3.5 h-3.5 text-amber-400" /> Full Report
+                </button>
+              </div>
+
+              <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
+                    onClick={() => setAddMatchTournamentId(t.id)}
+                    className="px-2.5 py-1.5 rounded-lg bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-[11px] transition flex items-center gap-1 cursor-pointer"
+                    title="Schedule Match in Tournament"
+                  >
+                    <Plus className="w-3 h-3" /> Add Match
+                  </button>
+
+                  <Link
+                    to={`/heroes/tournaments/${t.id}?tab=matches`}
+                    className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold text-[11px] transition flex items-center gap-1"
+                    title="View All Matches for this Tournament"
+                  >
+                    Matches ({t.matchesCount || 0})
+                  </Link>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
                     onClick={() => handleOpenEdit(t)}
-                    className="p-2 rounded-xl bg-slate-800 hover:bg-teal-500 hover:text-slate-950 text-slate-300 transition-colors cursor-pointer"
+                    className="p-1.5 rounded-lg bg-slate-800 hover:bg-teal-500 hover:text-slate-950 text-slate-300 transition-colors cursor-pointer"
                     title="Edit Tournament"
                   >
                     <Edit2 className="w-3.5 h-3.5" />
@@ -227,7 +269,7 @@ export default function AdminTournaments() {
                   <button
                     type="button"
                     onClick={() => setDeleteConfirmId(t.id)}
-                    className="p-2 rounded-xl bg-slate-800 hover:bg-rose-600 hover:text-white text-slate-300 transition-colors cursor-pointer"
+                    className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 hover:text-white text-slate-300 transition-colors cursor-pointer"
                     title="Delete Tournament"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -392,6 +434,47 @@ export default function AdminTournaments() {
           </div>
         </div>
       )}
+
+      {/* In-Page Points Table Modal */}
+      <TournamentPointsTableModal
+        isOpen={!!selectedPointsTableTournament}
+        onClose={() => setSelectedPointsTableTournament(null)}
+        tournamentId={selectedPointsTableTournament?.id ?? null}
+        tournamentName={selectedPointsTableTournament?.tournamentName}
+        onOpenReport={(tId) => {
+          const t = tournaments.find((x) => x.id === tId) || selectedPointsTableTournament;
+          setSelectedPointsTableTournament(null);
+          setSelectedReportTournament(t || null);
+        }}
+        onOpenAddMatch={(tId) => {
+          setSelectedPointsTableTournament(null);
+          setAddMatchTournamentId(tId);
+        }}
+        onOpenMatches={(tId) => {
+          setSelectedPointsTableTournament(null);
+          navigate(`/heroes/tournaments/${tId}?tab=matches`);
+        }}
+      />
+
+      {/* Full Tournament Championship Report Modal */}
+      <TournamentReportModal
+        isOpen={!!selectedReportTournament}
+        onClose={() => setSelectedReportTournament(null)}
+        tournamentId={selectedReportTournament?.id ?? null}
+        tournamentName={selectedReportTournament?.tournamentName}
+      />
+
+      {/* Schedule / Start Match in Tournament Modal */}
+      <StartMatchModal
+        isOpen={!!addMatchTournamentId}
+        onClose={() => setAddMatchTournamentId(null)}
+        preselectedTournamentId={addMatchTournamentId || undefined}
+        onMatchStarted={(newMatchId) => {
+          setAddMatchTournamentId(null);
+          fetchTournaments();
+          navigate(`/heroes/admin/scorer?matchId=${newMatchId}`);
+        }}
+      />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { cricketApi } from '@/services/cricketHeroesApi';
 import { Match, LiveMatchState, Player, MatchReport } from '@/types/cricketHeroes';
 import {
@@ -23,13 +23,26 @@ import {
   Sparkles,
   BarChart2,
   Calendar,
+  ShieldCheck,
+  Swords,
   X
 } from 'lucide-react';
 import { StartMatchModal } from '@/components/heroes/StartMatchModal';
 import { MatchReportModal } from '@/components/heroes/MatchReportModal';
 import { BallDirectionWheel, BallDirection } from '@/components/heroes/BallDirectionWheel';
+import { useCricketHeroesAuth } from '@/contexts/CricketHeroesAuthContext';
+import { useAuth } from '@/contexts/AuthContext';
 
 export default function AdminLiveScorer() {
+  const navigate = useNavigate();
+  const auctionAuth = useAuth();
+  const heroesAuth = useCricketHeroesAuth();
+
+  const currentUserId = auctionAuth.user?.id ?? heroesAuth.user?.id;
+  const currentUserName = auctionAuth.user?.fullName || auctionAuth.user?.username || heroesAuth.user?.name || 'Member';
+  const isAuthenticated = auctionAuth.isAuthenticated || heroesAuth.isAuthenticated;
+  const isSuperAdmin = auctionAuth.isSuperAdmin || heroesAuth.isSuperAdmin;
+  const isAdmin = auctionAuth.isAdmin || heroesAuth.isAdmin || isSuperAdmin;
   const [searchParams] = useSearchParams();
   const initialMatchId = searchParams.get('matchId') ? Number(searchParams.get('matchId')) : null;
 
@@ -88,6 +101,12 @@ export default function AdminLiveScorer() {
   const [commentary, setCommentary] = useState<string>('');
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
+  const userCanScore = (m: any) => Boolean(
+    (currentUserId && (m.createdByUserId == currentUserId || Number(m.createdByUserId) === Number(currentUserId))) ||
+    isAdmin ||
+    isSuperAdmin
+  );
+
   const fetchMatches = async () => {
     try {
       setLoading(true);
@@ -100,13 +119,28 @@ export default function AdminLiveScorer() {
       if (matchesRes?.data?.success && matchesRes.data.data) {
         const items = matchesRes.data.data.items || [];
         setMatches(items);
-        
+
         const qMatchId = searchParams.get('matchId') ? Number(searchParams.get('matchId')) : null;
-        if (qMatchId && items.some(m => m.id === qMatchId)) {
-          setSelectedMatchId(qMatchId);
-        } else if (items.length > 0 && (!selectedMatchId || !items.some(m => m.id === selectedMatchId))) {
-          const live = items.find((m) => m.status === 'Live');
-          setSelectedMatchId(live ? live.id : items[0].id);
+        if (qMatchId) {
+          const matchObj = items.find((m: any) => m.id === qMatchId);
+          if (matchObj && !userCanScore(matchObj)) {
+            // Another user attempting to access scorer console for a match they didn't create
+            // Redirect immediately to clean spectator scorecard view!
+            navigate(`/heroes/matches/${qMatchId}`, { replace: true });
+            return;
+          }
+          if (matchObj) {
+            setSelectedMatchId(qMatchId);
+          }
+        } else {
+          // Select only from matches that this user created (or can score)
+          const myMatches = items.filter(userCanScore);
+          if (myMatches.length > 0) {
+            const live = myMatches.find((m: any) => m.status === 'Live');
+            setSelectedMatchId(live ? live.id : myMatches[0].id);
+          } else {
+            setSelectedMatchId(null);
+          }
         }
       }
 
@@ -205,7 +239,7 @@ export default function AdminLiveScorer() {
 
   useEffect(() => {
     fetchMatches();
-  }, []);
+  }, [currentUserId, isAdmin, isSuperAdmin]);
 
   useEffect(() => {
     const qMatchId = searchParams.get('matchId') ? Number(searchParams.get('matchId')) : null;
@@ -224,6 +258,30 @@ export default function AdminLiveScorer() {
     }
   }, [selectedMatchId]);
 
+  const scorableMatches = matches.filter(userCanScore);
+
+  const selectedMatch = matches.find((m) => m.id === selectedMatchId);
+  const isMatchCompleted = selectedMatch?.status === 'Completed';
+
+  const matchCreatorId = liveState?.createdByUserId ?? selectedMatch?.createdByUserId;
+  const matchCreatorName = liveState?.createdByUserName || selectedMatch?.createdByUserName || 'Match Creator';
+
+  // Authorization: Only the member who created this match (or an admin) can score
+  const isMatchCreator = Boolean(
+    (matchCreatorId && currentUserId && (matchCreatorId == currentUserId || Number(matchCreatorId) === Number(currentUserId))) ||
+    isAdmin ||
+    isSuperAdmin
+  );
+
+  const canScore = isMatchCreator && !isMatchCompleted;
+
+  // Security redirect: if another user navigates to a match they didn't create, redirect to public live scorecard
+  useEffect(() => {
+    if (selectedMatch && !isMatchCreator && !isAdmin && !isSuperAdmin) {
+      navigate(`/heroes/matches/${selectedMatch.id}`, { replace: true });
+    }
+  }, [selectedMatch, isMatchCreator, isAdmin, isSuperAdmin, navigate]);
+
   const handleScoreBall = async (
     runsScored: number,
     extraType?: string,
@@ -232,10 +290,22 @@ export default function AdminLiveScorer() {
   ) => {
     if (!selectedMatchId || !liveState) return;
 
+    if (!canScore) {
+      setSuccessMessage(`Permission Denied: Only ${matchCreatorName} has permission to score this match.`);
+      return;
+    }
+
     if (!liveState.striker) {
       setBatsmanReplacingPosition('Striker');
       setShowChangeBatsmanModal(true);
       setSuccessMessage('Please select a Striker to begin scoring.');
+      return;
+    }
+
+    if (!liveState.nonStriker) {
+      setBatsmanReplacingPosition('NonStriker');
+      setShowChangeBatsmanModal(true);
+      setSuccessMessage('Please select a Non-Striker before scoring.');
       return;
     }
 
@@ -315,7 +385,7 @@ export default function AdminLiveScorer() {
   };
 
   const handleConfirmWicket = async () => {
-    if (!selectedMatchId || !liveState) return;
+    if (!selectedMatchId || !liveState || !canScore) return;
 
     setSubmitting(true);
     try {
@@ -386,7 +456,7 @@ export default function AdminLiveScorer() {
   };
 
   const handleSwapStrike = async () => {
-    if (!selectedMatchId || !liveState) return;
+    if (!selectedMatchId || !liveState || !canScore) return;
     
     if (!liveState.striker || !liveState.nonStriker) {
       setBatsmanReplacingPosition(!liveState.striker ? 'Striker' : 'NonStriker');
@@ -407,7 +477,7 @@ export default function AdminLiveScorer() {
   };
 
   const handleUndo = async () => {
-    if (!selectedMatchId) return;
+    if (!selectedMatchId || !canScore) return;
     try {
       const res = await cricketApi.undoLastBall(selectedMatchId);
       if (res.data.success && res.data.data) {
@@ -420,7 +490,7 @@ export default function AdminLiveScorer() {
   };
 
   const handleChangeBowler = async () => {
-    if (!selectedMatchId || !liveState || !selectedNewBowlerId) return;
+    if (!selectedMatchId || !liveState || !selectedNewBowlerId || !canScore) return;
     try {
       const res = await cricketApi.changeBowler({
         matchId: selectedMatchId,
@@ -438,7 +508,7 @@ export default function AdminLiveScorer() {
   };
 
   const handleChangeBatsman = async () => {
-    if (!selectedMatchId || !liveState || !selectedNewBatsmanId) return;
+    if (!selectedMatchId || !liveState || !selectedNewBatsmanId || !canScore) return;
     try {
       const res = await cricketApi.changeBatsman({
         matchId: selectedMatchId,
@@ -457,8 +527,23 @@ export default function AdminLiveScorer() {
     }
   };
 
+  const handleResetOpeners = async () => {
+    if (!selectedMatchId || !canScore) return;
+    try {
+      const res = await cricketApi.resetOpeners(selectedMatchId);
+      if (res.data.success && res.data.data) {
+        setLiveState(res.data.data);
+        setSuccessMessage('Pitch selection reset. Please select your opening batsmen and bowler.');
+      } else {
+        setSuccessMessage(res.data.message || 'Cannot reset pitch.');
+      }
+    } catch (err: any) {
+      console.error('Failed to reset pitch selection:', err);
+    }
+  };
+
   const handleEndInnings = async () => {
-    if (!selectedMatchId || !liveState) return;
+    if (!selectedMatchId || !liveState || !canScore) return;
     try {
       const res = await cricketApi.endInnings({
         matchId: selectedMatchId,
@@ -492,6 +577,7 @@ export default function AdminLiveScorer() {
   };
 
   const openCompleteMatchModal = () => {
+    if (!canScore) return;
     if (selectedMatch) {
       // Auto-compute winner and Cricbuzz-style result summary if available from liveState
       if (liveState) {
@@ -517,7 +603,7 @@ export default function AdminLiveScorer() {
   };
 
   const handleCompleteMatch = async () => {
-    if (!selectedMatchId) return;
+    if (!selectedMatchId || !canScore) return;
     try {
       const res = await cricketApi.completeMatch({
         matchId: selectedMatchId,
@@ -536,9 +622,6 @@ export default function AdminLiveScorer() {
       console.error(err);
     }
   };
-
-  const selectedMatch = matches.find((m) => m.id === selectedMatchId);
-  const isMatchCompleted = selectedMatch?.status === 'Completed';
 
   return (
     <div className="w-full space-y-6 animate-fadeIn pb-12">
@@ -562,10 +645,10 @@ export default function AdminLiveScorer() {
               onChange={(e) => setSelectedMatchId(Number(e.target.value))}
               className="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono focus:border-teal-500 outline-none max-w-xs sm:max-w-md truncate cursor-pointer shadow-xs"
             >
-              {matches.length === 0 ? (
-                <option value="" disabled>No Matches Scheduled (Click 'Start New Match')</option>
+              {scorableMatches.length === 0 ? (
+                <option value="" disabled>No Matches Scheduled by You (Click 'Start New Match')</option>
               ) : (
-                matches.map((m) => (
+                scorableMatches.map((m) => (
                   <option key={m.id} value={m.id}>
                     🏏 {m.team1ShortName || m.team1Name || 'Team 1'} vs {m.team2ShortName || m.team2Name || 'Team 2'} • {m.tournamentName || m.matchType || ''} [{m.status}]
                   </option>
@@ -677,8 +760,86 @@ export default function AdminLiveScorer() {
         </div>
       )}
 
-      {/* Main Scoring Dashboard */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      {/* Match Creator & Scoring Permission Status Banner */}
+      {selectedMatch && (
+        <div
+          className={`p-4 rounded-2xl border flex flex-col sm:flex-row items-center justify-between gap-3 shadow-md animate-fadeIn transition-colors ${
+            canScore
+              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+              : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+          }`}
+        >
+          <div className="flex items-center gap-3.5">
+            <div
+              className={`p-2.5 rounded-xl border shrink-0 ${
+                canScore
+                  ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400'
+                  : 'bg-rose-500/20 border-rose-500/40 text-rose-400'
+              }`}
+            >
+              {canScore ? <ShieldCheck className="w-5 h-5" /> : <Lock className="w-5 h-5" />}
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-black uppercase tracking-wider font-mono">
+                  {canScore ? 'Scoring Permission Enabled' : 'View-Only Mode (Restricted)'}
+                </span>
+                <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-300 font-mono font-bold">
+                  Created by: {matchCreatorName}
+                </span>
+                {(isAdmin || isSuperAdmin) && (
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 font-mono font-bold">
+                    Admin Override Active
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-300 mt-1">
+                {canScore
+                  ? `You are logged in as ${currentUserName || matchCreatorName} and have permission to score and edit this match.`
+                  : `Only the member who created this match (${matchCreatorName}) has permission to score or edit this scorecard. All scoring controls are disabled.`}
+              </p>
+            </div>
+          </div>
+
+          {!isAuthenticated && !canScore && (
+            <Link
+              to="/heroes/login"
+              className="px-4 py-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-xs transition cursor-pointer font-mono shrink-0 shadow-md"
+            >
+              Log In as Creator
+            </Link>
+          )}
+        </div>
+      )}
+
+      {/* Main Scoring Dashboard or Empty State */}
+      {scorableMatches.length === 0 && !loading ? (
+        <div className="max-w-xl mx-auto py-16 text-center space-y-5 p-8 rounded-3xl bg-slate-900/60 border border-slate-800 shadow-2xl animate-fadeIn">
+          <div className="w-16 h-16 rounded-3xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 mx-auto flex items-center justify-center shadow-inner">
+            <Radio className="w-8 h-8 text-emerald-400" />
+          </div>
+          <h2 className="text-xl font-black text-white font-display">No Matches to Score</h2>
+          <p className="text-xs text-slate-300 leading-relaxed max-w-md mx-auto">
+            Scoring access is only available for the player or member who created the match. You do not currently have any active matches created under your account.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setShowStartMatchModal(true)}
+              className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center gap-2 shadow-lg shadow-emerald-500/20 transition cursor-pointer"
+            >
+              <Zap className="w-4 h-4" /> Start New Match
+            </button>
+            <Link
+              to="/heroes/matches"
+              className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs flex items-center gap-2 transition"
+            >
+              <Swords className="w-4 h-4 text-emerald-400" /> View Live Match Scores
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* LEFT COLUMN: LIVE SCORECARD DISPLAY (STADIUM ELECTRONIC SCOREBOARD) */}
         <div className="lg:col-span-5 space-y-6">
           <div className="relative rounded-3xl overflow-hidden bg-slate-950 border-2 border-slate-800 p-6 shadow-2xl space-y-5 text-white">
@@ -716,14 +877,28 @@ export default function AdminLiveScorer() {
             <div className="space-y-2.5 pt-2">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Batsmen on Pitch</span>
-                <button
-                  type="button"
-                  onClick={handleSwapStrike}
-                  className="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 transition active:scale-95 shadow-xs cursor-pointer"
-                  title="Swap Striker & Non-Striker"
-                >
-                  <ArrowLeftRight className="w-3.5 h-3.5" /> Swap Strike
-                </button>
+                <div className="flex items-center gap-2">
+                  {liveState && liveState.overs === 0 && liveState.totalRuns === 0 && liveState.wickets === 0 && (!liveState.recentOverBalls || liveState.recentOverBalls.length === 0) && (liveState.striker || liveState.nonStriker || liveState.currentBowler) && (
+                    <button
+                      type="button"
+                      disabled={!canScore}
+                      onClick={handleResetOpeners}
+                      className="text-[11px] font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 transition active:scale-95 shadow-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      title={canScore ? "Clear batsmen and bowler to re-select from scratch" : "Only match creator can edit pitch"}
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" /> Clear Pitch
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={!canScore}
+                    onClick={handleSwapStrike}
+                    className="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 transition active:scale-95 shadow-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    title={canScore ? "Swap Striker & Non-Striker" : "Only match creator can swap strike"}
+                  >
+                    <ArrowLeftRight className="w-3.5 h-3.5" /> Swap Strike
+                  </button>
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2.5 text-xs">
@@ -737,11 +912,12 @@ export default function AdminLiveScorer() {
                       </span>
                       <button
                         type="button"
+                        disabled={!canScore}
                         onClick={() => {
                           setBatsmanReplacingPosition('Striker');
                           setShowChangeBatsmanModal(true);
                         }}
-                        className="text-[10px] font-bold text-slate-300 hover:text-white px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 transition cursor-pointer"
+                        className="text-[10px] font-bold text-slate-300 hover:text-white px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         Change
                       </button>
@@ -757,11 +933,12 @@ export default function AdminLiveScorer() {
                 ) : (
                   <button
                     type="button"
+                    disabled={!canScore}
                     onClick={() => {
                       setBatsmanReplacingPosition('Striker');
                       setShowChangeBatsmanModal(true);
                     }}
-                    className="p-3.5 rounded-2xl bg-slate-900/80 border-2 border-dashed border-emerald-500/50 hover:bg-slate-800 text-emerald-400 text-center font-bold flex flex-col items-center justify-center gap-1.5 transition cursor-pointer"
+                    className="p-3.5 rounded-2xl bg-slate-900/80 border-2 border-dashed border-emerald-500/50 hover:bg-slate-800 text-emerald-400 text-center font-bold flex flex-col items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <PlusCircle className="w-4 h-4" />
                     <span>+ Select Striker</span>
@@ -777,11 +954,12 @@ export default function AdminLiveScorer() {
                       </span>
                       <button
                         type="button"
+                        disabled={!canScore}
                         onClick={() => {
                           setBatsmanReplacingPosition('NonStriker');
                           setShowChangeBatsmanModal(true);
                         }}
-                        className="text-[10px] font-bold text-slate-300 hover:text-white px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 transition cursor-pointer"
+                        className="text-[10px] font-bold text-slate-300 hover:text-white px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         Change
                       </button>
@@ -797,11 +975,12 @@ export default function AdminLiveScorer() {
                 ) : (
                   <button
                     type="button"
+                    disabled={!canScore}
                     onClick={() => {
                       setBatsmanReplacingPosition('NonStriker');
                       setShowChangeBatsmanModal(true);
                     }}
-                    className="p-3.5 rounded-2xl bg-slate-900/80 border-2 border-dashed border-slate-700 hover:bg-slate-800 text-slate-300 text-center font-bold flex flex-col items-center justify-center gap-1.5 transition cursor-pointer"
+                    className="p-3.5 rounded-2xl bg-slate-900/80 border-2 border-dashed border-slate-700 hover:bg-slate-800 text-slate-300 text-center font-bold flex flex-col items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <PlusCircle className="w-4 h-4 text-emerald-400" />
                     <span>+ Select Non-Striker</span>
@@ -810,31 +989,43 @@ export default function AdminLiveScorer() {
               </div>
 
               {/* Bowler Figures Card */}
-              <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-xs shadow-md">
-                <div className="flex items-center gap-2.5">
-                  <Activity className="w-4 h-4 text-teal-400 shrink-0" />
-                  <div>
-                    <span className="font-bold text-white block">
-                      {liveState?.currentBowler?.playerName || 'Current Bowler'}
+              {liveState?.currentBowler ? (
+                <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-xs shadow-md">
+                  <div className="flex items-center gap-2.5">
+                    <Activity className="w-4 h-4 text-teal-400 shrink-0" />
+                    <div>
+                      <span className="font-bold text-white block">
+                        {liveState.currentBowler.playerName}
+                      </span>
+                      <span className="text-[10px] text-slate-400">Bowling figures</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-emerald-400 font-black text-base">
+                      {liveState.currentBowler.wickets ?? 0}-{liveState.currentBowler.runsConceded ?? 0}
+                      <span className="text-xs text-slate-400 font-normal"> ({liveState.currentBowler.overs.toFixed(1) ?? '0.0'})</span>
                     </span>
-                    <span className="text-[10px] text-slate-400">Bowling figures</span>
+                    <button
+                      type="button"
+                      disabled={!canScore}
+                      onClick={() => setShowChangeBowlerModal(true)}
+                      className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+                    >
+                      Change
+                    </button>
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <span className="font-mono text-emerald-400 font-black text-base">
-                    {liveState?.currentBowler?.wickets ?? 0}-{liveState?.currentBowler?.runsConceded ?? 0}
-                    <span className="text-xs text-slate-400 font-normal"> ({liveState?.currentBowler?.overs.toFixed(1) ?? '0.0'})</span>
-                  </span>
-                  <button
-                    type="button"
-                    disabled={isMatchCompleted}
-                    onClick={() => setShowChangeBowlerModal(true)}
-                    className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold disabled:opacity-40 transition cursor-pointer"
-                  >
-                    Change
-                  </button>
-                </div>
-              </div>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!canScore}
+                  onClick={() => setShowChangeBowlerModal(true)}
+                  className="p-3.5 rounded-2xl bg-slate-900/80 border-2 border-dashed border-teal-500/50 hover:bg-slate-800 text-teal-400 text-center font-bold flex items-center justify-center gap-2 transition cursor-pointer w-full shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <PlusCircle className="w-4 h-4" />
+                  <span>+ Select Bowler</span>
+                </button>
+              )}
             </div>
 
             {/* Recent Deliveries */}
@@ -843,9 +1034,9 @@ export default function AdminLiveScorer() {
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">This Over</span>
                 <button
                   type="button"
-                  disabled={isMatchCompleted}
+                  disabled={!canScore}
                   onClick={handleUndo}
-                  className="text-[11px] font-bold text-rose-400 hover:text-rose-300 flex items-center gap-1 transition disabled:opacity-40 cursor-pointer"
+                  className="text-[11px] font-bold text-rose-400 hover:text-rose-300 flex items-center gap-1 transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                   title="Undo Last Ball"
                 >
                   <Undo2 className="w-3.5 h-3.5" /> Undo Last Ball
@@ -881,17 +1072,17 @@ export default function AdminLiveScorer() {
             <div className="grid grid-cols-2 gap-2.5 pt-3 border-t border-slate-800">
               <button
                 type="button"
-                disabled={isMatchCompleted}
+                disabled={!canScore}
                 onClick={() => setShowEndInningsModal(true)}
-                className="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition flex items-center justify-center gap-1.5 disabled:opacity-40 cursor-pointer"
+                className="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
                 <ArrowLeftRight className="w-3.5 h-3.5" /> End / Switch Innings
               </button>
               <button
                 type="button"
-                disabled={isMatchCompleted}
+                disabled={!canScore}
                 onClick={openCompleteMatchModal}
-                className="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition flex items-center justify-center gap-1.5 disabled:opacity-40 shadow-md cursor-pointer"
+                className="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed shadow-md cursor-pointer"
               >
                 <Trophy className="w-3.5 h-3.5" /> Finalize Match
               </button>
@@ -931,6 +1122,31 @@ export default function AdminLiveScorer() {
               </div>
             )}
 
+            {/* Lock Overlay Banner if User is Not Match Creator */}
+            {!isMatchCreator && !isMatchCompleted && (
+              <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-between gap-3 shadow-md mb-4 animate-fadeIn">
+                <div className="flex items-center gap-2.5">
+                  <Lock className="w-5 h-5 text-rose-400 shrink-0" />
+                  <div>
+                    <span className="text-xs font-black text-rose-300 block font-mono">
+                      Scoring Keypad Locked (View-Only)
+                    </span>
+                    <span className="text-[11px] text-slate-400 font-mono">
+                      Only the match creator ({matchCreatorName}) can score this match.
+                    </span>
+                  </div>
+                </div>
+                {!isAuthenticated && (
+                  <Link
+                    to="/heroes/login"
+                    className="px-3.5 py-1.5 rounded-xl bg-teal-500 text-slate-950 font-black text-xs hover:bg-teal-400 transition cursor-pointer font-mono shrink-0"
+                  >
+                    Log In
+                  </Link>
+                )}
+              </div>
+            )}
+
             <div className="flex items-center justify-between border-b border-slate-800 pb-4">
               <h3 className="text-base font-black text-white flex items-center gap-2 font-display">
                 <Zap className="w-5 h-5 text-teal-400 fill-teal-400" /> CricHeroes Scoring Keypad
@@ -948,9 +1164,11 @@ export default function AdminLiveScorer() {
                 <span className={`text-xs font-bold px-3 py-1 rounded-full border font-mono ${
                   isMatchCompleted 
                     ? 'bg-amber-500/10 text-amber-400 border-amber-500/30' 
+                    : !isMatchCreator
+                    ? 'bg-rose-500/10 text-rose-400 border-rose-500/30'
                     : 'bg-teal-500/10 text-teal-400 border-teal-500/30'
                 }`}>
-                  {isMatchCompleted ? '🔒 Locked' : '⚡ 1-Touch Instant Scoring'}
+                  {isMatchCompleted ? '🔒 Locked' : !isMatchCreator ? '🔒 View-Only' : '⚡ 1-Touch Instant Scoring'}
                 </span>
               </div>
             </div>
@@ -959,7 +1177,7 @@ export default function AdminLiveScorer() {
             <BallDirectionWheel
               selectedDirection={selectedBallDirection}
               onSelectDirection={setSelectedBallDirection}
-              disabled={isMatchCompleted || submitting}
+              disabled={!canScore || submitting}
             />
 
             {/* Standard Runs Scoring Buttons */}
@@ -979,7 +1197,7 @@ export default function AdminLiveScorer() {
                   <button
                     type="button"
                     key={num}
-                    disabled={isMatchCompleted || submitting}
+                    disabled={!canScore || submitting}
                     onClick={() => handleScoreBall(num)}
                     className={`h-16 rounded-2xl font-black text-xl transition-all flex flex-col items-center justify-center shadow-xs active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer ${
                       num === 4
@@ -1007,7 +1225,7 @@ export default function AdminLiveScorer() {
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                 <button
                   type="button"
-                  disabled={isMatchCompleted || submitting}
+                  disabled={!canScore || submitting}
                   onClick={() => {
                     setExtrasModalType('WIDE');
                     setShowExtrasModal(true);
@@ -1020,7 +1238,7 @@ export default function AdminLiveScorer() {
 
                 <button
                   type="button"
-                  disabled={isMatchCompleted || submitting}
+                  disabled={!canScore || submitting}
                   onClick={() => {
                     setExtrasModalType('NOBALL');
                     setShowExtrasModal(true);
@@ -1033,7 +1251,7 @@ export default function AdminLiveScorer() {
 
                 <button
                   type="button"
-                  disabled={isMatchCompleted || submitting}
+                  disabled={!canScore || submitting}
                   onClick={() => {
                     setExtrasModalType('LEGBYE');
                     setShowExtrasModal(true);
@@ -1046,7 +1264,7 @@ export default function AdminLiveScorer() {
 
                 <button
                   type="button"
-                  disabled={isMatchCompleted || submitting}
+                  disabled={!canScore || submitting}
                   onClick={() => {
                     setExtrasModalType('BYE');
                     setShowExtrasModal(true);
@@ -1059,7 +1277,7 @@ export default function AdminLiveScorer() {
 
                 <button
                   type="button"
-                  disabled={isMatchCompleted || submitting}
+                  disabled={!canScore || submitting}
                   onClick={() => setShowWicketModal(true)}
                   className="p-3.5 rounded-2xl bg-gradient-to-br from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 text-white font-black text-xs flex flex-col items-center justify-center gap-1 shadow-lg shadow-rose-500/30 active:scale-95 transition disabled:opacity-30 disabled:cursor-not-allowed sm:col-span-1 col-span-2 cursor-pointer font-mono"
                 >
@@ -1073,33 +1291,33 @@ export default function AdminLiveScorer() {
                 <span className="text-[11px] font-bold text-slate-400 font-mono">Quick Combos:</span>
                 <button
                   type="button"
-                  disabled={isMatchCompleted || submitting}
+                  disabled={!canScore || submitting}
                   onClick={() => handleScoreBall(0, 'WIDE', false, 5)}
-                  className="px-3.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-black text-xs flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer font-mono"
+                  className="px-3.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-black text-xs flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer font-mono disabled:opacity-30 disabled:cursor-not-allowed"
                 >
                   <span>⚡ 1 WD + 4 (5 Wides)</span>
                 </button>
                 <button
                   type="button"
-                  disabled={isMatchCompleted || submitting}
+                  disabled={!canScore || submitting}
                   onClick={() => handleScoreBall(4, 'NOBALL', false, 1)}
-                  className="px-3.5 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-indigo-300 font-black text-xs flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer font-mono"
+                  className="px-3.5 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-indigo-300 font-black text-xs flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer font-mono disabled:opacity-30 disabled:cursor-not-allowed"
                 >
                   <span>⚡ NB + 4 (5 Runs)</span>
                 </button>
                 <button
                   type="button"
-                  disabled={isMatchCompleted || submitting}
+                  disabled={!canScore || submitting}
                   onClick={() => handleScoreBall(0, 'LEGBYE', false, 4)}
-                  className="px-3.5 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 font-bold text-xs flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer font-mono"
+                  className="px-3.5 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 font-bold text-xs flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer font-mono disabled:opacity-30 disabled:cursor-not-allowed"
                 >
                   <span>4 Leg Byes</span>
                 </button>
                 <button
                   type="button"
-                  disabled={isMatchCompleted || submitting}
+                  disabled={!canScore || submitting}
                   onClick={() => handleScoreBall(0, 'BYE', false, 4)}
-                  className="px-3.5 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 font-bold text-xs flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer font-mono"
+                  className="px-3.5 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 font-bold text-xs flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer font-mono disabled:opacity-30 disabled:cursor-not-allowed"
                 >
                   <span>4 Byes</span>
                 </button>
@@ -1114,16 +1332,18 @@ export default function AdminLiveScorer() {
               <div className="flex gap-2">
                 <input
                   type="text"
+                  disabled={!canScore}
                   placeholder="e.g. In the air and taken brilliantly at deep mid-wicket!"
                   value={commentary}
                   onChange={(e) => setCommentary(e.target.value)}
-                  className="flex-1 px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-xs font-medium text-white placeholder-slate-500 focus:border-teal-500 outline-none shadow-xs font-mono"
+                  className="flex-1 px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-xs font-medium text-white placeholder-slate-500 focus:border-teal-500 outline-none shadow-xs font-mono disabled:opacity-40 disabled:cursor-not-allowed"
                 />
               </div>
             </div>
           </div>
         </div>
       </div>
+      )}
 
       {/* MODAL 1: START MATCH MODAL */}
       <StartMatchModal

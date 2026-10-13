@@ -104,7 +104,9 @@ namespace CricketHeroes.Infrastructure.Services
                     PlayerOfMatchId = m.PlayerOfMatchId,
                     PlayerOfMatchName = m.PlayerOfMatch?.FullName,
                     Team1ScoreSummary = s1,
-                    Team2ScoreSummary = s2
+                    Team2ScoreSummary = s2,
+                    CreatedByUserId = m.CreatedByUserId,
+                    CreatedByUserName = m.CreatedByUserName
                 };
             }).ToList();
 
@@ -183,7 +185,9 @@ namespace CricketHeroes.Infrastructure.Services
                 WinnerTeamName = match.WinnerTeam?.TeamName,
                 ResultSummary = match.ResultSummary,
                 PlayerOfMatchId = match.PlayerOfMatchId,
-                PlayerOfMatchName = match.PlayerOfMatch?.FullName
+                PlayerOfMatchName = match.PlayerOfMatch?.FullName,
+                CreatedByUserId = match.CreatedByUserId,
+                CreatedByUserName = match.CreatedByUserName
             };
 
             var inningsDtos = innings.OrderBy(i => i.InningsNumber).Select(i =>
@@ -326,6 +330,15 @@ namespace CricketHeroes.Infrastructure.Services
                 TossDecision = request.TossDecision,
                 CreatedAt = DateTime.UtcNow
             };
+
+            int? effectiveUserId = userId ?? request.CreatedByUserId;
+            string? effectiveUserName = request.CreatedByUserName;
+            if (effectiveUserId.HasValue && effectiveUserId.Value > 0)
+            {
+                var creatorUser = await _uow.Repository<User>().Query(asNoTracking: true).FirstOrDefaultAsync(u => u.Id == effectiveUserId.Value, ct);
+                match.CreatedByUserId = effectiveUserId.Value;
+                match.CreatedByUserName = creatorUser?.Name ?? (!string.IsNullOrEmpty(effectiveUserName) ? effectiveUserName : "Member");
+            }
 
             await _uow.Repository<Match>().AddAsync(match, ct);
             await _uow.SaveChangesAsync(ct);
@@ -517,6 +530,15 @@ namespace CricketHeroes.Infrastructure.Services
                 CreatedAt = DateTime.UtcNow
             };
 
+            int? effectiveUserId = userId ?? request.CreatedByUserId;
+            string? effectiveUserName = request.CreatedByUserName;
+            if (effectiveUserId.HasValue && effectiveUserId.Value > 0)
+            {
+                var creatorUser = await _uow.Repository<User>().Query(asNoTracking: true).FirstOrDefaultAsync(u => u.Id == effectiveUserId.Value, ct);
+                match.CreatedByUserId = effectiveUserId.Value;
+                match.CreatedByUserName = creatorUser?.Name ?? (!string.IsNullOrEmpty(effectiveUserName) ? effectiveUserName : "Member");
+            }
+
             await _uow.Repository<Match>().AddAsync(match, ct);
             await _uow.SaveChangesAsync(ct);
 
@@ -537,13 +559,13 @@ namespace CricketHeroes.Infrastructure.Services
             await _uow.SaveChangesAsync(ct);
 
             // Create initial striker & non-striker
-            if (request.StrikerPlayerId > 0)
+            if (request.StrikerPlayerId.HasValue && request.StrikerPlayerId.Value > 0)
             {
                 await _uow.Repository<BattingPerformance>().AddAsync(new BattingPerformance
                 {
                     InningsId = innings1.Id,
                     MatchId = match.Id,
-                    PlayerId = request.StrikerPlayerId,
+                    PlayerId = request.StrikerPlayerId.Value,
                     BattingPosition = 1,
                     Runs = 0,
                     Balls = 0,
@@ -554,13 +576,13 @@ namespace CricketHeroes.Infrastructure.Services
                 }, ct);
             }
 
-            if (request.NonStrikerPlayerId > 0 && request.NonStrikerPlayerId != request.StrikerPlayerId)
+            if (request.NonStrikerPlayerId.HasValue && request.NonStrikerPlayerId.Value > 0 && request.NonStrikerPlayerId.Value != request.StrikerPlayerId)
             {
                 await _uow.Repository<BattingPerformance>().AddAsync(new BattingPerformance
                 {
                     InningsId = innings1.Id,
                     MatchId = match.Id,
-                    PlayerId = request.NonStrikerPlayerId,
+                    PlayerId = request.NonStrikerPlayerId.Value,
                     BattingPosition = 2,
                     Runs = 0,
                     Balls = 0,
@@ -572,14 +594,14 @@ namespace CricketHeroes.Infrastructure.Services
             }
 
             // Create opening bowler
-            if (request.OpeningBowlerPlayerId > 0)
+            if (request.OpeningBowlerPlayerId.HasValue && request.OpeningBowlerPlayerId.Value > 0)
             {
-                innings1.CurrentBowlerPlayerId = request.OpeningBowlerPlayerId;
+                innings1.CurrentBowlerPlayerId = request.OpeningBowlerPlayerId.Value;
                 await _uow.Repository<BowlingPerformance>().AddAsync(new BowlingPerformance
                 {
                     InningsId = innings1.Id,
                     MatchId = match.Id,
-                    PlayerId = request.OpeningBowlerPlayerId,
+                    PlayerId = request.OpeningBowlerPlayerId.Value,
                     Overs = 0,
                     Maidens = 0,
                     RunsConceded = 0,
@@ -610,14 +632,26 @@ namespace CricketHeroes.Infrastructure.Services
             }, "Match started successfully. Scorer is live!");
         }
 
-        public async Task<ApiResponse<LiveMatchStateDto>> GetLiveStateAsync(int matchId, CancellationToken ct = default)
+        public Task<ApiResponse<LiveMatchStateDto>> GetLiveStateAsync(int matchId, CancellationToken ct = default)
+            => GetLiveStateAsync(matchId, null, null, ct);
+
+        public async Task<ApiResponse<LiveMatchStateDto>> GetLiveStateAsync(int matchId, int? userId, string? userName, CancellationToken ct = default)
         {
-            var match = await _uow.Repository<Match>().Query(asNoTracking: true)
+            var match = await _uow.Repository<Match>().Query(asNoTracking: false)
                 .FirstOrDefaultAsync(m => m.Id == matchId, ct);
 
             if (match == null)
             {
                 return ApiResponse<LiveMatchStateDto>.Fail("Match not found.");
+            }
+
+            // If match does not have a creator yet and viewing user is logged in, adopt current user
+            if (!match.CreatedByUserId.HasValue && userId.HasValue && userId.Value > 0)
+            {
+                var u = await _uow.Repository<User>().Query(asNoTracking: true).FirstOrDefaultAsync(x => x.Id == userId.Value, ct);
+                match.CreatedByUserId = userId.Value;
+                match.CreatedByUserName = u?.Name ?? (!string.IsNullOrEmpty(userName) ? userName : "Member");
+                await _uow.SaveChangesAsync(ct);
             }
 
             var allInnings = await _uow.Repository<MatchInnings>().Query(asNoTracking: true)
@@ -827,10 +861,54 @@ namespace CricketHeroes.Infrastructure.Services
                 InningsBowlers = allBowlersDto,
                 StatusSummary = target.HasValue 
                     ? $"{battingTeam?.ShortName ?? "Team"} need {runsNeeded} runs from {ballsRemaining} balls" 
-                    : $"{battingTeam?.ShortName ?? "Team"} chose to bat"
+                    : $"{battingTeam?.ShortName ?? "Team"} chose to bat",
+                CreatedByUserId = match.CreatedByUserId,
+                CreatedByUserName = match.CreatedByUserName
             };
 
             return ApiResponse<LiveMatchStateDto>.Ok(state);
+        }
+
+        private async Task<(bool Allowed, string? ErrorMessage)> ValidateScorerPermissionAsync(Match match, int? userId, CancellationToken ct)
+        {
+            if (match == null) return (false, "Match not found.");
+
+            // If match does not have an assigned creator yet, adopt current user if authenticated
+            if (!match.CreatedByUserId.HasValue)
+            {
+                if (userId.HasValue && userId.Value > 0)
+                {
+                    var u = await _uow.Repository<User>().Query(asNoTracking: true).FirstOrDefaultAsync(x => x.Id == userId.Value, ct);
+                    match.CreatedByUserId = userId.Value;
+                    match.CreatedByUserName = u?.Name ?? "Member";
+                    await _uow.SaveChangesAsync(ct);
+                    return (true, null);
+                }
+                return (false, "Login Required: Please log in to score this match. Your account will become the authorized scorer.");
+            }
+
+            // If user is not logged in
+            if (!userId.HasValue || userId.Value <= 0)
+            {
+                string creatorName = !string.IsNullOrEmpty(match.CreatedByUserName) ? match.CreatedByUserName : "the match creator";
+                return (false, $"Login Required: Only {creatorName} has permission to score or edit this match scorecard. Please log in.");
+            }
+
+            // If user is the creator
+            if (match.CreatedByUserId.Value == userId.Value)
+            {
+                return (true, null);
+            }
+
+            // Check if SuperAdmin or Admin role has override privileges
+            var caller = await _uow.Repository<User>().Query(asNoTracking: true).FirstOrDefaultAsync(x => x.Id == userId.Value, ct);
+            if (caller != null && (caller.Role == "SuperAdmin" || caller.Role == "Admin"))
+            {
+                return (true, null);
+            }
+
+            string ownerText = !string.IsNullOrEmpty(match.CreatedByUserName) ? match.CreatedByUserName : "the member who created it";
+            return (false, $"Permission Denied: This match was created by {ownerText}. Only that member has permission to score or edit this scorecard.");
         }
 
         public async Task<ApiResponse<LiveMatchStateDto>> UpdateLiveBallAsync(UpdateLiveScoreDto request, int? userId = null, CancellationToken ct = default)
@@ -839,6 +917,12 @@ namespace CricketHeroes.Infrastructure.Services
                 .FirstOrDefaultAsync(m => m.Id == request.MatchId, ct);
 
             if (match == null) return ApiResponse<LiveMatchStateDto>.Fail("Match not found.");
+
+            var authCheck = await ValidateScorerPermissionAsync(match, userId, ct);
+            if (!authCheck.Allowed)
+            {
+                return ApiResponse<LiveMatchStateDto>.Fail(authCheck.ErrorMessage ?? "Permission Denied: You cannot score this match.");
+            }
 
             if (match.Status == "Completed")
             {
@@ -1038,6 +1122,12 @@ namespace CricketHeroes.Infrastructure.Services
 
             if (match == null) return ApiResponse<LiveMatchStateDto>.Fail("Match not found.");
 
+            var authCheck = await ValidateScorerPermissionAsync(match, userId, ct);
+            if (!authCheck.Allowed)
+            {
+                return ApiResponse<LiveMatchStateDto>.Fail(authCheck.ErrorMessage ?? "Permission Denied: You cannot modify this scorecard.");
+            }
+
             if (match.Status == "Completed")
             {
                 return ApiResponse<LiveMatchStateDto>.Fail("This match is completed and locked. Bowler changes are disabled.");
@@ -1083,6 +1173,12 @@ namespace CricketHeroes.Infrastructure.Services
                 .FirstOrDefaultAsync(m => m.Id == request.MatchId, ct);
 
             if (match == null) return ApiResponse<LiveMatchStateDto>.Fail("Match not found.");
+
+            var authCheck = await ValidateScorerPermissionAsync(match, userId, ct);
+            if (!authCheck.Allowed)
+            {
+                return ApiResponse<LiveMatchStateDto>.Fail(authCheck.ErrorMessage ?? "Permission Denied: You cannot modify this scorecard.");
+            }
 
             if (match.Status == "Completed")
             {
@@ -1173,6 +1269,12 @@ namespace CricketHeroes.Infrastructure.Services
 
             if (match == null) return ApiResponse<LiveMatchStateDto>.Fail("Match not found.");
 
+            var authCheck = await ValidateScorerPermissionAsync(match, userId, ct);
+            if (!authCheck.Allowed)
+            {
+                return ApiResponse<LiveMatchStateDto>.Fail(authCheck.ErrorMessage ?? "Permission Denied: You cannot modify this scorecard.");
+            }
+
             if (match.Status == "Completed")
             {
                 return ApiResponse<LiveMatchStateDto>.Fail("This match is completed and locked. Strike rotation is disabled.");
@@ -1206,12 +1308,78 @@ namespace CricketHeroes.Infrastructure.Services
             return await GetLiveStateAsync(matchId, ct);
         }
 
+        public async Task<ApiResponse<LiveMatchStateDto>> ResetOpenersAsync(int matchId, int? userId = null, CancellationToken ct = default)
+        {
+            var match = await _uow.Repository<Match>().Query(asNoTracking: false)
+                .FirstOrDefaultAsync(m => m.Id == matchId, ct);
+
+            if (match == null) return ApiResponse<LiveMatchStateDto>.Fail("Match not found.");
+
+            var authCheck = await ValidateScorerPermissionAsync(match, userId, ct);
+            if (!authCheck.Allowed)
+            {
+                return ApiResponse<LiveMatchStateDto>.Fail(authCheck.ErrorMessage ?? "Permission Denied: You cannot modify this scorecard.");
+            }
+
+            if (match.Status == "Completed")
+            {
+                return ApiResponse<LiveMatchStateDto>.Fail("This match is completed and locked.");
+            }
+
+            var allInnings = await _uow.Repository<MatchInnings>().Query(asNoTracking: false)
+                .Where(i => i.MatchId == matchId)
+                .ToListAsync(ct);
+
+            var currentInnings = allInnings.OrderBy(i => i.InningsNumber).LastOrDefault(i => !i.IsCompleted) 
+                ?? allInnings.OrderBy(i => i.InningsNumber).LastOrDefault();
+
+            if (currentInnings == null) return ApiResponse<LiveMatchStateDto>.Fail("Innings not found.");
+
+            // Check if any legal or extra deliveries have been bowled
+            var ballCount = await _uow.Repository<BallByBall>().Query(asNoTracking: true)
+                .CountAsync(b => b.InningsId == currentInnings.Id, ct);
+
+            if (ballCount > 0 || currentInnings.TotalRuns > 0 || currentInnings.Wickets > 0 || currentInnings.Overs > 0)
+            {
+                return ApiResponse<LiveMatchStateDto>.Fail("Cannot reset batsmen and bowler after deliveries have already been bowled in this innings.");
+            }
+
+            // Remove 0-ball batting performances for this innings
+            var bats = await _uow.Repository<BattingPerformance>().Query(asNoTracking: false)
+                .Where(b => b.InningsId == currentInnings.Id && b.Balls == 0 && b.Runs == 0)
+                .ToListAsync(ct);
+            if (bats.Count > 0)
+            {
+                _uow.Repository<BattingPerformance>().RemoveRange(bats);
+            }
+
+            // Remove 0-over bowling performances for this innings
+            var bowls = await _uow.Repository<BowlingPerformance>().Query(asNoTracking: false)
+                .Where(b => b.InningsId == currentInnings.Id && b.Overs == 0 && b.RunsConceded == 0 && b.Wickets == 0)
+                .ToListAsync(ct);
+            if (bowls.Count > 0)
+            {
+                _uow.Repository<BowlingPerformance>().RemoveRange(bowls);
+            }
+
+            currentInnings.CurrentBowlerPlayerId = null;
+            await _uow.SaveChangesAsync(ct);
+
+            return await GetLiveStateAsync(matchId, ct);
+        }
+
         public async Task<ApiResponse<LiveMatchStateDto>> UndoLastBallAsync(int matchId, int? userId = null, CancellationToken ct = default)
         {
             var match = await _uow.Repository<Match>().Query(asNoTracking: false)
                 .FirstOrDefaultAsync(m => m.Id == matchId, ct);
 
             if (match == null) return ApiResponse<LiveMatchStateDto>.Fail("Match not found.");
+
+            var authCheck = await ValidateScorerPermissionAsync(match, userId, ct);
+            if (!authCheck.Allowed)
+            {
+                return ApiResponse<LiveMatchStateDto>.Fail(authCheck.ErrorMessage ?? "Permission Denied: You cannot modify this scorecard.");
+            }
 
             if (match.Status == "Completed")
             {
@@ -1317,6 +1485,12 @@ namespace CricketHeroes.Infrastructure.Services
                 .FirstOrDefaultAsync(m => m.Id == request.MatchId, ct);
 
             if (match == null) return ApiResponse<LiveMatchStateDto>.Fail("Match not found.");
+
+            var authCheck = await ValidateScorerPermissionAsync(match, userId, ct);
+            if (!authCheck.Allowed)
+            {
+                return ApiResponse<LiveMatchStateDto>.Fail(authCheck.ErrorMessage ?? "Permission Denied: You cannot modify this scorecard.");
+            }
 
             if (match.Status == "Completed")
             {
@@ -1465,6 +1639,12 @@ namespace CricketHeroes.Infrastructure.Services
                 .FirstOrDefaultAsync(m => m.Id == request.MatchId, ct);
 
             if (match == null) return ApiResponse<MatchDto>.Fail("Match not found.");
+
+            var authCheck = await ValidateScorerPermissionAsync(match, userId, ct);
+            if (!authCheck.Allowed)
+            {
+                return ApiResponse<MatchDto>.Fail(authCheck.ErrorMessage ?? "Permission Denied: You cannot finalize this match.");
+            }
 
             var innings = await _uow.Repository<MatchInnings>().Query(asNoTracking: false)
                 .Where(i => i.MatchId == match.Id)

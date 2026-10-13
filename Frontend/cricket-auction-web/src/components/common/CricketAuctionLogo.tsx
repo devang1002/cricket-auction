@@ -137,9 +137,9 @@ export const CricketAuctionLogo: React.FC<CricketAuctionLogoProps> = ({
       {showText && (
         <div>
           <span className="font-black text-lg tracking-tight text-white font-display block">
-            CRICKET AUCTION
+            CRICHEROES ARENA
           </span>
-          <p className="text-[11px] text-slate-400 font-mono">Live Bidding & Player Management Portal</p>
+          <p className="text-[11px] text-slate-400 font-mono">Live Auction & Match Scoring Platform</p>
         </div>
       )}
     </div>

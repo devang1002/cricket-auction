@@ -295,6 +295,8 @@ export interface Match {
   team1ScoreSummary?: string;
   team2ScoreSummary?: string;
   liveMatchStatusText?: string;
+  createdByUserId?: number | null;
+  createdByUserName?: string | null;
 }
 
 export interface ScorecardDetail {
@@ -327,6 +329,8 @@ export interface LiveMatchState {
   inningsBatsmen?: BattingPerformance[];
   inningsBowlers?: BowlingPerformance[];
   statusSummary: string;
+  createdByUserId?: number | null;
+  createdByUserName?: string | null;
 }
 
 export interface Team {
@@ -390,6 +394,56 @@ export interface Tournament {
   teams?: Team[];
   matches?: Match[];
   pointsTable?: PointsTableItem[];
+}
+
+export interface TournamentAwardPlayer {
+  playerId: number;
+  playerName: string;
+  playerImage?: string;
+  teamId?: number;
+  teamName?: string;
+  teamShortName?: string;
+  awardTitle: string;
+  primaryStat: string;
+  secondaryStat: string;
+  runs: number;
+  balls: number;
+  fours: number;
+  sixes: number;
+  strikeRate: number;
+  wickets: number;
+  overs: number;
+  runsConceded: number;
+  economy: number;
+  mvpPoints: number;
+}
+
+export interface TournamentReport {
+  tournamentId: number;
+  tournamentName: string;
+  shortName?: string;
+  format?: string;
+  season?: string;
+  tournamentType?: string;
+  totalMatches: number;
+  completedMatches: number;
+  liveMatches: number;
+  scheduledMatches: number;
+  isCompleted: boolean;
+  championTeam?: Team;
+  runnerUpTeam?: Team;
+  leadingRunScorer?: TournamentAwardPlayer;
+  leadingWicketTaker?: TournamentAwardPlayer;
+  playerOfTheTournament?: TournamentAwardPlayer;
+  totalRunsScored: number;
+  totalWicketsTaken: number;
+  totalSixes: number;
+  totalFours: number;
+  tournamentRunRate: number;
+  pointsTable: PointsTableItem[];
+  matches: Match[];
+  topBatsmen: TournamentAwardPlayer[];
+  topBowlers: TournamentAwardPlayer[];
 }
 
 export interface CricketRecord {
