@@ -26,11 +26,13 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAuctionStatus } from '../../hooks/useAuctionStatus';
+import { useScorerAccess } from '../../hooks/useScorerAccess';
 import { formatRoleType } from '../../utils/formatters';
 
 export const Sidebar: React.FC = () => {
   const { user, isSuperAdmin, isAdmin, isAuctioneer, isTeamManager, isViewer, isMatchOrganizer, canOrganizeMatches } = useAuth();
   const { isLive, activeAuctionId } = useAuctionStatus();
+  const { canAccessScorerMenu, createdMatches } = useScorerAccess();
   const hasAdmin = isSuperAdmin || isAdmin;
 
   // Collapsible section states - both default to expanded
@@ -286,13 +288,17 @@ export const Sidebar: React.FC = () => {
                   <span className="text-[9px] bg-emerald-500/20 px-1 py-0.2 rounded text-emerald-300 font-bold">ALL ROLES</span>
                 </div>
 
-                <NavLink to="/heroes/admin/scorer" className={heroesItemClass}>
-                  <Radio className="w-3.5 h-3.5 text-red-400 animate-pulse" />
-                  <div className="flex items-center justify-between flex-1">
-                    <span className="font-bold text-emerald-300">Live Match Scorer</span>
-                    <span className="px-1.5 py-0.2 text-[8px] bg-red-500/20 text-red-400 rounded font-mono">SCORER</span>
-                  </div>
-                </NavLink>
+                {canAccessScorerMenu && (
+                  <NavLink to="/heroes/admin/scorer" className={heroesItemClass}>
+                    <Radio className="w-3.5 h-3.5 text-red-400 animate-pulse" />
+                    <div className="flex items-center justify-between flex-1">
+                      <span className="font-bold text-emerald-300">Live Match Scorer</span>
+                      <span className="px-1.5 py-0.2 text-[8px] bg-red-500/20 text-red-400 rounded font-mono">
+                        {createdMatches.length > 0 ? `${createdMatches.length} ACTIVE` : 'SCORER'}
+                      </span>
+                    </div>
+                  </NavLink>
+                )}
 
                 <NavLink to="/heroes/admin/matches" className={heroesItemClass}>
                   <Swords className="w-3.5 h-3.5 text-blue-400" />
@@ -321,16 +327,6 @@ export const Sidebar: React.FC = () => {
               <NavLink to="/heroes/matches" className={heroesItemClass}>
                 <Swords className="w-3.5 h-3.5 text-emerald-400" />
                 <span>Matches & Fixtures</span>
-              </NavLink>
-
-              <NavLink to="/heroes/tournaments" className={heroesItemClass}>
-                <Trophy className="w-3.5 h-3.5 text-amber-400" />
-                <span>Tournaments & Standings</span>
-              </NavLink>
-
-              <NavLink to="/heroes/teams" className={heroesItemClass}>
-                <Users className="w-3.5 h-3.5 text-cyan-400" />
-                <span>Teams & Squads</span>
               </NavLink>
 
               <NavLink to="/heroes/players" className={heroesItemClass}>
@@ -365,8 +361,8 @@ export const Sidebar: React.FC = () => {
       {/* System Footer Badge with active role indicator */}
       <div className="pt-3 border-t border-slate-800 text-[11px] text-slate-500 flex items-center justify-between">
         <div className="flex flex-col">
-          <span className="font-mono text-[10px] text-slate-400 font-semibold">CRICKIO ECOSYSTEM</span>
-          <span className="text-[9px] text-slate-600">
+          <span className="font-mono text-[10px] text-slate-400 font-semibold">CRICKET AUCTION</span>
+          <span className="text-[9px] text-slate-600 font-mono">
             {isViewer ? 'Mode: Player Hub' : isTeamManager ? 'Mode: Franchise' : isAuctioneer ? 'Mode: Auctioneer' : 'Mode: Full Admin'}
           </span>
         </div>

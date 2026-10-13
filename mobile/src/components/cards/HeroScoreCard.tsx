@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
-import { Shield, TrendingUp, Award, Zap, Target, Flame } from 'lucide-react-native';
+import { Shield, TrendingUp, Award, Zap, Target, Flame } from '../common/Icons';
 import { HeroScoreDetail } from '../../types';
 import { colors, spacing, typography } from '../../theme';
 import { getHeroTier } from '../../utils/formatters';

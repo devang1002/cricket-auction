@@ -1,19 +1,24 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
-import { Trophy, Calendar, Shield, Users, ArrowLeft, ArrowRight, Zap, Plus, Radio } from 'lucide-react';
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Trophy, Calendar, Shield, Users, ArrowLeft, ArrowRight, Zap, Plus, Radio, Award } from 'lucide-react';
 import { cricketApi } from '@/services/cricketHeroesApi';
 import { Tournament, PointsTableItem, Match, Team } from '@/types/cricketHeroes';
 import { StartMatchModal } from '@/components/heroes/StartMatchModal';
+import { TournamentReportModal } from '@/components/heroes/TournamentReportModal';
 
 export const TournamentDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [tournament, setTournament] = useState<Tournament | null>(null);
   const [pointsTable, setPointsTable] = useState<PointsTableItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-  const [activeTab, setActiveTab] = useState<'standings' | 'matches' | 'teams'>('standings');
+  
+  const initialTab = searchParams.get('tab') === 'matches' ? 'matches' : searchParams.get('tab') === 'teams' ? 'teams' : 'standings';
+  const [activeTab, setActiveTab] = useState<'standings' | 'matches' | 'teams'>(initialTab);
 
   const [showStartMatch, setShowStartMatch] = useState(false);
+  const [showTournamentReport, setShowTournamentReport] = useState(false);
 
   const fetchTournamentData = () => {
     if (id) {
@@ -35,6 +40,13 @@ export const TournamentDetailPage: React.FC = () => {
     fetchTournamentData();
   }, [id]);
 
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam === 'matches' || tabParam === 'teams' || tabParam === 'standings') {
+      setActiveTab(tabParam);
+    }
+  }, [searchParams]);
+
   if (loading) {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center">
@@ -49,7 +61,7 @@ export const TournamentDetailPage: React.FC = () => {
       <div className="max-w-md mx-auto py-24 text-center space-y-4">
         <Trophy className="w-12 h-12 text-slate-600 mx-auto" />
         <h2 className="text-xl font-bold text-white">Tournament Not Found</h2>
-        <Link to="/tournaments" className="inline-block px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs">
+        <Link to="/heroes/tournaments" className="inline-block px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs">
           Back to Tournaments
         </Link>
       </div>
@@ -61,7 +73,7 @@ export const TournamentDetailPage: React.FC = () => {
       {/* Tournament Header */}
       <section className="bg-gradient-to-b from-[#0e172e] via-[#090e1a] to-[#070b14] border-b border-slate-800 pt-10 pb-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Link to="/tournaments" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white mb-6">
+          <Link to="/heroes/tournaments" className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white mb-6 transition">
             <ArrowLeft className="w-4 h-4" /> Back to Tournaments
           </Link>
 
@@ -89,13 +101,19 @@ export const TournamentDetailPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Quick Action in this Tournament */}
-            <div className="flex items-center gap-3">
+            {/* Quick Actions in this Tournament */}
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                onClick={() => setShowTournamentReport(true)}
+                className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/25 transition active:scale-95 cursor-pointer"
+              >
+                <Trophy className="w-4 h-4" /> Full Tournament Report
+              </button>
               <button
                 onClick={() => setShowStartMatch(true)}
-                className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/25 transition active:scale-95"
+                className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/25 transition active:scale-95 cursor-pointer"
               >
-                <Zap className="w-4 h-4" /> Start Match in Tournament
+                <Zap className="w-4 h-4" /> Start Match
               </button>
             </div>
           </div>
@@ -168,7 +186,7 @@ export const TournamentDetailPage: React.FC = () => {
                       <tr key={pt.teamId} className="hover:bg-slate-800/40 transition">
                         <td className="p-3 font-bold text-slate-400">#{pt.position}</td>
                         <td className="p-3">
-                          <Link to={`/teams/${pt.teamId}`} className="flex items-center gap-2 hover:text-emerald-400 transition">
+                          <Link to={`/heroes/teams/${pt.teamId}`} className="flex items-center gap-2 hover:text-emerald-400 transition">
                             {pt.teamLogo && <img src={pt.teamLogo} alt="" className="w-6 h-6 rounded-md object-cover" />}
                             <span className="font-bold text-white">{pt.teamName}</span>
                             <span className="text-[10px] text-slate-400">({pt.shortName})</span>
@@ -222,13 +240,13 @@ export const TournamentDetailPage: React.FC = () => {
 
                   <div className="flex items-center gap-2">
                     <Link
-                      to={`/admin/live-scorer?matchId=${m.id}`}
+                      to={`/heroes/admin/scorer?matchId=${m.id}`}
                       className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition"
                     >
                       Score Live
                     </Link>
                     <Link
-                      to={`/matches/${m.id}`}
+                      to={`/heroes/matches/${m.id}`}
                       className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition"
                     >
                       Scorecard →
@@ -243,7 +261,7 @@ export const TournamentDetailPage: React.FC = () => {
                 <p className="text-xs text-slate-400">Click below to start a match for this tournament!</p>
                 <button
                   onClick={() => setShowStartMatch(true)}
-                  className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs"
+                  className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs cursor-pointer"
                 >
                   Start Match Now
                 </button>
@@ -258,7 +276,7 @@ export const TournamentDetailPage: React.FC = () => {
             {tournament.teams && tournament.teams.map((t) => (
               <Link
                 key={t.id}
-                to={`/teams/${t.id}`}
+                to={`/heroes/teams/${t.id}`}
                 className="p-5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-emerald-500/40 flex items-center gap-4 transition group"
               >
                 <img
@@ -280,10 +298,20 @@ export const TournamentDetailPage: React.FC = () => {
       <StartMatchModal
         isOpen={showStartMatch}
         onClose={() => setShowStartMatch(false)}
+        preselectedTournamentId={id ? Number(id) : undefined}
         onMatchStarted={(newMatchId) => {
           setShowStartMatch(false);
-          navigate(`/admin/live-scorer?matchId=${newMatchId}`);
+          fetchTournamentData();
+          navigate(`/heroes/admin/scorer?matchId=${newMatchId}`);
         }}
+      />
+
+      {/* Tournament Full Championship Report Modal */}
+      <TournamentReportModal
+        isOpen={showTournamentReport}
+        onClose={() => setShowTournamentReport(false)}
+        tournamentId={id ? Number(id) : null}
+        tournamentName={tournament.tournamentName}
       />
     </div>
   );

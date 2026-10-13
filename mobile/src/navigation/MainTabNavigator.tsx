@@ -4,6 +4,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HomeScreen } from '../screens/dashboard/HomeScreen';
 import { AuctionScheduleScreen } from '../screens/auction/AuctionScheduleScreen';
+import { TournamentsListScreen } from '../screens/tournaments/TournamentsListScreen';
 import { TeamsDirectoryScreen } from '../screens/teams/TeamsDirectoryScreen';
 import { PlayersDirectoryScreen } from '../screens/players/PlayersDirectoryScreen';
 import { ProfileScreen } from '../screens/profile/ProfileScreen';
@@ -77,6 +78,26 @@ export const MainTabNavigator: React.FC = () => {
           ),
           tabBarIcon: ({ color, focused }) => (
             <AppIcon name="gavel" size={focused ? 23 : 21} color={color} />
+          ),
+        }}
+      />
+
+      <Tab.Screen
+        name="HeroesTab"
+        component={TournamentsListScreen}
+        options={{
+          tabBarLabel: ({ focused, color }) => (
+            <AppText
+              variant="caption"
+              color={color}
+              weight={focused ? '800' : '500'}
+              style={styles.tabLabel}
+            >
+              Heroes
+            </AppText>
+          ),
+          tabBarIcon: ({ color, focused }) => (
+            <AppIcon name="trophy" size={focused ? 23 : 21} color={color} />
           ),
         }}
       />

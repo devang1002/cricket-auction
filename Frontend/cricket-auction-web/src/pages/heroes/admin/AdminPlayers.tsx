@@ -242,18 +242,18 @@ export default function AdminPlayers() {
   return (
     <div className="w-full space-y-6 animate-fadeIn">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
-          <h1 className="text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-            <Users className="w-6 h-6 text-emerald-500" /> Player Master Directory
+          <h1 className="text-2xl font-black text-white flex items-center gap-2 font-display">
+            <Users className="w-6 h-6 text-emerald-400" /> Player Master Directory
           </h1>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Manage cricket profiles, team-wise rosters, stats metadata, and dynamic Hero Score tags</p>
+          <p className="text-xs text-slate-400 font-mono">Manage cricket profiles, team-wise rosters, stats metadata, and dynamic Hero Score tags</p>
         </div>
 
         <button
           type="button"
           onClick={handleOpenAdd}
-          className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-2 shadow-lg shadow-emerald-500/20 transition-all self-start sm:self-auto cursor-pointer"
+          className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-extrabold text-xs flex items-center gap-2 shadow-lg shadow-emerald-500/20 transition-all self-start sm:self-auto cursor-pointer"
         >
           <Plus className="w-4 h-4" /> Add New Player
         </button>
@@ -261,38 +261,38 @@ export default function AdminPlayers() {
 
       {message && (
         <div
-          className={`p-4 rounded-xl text-xs font-bold flex items-center justify-between gap-2 ${
+          className={`p-4 rounded-xl text-xs font-bold flex items-center justify-between gap-2 shadow-lg ${
             message.type === 'success'
-              ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
-              : 'bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300'
+              ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-400'
+              : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'
           }`}
         >
           <div className="flex items-center gap-2">
             {message.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <AlertTriangle className="w-4 h-4 text-rose-500" />}
             {message.text}
           </div>
-          <button type="button" onClick={() => setMessage(null)} className="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
+          <button type="button" onClick={() => setMessage(null)} className="text-slate-400 hover:text-white cursor-pointer">
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
 
       {/* Filter / Search Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-slate-900/50 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800/80 shadow-xs transition-colors">
+      <div className="flex flex-wrap items-center justify-between gap-4 glass-panel bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800 shadow-xl transition-colors">
         <form onSubmit={handleSearchSubmit} className="relative min-w-[240px] flex-1 max-w-sm">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-500" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
           <input
             type="text"
             placeholder="Search by name, role, country..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+            className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
           />
         </form>
 
         <div className="flex flex-wrap items-center gap-3">
           {/* Status Filter (All, Active, Inactive, Retired) */}
-          <div className="flex items-center gap-1 bg-slate-50 dark:bg-slate-950 p-1 rounded-xl border border-slate-200 dark:border-slate-800">
+          <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
             {(
               [
                 { label: 'All Status', value: 'ALL' },
@@ -311,11 +311,11 @@ export default function AdminPlayers() {
                 className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   statusFilter === s.value
                     ? s.value === 'INACTIVE'
-                      ? 'bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/40'
+                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
                       : s.value === 'ACTIVE'
-                      ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border border-emerald-500/40'
+                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
                       : 'bg-indigo-600 text-white shadow-xs'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                    : 'text-slate-400 hover:text-white'
                 }`}
               >
                 {s.label}
@@ -324,19 +324,19 @@ export default function AdminPlayers() {
           </div>
 
           {/* Team Filter Dropdown */}
-          <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800">
-            <Shield className="w-3.5 h-3.5 text-indigo-500 dark:text-indigo-400" />
+          <div className="flex items-center gap-1.5 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
+            <Shield className="w-3.5 h-3.5 text-indigo-400" />
             <select
               value={teamFilter}
               onChange={(e) => {
                 setTeamFilter(e.target.value ? Number(e.target.value) : '');
                 setPage(1);
               }}
-              className="bg-transparent text-xs text-slate-800 dark:text-slate-300 font-bold focus:outline-none cursor-pointer"
+              className="bg-transparent text-xs text-slate-300 font-bold focus:outline-none cursor-pointer"
             >
-              <option value="" className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">All Teams (Any)</option>
+              <option value="" className="bg-slate-900 text-white">All Teams (Any)</option>
               {allTeams.map((t) => (
-                <option key={t.id} value={t.id} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
+                <option key={t.id} value={t.id} className="bg-slate-900 text-white">
                   {t.teamName} ({t.shortName})
                 </option>
               ))}
@@ -355,8 +355,8 @@ export default function AdminPlayers() {
                 }}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                   roleFilter === r
-                    ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-400 border border-emerald-500/40 shadow-xs'
-                    : 'bg-slate-50 dark:bg-slate-950 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800'
+                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shadow-xs'
+                    : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
                 }`}
               >
                 {r || 'All Roles'}
@@ -367,10 +367,10 @@ export default function AdminPlayers() {
       </div>
 
       {/* Players Table */}
-      <div className="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-xl transition-colors">
+      <div className="glass-panel bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden shadow-xl transition-colors">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 dark:bg-slate-950/80 border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider">
+            <thead className="bg-slate-950/80 border-b border-slate-800 text-slate-400 font-mono text-xs uppercase tracking-wider">
               <tr>
                 <th className="py-4 px-5">Player Profile</th>
                 <th className="py-4 px-4">Role & Nationality</th>
@@ -381,44 +381,44 @@ export default function AdminPlayers() {
                 <th className="py-4 px-5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 text-slate-700 dark:text-slate-300">
+            <tbody className="divide-y divide-slate-800/60 text-slate-200">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400">
+                  <td colSpan={7} className="py-12 text-center text-slate-400 font-mono">
                     Loading players database...
                   </td>
                 </tr>
               ) : players.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400">
+                  <td colSpan={7} className="py-12 text-center text-slate-400 font-mono">
                     No players found matching current filters.
                   </td>
                 </tr>
               ) : (
                 players.map((player) => (
-                  <tr key={player.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                  <tr key={player.id} className="hover:bg-slate-800/40 transition-colors">
                     <td className="py-3 px-5">
                       <div className="flex items-center gap-3">
                         <img
                           src={player.profileImage || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80'}
                           alt={player.displayName}
-                          className="w-10 h-10 rounded-full object-cover border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-950 shrink-0 shadow-xs"
+                          className="w-10 h-10 rounded-full object-cover border border-slate-800 bg-slate-950 shrink-0 shadow-xs"
                         />
                         <div>
-                          <div className="font-bold text-slate-900 dark:text-white text-sm flex items-center gap-1.5">
+                          <div className="font-bold text-white text-sm flex items-center gap-1.5">
                             {player.displayName || player.fullName}
                             {player.jerseyNumber && (
-                              <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono">#{player.jerseyNumber}</span>
+                              <span className="text-[10px] text-emerald-400 font-mono">#{player.jerseyNumber}</span>
                             )}
                           </div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400">{player.fullName}</div>
+                          <div className="text-[11px] text-slate-400">{player.fullName}</div>
                         </div>
                       </div>
                     </td>
 
                     <td className="py-3 px-4">
-                      <div className="font-semibold text-slate-900 dark:text-white">{player.playingRole}</div>
-                      <div className="text-slate-500 dark:text-slate-400 text-[11px]">{player.nationality}</div>
+                      <div className="font-semibold text-white">{player.playingRole}</div>
+                      <div className="text-slate-400 text-[11px] font-mono">{player.nationality}</div>
                     </td>
 
                     <td className="py-3 px-4">
@@ -427,24 +427,24 @@ export default function AdminPlayers() {
                           {player.teamNames.map((tName, i) => (
                             <span
                               key={i}
-                              className="px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-500/30 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold"
+                              className="px-2 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-[10px] font-bold"
                             >
                               {tName}
                             </span>
                           ))}
                         </div>
                       ) : player.currentTeamName ? (
-                        <span className="px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/15 border border-indigo-200 dark:border-indigo-500/30 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">
+                        <span className="px-2 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-[10px] font-bold">
                           {player.currentTeamName}
                         </span>
                       ) : (
-                        <span className="text-slate-400 dark:text-slate-500 text-[11px] italic">Free Agent</span>
+                        <span className="text-slate-500 text-[11px] italic font-mono">Free Agent</span>
                       )}
                     </td>
 
                     <td className="py-3 px-4">
-                      <div className="text-slate-800 dark:text-slate-200">{player.battingStyle || 'Right-hand bat'}</div>
-                      <div className="text-slate-500 dark:text-slate-400 text-[11px]">{player.bowlingStyle || 'None'}</div>
+                      <div className="text-slate-200">{player.battingStyle || 'Right-hand bat'}</div>
+                      <div className="text-slate-400 text-[11px]">{player.bowlingStyle || 'None'}</div>
                     </td>
 
                     <td className="py-3 px-4">
@@ -525,8 +525,8 @@ export default function AdminPlayers() {
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="flex items-center justify-between p-4 border-t border-slate-200 dark:border-slate-800 text-xs">
-            <span className="text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-between p-4 border-t border-slate-800 text-xs font-mono">
+            <span className="text-slate-400">
               Page {page} of {totalPages}
             </span>
             <div className="flex items-center gap-2">
@@ -553,14 +553,14 @@ export default function AdminPlayers() {
 
       {/* Delete Confirmation Dialog */}
       {deleteConfirmId && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
-          <div className="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 space-y-4 shadow-2xl transition-colors">
-            <div className="w-12 h-12 rounded-full bg-rose-500/10 text-rose-500 flex items-center justify-center mx-auto">
+        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn">
+          <div className="w-full max-w-sm glass-panel bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-2xl transition-colors">
+            <div className="w-12 h-12 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/30 flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6" />
             </div>
             <div className="text-center space-y-1">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">Delete Player Profile?</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+              <h3 className="text-base font-bold text-white">Delete Player Profile?</h3>
+              <p className="text-xs text-slate-400 font-mono">
                 This action is irreversible and will remove all linked stats and hero scores.
               </p>
             </div>
@@ -568,7 +568,7 @@ export default function AdminPlayers() {
               <button
                 type="button"
                 onClick={() => setDeleteConfirmId(null)}
-                className="flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer"
+                className="flex-1 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 border border-slate-700 cursor-pointer"
               >
                 Cancel
               </button>
@@ -586,17 +586,17 @@ export default function AdminPlayers() {
 
       {/* Create / Edit Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto animate-fadeIn">
-          <div className="w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 space-y-5 shadow-2xl my-6 transition-colors">
-            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
-              <h3 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-                {editingPlayer ? <Edit2 className="w-5 h-5 text-indigo-500" /> : <Plus className="w-5 h-5 text-emerald-500" />}
+        <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto animate-fadeIn">
+          <div className="w-full max-w-2xl glass-panel bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-5 shadow-2xl my-6 transition-colors">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+              <h3 className="text-lg font-black text-white flex items-center gap-2 font-display">
+                {editingPlayer ? <Edit2 className="w-5 h-5 text-indigo-400" /> : <Plus className="w-5 h-5 text-emerald-400" />}
                 {editingPlayer ? `Edit Player: ${editingPlayer.displayName}` : 'Add New Cricket Legend'}
               </h3>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg cursor-pointer"
+                className="text-slate-400 hover:text-white p-1 rounded-lg cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -605,37 +605,37 @@ export default function AdminPlayers() {
             <form onSubmit={handleSave} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Full Official Name *</label>
+                  <label className="text-xs font-bold text-slate-300 font-mono">Full Official Name *</label>
                   <input
                     type="text"
                     required
                     placeholder="Virat Kohli"
                     value={formData.fullName}
                     onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Display Name / Nickname *</label>
+                  <label className="text-xs font-bold text-slate-300 font-mono">Display Name / Nickname *</label>
                   <input
                     type="text"
                     required
                     placeholder="King Kohli"
                     value={formData.displayName}
                     onChange={(e) => setFormData({ ...formData, displayName: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Playing Role *</label>
+                  <label className="text-xs font-bold text-slate-300 font-mono">Playing Role *</label>
                   <select
                     value={formData.playingRole}
                     onChange={(e) => setFormData({ ...formData, playingRole: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-medium"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-emerald-500 font-medium cursor-pointer"
                   >
                     <option value="Batsman">Batsman</option>
                     <option value="Bowler">Bowler</option>
@@ -645,34 +645,34 @@ export default function AdminPlayers() {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Nationality *</label>
+                  <label className="text-xs font-bold text-slate-300 font-mono">Nationality *</label>
                   <input
                     type="text"
                     required
                     value={formData.nationality}
                     onChange={(e) => setFormData({ ...formData, nationality: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Jersey Number</label>
+                  <label className="text-xs font-bold text-slate-300 font-mono">Jersey Number</label>
                   <input
                     type="number"
                     value={formData.jerseyNumber}
                     onChange={(e) => setFormData({ ...formData, jerseyNumber: parseInt(e.target.value) || 0 })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 font-mono"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Batting Style</label>
+                  <label className="text-xs font-bold text-slate-300 font-mono">Batting Style</label>
                   <select
                     value={formData.battingStyle}
                     onChange={(e) => setFormData({ ...formData, battingStyle: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-medium"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-emerald-500 font-medium cursor-pointer"
                   >
                     <option value="Right-hand bat">Right-hand bat</option>
                     <option value="Left-hand bat">Left-hand bat</option>
@@ -680,11 +680,11 @@ export default function AdminPlayers() {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Bowling Style</label>
+                  <label className="text-xs font-bold text-slate-300 font-mono">Bowling Style</label>
                   <select
                     value={formData.bowlingStyle}
                     onChange={(e) => setFormData({ ...formData, bowlingStyle: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 font-medium"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-emerald-500 font-medium cursor-pointer"
                   >
                     <option value="Right-arm fast">Right-arm fast</option>
                     <option value="Right-arm medium">Right-arm medium</option>
@@ -698,11 +698,11 @@ export default function AdminPlayers() {
               </div>
 
               {/* Team Assignment Checklist */}
-              <div className="space-y-2 bg-slate-50 dark:bg-slate-950 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800">
-                <label className="text-xs font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+              <div className="space-y-2 bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800">
+                <label className="text-xs font-bold text-indigo-400 flex items-center gap-1.5 font-mono">
                   <Shield className="w-3.5 h-3.5" /> Assign to Teams (Team-wise Squad Selection)
                 </label>
-                <div className="max-h-32 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-2 pr-1">
+                <div className="max-h-32 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-2 pr-1 custom-scrollbar">
                   {allTeams.map((t) => {
                     const isSelected = selectedTeamIds.includes(t.id);
                     return (
@@ -712,12 +712,12 @@ export default function AdminPlayers() {
                         onClick={() => toggleTeamSelection(t.id)}
                         className={`p-2 rounded-xl text-left text-xs font-bold transition-all border flex items-center gap-2 cursor-pointer ${
                           isSelected
-                            ? 'bg-indigo-50 dark:bg-indigo-600/20 border-indigo-400 dark:border-indigo-500 text-indigo-800 dark:text-indigo-300'
-                            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                            ? 'bg-indigo-600/20 border-indigo-500 text-indigo-300'
+                            : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
                         }`}
                       >
                         <span className={`w-3.5 h-3.5 rounded-md flex items-center justify-center border text-[9px] ${
-                          isSelected ? 'bg-indigo-500 border-indigo-400 text-white' : 'border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-950'
+                          isSelected ? 'bg-indigo-500 border-indigo-400 text-white' : 'border-slate-700 bg-slate-950'
                         }`}>
                           {isSelected && '✓'}
                         </span>
@@ -729,13 +729,13 @@ export default function AdminPlayers() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Profile Image URL</label>
+                <label className="text-xs font-bold text-slate-300 font-mono">Profile Image URL</label>
                 <input
                   type="text"
                   placeholder="https://..."
                   value={formData.profileImage}
                   onChange={(e) => setFormData({ ...formData, profileImage: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
                 />
               </div>
 
@@ -745,8 +745,8 @@ export default function AdminPlayers() {
                   onClick={() => setFormData({ ...formData, isActive: !formData.isActive })}
                   className={`p-3.5 rounded-2xl border cursor-pointer transition-all flex items-center justify-between ${
                     formData.isActive
-                      ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-800 dark:text-emerald-300'
-                      : 'bg-amber-500/10 border-amber-500/40 text-amber-800 dark:text-amber-300'
+                      ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300'
+                      : 'bg-amber-500/10 border-amber-500/40 text-amber-300'
                   }`}
                 >
                   <div className="space-y-0.5">
@@ -754,7 +754,7 @@ export default function AdminPlayers() {
                       <span className={`w-2 h-2 rounded-full ${formData.isActive ? 'bg-emerald-500' : 'bg-amber-500'}`} />
                       Status: {formData.isActive ? 'Active Player' : 'Inactive Player'}
                     </div>
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                    <div className="text-[10px] text-slate-400 font-mono">
                       {formData.isActive ? 'Visible in matches & team rosters' : 'Hidden from active lineups'}
                     </div>
                   </div>
@@ -773,16 +773,16 @@ export default function AdminPlayers() {
                   onClick={() => setFormData({ ...formData, isRetired: !formData.isRetired })}
                   className={`p-3.5 rounded-2xl border cursor-pointer transition-all flex items-center justify-between ${
                     formData.isRetired
-                      ? 'bg-indigo-50 dark:bg-indigo-500/10 border-indigo-300 dark:border-indigo-500/40 text-indigo-800 dark:text-indigo-300'
-                      : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
+                      ? 'bg-indigo-500/10 border-indigo-500/40 text-indigo-300'
+                      : 'bg-slate-950/60 border-slate-800 text-slate-300 hover:border-slate-700'
                   }`}
                 >
                   <div className="space-y-0.5">
                     <div className="text-xs font-bold flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-indigo-500" />
+                      <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
                       {formData.isRetired ? 'Retired Legend' : 'Current Active Pro'}
                     </div>
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400">
+                    <div className="text-[10px] text-slate-400 font-mono">
                       {formData.isRetired ? 'Special legend icon badge' : 'Standard active pro cricketer'}
                     </div>
                   </div>
@@ -790,7 +790,7 @@ export default function AdminPlayers() {
                     className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
                       formData.isRetired
                         ? 'bg-indigo-600 text-white shadow-xs'
-                        : 'bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+                        : 'bg-slate-800 text-slate-400'
                     }`}
                   >
                     {formData.isRetired ? 'RETIRED' : 'PLAYING'}
@@ -798,18 +798,18 @@ export default function AdminPlayers() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 border border-slate-700 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-500/20 cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-extrabold text-xs shadow-lg shadow-emerald-500/20 cursor-pointer"
                 >
                   {saving ? 'Saving...' : editingPlayer ? 'Update Player' : 'Create Player'}
                 </button>

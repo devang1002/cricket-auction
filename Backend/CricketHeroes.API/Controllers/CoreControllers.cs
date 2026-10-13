@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Threading;
 using System.Threading.Tasks;
@@ -10,6 +11,28 @@ using CricketHeroes.Application.Interfaces;
 
 namespace CricketHeroes.API.Controllers
 {
+    internal static class ControllerClaimsExtensions
+    {
+        public static (int? UserId, string? UserName) GetUserInfo(this ClaimsPrincipal user)
+        {
+            var userIdStr = user.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? user.FindFirstValue(JwtRegisteredClaimNames.Sub)
+                ?? user.FindFirstValue("sub")
+                ?? user.FindFirstValue("id");
+
+            int? userId = null;
+            if (int.TryParse(userIdStr, out int uid))
+            {
+                userId = uid;
+            }
+
+            var userName = user.FindFirstValue(ClaimTypes.Name)
+                ?? user.FindFirstValue(JwtRegisteredClaimNames.UniqueName)
+                ?? user.Identity?.Name;
+
+            return (userId, userName);
+        }
+    }
     [ApiController]
     [Route("api/heroes/auth")]
     public class AuthController : ControllerBase
@@ -316,6 +339,13 @@ namespace CricketHeroes.API.Controllers
             return Ok(res);
         }
 
+        [HttpGet("{id}/report")]
+        public async Task<IActionResult> GetTournamentReport(int id, CancellationToken ct)
+        {
+            var res = await _tournamentService.GetTournamentReportAsync(id, ct);
+            return res.Success ? Ok(res) : NotFound(res);
+        }
+
         [HttpPost("{id}/teams/{teamId}")]
         [Authorize]
         public async Task<IActionResult> AddTeamToTournament(int id, int teamId, [FromQuery] string? groupName, CancellationToken ct)
@@ -362,9 +392,11 @@ namespace CricketHeroes.API.Controllers
         [Authorize]
         public async Task<IActionResult> CreateMatch([FromBody] CreateMatchDto request, CancellationToken ct)
         {
-            int? userId = null;
-            var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (int.TryParse(userIdStr, out int uid)) userId = uid;
+            var (userId, userName) = User.GetUserInfo();
+            if (!userId.HasValue && request.CreatedByUserId.HasValue) userId = request.CreatedByUserId;
+            if (string.IsNullOrEmpty(userName) && !string.IsNullOrEmpty(request.CreatedByUserName)) userName = request.CreatedByUserName;
+            if (!request.CreatedByUserId.HasValue && userId.HasValue) request.CreatedByUserId = userId;
+            if (string.IsNullOrEmpty(request.CreatedByUserName) && !string.IsNullOrEmpty(userName)) request.CreatedByUserName = userName;
 
             var res = await _matchService.CreateMatchAsync(request, userId, ct);
             return res.Success ? Ok(res) : BadRequest(res);
@@ -416,16 +448,19 @@ namespace CricketHeroes.API.Controllers
         [HttpGet("{matchId}")]
         public async Task<IActionResult> GetLiveState(int matchId, CancellationToken ct)
         {
-            var res = await _liveMatchService.GetLiveStateAsync(matchId, ct);
+            var (userId, userName) = User.GetUserInfo();
+            var res = await _liveMatchService.GetLiveStateAsync(matchId, userId, userName, ct);
             return res.Success ? Ok(res) : NotFound(res);
         }
 
         [HttpPost("start-match")]
         public async Task<IActionResult> StartMatch([FromBody] StartMatchRequestDto request, CancellationToken ct)
         {
-            int? userId = null;
-            var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (int.TryParse(userIdStr, out int uid)) userId = uid;
+            var (userId, userName) = User.GetUserInfo();
+            if (!userId.HasValue && request.CreatedByUserId.HasValue) userId = request.CreatedByUserId;
+            if (string.IsNullOrEmpty(userName) && !string.IsNullOrEmpty(request.CreatedByUserName)) userName = request.CreatedByUserName;
+            if (!request.CreatedByUserId.HasValue && userId.HasValue) request.CreatedByUserId = userId;
+            if (string.IsNullOrEmpty(request.CreatedByUserName) && !string.IsNullOrEmpty(userName)) request.CreatedByUserName = userName;
 
             var res = await _liveMatchService.StartMatchAsync(request, userId, ct);
             return res.Success ? Ok(res) : BadRequest(res);
@@ -434,10 +469,7 @@ namespace CricketHeroes.API.Controllers
         [HttpPost("update-ball")]
         public async Task<IActionResult> UpdateLiveBall([FromBody] UpdateLiveScoreDto request, CancellationToken ct)
         {
-            int? userId = null;
-            var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (int.TryParse(userIdStr, out int uid)) userId = uid;
-
+            var (userId, _) = User.GetUserInfo();
             var res = await _liveMatchService.UpdateLiveBallAsync(request, userId, ct);
             return res.Success ? Ok(res) : BadRequest(res);
         }
@@ -445,10 +477,7 @@ namespace CricketHeroes.API.Controllers
         [HttpPost("change-bowler")]
         public async Task<IActionResult> ChangeBowler([FromBody] ChangeBowlerDto request, CancellationToken ct)
         {
-            int? userId = null;
-            var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (int.TryParse(userIdStr, out int uid)) userId = uid;
-
+            var (userId, _) = User.GetUserInfo();
             var res = await _liveMatchService.ChangeBowlerAsync(request, userId, ct);
             return res.Success ? Ok(res) : BadRequest(res);
         }
@@ -456,10 +485,7 @@ namespace CricketHeroes.API.Controllers
         [HttpPost("change-batsman")]
         public async Task<IActionResult> ChangeBatsman([FromBody] ChangeBatsmanDto request, CancellationToken ct)
         {
-            int? userId = null;
-            var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (int.TryParse(userIdStr, out int uid)) userId = uid;
-
+            var (userId, _) = User.GetUserInfo();
             var res = await _liveMatchService.ChangeBatsmanAsync(request, userId, ct);
             return res.Success ? Ok(res) : BadRequest(res);
         }
@@ -467,21 +493,23 @@ namespace CricketHeroes.API.Controllers
         [HttpPost("{matchId}/swap-strike")]
         public async Task<IActionResult> SwapStrike(int matchId, CancellationToken ct)
         {
-            int? userId = null;
-            var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (int.TryParse(userIdStr, out int uid)) userId = uid;
-
+            var (userId, _) = User.GetUserInfo();
             var res = await _liveMatchService.SwapStrikeAsync(matchId, userId, ct);
+            return res.Success ? Ok(res) : BadRequest(res);
+        }
+
+        [HttpPost("{matchId}/reset-openers")]
+        public async Task<IActionResult> ResetOpeners(int matchId, CancellationToken ct)
+        {
+            var (userId, _) = User.GetUserInfo();
+            var res = await _liveMatchService.ResetOpenersAsync(matchId, userId, ct);
             return res.Success ? Ok(res) : BadRequest(res);
         }
 
         [HttpPost("{matchId}/undo")]
         public async Task<IActionResult> UndoLastBall(int matchId, CancellationToken ct)
         {
-            int? userId = null;
-            var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (int.TryParse(userIdStr, out int uid)) userId = uid;
-
+            var (userId, _) = User.GetUserInfo();
             var res = await _liveMatchService.UndoLastBallAsync(matchId, userId, ct);
             return res.Success ? Ok(res) : BadRequest(res);
         }
@@ -489,10 +517,7 @@ namespace CricketHeroes.API.Controllers
         [HttpPost("end-innings")]
         public async Task<IActionResult> EndInnings([FromBody] EndInningsDto request, CancellationToken ct)
         {
-            int? userId = null;
-            var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (int.TryParse(userIdStr, out int uid)) userId = uid;
-
+            var (userId, _) = User.GetUserInfo();
             var res = await _liveMatchService.EndInningsAsync(request, userId, ct);
             return res.Success ? Ok(res) : BadRequest(res);
         }
@@ -500,10 +525,7 @@ namespace CricketHeroes.API.Controllers
         [HttpPost("complete-match")]
         public async Task<IActionResult> CompleteMatch([FromBody] CompleteMatchDto request, CancellationToken ct)
         {
-            int? userId = null;
-            var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (int.TryParse(userIdStr, out int uid)) userId = uid;
-
+            var (userId, _) = User.GetUserInfo();
             var res = await _liveMatchService.CompleteMatchAsync(request, userId, ct);
             return res.Success ? Ok(res) : BadRequest(res);
         }

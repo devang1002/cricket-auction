@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
-import { Users, Trophy, MapPin } from 'lucide-react-native';
+import { Users, Trophy, MapPin } from '../common/Icons';
 import { Team } from '../../types';
 import { colors, spacing, typography } from '../../theme';
 import { StatusBadge } from '../common/StatusBadge';

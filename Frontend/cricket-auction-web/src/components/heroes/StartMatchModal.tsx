@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { cricketApi } from '@/services/cricketHeroesApi';
 import { Team, Tournament, Player } from '@/types/cricketHeroes';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface StartMatchModalProps {
   isOpen: boolean;
@@ -34,6 +35,7 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
   preselectedTournamentId
 }) => {
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   // Wizard Steps: 1: Match Info, 2: Teams, 3: Toss & Settings, 4: Squads & Openers
   const [step, setStep] = useState<number>(1);
@@ -76,9 +78,12 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
   // Load initial lists
   useEffect(() => {
     if (isOpen) {
+      if (preselectedTournamentId) {
+        setTournamentId(preselectedTournamentId);
+      }
       loadData();
     }
-  }, [isOpen]);
+  }, [isOpen, preselectedTournamentId]);
 
   const loadData = async () => {
     try {
@@ -102,11 +107,10 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
       if (playersRes.data.success) {
         const activeOnly = (playersRes.data.data.items || []).filter((p) => p.isActive !== false);
         setAllPlayers(activeOnly);
-        if (activeOnly.length >= 3) {
-          setStrikerId(activeOnly[0].id);
-          setNonStrikerId(activeOnly[1].id);
-          setOpeningBowlerId(activeOnly[2].id);
-        }
+        // Do not default select any batsmen or bowler - user or pitch selection will choose
+        setStrikerId(null);
+        setNonStrikerId(null);
+        setOpeningBowlerId(null);
       }
 
       // Pre-select tournament teams if preselected or initial tournament
@@ -239,12 +243,8 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
       setError('Please select two distinct teams.');
       return;
     }
-    if (!strikerId || !nonStrikerId || strikerId === nonStrikerId) {
-      setError('Please select two different opening batsmen.');
-      return;
-    }
-    if (!openingBowlerId) {
-      setError('Please select an opening bowler.');
+    if (strikerId && nonStrikerId && strikerId === nonStrikerId) {
+      setError('Striker and Non-Striker must be two different players.');
       return;
     }
 
@@ -263,9 +263,11 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
         matchDate: new Date(matchDate).toISOString(),
         tossWinnerTeamId: tossWinnerId || team1Id,
         tossDecision: tossDecision,
-        strikerPlayerId: strikerId,
-        nonStrikerPlayerId: nonStrikerId,
-        openingBowlerPlayerId: openingBowlerId
+        strikerPlayerId: strikerId || null,
+        nonStrikerPlayerId: nonStrikerId || null,
+        openingBowlerPlayerId: openingBowlerId || null,
+        createdByUserId: user?.id,
+        createdByUserName: (user as any)?.fullName || (user as any)?.name || (user as any)?.username || 'Member'
       };
 
       const res = await cricketApi.startMatch(payload);
@@ -694,6 +696,10 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
           {/* STEP 4: OPENING BATSMEN & BOWLER */}
           {step === 4 && (
             <div className="space-y-4">
+              <div className="p-3 rounded-xl bg-teal-500/10 border border-teal-500/20 text-xs text-teal-300">
+                💡 <strong>Optional:</strong> You can select openers now or leave blank and select them directly on the pitch in Live Scorer.
+              </div>
+
               <div className="p-4 rounded-xl bg-slate-800/60 border border-slate-700 space-y-3">
                 <div className="flex items-center gap-2 text-xs font-bold text-emerald-400 uppercase tracking-wider">
                   <span>🏏 1st Innings Openers ({battingTeam?.teamName || 'Batting Team'})</span>
@@ -703,10 +709,10 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
                     <label className="block text-[11px] text-slate-300 mb-1">Striker (Facing 1st Ball)</label>
                     <select
                       value={strikerId || ''}
-                      onChange={(e) => setStrikerId(Number(e.target.value))}
+                      onChange={(e) => setStrikerId(e.target.value ? Number(e.target.value) : null)}
                       className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs focus:border-emerald-500 outline-none font-bold"
                     >
-                      <option value="">Select Striker</option>
+                      <option value="">-- Select Striker (or on pitch) --</option>
                       {filterPlayersByTeam(battingTeam?.id, battingTeam?.teamName).map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.displayName} ({p.playingRole})
@@ -718,10 +724,10 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
                     <label className="block text-[11px] text-slate-300 mb-1">Non-Striker (Runner End)</label>
                     <select
                       value={nonStrikerId || ''}
-                      onChange={(e) => setNonStrikerId(Number(e.target.value))}
+                      onChange={(e) => setNonStrikerId(e.target.value ? Number(e.target.value) : null)}
                       className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs focus:border-emerald-500 outline-none font-bold"
                     >
-                      <option value="">Select Non-Striker</option>
+                      <option value="">-- Select Non-Striker (or on pitch) --</option>
                       {filterPlayersByTeam(battingTeam?.id, battingTeam?.teamName).map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.displayName} ({p.playingRole})
@@ -739,10 +745,10 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
                 <div>
                   <select
                     value={openingBowlerId || ''}
-                    onChange={(e) => setOpeningBowlerId(Number(e.target.value))}
+                    onChange={(e) => setOpeningBowlerId(e.target.value ? Number(e.target.value) : null)}
                     className="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:border-blue-500 outline-none font-semibold"
                   >
-                    <option value="">Select Opening Bowler</option>
+                    <option value="">-- Select Opening Bowler (or on pitch) --</option>
                     {filterPlayersByTeam(bowlingTeam?.id, bowlingTeam?.teamName).map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.displayName} ({p.bowlingStyle || p.playingRole})

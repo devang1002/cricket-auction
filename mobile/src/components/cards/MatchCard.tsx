@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
-import { MapPin, Calendar, Activity } from 'lucide-react-native';
+import { MapPin, Calendar, Activity } from '../common/Icons';
 import { Match } from '../../types';
 import { colors, spacing, typography } from '../../theme';
 import { formatDate, getMatchStatusInfo } from '../../utils/formatters';

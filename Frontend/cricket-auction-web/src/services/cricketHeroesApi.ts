@@ -24,6 +24,7 @@ import {
   Country,
   User,
   MatchReport,
+  TournamentReport,
 } from '../types/cricketHeroes';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
@@ -118,6 +119,7 @@ export const cricketApi = {
   updateTournament: (id: number, data: any) => api.put<ApiResponse<Tournament>>(`/tournaments/${id}`, data),
   deleteTournament: (id: number) => api.delete<ApiResponse<boolean>>(`/tournaments/${id}`),
   getPointsTable: (tournamentId: number) => api.get<ApiResponse<PointsTableItem[]>>(`/tournaments/${tournamentId}/points-table`),
+  getTournamentReport: (tournamentId: number) => api.get<ApiResponse<TournamentReport>>(`/tournaments/${tournamentId}/report`),
   addTeamToTournament: (tournamentId: number, teamId: number, groupName?: string) =>
     api.post<ApiResponse<boolean>>(`/tournaments/${tournamentId}/teams/${teamId}${groupName ? `?groupName=${encodeURIComponent(groupName)}` : ''}`),
   removeTeamFromTournament: (tournamentId: number, teamId: number) =>
@@ -139,6 +141,7 @@ export const cricketApi = {
   changeBowler: (data: any) => api.post<ApiResponse<LiveMatchState>>('/live-matches/change-bowler', data),
   changeBatsman: (data: any) => api.post<ApiResponse<LiveMatchState>>('/live-matches/change-batsman', data),
   swapStrike: (matchId: number) => api.post<ApiResponse<LiveMatchState>>(`/live-matches/${matchId}/swap-strike`),
+  resetOpeners: (matchId: number) => api.post<ApiResponse<LiveMatchState>>(`/live-matches/${matchId}/reset-openers`),
   undoLastBall: (matchId: number) => api.post<ApiResponse<LiveMatchState>>(`/live-matches/${matchId}/undo`),
   endInnings: (data: any) => api.post<ApiResponse<LiveMatchState>>('/live-matches/end-innings', data),
   completeMatch: (data: any) => api.post<ApiResponse<Match>>('/live-matches/complete-match', data),

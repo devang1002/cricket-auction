@@ -93,7 +93,7 @@ export const HelpSupportScreen: React.FC = () => {
           <View style={styles.contactRow}>
             <AppIcon name="mail" size={18} color={colors.accent} />
             <AppText variant="subtitle2" weight="700" color={colors.textPrimary}>
-              support@cricketauction.pro
+              support@cricketauction.com
             </AppText>
           </View>
         </AppCard>

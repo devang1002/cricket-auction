@@ -8,7 +8,7 @@ import { spacing } from '../../theme/spacing';
 import { borderRadius } from '../../theme/borderRadius';
 
 export interface EmptyStateProps {
-  icon?: IconName;
+  icon?: IconName | React.ReactNode;
   title: string;
   description?: string;
   actionTitle?: string;
@@ -27,7 +27,11 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   return (
     <View style={[styles.container, style]}>
       <View style={styles.iconCircle}>
-        <AppIcon name={icon} size={36} color={colors.textSecondary} />
+        {React.isValidElement(icon) ? (
+          icon
+        ) : (
+          <AppIcon name={(icon as IconName) || 'search'} size={36} color={colors.textSecondary} />
+        )}
       </View>
       <AppText
         variant="h3"

@@ -53,14 +53,14 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
 
   const getRoleIcon = (role: string) => {
     if (role.toLowerCase().includes('bat')) return <Zap className="w-3.5 h-3.5 text-amber-400" />;
-    if (role.toLowerCase().includes('bowl')) return <Shield className="w-3.5 h-3.5 text-blue-400" />;
+    if (role.toLowerCase().includes('bowl')) return <Shield className="w-3.5 h-3.5 text-teal-400" />;
     return <Trophy className="w-3.5 h-3.5 text-emerald-400" />;
   };
 
   return (
-    <div className="group relative bg-white dark:bg-[#0f172a]/90 hover:bg-slate-50 dark:hover:bg-[#131d36] rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-emerald-500/50 transition-all duration-300 overflow-hidden shadow-md dark:shadow-xl hover:shadow-[0_0_30px_rgba(16,185,129,0.15)] flex flex-col justify-between">
+    <div className="group relative glass-panel bg-slate-900/80 hover:bg-slate-900 rounded-2xl border border-slate-800 hover:border-teal-500/50 transition-all duration-300 overflow-hidden shadow-xl hover:shadow-[0_0_30px_rgba(20,184,166,0.15)] flex flex-col justify-between">
       {/* Glow highlight on top */}
-      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500/0 via-emerald-500/50 to-emerald-500/0 opacity-0 group-hover:opacity-100 transition-opacity" />
+      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-teal-500/0 via-teal-500/50 to-teal-500/0 opacity-0 group-hover:opacity-100 transition-opacity" />
 
       {/* Card Header & Image */}
       <div className="relative p-5 pb-3">
@@ -73,10 +73,10 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
               <button
                 type="button"
                 onClick={() => onCompareToggle(player.id)}
-                className={`text-xs px-2.5 py-1 rounded-lg font-medium transition-colors cursor-pointer ${
+                className={`text-xs px-2.5 py-1 rounded-lg font-mono font-bold transition-colors cursor-pointer ${
                   isCompareSelected
-                    ? 'bg-emerald-500 text-white font-bold'
-                    : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300'
+                    ? 'bg-teal-500 text-slate-950 font-black'
+                    : 'bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800'
                 }`}
                 title="Select for comparison"
               >
@@ -90,8 +90,8 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
               disabled={favLoading}
               className={`p-2 rounded-xl transition-all cursor-pointer ${
                 isFavorited
-                  ? 'bg-red-50 dark:bg-red-500/20 text-red-500 border border-red-200 dark:border-red-500/30'
-                  : 'bg-slate-100 dark:bg-slate-800/80 text-slate-400 hover:text-red-500 hover:bg-slate-200 dark:hover:bg-slate-800'
+                  ? 'bg-red-500/20 text-red-400 border border-red-500/30'
+                  : 'bg-slate-950 text-slate-400 hover:text-red-400 hover:bg-slate-800 border border-slate-800'
               }`}
               title={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
             >
@@ -102,7 +102,7 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
 
         {/* Player Image with Stadium Backdrop */}
         <div className="relative flex justify-center items-center my-2">
-          <div className="w-32 h-32 rounded-2xl overflow-hidden bg-gradient-to-b from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-900 p-1 border border-slate-200 dark:border-slate-700/60 shadow-inner group-hover:scale-105 transition-transform duration-300">
+          <div className="w-32 h-32 rounded-2xl overflow-hidden bg-gradient-to-b from-slate-950 to-slate-900 p-1 border border-slate-800 shadow-inner group-hover:scale-105 transition-transform duration-300">
             <img
               src={player.profileImage || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300'}
               alt={player.fullName}
@@ -113,7 +113,7 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
             />
           </div>
           {player.jerseyNumber && (
-            <span className="absolute bottom-0 right-8 bg-white/95 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 text-emerald-600 dark:text-emerald-400 text-xs font-black px-2 py-0.5 rounded-md shadow-md">
+            <span className="absolute bottom-0 right-8 bg-slate-950/95 border border-slate-800 text-teal-400 font-mono text-xs font-black px-2 py-0.5 rounded-md shadow-md">
               #{player.jerseyNumber}
             </span>
           )}
@@ -122,18 +122,18 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
         {/* Player Name and Metadata */}
         <div className="text-center mt-3">
           <Link to={`/players/${player.id}`} className="hover:underline">
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white group-hover:text-emerald-500 dark:group-hover:text-emerald-400 transition-colors line-clamp-1">
+            <h3 className="text-lg font-bold text-white group-hover:text-teal-400 transition-colors line-clamp-1">
               {player.fullName}
             </h3>
           </Link>
 
-          <div className="flex items-center justify-center gap-2 mt-1 text-xs text-slate-500 dark:text-slate-400">
+          <div className="flex items-center justify-center gap-2 mt-1 text-xs text-slate-400 font-mono">
             {player.countryFlagImage && (
               <img src={player.countryFlagImage} alt="" className="w-4 h-3 rounded-sm object-cover" />
             )}
-            <span className="font-semibold text-slate-700 dark:text-slate-300">{player.countryName || player.nationality}</span>
+            <span className="font-semibold text-slate-300">{player.countryName || player.nationality}</span>
             <span>•</span>
-            <span className="flex items-center gap-1 text-slate-700 dark:text-slate-300 font-medium">
+            <span className="flex items-center gap-1 text-slate-300 font-medium">
               {getRoleIcon(player.playingRole)}
               {player.playingRole}
             </span>
@@ -142,18 +142,18 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
       </div>
 
       {/* Career Stats Grid */}
-      <div className="px-5 py-3 bg-slate-50 dark:bg-slate-900/60 border-t border-slate-100 dark:border-slate-800/80 grid grid-cols-3 gap-2 text-center text-xs">
-        <div className="p-2 rounded-lg bg-white dark:bg-slate-800/40 border border-slate-100 dark:border-transparent">
-          <span className="block text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">Runs</span>
-          <span className="text-sm font-extrabold text-slate-900 dark:text-white">{player.totalRuns.toLocaleString()}</span>
+      <div className="px-5 py-3 bg-slate-950/60 border-t border-slate-800 grid grid-cols-3 gap-2 text-center text-xs font-mono">
+        <div className="p-2 rounded-lg bg-slate-950 border border-slate-800/80">
+          <span className="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold font-mono">Runs</span>
+          <span className="text-sm font-extrabold text-white font-mono">{player.totalRuns.toLocaleString()}</span>
         </div>
-        <div className="p-2 rounded-lg bg-white dark:bg-slate-800/40 border border-slate-100 dark:border-transparent">
-          <span className="block text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">100s / 50s</span>
-          <span className="text-sm font-extrabold text-amber-600 dark:text-amber-400">{player.totalHundreds} / {player.totalFifties}</span>
+        <div className="p-2 rounded-lg bg-slate-950 border border-slate-800/80">
+          <span className="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold font-mono">100s / 50s</span>
+          <span className="text-sm font-extrabold text-amber-400 font-mono">{player.totalHundreds} / {player.totalFifties}</span>
         </div>
-        <div className="p-2 rounded-lg bg-white dark:bg-slate-800/40 border border-slate-100 dark:border-transparent">
-          <span className="block text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold">Wickets</span>
-          <span className="text-sm font-extrabold text-blue-600 dark:text-blue-400">{player.totalWickets}</span>
+        <div className="p-2 rounded-lg bg-slate-950 border border-slate-800/80">
+          <span className="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold font-mono">Wickets</span>
+          <span className="text-sm font-extrabold text-teal-400 font-mono">{player.totalWickets}</span>
         </div>
       </div>
 
@@ -161,7 +161,7 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
       <div className="p-4 pt-3 flex items-center gap-2">
         <Link
           to={`/players/${player.id}`}
-          className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 hover:bg-emerald-500 text-emerald-600 dark:text-emerald-400 hover:text-white font-bold text-xs border border-emerald-200 dark:border-emerald-500/20 hover:border-emerald-500 transition-all duration-200"
+          className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg shadow-teal-500/20 transition-all duration-200 font-mono"
         >
           View Profile
           <ArrowRight className="w-3.5 h-3.5" />

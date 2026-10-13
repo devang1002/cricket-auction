@@ -1,3 +1,5 @@
+import { borderRadius } from './borderRadius';
+
 export const spacing = {
   none: 0,
   xxs: 2,
@@ -10,6 +12,15 @@ export const spacing = {
   xxxl: 32,
   huge: 40,
   massive: 48,
+
+  // Compatibility aliases
+  screenPadding: 16,
+  cardPadding: 16,
+  borderRadius: {
+    ...borderRadius,
+    full: borderRadius.round,
+  },
 };
 
 export type Spacing = typeof spacing;
+

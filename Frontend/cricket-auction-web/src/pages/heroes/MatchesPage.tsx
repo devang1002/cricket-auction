@@ -1,24 +1,46 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Radio, Calendar, Trophy, Shield, ArrowRight, Clock, Plus, Zap } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Radio, Calendar, Trophy, Shield, ArrowRight, Clock, Plus, Zap, Filter } from 'lucide-react';
 import { cricketApi } from '@/services/cricketHeroesApi';
 import { useAuth } from '@/contexts/AuthContext';
-import { Match } from '@/types/cricketHeroes';
+import { Match, Tournament } from '@/types/cricketHeroes';
 import { StartMatchModal } from '@/components/heroes/StartMatchModal';
+import { TournamentReportModal } from '@/components/heroes/TournamentReportModal';
 
 export const MatchesPage: React.FC = () => {
+  const { user, isAdmin, isSuperAdmin } = useAuth();
   const canCreateMatch = true; // All roles can create and score matches
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+
   const [matches, setMatches] = useState<Match[]>([]);
+  const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [selectedTournamentId, setSelectedTournamentId] = useState<number | 'ALL'>(() => {
+    const tourneyFromUrl = searchParams.get('tournamentId');
+    return tourneyFromUrl ? Number(tourneyFromUrl) : 'ALL';
+  });
   const [loading, setLoading] = useState<boolean>(true);
   const [showStartMatch, setShowStartMatch] = useState<boolean>(false);
+  const [showTournamentReport, setShowTournamentReport] = useState<boolean>(false);
+
+  // Fetch Tournaments for dropdown filter
+  useEffect(() => {
+    cricketApi.getTournaments({ pageSize: 50 })
+      .then((res) => {
+        if (res.data?.success && res.data?.data) {
+          setTournaments(res.data.data.items || []);
+        }
+      })
+      .catch(console.error);
+  }, []);
 
   const fetchMatches = async () => {
     setLoading(true);
     try {
       const res = await cricketApi.getMatches({
         status: statusFilter === 'ALL' ? undefined : statusFilter,
+        tournamentId: selectedTournamentId === 'ALL' ? undefined : selectedTournamentId,
         pageSize: 50,
       });
       if (res.data.success && res.data.data) {
@@ -33,7 +55,7 @@ export const MatchesPage: React.FC = () => {
 
   useEffect(() => {
     fetchMatches();
-  }, [statusFilter]);
+  }, [statusFilter, selectedTournamentId]);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 animate-fadeIn">
@@ -100,6 +122,58 @@ export const MatchesPage: React.FC = () => {
             </button>
           </div>
         </div>
+      </div>
+
+      {/* Tournament-Wise Filter & Quick Report Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-md">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-300">
+            <Trophy className="w-4 h-4 text-amber-400" />
+            <span>Tournament Filter:</span>
+          </div>
+          <select
+            value={selectedTournamentId}
+            onChange={(e) => {
+              const val = e.target.value === 'ALL' ? 'ALL' : Number(e.target.value);
+              setSelectedTournamentId(val);
+              if (val === 'ALL') {
+                searchParams.delete('tournamentId');
+              } else {
+                searchParams.set('tournamentId', val.toString());
+              }
+              setSearchParams(searchParams);
+            }}
+            className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-emerald-500 cursor-pointer"
+          >
+            <option value="ALL">All Tournaments & Series</option>
+            {tournaments.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.tournamentName} ({t.format} • {t.season || '2026'})
+              </option>
+            ))}
+          </select>
+          <span className="text-xs text-slate-400 font-mono">
+            {matches.length} {matches.length === 1 ? 'match' : 'matches'} found
+          </span>
+        </div>
+
+        {selectedTournamentId !== 'ALL' && (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowTournamentReport(true)}
+              className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-xs shadow-md transition flex items-center gap-1.5 cursor-pointer"
+            >
+              <Trophy className="w-3.5 h-3.5" /> Full Tournament Report
+            </button>
+            <Link
+              to={`/heroes/tournaments/${selectedTournamentId}`}
+              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-teal-300 hover:text-white font-bold text-xs transition flex items-center gap-1"
+            >
+              Points Table →
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* Matches Grid */}
@@ -184,17 +258,21 @@ export const MatchesPage: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-2">
-                    <Link
-                      to={`/heroes/admin/scorer?matchId=${m.id}`}
-                      className="px-3 py-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition"
-                    >
-                      Score Live
-                    </Link>
+                    {((user && (m.createdByUserId == user.id || Number(m.createdByUserId) === Number(user.id))) || isAdmin || isSuperAdmin) && m.status !== 'Completed' && (
+                      <Link
+                        to={`/heroes/admin/scorer?matchId=${m.id}`}
+                        className="px-3 py-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition flex items-center gap-1 shadow-sm"
+                        title="Authorized Match Scorer"
+                      >
+                        <Radio className="w-3 h-3 animate-pulse" />
+                        <span>Score Live</span>
+                      </Link>
+                    )}
                     <Link
                       to={`/heroes/matches/${m.id}`}
                       className="px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition"
                     >
-                      Scorecard →
+                      {m.status === 'Live' ? 'View Live Score →' : 'Scorecard →'}
                     </Link>
                   </div>
                 </div>
@@ -208,10 +286,24 @@ export const MatchesPage: React.FC = () => {
       <StartMatchModal
         isOpen={showStartMatch}
         onClose={() => setShowStartMatch(false)}
+        preselectedTournamentId={selectedTournamentId !== 'ALL' ? selectedTournamentId : undefined}
         onMatchStarted={(newMatchId) => {
           setShowStartMatch(false);
+          fetchMatches();
           navigate(`/heroes/admin/scorer?matchId=${newMatchId}`);
         }}
+      />
+
+      {/* Tournament Report Modal */}
+      <TournamentReportModal
+        isOpen={showTournamentReport}
+        onClose={() => setShowTournamentReport(false)}
+        tournamentId={selectedTournamentId !== 'ALL' ? selectedTournamentId : null}
+        tournamentName={
+          selectedTournamentId !== 'ALL'
+            ? tournaments.find((t) => t.id === selectedTournamentId)?.tournamentName
+            : undefined
+        }
       />
     </div>
   );

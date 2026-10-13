@@ -239,10 +239,10 @@ export const SettingsScreen: React.FC = () => {
         {/* About App */}
         <AppCard variant="filled" padding={spacing.lg} style={styles.card}>
           <AppText variant="subtitle1" color={colors.textPrimary} weight="800">
-            Cricket Auction Pro v1.0.0
+            Cricket Auction v1.0.0
           </AppText>
           <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 4 }}>
-            High-Performance Real-Time Cricket Auctioning Platform powered by React Native, SignalR & ASP.NET Core 9.
+            High-Performance Real-Time Cricket Auctioning & CricHeroes Platform powered by React Native, SignalR & ASP.NET Core 9.
           </AppText>
         </AppCard>
       </View>

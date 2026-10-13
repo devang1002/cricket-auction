@@ -140,26 +140,37 @@ export interface AuctionRule {
 // ==========================================
 export interface Team {
   id: number;
-  seasonId: number;
+  seasonId?: number;
   teamName: string;
   shortCode: string;
+  shortName?: string;
   logo?: string;
+  teamLogo?: string;
   primaryColor?: string;
   secondaryColor?: string;
   ownerName?: string;
   managerName?: string;
   homeCity?: string;
-  initialPurse: number;
-  currentPurse: number;
-  maxSquadSize: number;
-  minSquadSize: number;
-  maxForeignPlayers: number;
-  minDomesticPlayers: number;
-  status: boolean;
-  spentAmount: number;
-  playersBoughtCount: number;
-  foreignPlayersCount: number;
-  domesticPlayersCount: number;
+  homeGround?: string;
+  teamType?: string;
+  captain?: string;
+  coach?: string;
+  initialPurse?: number;
+  currentPurse?: number;
+  maxSquadSize?: number;
+  minSquadSize?: number;
+  maxForeignPlayers?: number;
+  minDomesticPlayers?: number;
+  status?: boolean;
+  isActive?: boolean;
+  spentAmount?: number;
+  playersBoughtCount?: number;
+  foreignPlayersCount?: number;
+  domesticPlayersCount?: number;
+  playersCount?: number;
+  matchesCount?: number;
+  winsCount?: number;
+  squad?: Player[];
 }
 
 export interface TeamSquadMember {
@@ -257,20 +268,45 @@ export interface Player {
   id: number;
   firstName: string;
   lastName: string;
+  fullName?: string;
   displayName: string;
+  name?: string;
+  shortName?: string;
   dateOfBirth?: string;
+  age?: number;
   nationality: string;
   country: string;
+  countryId?: number;
+  countryName?: string;
+  countryCode?: string;
+  countryFlagImage?: string;
   isOverseas: boolean;
   playerType: PlayerType;
+  playingRole?: string;
   battingStyle: BattingStyle;
   bowlingStyle: BowlingStyle;
   bowlingType?: string;
   isWicketKeeper: boolean;
   profileImage?: string;
+  image?: string;
+  bannerImage?: string;
+  jerseyNumber?: number;
   biography?: string;
   isActive: boolean;
+  isRetired?: boolean;
   careerStats?: PlayerStatistics;
+  heroScore?: number;
+  performanceLevel?: string;
+  recentForm?: string;
+  totalRuns?: number;
+  totalWickets?: number;
+  totalMatches?: number;
+  totalHundreds?: number;
+  totalFifties?: number;
+  currentTeamId?: number;
+  currentTeamName?: string;
+  isFavorited?: boolean;
+  isFollowed?: boolean;
 }
 
 export enum RegistrationStatus {
@@ -551,3 +587,290 @@ export interface CreateMatchDto {
   venue: string;
   matchDate: string;
 }
+
+// ==========================================
+// CricHeroes Tournament, Scorecard & Records
+// ==========================================
+export interface Match {
+  id: number;
+  tournamentId?: number;
+  tournamentName?: string;
+  matchType: string;
+  matchNumber?: string;
+  season?: string;
+  team1Id: number;
+  team1Name: string;
+  team1ShortName?: string;
+  team1Logo?: string;
+  team1Score?: number;
+  team1Wickets?: number;
+  team1Overs?: number;
+  team2Id: number;
+  team2Name: string;
+  team2ShortName?: string;
+  team2Logo?: string;
+  team2Score?: number;
+  team2Wickets?: number;
+  team2Overs?: number;
+  venue: string;
+  city?: string;
+  matchDate: string;
+  startTime?: string;
+  status: string;
+  tossWinnerName?: string;
+  tossDecision?: string;
+  winnerTeamId?: number;
+  winnerTeamName?: string;
+  resultSummary?: string;
+  playerOfMatchName?: string;
+  team1ScoreSummary?: string;
+  team2ScoreSummary?: string;
+  liveMatchStatusText?: string;
+}
+
+export interface PointsTableItem {
+  teamId: number;
+  teamName: string;
+  shortName: string;
+  teamLogo?: string;
+  played: number;
+  won: number;
+  lost: number;
+  tied: number;
+  noResult: number;
+  points: number;
+  netRunRate: number;
+  position: number;
+}
+
+export interface Tournament {
+  id: number;
+  tournamentName: string;
+  shortName: string;
+  tournamentType: string;
+  format: string;
+  oversPerInnings?: number;
+  countryId?: number;
+  countryName?: string;
+  startDate?: string;
+  endDate?: string;
+  logo?: string;
+  description?: string;
+  season?: string;
+  isActive: boolean;
+  teamsCount: number;
+  matchesCount: number;
+  teamIds?: number[];
+  teamNames?: string[];
+  teams?: Team[];
+  matches?: Match[];
+  pointsTable?: PointsTableItem[];
+}
+
+export interface HeroScoreDetail {
+  id?: number;
+  playerId: number;
+  playerName?: string;
+  playerImage?: string;
+  countryName?: string;
+  playingRole?: string;
+  totalScore: number;
+  performanceScore: number;
+  consistencyScore: number;
+  recentFormScore: number;
+  matchImpactScore: number;
+  awardsScore: number;
+  bigMatchImpactScore: number;
+  performanceLevel?: string;
+  recentForm?: string;
+  careerImpact?: string;
+  lastCalculatedAt?: string;
+}
+
+export interface HeroScoreConfig {
+  id: number;
+  configName: string;
+  performanceWeight: number;
+  consistencyWeight: number;
+  recentFormWeight: number;
+  matchImpactWeight: number;
+  awardsWeight: number;
+  bigMatchWeight: number;
+  isActive: boolean;
+}
+
+export interface PlayerRanking {
+  id: number;
+  playerId: number;
+  playerName: string;
+  playerImage?: string;
+  countryName?: string;
+  countryFlagImage?: string;
+  category: string;
+  format: string;
+  rank: number;
+  rating: number;
+  previousRank?: number;
+  matches: number;
+  runs: number;
+  wickets: number;
+  average: number;
+  strikeRate: number;
+  updatedAt: string;
+}
+
+export interface CricketRecord {
+  id: number;
+  category: string;
+  title: string;
+  format: string;
+  recordHolder: string;
+  recordValue: string;
+  playerId?: number;
+  playerName?: string;
+  teamId?: number;
+  teamName?: string;
+  description?: string;
+  achievedDate?: string;
+}
+
+export interface News {
+  id: number;
+  title: string;
+  slug: string;
+  summary?: string;
+  content: string;
+  featuredImage?: string;
+  category: string;
+  author: string;
+  publishedDate: string;
+  publishedAt?: string;
+  status: string;
+  viewsCount: number;
+}
+
+export interface BattingPerformance {
+  id: number;
+  inningsId: number;
+  playerId: number;
+  playerName: string;
+  playerImage?: string;
+  battingPosition: number;
+  runs: number;
+  balls: number;
+  fours: number;
+  sixes: number;
+  strikeRate: number;
+  dismissal: string;
+  bowlerName?: string;
+  fielderName?: string;
+  isNotOut: boolean;
+}
+
+export interface BowlingPerformance {
+  id: number;
+  inningsId: number;
+  playerId: number;
+  playerName: string;
+  playerImage?: string;
+  overs: number;
+  maidens: number;
+  runsConceded: number;
+  wickets: number;
+  wides: number;
+  noBalls: number;
+  economyRate: number;
+}
+
+export interface BallByBall {
+  id: number;
+  inningsId: number;
+  overNumber: number;
+  ballNumber: number;
+  batsmanName: string;
+  bowlerName: string;
+  runsScored: number;
+  extras: number;
+  extraType?: string;
+  isWicket: boolean;
+  ballDisplay: string;
+  commentary?: string;
+  timestamp: string;
+}
+
+export interface Partnership {
+  inningsId: number;
+  wicketNumber: number;
+  player1Name: string;
+  player1Runs: number;
+  player2Name: string;
+  player2Runs: number;
+  partnershipRuns: number;
+  balls: number;
+}
+
+export interface MatchInnings {
+  id: number;
+  matchId: number;
+  inningsNumber: number;
+  battingTeamId: number;
+  battingTeamName: string;
+  battingTeamLogo?: string;
+  bowlingTeamId: number;
+  bowlingTeamName: string;
+  bowlingTeamLogo?: string;
+  totalRuns: number;
+  wickets: number;
+  overs: number;
+  extras: number;
+  byes: number;
+  legByes: number;
+  wides: number;
+  noBalls: number;
+  runRate: number;
+  isCompleted: boolean;
+  battingPerformances: BattingPerformance[];
+  bowlingPerformances: BowlingPerformance[];
+  recentBalls: BallByBall[];
+  partnerships: Partnership[];
+}
+
+export interface ScorecardDetail {
+  match: Match;
+  innings: MatchInnings[];
+}
+
+export interface LiveMatchState {
+  matchId: number;
+  currentInningsNumber: number;
+  battingTeamId?: number;
+  battingTeamName: string;
+  bowlingTeamId?: number;
+  bowlingTeamName: string;
+  totalRuns: number;
+  wickets: number;
+  overs: number;
+  totalOvers?: number;
+  currentRunRate: number;
+  requiredRunRate?: number;
+  target?: number;
+  targetRuns?: number;
+  runsNeeded?: number;
+  ballsRemaining?: number;
+  isCompleted?: boolean;
+  striker?: BattingPerformance;
+  nonStriker?: BattingPerformance;
+  currentBowler?: BowlingPerformance;
+  recentOverBalls: BallByBall[];
+  inningsBatsmen?: BattingPerformance[];
+  inningsBowlers?: BowlingPerformance[];
+  statusSummary: string;
+}
+
+export interface Country {
+  id: number;
+  name: string;
+  code: string;
+  flagImage?: string;
+}
+

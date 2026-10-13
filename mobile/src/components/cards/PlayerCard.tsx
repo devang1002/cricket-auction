@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
-import { Star, Shield } from 'lucide-react-native';
+import { Star, Shield } from '../common/Icons';
 import { Player } from '../../types';
 import { colors, spacing, typography } from '../../theme';
 import { getHeroTier, getRoleColor } from '../../utils/formatters';

@@ -34,6 +34,7 @@ import { StartMatchModal } from './StartMatchModal';
 import { CreateTournamentModal } from './CreateTournamentModal';
 import { CreateTeamModal } from './CreateTeamModal';
 import { CreatePlayerModal } from './CreatePlayerModal';
+import { CricketAuctionLogo } from '@/components/common/CricketAuctionLogo';
 
 export const Navbar: React.FC = () => {
   const { user, isAuthenticated, isSuperAdmin, isAdmin, isContentManager, logout } = useAuth();
@@ -148,23 +149,21 @@ export const Navbar: React.FC = () => {
   const restWords = nameParts.slice(1).join(' ') || 'HEROES';
 
   return (
-    <header className="sticky top-0 z-50 bg-white/95 dark:bg-[#0a0f1d]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800/80 shadow-xs transition-colors">
+    <header className="sticky top-0 z-50 bg-slate-950/90 backdrop-blur-md border-b border-slate-800 shadow-xl transition-colors">
       <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-6">
         <div className="flex items-center justify-between h-16 gap-3 sm:gap-4">
           
           {/* 1. Brand Logo */}
           <Link to="/" className="flex items-center gap-2.5 group shrink-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-emerald-400 via-emerald-600 to-teal-800 p-0.5 shadow-[0_0_20px_rgba(16,185,129,0.3)] group-hover:scale-105 transition-transform flex items-center justify-center">
-              <Trophy className="w-5 h-5 text-white" />
-            </div>
+            <CricketAuctionLogo size="md" />
             <div>
-              <div className="flex items-center gap-1.5 font-black text-base sm:text-lg tracking-tight text-slate-900 dark:text-white">
+              <div className="flex items-center gap-1.5 font-black text-base sm:text-lg tracking-tight text-white font-display">
                 {firstWord}{' '}
-                <span className="text-emerald-500">
+                <span className="text-teal-400">
                   {restWords}
                 </span>
               </div>
-              <p className="text-[8px] uppercase tracking-widest text-slate-500 dark:text-slate-400 hidden sm:block truncate max-w-[200px]">
+              <p className="text-[8px] uppercase tracking-widest text-slate-400 hidden sm:block truncate max-w-[200px] font-mono">
                 {tagline}
               </p>
             </div>
@@ -315,7 +314,7 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={toggleTheme}
-              className="p-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-800 text-slate-700 dark:text-amber-400 hover:scale-105 transition-all shadow-sm cursor-pointer shrink-0"
+              className="p-2 rounded-xl bg-slate-950 border border-slate-800 text-amber-400 hover:scale-105 transition-all shadow-sm cursor-pointer shrink-0"
               title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
             >
               {isDark ? (

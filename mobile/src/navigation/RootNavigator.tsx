@@ -28,6 +28,13 @@ import { AuctionCommandCenterScreen } from '../screens/matches/AuctionCommandCen
 import { ScheduleMatchScreen } from '../screens/matches/ScheduleMatchScreen';
 import { MatchHubScreen } from '../screens/matches/MatchHubScreen';
 import { MatchDetailScreen } from '../screens/matches/MatchDetailScreen';
+import { HeroRankingsScreen } from '../screens/heroes/HeroRankingsScreen';
+import { RankingsScreen } from '../screens/heroes/RankingsScreen';
+import { RecordsScreen } from '../screens/heroes/RecordsScreen';
+import { TournamentsListScreen } from '../screens/tournaments/TournamentsListScreen';
+import { TournamentDetailScreen } from '../screens/tournaments/TournamentDetailScreen';
+import { NewsListScreen } from '../screens/news/NewsListScreen';
+import { NewsDetailScreen } from '../screens/news/NewsDetailScreen';
 import { AppLoader } from '../components/ui/AppLoader';
 import { RootStackParamList } from '../types/navigation';
 
@@ -89,11 +96,18 @@ export const RootNavigator: React.FC = () => {
             <RootStack.Screen name="RetentionRelease" component={RetentionReleaseScreen} />
             <RootStack.Screen name="AuctionRulesConfig" component={AuctionRulesScreen} />
             <RootStack.Screen name="AuditLogs" component={AuditLogsScreen} />
-            {/* CricketHeroes Match Engine & Fixtures */}
+            {/* CricketHeroes Match Engine, Tournaments & Intelligence */}
             <RootStack.Screen name="AuctionCommandCenter" component={AuctionCommandCenterScreen} />
             <RootStack.Screen name="MatchHub" component={MatchHubScreen} />
             <RootStack.Screen name="ScheduleMatch" component={ScheduleMatchScreen} />
             <RootStack.Screen name="MatchDetail" component={MatchDetailScreen} />
+            <RootStack.Screen name="HeroRankings" component={HeroRankingsScreen} />
+            <RootStack.Screen name="Rankings" component={RankingsScreen} />
+            <RootStack.Screen name="Records" component={RecordsScreen} />
+            <RootStack.Screen name="TournamentsList" component={TournamentsListScreen} />
+            <RootStack.Screen name="TournamentDetail" component={TournamentDetailScreen} />
+            <RootStack.Screen name="NewsList" component={NewsListScreen} />
+            <RootStack.Screen name="NewsDetail" component={NewsDetailScreen} />
           </>
         )}
       </RootStack.Navigator>

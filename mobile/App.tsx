@@ -1,5 +1,5 @@
 /**
- * Cricket Auction Pro - Production Mobile Application
+ * Cricket Auction - Production Mobile Application
  * Powered by React Native, TypeScript & ASP.NET Core SignalR
  */
 

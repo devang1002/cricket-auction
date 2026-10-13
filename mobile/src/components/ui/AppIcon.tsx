@@ -58,7 +58,18 @@ export type IconName =
   | 'trash-2'
   | 'layers'
   | 'user-plus'
-  | 'arrow-right';
+  | 'arrow-right'
+  | 'star'
+  | 'flame'
+  | 'target'
+  | 'newspaper'
+  | 'trending-down'
+  | 'minus'
+  | 'sparkles'
+  | 'sword'
+  | 'swords'
+  | 'share'
+  | 'share-2';
 
 export interface AppIconProps {
   name: IconName;
@@ -93,7 +104,7 @@ export const AppIcon: React.FC<AppIconProps> = ({
     case 'cricket-logo':
       return (
         <Image
-          source={require('../../assets/images/app_logo.png')}
+          source={require('../../assets/images/cricket_auction_logo.jpg')}
           style={[
             {
               width: size,
@@ -102,7 +113,7 @@ export const AppIcon: React.FC<AppIconProps> = ({
             },
             style as StyleProp<ImageStyle>,
           ]}
-          resizeMode="contain"
+          resizeMode="cover"
         />
       );
     case 'home':
@@ -475,6 +486,79 @@ export const AppIcon: React.FC<AppIconProps> = ({
       return (
         <Svg {...commonProps}>
           <Circle cx="12" cy="12" r="10" />
+        </Svg>
+      );
+    case 'star':
+      return (
+        <Svg {...commonProps}>
+          <Polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+        </Svg>
+      );
+    case 'flame':
+      return (
+        <Svg {...commonProps}>
+          <Path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+        </Svg>
+      );
+    case 'target':
+      return (
+        <Svg {...commonProps}>
+          <Circle cx="12" cy="12" r="10" />
+          <Circle cx="12" cy="12" r="6" />
+          <Circle cx="12" cy="12" r="2" />
+        </Svg>
+      );
+    case 'newspaper':
+      return (
+        <Svg {...commonProps}>
+          <Path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2" />
+          <Path d="M18 14h-8" />
+          <Path d="M15 18h-5" />
+          <Path d="M10 6h8v4h-8V6Z" />
+        </Svg>
+      );
+    case 'trending-down':
+      return (
+        <Svg {...commonProps}>
+          <Polyline points="23 18 13.5 8.5 8.5 13.5 1 6" />
+          <Polyline points="17 18 23 18 23 12" />
+        </Svg>
+      );
+    case 'minus':
+      return (
+        <Svg {...commonProps}>
+          <Line x1="5" y1="12" x2="19" y2="12" />
+        </Svg>
+      );
+    case 'sparkles':
+      return (
+        <Svg {...commonProps}>
+          <Path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" />
+          <Path d="M5 3v4" />
+          <Path d="M19 17v4" />
+          <Path d="M3 5h4" />
+          <Path d="M17 19h4" />
+        </Svg>
+      );
+    case 'sword':
+    case 'swords':
+      return (
+        <Svg {...commonProps}>
+          <Polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5" />
+          <Line x1="13" y1="19" x2="19" y2="13" />
+          <Line x1="16" y1="16" x2="20" y2="20" />
+          <Line x1="19" y1="21" x2="21" y2="19" />
+        </Svg>
+      );
+    case 'share':
+    case 'share-2':
+      return (
+        <Svg {...commonProps}>
+          <Circle cx="18" cy="5" r="3" />
+          <Circle cx="6" cy="12" r="3" />
+          <Circle cx="18" cy="19" r="3" />
+          <Line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+          <Line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
         </Svg>
       );
     default:

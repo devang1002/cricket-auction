@@ -50,6 +50,7 @@ namespace CricketHeroes.Application.Interfaces
         Task<ApiResponse<List<PointsTableDto>>> GetPointsTableAsync(int tournamentId, CancellationToken ct = default);
         Task<ApiResponse<bool>> AddTeamToTournamentAsync(int tournamentId, int teamId, string? groupName = null, CancellationToken ct = default);
         Task<ApiResponse<bool>> RemoveTeamFromTournamentAsync(int tournamentId, int teamId, CancellationToken ct = default);
+        Task<ApiResponse<TournamentReportDto>> GetTournamentReportAsync(int tournamentId, CancellationToken ct = default);
     }
 
     public interface IMatchService
@@ -65,11 +66,13 @@ namespace CricketHeroes.Application.Interfaces
     {
         Task<ApiResponse<List<MatchDto>>> GetLiveMatchesAsync(CancellationToken ct = default);
         Task<ApiResponse<LiveMatchStateDto>> GetLiveStateAsync(int matchId, CancellationToken ct = default);
+        Task<ApiResponse<LiveMatchStateDto>> GetLiveStateAsync(int matchId, int? userId, string? userName, CancellationToken ct = default);
         Task<ApiResponse<MatchDto>> StartMatchAsync(StartMatchRequestDto request, int? userId = null, CancellationToken ct = default);
         Task<ApiResponse<LiveMatchStateDto>> UpdateLiveBallAsync(UpdateLiveScoreDto request, int? userId = null, CancellationToken ct = default);
         Task<ApiResponse<LiveMatchStateDto>> ChangeBowlerAsync(ChangeBowlerDto request, int? userId = null, CancellationToken ct = default);
         Task<ApiResponse<LiveMatchStateDto>> ChangeBatsmanAsync(ChangeBatsmanDto request, int? userId = null, CancellationToken ct = default);
         Task<ApiResponse<LiveMatchStateDto>> SwapStrikeAsync(int matchId, int? userId = null, CancellationToken ct = default);
+        Task<ApiResponse<LiveMatchStateDto>> ResetOpenersAsync(int matchId, int? userId = null, CancellationToken ct = default);
         Task<ApiResponse<LiveMatchStateDto>> UndoLastBallAsync(int matchId, int? userId = null, CancellationToken ct = default);
         Task<ApiResponse<LiveMatchStateDto>> EndInningsAsync(EndInningsDto request, int? userId = null, CancellationToken ct = default);
         Task<ApiResponse<MatchDto>> CompleteMatchAsync(CompleteMatchDto request, int? userId = null, CancellationToken ct = default);

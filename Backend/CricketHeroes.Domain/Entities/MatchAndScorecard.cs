@@ -25,6 +25,8 @@ namespace CricketHeroes.Domain.Entities
         public int CurrentInningsNumber { get; set; } = 1;
         public int TotalOvers { get; set; } = 20;
         public int? TargetRuns { get; set; }
+        public int? CreatedByUserId { get; set; }
+        public string? CreatedByUserName { get; set; }
 
         public virtual Tournament? Tournament { get; set; }
         public virtual Team Team1 { get; set; } = null!;

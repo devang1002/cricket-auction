@@ -117,6 +117,19 @@ export const typography = {
       letterSpacing: 0.3,
     },
   },
+
+  // Direct preset access
+  display: { fontSize: 36, lineHeight: 44, fontWeight: '800' as TextStyle['fontWeight'], letterSpacing: -0.5 },
+  h1: { fontSize: 28, lineHeight: 34, fontWeight: '700' as TextStyle['fontWeight'], letterSpacing: -0.3 },
+  h2: { fontSize: 22, lineHeight: 28, fontWeight: '700' as TextStyle['fontWeight'], letterSpacing: -0.2 },
+  h3: { fontSize: 18, lineHeight: 24, fontWeight: '600' as TextStyle['fontWeight'] },
+  h4: { fontSize: 16, lineHeight: 22, fontWeight: '600' as TextStyle['fontWeight'] },
+  body: { fontSize: 15, lineHeight: 22, fontWeight: '400' as TextStyle['fontWeight'] },
+  bodyLarge: { fontSize: 17, lineHeight: 24, fontWeight: '400' as TextStyle['fontWeight'] },
+  bodySmall: { fontSize: 13, lineHeight: 18, fontWeight: '400' as TextStyle['fontWeight'] },
+  caption: { fontSize: 11, lineHeight: 15, fontWeight: '400' as TextStyle['fontWeight'] },
+  label: { fontSize: 15, lineHeight: 20, fontWeight: '600' as TextStyle['fontWeight'], letterSpacing: 0.2 },
 };
 
 export type Typography = typeof typography;
+
