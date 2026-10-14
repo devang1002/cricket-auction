@@ -310,18 +310,14 @@ export const Navbar: React.FC = () => {
               </button>
             )}
 
-            {/* Theme Switcher Button */}
+            {/* Theme Display Button */}
             <button
               type="button"
               onClick={toggleTheme}
-              className="p-2 rounded-xl bg-slate-950 border border-slate-800 text-amber-400 hover:scale-105 transition-all shadow-sm cursor-pointer shrink-0"
-              title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+              className="p-2 rounded-xl bg-white border border-slate-200 text-amber-500 hover:bg-slate-50 transition-all shadow-xs cursor-pointer shrink-0"
+              title="Light Mode Active"
             >
-              {isDark ? (
-                <Sun className="w-4 h-4 text-amber-400" />
-              ) : (
-                <Moon className="w-4 h-4 text-indigo-600" />
-              )}
+              <Sun className="w-4 h-4 text-amber-500" />
             </button>
 
             {/* User Profile / Auth State */}

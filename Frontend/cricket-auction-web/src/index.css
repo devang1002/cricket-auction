@@ -11,8 +11,8 @@
 
   body {
     font-family: var(--font-sans);
-    background-color: #030712;
-    color: #f8fafc;
+    background-color: #f8fafc;
+    color: #0f172a;
     overflow-x: hidden;
   }
 
@@ -22,38 +22,314 @@
   }
 }
 
-/* Custom Sports Glass & Glow Tokens */
-.glass-panel {
-  background: rgba(15, 23, 42, 0.75);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+/* ========================================================= */
+/* UNIVERSAL LIGHT MODE ARENA TOKENS (POST-LOGIN PAGES)      */
+/* ========================================================= */
+.light-mode-arena {
+  background-color: #f8fafc;
+  color: #0f172a;
 }
 
-.glass-panel-hover {
+/* Custom Sports Glass & Cards in Light Mode */
+.glass-panel,
+.light-mode-arena .glass-panel {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.02);
+  color: #0f172a;
+}
+
+.glass-panel-hover,
+.light-mode-arena .glass-panel-hover {
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
-.glass-panel-hover:hover {
-  background: rgba(30, 41, 59, 0.85);
-  border-color: rgba(245, 158, 11, 0.35);
-  box-shadow: 0 10px 30px -10px rgba(245, 158, 11, 0.15);
+.glass-panel-hover:hover,
+.light-mode-arena .glass-panel-hover:hover {
+  background: #ffffff;
+  border-color: rgba(203, 213, 225, 1);
+  box-shadow: 0 12px 30px -4px rgba(0, 0, 0, 0.08), 0 0 16px rgba(245, 158, 11, 0.06);
   transform: translateY(-2px);
 }
 
+.cricket-card,
+.light-mode-arena .cricket-card {
+  background: #ffffff;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  border-radius: 1.5rem;
+  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.05);
+  color: #0f172a;
+}
+
+/* Light Mode Overrides for Dark Background Classes inside Light Mode Arena */
+.light-mode-arena [class*="bg-slate-950"]:not([class*="bg-gradient-"]):not([class*="from-"]):not([class*="to-"]),
+.light-mode-arena [class*="bg-slate-900"]:not([class*="bg-gradient-"]):not([class*="from-"]):not([class*="to-"]),
+.light-mode-arena [class*="bg-slate-850"]:not([class*="bg-gradient-"]):not([class*="from-"]):not([class*="to-"]) {
+  background-color: #ffffff !important;
+}
+
+.light-mode-arena [class*="bg-slate-800"]:not([class*="bg-gradient-"]):not([class*="from-"]):not([class*="to-"]):not(button):not(a) {
+  background-color: #f1f5f9 !important;
+}
+
+.light-mode-arena [class*="bg-black/"] {
+  background-color: rgba(241, 245, 249, 0.9) !important;
+}
+
+.light-mode-arena [class*="bg-white/5"],
+.light-mode-arena [class*="bg-white/10"],
+.light-mode-arena [class*="bg-white/15"],
+.light-mode-arena [class*="bg-white/20"] {
+  background-color: #f8fafc !important;
+}
+
+/* Gradients starting from dark slate/black mapped to clean light elevated surfaces */
+.light-mode-arena [class*="from-slate-950"],
+.light-mode-arena [class*="from-slate-900"],
+.light-mode-arena [class*="from-slate-850"],
+.light-mode-arena [class*="bg-gradient-"][class*="slate-950"],
+.light-mode-arena [class*="bg-gradient-"][class*="slate-900"] {
+  background-image: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%) !important;
+}
+
+/* Alert, Toasts and Status Badges in Light Mode */
+.light-mode-arena [class*="bg-emerald-500/10"],
+.light-mode-arena [class*="bg-emerald-500/20"] {
+  background-color: #ecfdf5 !important;
+  color: #065f46 !important;
+  border-color: #a7f3d0 !important;
+}
+
+.light-mode-arena [class*="bg-rose-500/10"],
+.light-mode-arena [class*="bg-rose-500/20"],
+.light-mode-arena [class*="bg-red-500/10"],
+.light-mode-arena [class*="bg-red-500/20"] {
+  background-color: #fff1f2 !important;
+  color: #9f1239 !important;
+  border-color: #fecdd3 !important;
+}
+
+.light-mode-arena [class*="bg-amber-500/10"],
+.light-mode-arena [class*="bg-amber-500/20"] {
+  background-color: #fffbeb !important;
+  color: #92400e !important;
+  border-color: #fde68a !important;
+}
+
+.light-mode-arena [class*="bg-teal-500/10"],
+.light-mode-arena [class*="bg-teal-500/20"] {
+  background-color: #f0fdfa !important;
+  color: #115e59 !important;
+  border-color: #99f6e4 !important;
+}
+
+.light-mode-arena [class*="bg-blue-500/10"],
+.light-mode-arena [class*="bg-blue-500/20"] {
+  background-color: #eff6ff !important;
+  color: #1e40af !important;
+  border-color: #bfdbfe !important;
+}
+
+.light-mode-arena [class*="bg-indigo-500/10"],
+.light-mode-arena [class*="bg-indigo-500/20"] {
+  background-color: #eef2ff !important;
+  color: #3730a3 !important;
+  border-color: #c7d2fe !important;
+}
+
+.light-mode-arena [class*="bg-purple-500/10"],
+.light-mode-arena [class*="bg-purple-500/20"] {
+  background-color: #faf5ff !important;
+  color: #6b21a8 !important;
+  border-color: #e9d5ff !important;
+}
+
+/* Light Mode Button Overrides for Secondary / Slate Buttons */
+.light-mode-arena button[class*="bg-slate-800"],
+.light-mode-arena a[class*="bg-slate-800"] {
+  background-color: #ffffff !important;
+  color: #334155 !important;
+  border: 1px solid #cbd5e1 !important;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+.light-mode-arena button[class*="bg-slate-800"]:hover,
+.light-mode-arena a[class*="bg-slate-800"]:hover {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+  border-color: #94a3b8 !important;
+}
+
+.light-mode-arena button[class*="bg-slate-700"],
+.light-mode-arena a[class*="bg-slate-700"] {
+  background-color: #f1f5f9 !important;
+  color: #334155 !important;
+  border: 1px solid #cbd5e1 !important;
+}
+.light-mode-arena button[class*="bg-slate-700"]:hover,
+.light-mode-arena a[class*="bg-slate-700"]:hover {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+/* Light Mode Border Overrides */
+.light-mode-arena [class*="border-slate-800"],
+.light-mode-arena [class*="border-slate-700"],
+.light-mode-arena [class*="border-white/"] {
+  border-color: #e2e8f0 !important;
+}
+
+.light-mode-arena [class*="divide-slate-800"] > * + *,
+.light-mode-arena [class*="divide-slate-700"] > * + * {
+  border-color: #f1f5f9 !important;
+}
+
+/* High Contrast Light Mode Text Colors */
+.light-mode-arena h1, 
+.light-mode-arena h2, 
+.light-mode-arena h3, 
+.light-mode-arena h4, 
+.light-mode-arena h5, 
+.light-mode-arena h6 {
+  color: #0f172a !important;
+}
+
+.light-mode-arena [class*="text-white"]:not(.cricket-btn-pitch):not(.cricket-btn-maroon):not([class*="bg-emerald-"]):not([class*="bg-amber-"]):not([class*="bg-red-"]):not([class*="bg-rose-"]):not([class*="bg-blue-"]):not([class*="bg-teal-"]):not([class*="bg-indigo-"]):not([class*="bg-purple-"]) {
+  color: #0f172a !important;
+}
+
+.light-mode-arena [class*="text-slate-100"],
+.light-mode-arena [class*="text-slate-200"],
+.light-mode-arena [class*="text-slate-300"] {
+  color: #334155 !important;
+}
+
+.light-mode-arena [class*="text-slate-400"],
+.light-mode-arena [class*="text-slate-500"] {
+  color: #64748b !important;
+}
+
+/* Form Controls (Inputs, Selects, Textareas) in Light Mode Arena */
+.light-mode-arena input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="button"]),
+.light-mode-arena select,
+.light-mode-arena textarea {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #cbd5e1 !important;
+}
+
+.light-mode-arena input:focus,
+.light-mode-arena select:focus,
+.light-mode-arena textarea:focus {
+  border-color: #f59e0b !important;
+  outline: none !important;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2) !important;
+}
+
+.light-mode-arena input::placeholder,
+.light-mode-arena textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+.light-mode-arena select option {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+/* Tables in Light Mode Arena */
+.light-mode-arena table thead,
+.light-mode-arena table thead tr,
+.light-mode-arena table thead th {
+  background-color: #f8fafc !important;
+  color: #475569 !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+
+.light-mode-arena table tbody tr {
+  background-color: #ffffff !important;
+  border-bottom: 1px solid #f1f5f9 !important;
+  color: #1e293b !important;
+}
+
+.light-mode-arena table tbody tr:hover {
+  background-color: #f8fafc !important;
+}
+
+.light-mode-arena table tbody td {
+  color: #1e293b !important;
+}
+
+/* Modal Backdrops in Light Mode */
+.light-mode-arena .fixed.inset-0.bg-black\/85,
+.light-mode-arena .fixed.inset-0.bg-black\/80,
+.light-mode-arena .fixed.inset-0.bg-black\/75 {
+  background-color: rgba(15, 23, 42, 0.45) !important;
+}
+
+/* Cricket Leather Ball Maroon Pill Button (Matching Login Page) */
+.cricket-btn-maroon {
+  background: linear-gradient(135deg, #5a191d 0%, #7b2229 50%, #5a191d 100%);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 9999px;
+  font-weight: 700;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.cricket-btn-maroon:hover {
+  background: linear-gradient(135deg, #6b1e23 0%, #8c2830 50%, #6b1e23 100%);
+  box-shadow: 0 15px 30px -5px rgba(123, 34, 41, 0.35);
+  transform: translateY(-1px);
+}
+
+/* Cricket Championship Trophy Gold Pill Button */
+.cricket-btn-gold {
+  background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 50%, #d97706 100%);
+  color: #020617;
+  border: 1px solid rgba(254, 240, 138, 0.4);
+  border-radius: 9999px;
+  font-weight: 800;
+  box-shadow: 0 10px 25px -5px rgba(245, 158, 11, 0.25);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.cricket-btn-gold:hover {
+  background: linear-gradient(135deg, #fbbf24 0%, #fde047 50%, #f59e0b 100%);
+  box-shadow: 0 15px 30px -5px rgba(245, 158, 11, 0.4);
+  transform: translateY(-1px);
+}
+
+/* Cricket Green Pitch Pill Button */
+.cricket-btn-pitch {
+  background: linear-gradient(135deg, #059669 0%, #10b981 50%, #047857 100%);
+  color: #ffffff;
+  border: 1px solid rgba(167, 243, 208, 0.35);
+  border-radius: 9999px;
+  font-weight: 700;
+  box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.25);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.cricket-btn-pitch:hover {
+  background: linear-gradient(135deg, #10b981 0%, #34d399 50%, #059669 100%);
+  box-shadow: 0 15px 30px -5px rgba(16, 185, 129, 0.35);
+  transform: translateY(-1px);
+}
+
 .gold-gradient-text {
-  background: linear-gradient(135deg, #fef08a 0%, #f59e0b 50%, #b45309 100%);
+  background: linear-gradient(135deg, #b45309 0%, #d97706 50%, #92400e 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .cyan-gradient-text {
-  background: linear-gradient(135deg, #a5f3fc 0%, #06b6d4 50%, #0369a1 100%);
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 50%, #075985 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .emerald-gradient-text {
-  background: linear-gradient(135deg, #a7f3d0 0%, #10b981 50%, #047857 100%);
+  background: linear-gradient(135deg, #059669 0%, #047857 50%, #065f46 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -69,15 +345,18 @@
   width: 6px;
   height: 6px;
 }
-::-webkit-scrollbar-track {
-  background: #030712;
+::-webkit-scrollbar-track,
+.light-mode-arena ::-webkit-scrollbar-track {
+  background: #f1f5f9;
 }
-::-webkit-scrollbar-thumb {
-  background: #1e293b;
+::-webkit-scrollbar-thumb,
+.light-mode-arena ::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
   border-radius: 9999px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+::-webkit-scrollbar-thumb:hover,
+.light-mode-arena ::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
 }
 
 /* Animations */
@@ -110,3 +389,44 @@
 .timer-danger {
   animation: timerAlert 0.8s infinite;
 }
+
+/* Cricket Page Floating Badges Animations */
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-12px) rotate(2deg);
+  }
+}
+
+@keyframes floatReverse {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(14px) rotate(-2deg);
+  }
+}
+
+@keyframes floatDrift {
+  0%, 100% {
+    transform: translate(0px, 0px) scale(1);
+  }
+  50% {
+    transform: translate(6px, -10px) scale(1.04);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 6s ease-in-out infinite;
+}
+
+.animate-float-reverse {
+  animation: floatReverse 7.5s ease-in-out infinite;
+}
+
+.animate-float-drift {
+  animation: floatDrift 8.5s ease-in-out infinite;
+}
+
