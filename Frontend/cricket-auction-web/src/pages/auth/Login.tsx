@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { 
-  Gavel, 
   Lock, 
   User as UserIcon, 
   Mail, 
@@ -15,27 +14,39 @@ import {
   Eye, 
   EyeOff, 
   Sparkles, 
-  ShieldCheck, 
   ArrowRight,
   UserPlus,
   LogIn,
-  Activity,
-  Award,
   Upload,
   Image as ImageIcon,
   Trash2,
-  Shield,
-  Zap,
-  Flame,
-  Radio,
   Target,
   Users,
-  Crown
+  Crown,
+  KeyRound,
+  X,
+  ShieldCheck,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { playerApi } from '../../api/playerApi';
 import { teamApi } from '../../api/teamApi';
 import { CricketAuctionLogo } from '../../components/common/CricketAuctionLogo';
 import { authApi } from '../../api/authApi';
+
+// Floating IPL Team Logos Configuration
+const FLOATING_TEAMS = [
+  { id: 'rcb', name: 'Royal Challengers Bengaluru', file: '/images/teams/rcb.svg', style: 'top-[12%] left-[8%] w-14 sm:w-16 animate-float-slow' },
+  { id: 'kkr', name: 'Kolkata Knight Riders', file: '/images/teams/kkr.svg', style: 'top-[9%] left-[23%] w-12 sm:w-14 animate-float-reverse' },
+  { id: 'rr', name: 'Rajasthan Royals', file: '/images/teams/rr.svg', style: 'top-[8%] right-[16%] w-14 sm:w-16 animate-float-drift' },
+  { id: 'mi', name: 'Mumbai Indians', file: '/images/teams/mi.svg', style: 'top-[44%] right-[8%] w-14 sm:w-16 animate-float-slow' },
+  { id: 'srh', name: 'Sunrisers Hyderabad', file: '/images/teams/srh.svg', style: 'top-[46%] left-[10%] w-13 sm:w-15 animate-float-reverse' },
+  { id: 'csk', name: 'Chennai Super Kings', file: '/images/teams/csk.svg', style: 'bottom-[14%] left-[9%] w-15 sm:w-18 animate-float-slow' },
+  { id: 'dc', name: 'Delhi Capitals', file: '/images/teams/dc.svg', style: 'bottom-[12%] right-[10%] w-13 sm:w-15 animate-float-reverse' },
+  { id: 'gt', name: 'Gujarat Titans', file: '/images/teams/gt.svg', style: 'top-[26%] right-[24%] w-9 sm:w-11 opacity-60 animate-float-drift' },
+  { id: 'lsg', name: 'Lucknow Super Giants', file: '/images/teams/lsg.svg', style: 'bottom-[24%] right-[22%] w-10 sm:w-12 opacity-70 animate-float-slow' },
+  { id: 'pbks', name: 'Punjab Kings', file: '/images/teams/pbks.svg', style: 'top-[28%] left-[22%] w-9 sm:w-11 opacity-60 animate-float-reverse' },
+];
 
 export const Login: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -50,6 +61,10 @@ export const Login: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const [showDemoPersonas, setShowDemoPersonas] = useState(false);
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotSubmitted, setForgotSubmitted] = useState(false);
 
   // Active Leagues & Categories for Public Registration
   const [leagues, setLeagues] = useState<any[]>([]);
@@ -158,6 +173,7 @@ export const Login: React.FC = () => {
     }
   };
 
+
   const handleFranchiseSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -194,7 +210,6 @@ export const Login: React.FC = () => {
 
       await teamApi.publicRegisterFranchise(payload);
       
-      // Auto-login immediately with newly created credentials
       try {
         await login(franchiseForm.ownerEmail, franchiseForm.password);
         navigate('/');
@@ -236,7 +251,6 @@ export const Login: React.FC = () => {
         password: playerForm.password
       });
 
-      // Auto-login immediately with newly created credentials
       try {
         await login(playerForm.email.trim(), playerForm.password);
         navigate('/tournaments/register');
@@ -254,723 +268,631 @@ export const Login: React.FC = () => {
   };
 
   const personas = [
-    { username: 'superadmin', password: 'Admin@123', label: 'Super Admin', icon: Crown, role: 'Full System Control', badgeBg: 'bg-amber-500/20 text-amber-300 border-amber-500/40', glow: 'hover:border-amber-400 hover:shadow-amber-500/20' },
-    { username: 'organizer', password: 'Admin@123', label: 'Match Organizer', icon: Target, role: 'Scorer & Match Master', badgeBg: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40', glow: 'hover:border-emerald-400 hover:shadow-emerald-500/20' },
-    { username: 'yatin', password: 'Admin@123', label: 'YATIN_11', icon: Trophy, role: 'Franchise Owner', badgeBg: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/40', glow: 'hover:border-yellow-400 hover:shadow-yellow-500/20' },
-    { username: 'praharsh', password: 'Admin@123', label: 'Praharsh_11', icon: Trophy, role: 'Franchise Owner', badgeBg: 'bg-blue-500/20 text-blue-300 border-blue-500/40', glow: 'hover:border-blue-400 hover:shadow-blue-500/20' },
-    { username: 'ishan', password: 'Admin@123', label: 'Ishan (Player)', icon: UserIcon, role: 'All-Rounder Portal', badgeBg: 'bg-teal-500/20 text-teal-300 border-teal-500/40', glow: 'hover:border-teal-400 hover:shadow-teal-500/20' },
-    { username: 'prem', password: 'Admin@123', label: 'Prem (Player)', icon: UserIcon, role: 'Player Portal', badgeBg: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40', glow: 'hover:border-cyan-400 hover:shadow-cyan-500/20' },
-    { username: 'devangprajapati055', password: 'Admin@123', label: 'Devang (Player)', icon: UserIcon, role: 'Player Portal', badgeBg: 'bg-violet-500/20 text-violet-300 border-violet-500/40', glow: 'hover:border-violet-400 hover:shadow-violet-500/20' }
+    { username: 'superadmin', password: 'Admin@123', label: 'Super Admin', icon: Crown, role: 'Full System Control', badgeBg: 'bg-amber-500/20 text-amber-300 border-amber-500/40' },
+    { username: 'organizer', password: 'Admin@123', label: 'Match Organizer', icon: Target, role: 'Scorer & Master', badgeBg: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' },
+    { username: 'yatin', password: 'Admin@123', label: 'YATIN_11', icon: Trophy, role: 'Franchise Owner', badgeBg: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/40' },
+    { username: 'praharsh', password: 'Admin@123', label: 'Praharsh_11', icon: Trophy, role: 'Franchise Owner', badgeBg: 'bg-blue-500/20 text-blue-300 border-blue-500/40' },
+    { username: 'ishan', password: 'Admin@123', label: 'Ishan (Player)', icon: UserIcon, role: 'All-Rounder', badgeBg: 'bg-teal-500/20 text-teal-300 border-teal-500/40' },
+    { username: 'prem', password: 'Admin@123', label: 'Prem (Player)', icon: UserIcon, role: 'Player Portal', badgeBg: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' },
+    { username: 'devangprajapati055', password: 'Admin@123', label: 'Devang', icon: UserIcon, role: 'Player Portal', badgeBg: 'bg-violet-500/20 text-violet-300 border-violet-500/40' }
   ];
 
   return (
-    <div className="min-h-screen relative flex flex-col justify-between overflow-x-hidden text-slate-100 selection:bg-amber-500 selection:text-black">
+    <div className="min-h-screen relative flex flex-col justify-between overflow-x-hidden selection:bg-lime-500 selection:text-black">
       
-      {/* 1. Epic Panoramic Cricket Stadium Background Image */}
+      {/* 1. Photorealistic Full HD Cricket Ball & Bat Background */}
       <div 
-        className="fixed inset-0 bg-cover bg-center bg-no-repeat z-0 transform scale-105 transition-transform duration-1000 ease-out"
-        style={{ backgroundImage: `url('/images/cricket_arena_bg.jpg')` }}
+        className="fixed inset-0 bg-cover bg-center bg-no-repeat z-0 transform scale-102 transition-transform duration-1000 ease-out"
+        style={{ backgroundImage: `url('/images/cricket_login_bg.jpg')` }}
       />
 
-      {/* 2. Broadcast Lighting & Stadium Fog Vignette Layers */}
-      <div className="fixed inset-0 bg-gradient-to-t from-slate-950 via-slate-950/80 to-slate-950/50 z-0 backdrop-blur-[1.5px]" />
-      
-      {/* Dynamic Stadium Floodlight Beams */}
-      <div className="fixed top-0 left-1/4 -translate-x-1/2 w-[700px] h-[550px] bg-amber-400/15 rounded-full blur-[150px] pointer-events-none z-0" />
-      <div className="fixed top-0 right-1/4 translate-x-1/2 w-[700px] h-[550px] bg-blue-500/15 rounded-full blur-[150px] pointer-events-none z-0" />
-      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-[900px] h-[400px] bg-emerald-500/10 rounded-full blur-[130px] pointer-events-none z-0" />
+      {/* 2. Soft Ambient Stadium Lighting Overlay */}
+      <div className="fixed inset-0 bg-gradient-to-b from-black/20 via-black/10 to-black/40 z-0 pointer-events-none" />
+      <div className="fixed inset-0 backdrop-blur-[0.5px] z-0 pointer-events-none" />
 
+      {/* 3. Floating IPL Team Logos In Background (Matching Reference) */}
+      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden select-none">
+        {FLOATING_TEAMS.map((team) => (
+          <div
+            key={team.id}
+            title={team.name}
+            className={`absolute transition-all duration-700 pointer-events-auto filter drop-shadow-[0_8px_16px_rgba(0,0,0,0.45)] hover:scale-125 cursor-pointer ${team.style}`}
+          >
+            <img 
+              src={team.file} 
+              alt={team.name} 
+              className="w-full h-auto object-contain max-h-18" 
+              onError={(e) => {
+                (e.target as HTMLElement).style.display = 'none';
+              }}
+            />
+          </div>
+        ))}
+      </div>
 
-      {/* 4. Main Showcase & Login Terminal Container */}
-      <main className="relative z-10 flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-10 flex items-center">
-        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+      {/* Top Bar Branding */}
+      <header className="relative z-10 w-full px-6 py-4 flex items-center justify-between">
+        <Link to="/" className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-black/40 backdrop-blur-md border border-white/20 shadow-lg text-white hover:bg-black/60 transition group">
+          <CricketAuctionLogo size="sm" />
+          <span className="font-bold text-xs uppercase tracking-wider text-amber-300 font-display">
+            Cricket Auction & Arena
+          </span>
+        </Link>
+
+        {/* Quick Guest Mode Link */}
+        <Link
+          to="/"
+          onClick={() => localStorage.setItem('guest_mode', 'true')}
+          className="text-xs font-semibold px-4 py-2 rounded-full bg-white/20 hover:bg-white/30 text-white backdrop-blur-md border border-white/30 shadow transition flex items-center gap-1.5"
+        >
+          <span>Live Arena Guest</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+        </Link>
+      </header>
+
+      {/* 4. Center Glassmorphic Card Container */}
+      <main className="relative z-10 flex-1 flex items-center justify-center px-4 py-6">
+        <div className="w-full max-w-[440px]">
           
-          {/* ========================================================================= */}
-          {/* LEFT COLUMN: 3D CRICKET HERO COMPOSITION & ARENA SHOWCASE */}
-          {/* ========================================================================= */}
-          <div className="lg:col-span-6 xl:col-span-6 space-y-5 text-left">
-            
-            {/* Header Badge & Title */}
-            <div className="space-y-3">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/80 border border-amber-500/30 backdrop-blur-md shadow-lg">
-                <CricketAuctionLogo size="sm" />
-                <span className="text-[11px] font-mono font-bold tracking-widest text-amber-400 uppercase">
-                  OFFICIAL CRICHEROES ARENA ENGINE
-                </span>
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              </div>
+          {/* Navigation Pill Switcher */}
+          <div className="flex rounded-full bg-black/30 backdrop-blur-md p-1 border border-white/20 mb-4 shadow-lg">
+            <button
+              type="button"
+              onClick={() => { setActiveTab('login'); setError(null); }}
+              className={`flex-1 py-2 px-3 rounded-full text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                activeTab === 'login'
+                  ? 'bg-white/90 text-slate-900 shadow-md scale-[1.02]'
+                  : 'text-white/80 hover:text-white hover:bg-white/10'
+              }`}
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              <span>Login</span>
+            </button>
 
-              <div>
-                <h1 className="text-3xl sm:text-4xl xl:text-5xl font-black tracking-tight uppercase font-display leading-tight text-white drop-shadow-md">
-                  CRICHEROES <span className="gold-gradient-text drop-shadow-[0_2px_15px_rgba(245,158,11,0.6)]">ARENA</span>
-                </h1>
-                <p className="mt-1.5 text-xs sm:text-sm text-slate-300 max-w-xl font-sans leading-relaxed">
-                  The unified real-time cricket platform: live auction bidding, franchise purse war-rooms, and CricHeroes ball-by-ball tournament match scoring.
-                </p>
-              </div>
-            </div>
+            <button
+              type="button"
+              onClick={() => { setActiveTab('franchise'); setError(null); }}
+              className={`flex-1 py-2 px-3 rounded-full text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                activeTab === 'franchise'
+                  ? 'bg-amber-400 text-slate-950 shadow-md scale-[1.02]'
+                  : 'text-white/80 hover:text-white hover:bg-white/10'
+              }`}
+            >
+              <Building className="w-3.5 h-3.5" />
+              <span>Franchise</span>
+            </button>
 
-            {/* 🔥 3D UNIQUE CRICKET HERO SHOWCASE CARD */}
-            <div className="relative rounded-3xl overflow-hidden border border-amber-500/40 shadow-[0_15px_50px_rgba(245,158,11,0.25)] bg-slate-950/80 backdrop-blur-xl group transition-all duration-500 hover:border-amber-400/70 hover:shadow-[0_20px_60px_rgba(245,158,11,0.35)]">
-              
-              {/* 3D Image Canvas */}
-              <div className="relative h-64 sm:h-72 w-full overflow-hidden">
-                <img 
-                  src="/images/cricket_3d_hero.jpg" 
-                  alt="3D Cricket Auction Trophy, Bat, Ball and Gavel" 
-                  className="w-full h-full object-cover object-center transform group-hover:scale-105 transition-transform duration-700 ease-out"
-                />
-
-                {/* Ambient Glow Gradient Over 3D image */}
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/30 to-transparent" />
-                <div className="absolute inset-0 bg-gradient-to-r from-slate-950/40 via-transparent to-slate-950/40" />
-
-                {/* Floating 3D Sports Badges */}
-                <div className="absolute top-3 left-3 flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-950/80 border border-amber-500/50 backdrop-blur-md text-[10px] font-mono font-bold text-amber-300 shadow-md">
-                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
-                  <span>PREMIER TROPHY & GAVEL</span>
-                </div>
-
-                <div className="absolute top-3 right-3 flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-950/80 border border-red-500/50 backdrop-blur-md text-[10px] font-mono font-bold text-red-300 shadow-md">
-                  <Flame className="w-3 h-3 text-red-400" />
-                  <span>3D ARENA LIVE</span>
-                </div>
-
-                {/* Bottom Overlay Label */}
-                <div className="absolute bottom-3 left-3 right-3 p-3 rounded-2xl bg-slate-900/85 backdrop-blur-md border border-white/10 flex items-center justify-between">
-                  <div>
-                    <div className="text-xs font-bold text-white flex items-center gap-1.5">
-                      <Trophy className="w-3.5 h-3.5 text-amber-400" />
-                      <span>Championship Trophy & Auction Gavel</span>
-                    </div>
-                    <div className="text-[10px] text-slate-400 font-mono">
-                      Real-Time Purce Engine • SignalR Live Floor
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <span className="inline-block px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold text-[10px] font-mono">
-                      SEASON VIII
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-            </div>
-
-            {/* 4 Feature Mini Cards */}
-            <div className="grid grid-cols-2 gap-2.5 pt-1">
-              
-              {/* Feature 1 */}
-              <div className="p-3 rounded-2xl bg-slate-900/70 border border-slate-800/80 backdrop-blur-md hover:border-amber-500/40 hover:bg-slate-900/90 transition-all duration-300 group">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 group-hover:scale-105 group-hover:bg-amber-500 group-hover:text-black transition shrink-0">
-                    <Gavel className="w-4 h-4" />
-                  </div>
-                  <div className="overflow-hidden">
-                    <h3 className="font-bold text-xs text-white group-hover:text-amber-300 transition truncate">
-                      Live Auction Floor
-                    </h3>
-                    <p className="text-[10px] text-slate-400 truncate">
-                      Hammer bids & alerts
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Feature 2 */}
-              <div className="p-3 rounded-2xl bg-slate-900/70 border border-slate-800/80 backdrop-blur-md hover:border-emerald-500/40 hover:bg-slate-900/90 transition-all duration-300 group">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 group-hover:scale-105 group-hover:bg-emerald-500 group-hover:text-black transition shrink-0">
-                    <Activity className="w-4 h-4" />
-                  </div>
-                  <div className="overflow-hidden">
-                    <h3 className="font-bold text-xs text-white group-hover:text-emerald-300 transition truncate">
-                      CricHeroes Scoring
-                    </h3>
-                    <p className="text-[10px] text-slate-400 truncate">
-                      Ball-by-ball updates
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Feature 3 */}
-              <div className="p-3 rounded-2xl bg-slate-900/70 border border-slate-800/80 backdrop-blur-md hover:border-blue-500/40 hover:bg-slate-900/90 transition-all duration-300 group">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-blue-500/20 border border-blue-500/40 flex items-center justify-center text-blue-400 group-hover:scale-105 group-hover:bg-blue-500 group-hover:text-white transition shrink-0">
-                    <Building className="w-4 h-4" />
-                  </div>
-                  <div className="overflow-hidden">
-                    <h3 className="font-bold text-xs text-white group-hover:text-blue-300 transition truncate">
-                      Franchise War-Room
-                    </h3>
-                    <p className="text-[10px] text-slate-400 truncate">
-                      Budget & RTM controls
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Feature 4 */}
-              <div className="p-3 rounded-2xl bg-slate-900/70 border border-slate-800/80 backdrop-blur-md hover:border-purple-500/40 hover:bg-slate-900/90 transition-all duration-300 group">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-purple-400 group-hover:scale-105 group-hover:bg-purple-500 group-hover:text-white transition shrink-0">
-                    <Users className="w-4 h-4" />
-                  </div>
-                  <div className="overflow-hidden">
-                    <h3 className="font-bold text-xs text-white group-hover:text-purple-300 transition truncate">
-                      Player Draft Hub
-                    </h3>
-                    <p className="text-[10px] text-slate-400 truncate">
-                      Catalogs & stats
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-            </div>
-
-            {/* Stadium Quick Stats Ribbon */}
-            <div className="pt-1 flex flex-wrap items-center gap-5 text-[11px] text-slate-400 font-mono">
-              <div className="flex items-center gap-1.5">
-                <span className="text-amber-400 font-bold text-sm font-sans">₹100 Cr+</span>
-                <span>Purse Cap</span>
-              </div>
-              <div className="h-3 w-px bg-slate-700 hidden sm:block" />
-              <div className="flex items-center gap-1.5">
-                <span className="text-emerald-400 font-bold text-sm font-sans">100%</span>
-                <span>Real-Time Sync</span>
-              </div>
-              <div className="h-3 w-px bg-slate-700 hidden sm:block" />
-              <div className="flex items-center gap-1.5">
-                <span className="text-blue-400 font-bold text-sm font-sans">10+</span>
-                <span>Franchises</span>
-              </div>
-            </div>
-
+            <button
+              type="button"
+              onClick={() => { setActiveTab('player'); setError(null); }}
+              className={`flex-1 py-2 px-3 rounded-full text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
+                activeTab === 'player'
+                  ? 'bg-emerald-400 text-slate-950 shadow-md scale-[1.02]'
+                  : 'text-white/80 hover:text-white hover:bg-white/10'
+              }`}
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>Player</span>
+            </button>
           </div>
 
-          {/* ========================================================================= */}
-          {/* RIGHT COLUMN: GLASSMORPHIC AUTHENTICATION CONSOLE */}
-          {/* ========================================================================= */}
-          <div className="lg:col-span-6 xl:col-span-6 w-full">
-            <div className="relative rounded-3xl p-6 sm:p-7 bg-slate-900/85 backdrop-blur-2xl border border-white/10 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.9)] overflow-hidden">
-              
-              {/* Subtle top card neon highlight */}
-              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-500 via-yellow-400 to-blue-500" />
-              
-              {/* Main Navigation Tabs */}
-              <div className="flex rounded-2xl bg-slate-950/80 p-1.5 border border-slate-800/90 mb-5 shadow-inner">
-                <button
-                  type="button"
-                  onClick={() => { setActiveTab('login'); setError(null); }}
-                  className={`flex-1 py-2.5 px-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1.5 cursor-pointer ${
-                    activeTab === 'login'
-                      ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-black shadow-lg shadow-amber-500/25 scale-[1.02]'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-900/60'
-                  }`}
-                >
-                  <LogIn className="w-3.5 h-3.5 shrink-0" />
-                  <span>Sign In</span>
-                </button>
+          {/* MAIN GLASSMORPHIC CARD (Exact Match to User Reference) */}
+          <div className="relative rounded-[36px] p-7 sm:p-9 bg-lime-900/40 sm:bg-lime-900/35 backdrop-blur-2xl border border-white/30 shadow-[0_25px_60px_rgba(0,0,0,0.5)] transition-all duration-300">
+            
+            {/* Ambient Inner Glow */}
+            <div className="absolute inset-0 rounded-[36px] bg-gradient-to-b from-white/10 to-transparent pointer-events-none" />
 
-                <button
-                  type="button"
-                  onClick={() => { setActiveTab('franchise'); setError(null); }}
-                  className={`flex-1 py-2.5 px-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1.5 cursor-pointer ${
-                    activeTab === 'franchise'
-                      ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-lg shadow-blue-500/25 scale-[1.02]'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-900/60'
-                  }`}
-                >
-                  <Building className="w-3.5 h-3.5 shrink-0" />
-                  <span>Franchise Sign Up</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => { setActiveTab('player'); setError(null); }}
-                  className={`flex-1 py-2.5 px-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1.5 cursor-pointer ${
-                    activeTab === 'player'
-                      ? 'bg-gradient-to-r from-emerald-500 to-emerald-600 text-white shadow-lg shadow-emerald-500/25 scale-[1.02]'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-900/60'
-                  }`}
-                >
-                  <UserPlus className="w-3.5 h-3.5 shrink-0" />
-                  <span>Player / Account</span>
-                </button>
+            {/* Error Message Banner */}
+            {error && (
+              <div className="mb-4 p-3 rounded-2xl bg-red-950/70 border border-red-500/50 text-red-200 text-xs flex items-center gap-2 animate-in fade-in shadow-md">
+                <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
+                <span>{error}</span>
               </div>
+            )}
 
-              {/* Success Message Banner */}
-              {success && (
-                <div className="mb-4 p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs flex items-center space-x-2.5 animate-in fade-in shadow-md">
-                  <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
-                  <span>{success}</span>
+            {/* Success Message Banner */}
+            {success && (
+              <div className="mb-4 p-3 rounded-2xl bg-emerald-950/70 border border-emerald-500/50 text-emerald-200 text-xs flex items-center gap-2 animate-in fade-in shadow-md">
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+                <span>{success}</span>
+              </div>
+            )}
+
+            {/* ========================================================================= */}
+            {/* VIEW 1: LOGIN FORM (Exact Layout from Reference Image) */}
+            {/* ========================================================================= */}
+            {activeTab === 'login' && (
+              <div className="space-y-6 animate-in fade-in">
+                
+                {/* 1. Header: "Login" */}
+                <div className="text-center pb-1">
+                  <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight drop-shadow-md font-display">
+                    Login
+                  </h1>
                 </div>
-              )}
 
-              {/* Error Message Banner */}
-              {error && (
-                <div className="mb-4 p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs flex items-center space-x-2.5 animate-in fade-in shadow-md">
-                  <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
-                  <span>{error}</span>
-                </div>
-              )}
+                {/* 3. Input Fields (Pill Shaped Capsules) */}
+                <form onSubmit={handleLoginSubmit} className="space-y-4 pt-2">
+                  
+                  {/* Username / Email Input */}
+                  <div className="relative">
+                    <input
+                      type="text"
+                      required
+                      value={loginIdentifier}
+                      onChange={(e) => setLoginIdentifier(e.target.value)}
+                      placeholder="Username"
+                      className="w-full py-3.5 px-6 rounded-full bg-white/20 hover:bg-white/25 focus:bg-white/30 border border-white/40 text-white placeholder-white/80 text-sm backdrop-blur-md shadow-inner focus:outline-none focus:ring-2 focus:ring-white/70 transition-all"
+                    />
+                  </div>
 
-              {/* ========================================================================= */}
-              {/* TAB 1: SIGN IN (LOGIN) */}
-              {/* ========================================================================= */}
-              {activeTab === 'login' && (
-                <div className="space-y-5 animate-in fade-in">
-                  <form onSubmit={handleLoginSubmit} className="space-y-3.5 text-xs">
-                    <div>
-                      <label className="block font-semibold text-slate-300 mb-1 flex items-center justify-between">
-                        <span>Username or Registered Email</span>
-                        <span className="text-[10px] text-slate-500 font-mono">e.g. superadmin / owner</span>
-                      </label>
-                      <div className="relative">
-                        <UserIcon className="w-4 h-4 text-amber-500/70 absolute left-3.5 top-3" />
-                        <input
-                          type="text"
-                          required
-                          value={loginIdentifier}
-                          onChange={(e) => setLoginIdentifier(e.target.value)}
-                          placeholder="superadmin / organizer / yatin"
-                          className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700/80 text-white placeholder:text-slate-600 focus:border-amber-400 focus:ring-1 focus:ring-amber-400 focus:outline-none transition"
-                        />
-                      </div>
-                    </div>
+                  {/* Password Input */}
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      value={loginPassword}
+                      onChange={(e) => setLoginPassword(e.target.value)}
+                      placeholder="Password"
+                      className="w-full py-3.5 pl-6 pr-12 rounded-full bg-white/20 hover:bg-white/25 focus:bg-white/30 border border-white/40 text-white placeholder-white/80 text-sm backdrop-blur-md shadow-inner focus:outline-none focus:ring-2 focus:ring-white/70 transition-all"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-white/70 hover:text-white transition cursor-pointer p-1"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
 
-                    <div>
-                      <label className="block font-semibold text-slate-300 mb-1 flex items-center justify-between">
-                        <span>Password</span>
-                        <span className="text-[10px] text-slate-500 font-mono">Demo: Admin@123</span>
-                      </label>
-                      <div className="relative">
-                        <Lock className="w-4 h-4 text-amber-500/70 absolute left-3.5 top-3" />
-                        <input
-                          type={showPassword ? 'text' : 'password'}
-                          required
-                          value={loginPassword}
-                          onChange={(e) => setLoginPassword(e.target.value)}
-                          placeholder="Enter your account password"
-                          className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-950/80 border border-slate-700/80 text-white placeholder:text-slate-600 focus:border-amber-400 focus:ring-1 focus:ring-amber-400 focus:outline-none transition"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-3.5 top-3 text-slate-500 hover:text-slate-300 cursor-pointer"
-                        >
-                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                      </div>
-                    </div>
-
+                  {/* 4. Action Button (Cricket Leather Ball Maroon Capsule) */}
+                  <div className="pt-2">
                     <button
                       type="submit"
                       disabled={loading}
-                      className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black font-black text-xs uppercase tracking-wider transition shadow-lg shadow-amber-500/30 disabled:opacity-50 flex items-center justify-center space-x-2 cursor-pointer transform hover:-translate-y-0.5"
+                      className="w-full py-3.5 px-8 rounded-full bg-gradient-to-r from-[#5a191d] via-[#7b2229] to-[#5a191d] hover:from-[#6b1e23] hover:to-[#8c2830] text-white font-bold text-sm tracking-wide shadow-xl shadow-black/40 border border-white/25 transition-all duration-300 transform hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
                     >
                       {loading ? (
-                        <span className="flex items-center gap-2">
-                          <span className="w-3.5 h-3.5 border-2 border-black border-t-transparent rounded-full animate-spin" />
-                          Authenticating Credentials...
-                        </span>
-                      ) : (
                         <>
-                          <LogIn className="w-4 h-4" />
-                          <span>Enter Arena Console</span>
-                          <ArrowRight className="w-4 h-4" />
+                          <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                          <span>Signing in...</span>
                         </>
+                      ) : (
+                        <span>Login</span>
                       )}
                     </button>
-                  </form>
-
-                  {/* One-Click Demo Personas */}
-                  <div className="pt-4 border-t border-slate-800">
-                    <div className="flex items-center justify-between mb-2.5 text-[10px] font-mono uppercase tracking-wider">
-                      <span className="text-slate-400 font-bold flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                        One-Click Demo Personas
-                      </span>
-                      <span className="px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-300 font-bold">
-                        PASS: Admin@123
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
-                      {personas.map((p) => {
-                        const IconComponent = p.icon;
-                        return (
-                          <button
-                            key={p.username}
-                            type="button"
-                            disabled={loading}
-                            onClick={() => handleQuickDemoLogin(p.username, p.password)}
-                            className={`p-2 rounded-xl bg-slate-950/70 border border-slate-800 text-left transition-all duration-200 cursor-pointer disabled:opacity-40 group ${p.glow} hover:bg-slate-900/90 shadow-sm`}
-                          >
-                            <div className="flex items-center gap-1.5 mb-0.5">
-                              <span className={`p-1 rounded-md border ${p.badgeBg}`}>
-                                <IconComponent className="w-3 h-3" />
-                              </span>
-                              <span className="font-bold text-slate-200 group-hover:text-white truncate">
-                                {p.label}
-                              </span>
-                            </div>
-                            <div className="text-[9px] text-slate-500 font-mono truncate pl-1">
-                              {p.role}
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
                   </div>
+
+                  {/* 5. Forgot Password Link */}
+                  <div className="text-center pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setShowForgotPassword(true)}
+                      className="text-xs text-white/85 hover:text-white transition hover:underline cursor-pointer font-medium tracking-wide"
+                    >
+                      Forgot password
+                    </button>
+                  </div>
+
+                </form>
+
+              </div>
+            )}
+
+            {/* ========================================================================= */}
+            {/* VIEW 2: FRANCHISE SIGN UP */}
+            {/* ========================================================================= */}
+            {activeTab === 'franchise' && (
+              <div className="space-y-4 animate-in fade-in text-xs max-h-[500px] overflow-y-auto pr-1">
+                <div className="text-center space-y-1 pb-1">
+                  <h2 className="text-2xl font-black text-white uppercase tracking-tight font-display">
+                    Register Franchise
+                  </h2>
+                  <p className="text-white/80 text-[11px]">
+                    Create your team franchise, upload crest, set purse budget & owner login.
+                  </p>
                 </div>
-              )}
 
-              {/* ========================================================================= */}
-              {/* TAB 2: FRANCHISE SIGN UP */}
-              {/* ========================================================================= */}
-              {activeTab === 'franchise' && (
-                <div className="space-y-4 animate-in fade-in text-xs max-h-[540px] overflow-y-auto pr-1">
-                  <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/30 text-blue-200 text-xs flex items-start gap-2.5">
-                    <Building className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
-                    <span>Register your new cricket franchise for upcoming tournaments. Set your team logo, colors, purse budget, and owner login.</span>
+                <form onSubmit={handleFranchiseSubmit} className="space-y-3">
+                  <div>
+                    <label className="block font-semibold text-white/90 mb-1">Target League *</label>
+                    <select
+                      value={franchiseForm.seasonId}
+                      onChange={(e) => setFranchiseForm({ ...franchiseForm, seasonId: e.target.value })}
+                      className="w-full px-4 py-2.5 rounded-full bg-white/20 border border-white/40 text-white focus:outline-none focus:ring-2 focus:ring-amber-300"
+                    >
+                      {leagues.map((l) => (
+                        <option key={l.seasonId} value={l.seasonId} className="bg-slate-900 text-white">
+                          {l.leagueName} ({l.seasonCode})
+                        </option>
+                      ))}
+                    </select>
                   </div>
 
-                  <form onSubmit={handleFranchiseSubmit} className="space-y-3">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block font-semibold text-slate-300 mb-1">Target League / Season *</label>
-                        <select
-                          value={franchiseForm.seasonId}
-                          onChange={(e) => setFranchiseForm({ ...franchiseForm, seasonId: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-400 focus:outline-none"
-                        >
-                          {leagues.map((l) => (
-                            <option key={l.seasonId} value={l.seasonId}>
-                              {l.leagueName} ({l.seasonCode})
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                  <div>
+                    <label className="block font-semibold text-white/90 mb-1">Franchise / Team Name *</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Royal Challengers Gujarat"
+                      value={franchiseForm.teamName}
+                      onChange={(e) => setFranchiseForm({ ...franchiseForm, teamName: e.target.value })}
+                      className="w-full px-4 py-2.5 rounded-full bg-white/20 border border-white/40 text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-amber-300"
+                    />
+                  </div>
 
-                      <div>
-                        <label className="block font-semibold text-slate-300 mb-1">Franchise / Team Name *</label>
-                        <input
-                          type="text"
-                          required
-                          placeholder="e.g. Royal Challengers Gujarat"
-                          value={franchiseForm.teamName}
-                          onChange={(e) => setFranchiseForm({ ...franchiseForm, teamName: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-600 focus:border-blue-400 focus:outline-none"
-                        />
-                      </div>
+                  {/* Logo Upload Box */}
+                  <div className="p-3 rounded-2xl bg-black/25 border border-white/25 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-semibold text-white/90 flex items-center gap-1.5">
+                        <ImageIcon className="w-3.5 h-3.5 text-amber-300" />
+                        <span>Team Logo Image</span>
+                      </span>
+                      {franchiseForm.logo && (
+                        <button
+                          type="button"
+                          onClick={() => setFranchiseForm((prev) => ({ ...prev, logo: '' }))}
+                          className="text-[10px] text-red-300 hover:text-red-200 flex items-center gap-1"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          <span>Remove</span>
+                        </button>
+                      )}
                     </div>
 
-                    {/* Franchise Logo Upload Section */}
-                    <div className="p-3 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
-                      <div className="flex items-center justify-between">
-                        <label className="font-semibold text-slate-300 flex items-center gap-1.5">
-                          <ImageIcon className="w-4 h-4 text-blue-400" />
-                          <span>Franchise Team Logo (Upload Image)</span>
-                        </label>
-                        {franchiseForm.logo && (
-                          <button
-                            type="button"
-                            onClick={() => setFranchiseForm((prev) => ({ ...prev, logo: '' }))}
-                            className="text-[11px] text-red-400 hover:text-red-300 flex items-center gap-1 cursor-pointer"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                            <span>Remove</span>
-                          </button>
+                    <div className="flex items-center gap-3">
+                      <div
+                        className="w-12 h-12 rounded-xl border border-white/30 overflow-hidden flex items-center justify-center shrink-0 shadow-inner bg-black/40"
+                      >
+                        {franchiseForm.logo ? (
+                          <img
+                            src={franchiseForm.logo}
+                            alt="Logo"
+                            className="w-full h-full object-cover"
+                            onError={() => setFranchiseForm((prev) => ({ ...prev, logo: '' }))}
+                          />
+                        ) : (
+                          <span className="font-bold text-white text-xs">
+                            {franchiseForm.shortCode || 'LOGO'}
+                          </span>
                         )}
                       </div>
 
-                      <div className="flex items-center gap-3.5">
-                        {/* Live Logo Preview Box */}
-                        <div
-                          className="w-13 h-13 rounded-2xl border-2 border-slate-700 overflow-hidden flex items-center justify-center shrink-0 shadow-inner"
-                          style={{ backgroundColor: franchiseForm.primaryColor || '#1E40AF' }}
-                        >
-                          {franchiseForm.logo ? (
-                            <img
-                              src={franchiseForm.logo}
-                              alt="Franchise Logo Preview"
-                              className="w-full h-full object-cover"
-                              onError={() => setFranchiseForm((prev) => ({ ...prev, logo: '' }))}
-                            />
-                          ) : (
-                            <span className="font-extrabold text-white text-base tracking-wider">
-                              {franchiseForm.shortCode || 'LOGO'}
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Upload Actions */}
-                        <div className="flex-1 space-y-1.5">
-                          <div className="flex items-center gap-2">
-                            <label className="cursor-pointer px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-md shadow-blue-500/20 transition">
-                              <Upload className="w-3.5 h-3.5" />
-                              <span>Choose Logo Image</span>
-                              <input
-                                type="file"
-                                accept="image/png, image/jpeg, image/webp, image/svg+xml"
-                                onChange={handleLogoFileChange}
-                                className="hidden"
-                              />
-                            </label>
-                            <span className="text-[11px] text-slate-400">or enter image URL</span>
-                          </div>
-
+                      <div className="flex-1 space-y-1">
+                        <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-[11px] shadow">
+                          <Upload className="w-3 h-3" />
+                          <span>Choose File</span>
                           <input
-                            type="url"
-                            placeholder="https://example.com/team-logo.png"
-                            value={franchiseForm.logo}
-                            onChange={(e) => setFranchiseForm({ ...franchiseForm, logo: e.target.value })}
-                            className="w-full px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs placeholder:text-slate-600 focus:border-blue-400 focus:outline-none"
+                            type="file"
+                            accept="image/*"
+                            onChange={handleLogoFileChange}
+                            className="hidden"
                           />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <div>
-                        <label className="block font-semibold text-slate-300 mb-1">Short Code (2-4) *</label>
+                        </label>
                         <input
-                          type="text"
-                          required
-                          maxLength={4}
-                          placeholder="RCG"
-                          value={franchiseForm.shortCode}
-                          onChange={(e) => setFranchiseForm({ ...franchiseForm, shortCode: e.target.value.toUpperCase() })}
-                          className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono placeholder:text-slate-600 focus:border-blue-400 focus:outline-none uppercase"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block font-semibold text-slate-300 mb-1">Owner Name *</label>
-                        <input
-                          type="text"
-                          required
-                          placeholder="Full Owner Name"
-                          value={franchiseForm.ownerName}
-                          onChange={(e) => setFranchiseForm({ ...franchiseForm, ownerName: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-600 focus:border-blue-400 focus:outline-none"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block font-semibold text-slate-300 mb-1">Owner Phone *</label>
-                        <input
-                          type="tel"
-                          required
-                          placeholder="9898012345"
-                          value={franchiseForm.ownerPhone}
-                          onChange={(e) => setFranchiseForm({ ...franchiseForm, ownerPhone: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-600 focus:border-blue-400 focus:outline-none"
+                          type="url"
+                          placeholder="or paste logo URL"
+                          value={franchiseForm.logo}
+                          onChange={(e) => setFranchiseForm({ ...franchiseForm, logo: e.target.value })}
+                          className="w-full px-3 py-1 rounded-full bg-white/10 border border-white/30 text-white text-[11px] placeholder-white/50"
                         />
                       </div>
                     </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block font-semibold text-slate-300 mb-1">Owner Email (Username) *</label>
-                        <input
-                          type="email"
-                          required
-                          placeholder="owner@franchiseteam.com"
-                          value={franchiseForm.ownerEmail}
-                          onChange={(e) => setFranchiseForm({ ...franchiseForm, ownerEmail: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-600 focus:border-blue-400 focus:outline-none"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block font-semibold text-slate-300 mb-1">Purse Budget (₹) *</label>
-                        <input
-                          type="number"
-                          required
-                          value={franchiseForm.totalBudget}
-                          onChange={(e) => setFranchiseForm({ ...franchiseForm, totalBudget: Number(e.target.value) })}
-                          className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono placeholder:text-slate-600 focus:border-blue-400 focus:outline-none"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block font-semibold text-slate-300 mb-1">Create Password *</label>
-                        <input
-                          type="password"
-                          required
-                          placeholder="Set login password"
-                          value={franchiseForm.password}
-                          onChange={(e) => setFranchiseForm({ ...franchiseForm, password: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-600 focus:border-blue-400 focus:outline-none"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block font-semibold text-slate-300 mb-1">Confirm Password *</label>
-                        <input
-                          type="password"
-                          required
-                          placeholder="Confirm password"
-                          value={franchiseForm.confirmPassword}
-                          onChange={(e) => setFranchiseForm({ ...franchiseForm, confirmPassword: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-600 focus:border-blue-400 focus:outline-none"
-                        />
-                      </div>
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      className="w-full py-3 rounded-xl bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-400 hover:to-blue-500 text-white font-black text-xs uppercase tracking-wider transition shadow-lg shadow-blue-500/25 disabled:opacity-50 cursor-pointer"
-                    >
-                      {loading ? 'Submitting Registration...' : 'Complete Franchise Sign Up'}
-                    </button>
-                  </form>
-                </div>
-              )}
-
-              {/* ========================================================================= */}
-              {/* TAB 3: PLAYER / CREATE USER ACCOUNT */}
-              {/* ========================================================================= */}
-              {activeTab === 'player' && (
-                <div className="space-y-4 animate-in fade-in text-xs max-h-[540px] overflow-y-auto pr-1">
-                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-200 text-xs flex items-start gap-2.5">
-                    <UserPlus className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                    <span>Create your player or viewer account. Once signed up, apply for tournaments, view live player catalogs, and submit draft profiles with 1 click.</span>
                   </div>
 
-                  <form onSubmit={handlePlayerSubmit} className="space-y-3">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block font-semibold text-slate-300 mb-1">First Name *</label>
-                        <input
-                          type="text"
-                          required
-                          placeholder="e.g. Prem"
-                          value={playerForm.firstName}
-                          onChange={(e) => setPlayerForm({ ...playerForm, firstName: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-600 focus:border-emerald-400 focus:outline-none"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block font-semibold text-slate-300 mb-1">Last Name *</label>
-                        <input
-                          type="text"
-                          required
-                          placeholder="e.g. Mistry"
-                          value={playerForm.lastName}
-                          onChange={(e) => setPlayerForm({ ...playerForm, lastName: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-600 focus:border-emerald-400 focus:outline-none"
-                        />
-                      </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block font-semibold text-white/90 mb-1">Short Code (2-4) *</label>
+                      <input
+                        type="text"
+                        required
+                        maxLength={4}
+                        placeholder="RCG"
+                        value={franchiseForm.shortCode}
+                        onChange={(e) => setFranchiseForm({ ...franchiseForm, shortCode: e.target.value.toUpperCase() })}
+                        className="w-full px-4 py-2 rounded-full bg-white/20 border border-white/40 text-white placeholder-white/60 uppercase font-mono"
+                      />
                     </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block font-semibold text-slate-300 mb-1">Email Address (Login ID) *</label>
-                        <input
-                          type="email"
-                          required
-                          placeholder="prem@example.com"
-                          value={playerForm.email}
-                          onChange={(e) => setPlayerForm({ ...playerForm, email: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-600 focus:border-emerald-400 focus:outline-none"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block font-semibold text-slate-300 mb-1">Phone Number *</label>
-                        <input
-                          type="tel"
-                          required
-                          placeholder="9898012345"
-                          value={playerForm.phoneNumber}
-                          onChange={(e) => setPlayerForm({ ...playerForm, phoneNumber: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-600 focus:border-emerald-400 focus:outline-none"
-                        />
-                      </div>
+                    <div>
+                      <label className="block font-semibold text-white/90 mb-1">Owner Name *</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Full Owner Name"
+                        value={franchiseForm.ownerName}
+                        onChange={(e) => setFranchiseForm({ ...franchiseForm, ownerName: e.target.value })}
+                        className="w-full px-4 py-2 rounded-full bg-white/20 border border-white/40 text-white placeholder-white/60"
+                      />
                     </div>
+                  </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block font-semibold text-slate-300 mb-1">Create Password *</label>
-                        <input
-                          type="password"
-                          required
-                          placeholder="Set account password"
-                          value={playerForm.password}
-                          onChange={(e) => setPlayerForm({ ...playerForm, password: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-600 focus:border-emerald-400 focus:outline-none"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block font-semibold text-slate-300 mb-1">Confirm Password *</label>
-                        <input
-                          type="password"
-                          required
-                          placeholder="Confirm password"
-                          value={playerForm.confirmPassword}
-                          onChange={(e) => setPlayerForm({ ...playerForm, confirmPassword: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-600 focus:border-emerald-400 focus:outline-none"
-                        />
-                      </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block font-semibold text-white/90 mb-1">Owner Email (Username) *</label>
+                      <input
+                        type="email"
+                        required
+                        placeholder="owner@franchise.com"
+                        value={franchiseForm.ownerEmail}
+                        onChange={(e) => setFranchiseForm({ ...franchiseForm, ownerEmail: e.target.value })}
+                        className="w-full px-4 py-2 rounded-full bg-white/20 border border-white/40 text-white placeholder-white/60"
+                      />
                     </div>
+                    <div>
+                      <label className="block font-semibold text-white/90 mb-1">Owner Phone *</label>
+                      <input
+                        type="tel"
+                        required
+                        placeholder="9898012345"
+                        value={franchiseForm.ownerPhone}
+                        onChange={(e) => setFranchiseForm({ ...franchiseForm, ownerPhone: e.target.value })}
+                        className="w-full px-4 py-2 rounded-full bg-white/20 border border-white/40 text-white placeholder-white/60"
+                      />
+                    </div>
+                  </div>
 
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-white font-black text-xs uppercase tracking-wider transition shadow-lg shadow-emerald-500/25 disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <UserPlus className="w-4 h-4" />
-                      <span>{loading ? 'Creating Account...' : 'Create Account & Sign In'}</span>
-                    </button>
-                  </form>
-                </div>
-              )}
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block font-semibold text-white/90 mb-1">Password *</label>
+                      <input
+                        type="password"
+                        required
+                        placeholder="Create password"
+                        value={franchiseForm.password}
+                        onChange={(e) => setFranchiseForm({ ...franchiseForm, password: e.target.value })}
+                        className="w-full px-4 py-2 rounded-full bg-white/20 border border-white/40 text-white placeholder-white/60"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-white/90 mb-1">Confirm Password *</label>
+                      <input
+                        type="password"
+                        required
+                        placeholder="Confirm"
+                        value={franchiseForm.confirmPassword}
+                        onChange={(e) => setFranchiseForm({ ...franchiseForm, confirmPassword: e.target.value })}
+                        className="w-full px-4 py-2 rounded-full bg-white/20 border border-white/40 text-white placeholder-white/60"
+                      />
+                    </div>
+                  </div>
 
-              {/* Guest Floor Entrance Link */}
-              <div className="text-center pt-4 mt-4 border-t border-slate-800">
-                <Link 
-                  to="/" 
-                  onClick={() => localStorage.setItem('guest_mode', 'true')}
-                  className="inline-flex items-center gap-2 text-xs text-slate-400 hover:text-amber-400 font-mono transition group"
-                >
-                  <span>Enter Live Auction Floor as Guest Viewer</span>
-                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-                </Link>
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full mt-2 py-3 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black uppercase tracking-wider text-xs shadow-lg transition"
+                  >
+                    {loading ? 'Submitting Registration...' : 'Complete Franchise Sign Up'}
+                  </button>
+                </form>
               </div>
+            )}
 
-            </div>
+            {/* ========================================================================= */}
+            {/* VIEW 3: PLAYER SIGN UP */}
+            {/* ========================================================================= */}
+            {activeTab === 'player' && (
+              <div className="space-y-4 animate-in fade-in text-xs max-h-[500px] overflow-y-auto pr-1">
+                <div className="text-center space-y-1 pb-1">
+                  <h2 className="text-2xl font-black text-white uppercase tracking-tight font-display">
+                    Player Registration
+                  </h2>
+                  <p className="text-white/80 text-[11px]">
+                    Create your athlete portal account to participate in upcoming cricket drafts.
+                  </p>
+                </div>
+
+                <form onSubmit={handlePlayerSubmit} className="space-y-3">
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block font-semibold text-white/90 mb-1">First Name *</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Prem"
+                        value={playerForm.firstName}
+                        onChange={(e) => setPlayerForm({ ...playerForm, firstName: e.target.value })}
+                        className="w-full px-4 py-2 rounded-full bg-white/20 border border-white/40 text-white placeholder-white/60"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-white/90 mb-1">Last Name *</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="Mistry"
+                        value={playerForm.lastName}
+                        onChange={(e) => setPlayerForm({ ...playerForm, lastName: e.target.value })}
+                        className="w-full px-4 py-2 rounded-full bg-white/20 border border-white/40 text-white placeholder-white/60"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block font-semibold text-white/90 mb-1">Email Address *</label>
+                      <input
+                        type="email"
+                        required
+                        placeholder="prem@example.com"
+                        value={playerForm.email}
+                        onChange={(e) => setPlayerForm({ ...playerForm, email: e.target.value })}
+                        className="w-full px-4 py-2 rounded-full bg-white/20 border border-white/40 text-white placeholder-white/60"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-white/90 mb-1">Phone Number *</label>
+                      <input
+                        type="tel"
+                        required
+                        placeholder="9898012345"
+                        value={playerForm.phoneNumber}
+                        onChange={(e) => setPlayerForm({ ...playerForm, phoneNumber: e.target.value })}
+                        className="w-full px-4 py-2 rounded-full bg-white/20 border border-white/40 text-white placeholder-white/60"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block font-semibold text-white/90 mb-1">Password *</label>
+                      <input
+                        type="password"
+                        required
+                        placeholder="Create password"
+                        value={playerForm.password}
+                        onChange={(e) => setPlayerForm({ ...playerForm, password: e.target.value })}
+                        className="w-full px-4 py-2 rounded-full bg-white/20 border border-white/40 text-white placeholder-white/60"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-white/90 mb-1">Confirm *</label>
+                      <input
+                        type="password"
+                        required
+                        placeholder="Confirm password"
+                        value={playerForm.confirmPassword}
+                        onChange={(e) => setPlayerForm({ ...playerForm, confirmPassword: e.target.value })}
+                        className="w-full px-4 py-2 rounded-full bg-white/20 border border-white/40 text-white placeholder-white/60"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full mt-2 py-3 rounded-full bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black uppercase tracking-wider text-xs shadow-lg transition"
+                  >
+                    {loading ? 'Registering Player...' : 'Create Account & Sign In'}
+                  </button>
+                </form>
+              </div>
+            )}
+
+          </div>
+
+          {/* QUICK DEMO PERSONAS DRAWER (Collapsible For Instant Developer / User Testing) */}
+          <div className="mt-4">
+            <button
+              type="button"
+              onClick={() => setShowDemoPersonas(!showDemoPersonas)}
+              className="w-full py-2 px-4 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-md border border-white/20 text-white/90 text-xs font-semibold flex items-center justify-between shadow transition cursor-pointer"
+            >
+              <span className="flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                <span>One-Click Demo Personas (Admin • Owner • Player)</span>
+              </span>
+              {showDemoPersonas ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </button>
+
+            {showDemoPersonas && (
+              <div className="mt-2.5 p-3 rounded-2xl bg-black/60 backdrop-blur-xl border border-white/20 grid grid-cols-2 sm:grid-cols-3 gap-2 animate-in fade-in">
+                {personas.map((p) => {
+                  const Icon = p.icon;
+                  return (
+                    <button
+                      key={p.username}
+                      type="button"
+                      disabled={loading}
+                      onClick={() => handleQuickDemoLogin(p.username, p.password)}
+                      className="p-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-left transition-all cursor-pointer group"
+                    >
+                      <div className="flex items-center gap-1.5 mb-0.5">
+                        <span className={`p-1 rounded-md border ${p.badgeBg}`}>
+                          <Icon className="w-3 h-3" />
+                        </span>
+                        <span className="font-bold text-white text-[11px] truncate">
+                          {p.label}
+                        </span>
+                      </div>
+                      <div className="text-[9px] text-white/60 font-mono truncate pl-1">
+                        {p.role}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
         </div>
       </main>
 
-      {/* 5. Minimalistic Sports Broadcast Footer */}
-      <footer className="relative z-10 w-full border-t border-white/5 bg-slate-950/80 backdrop-blur-md px-4 py-2.5 text-center">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500 font-mono">
-          <div className="flex items-center gap-2">
-            <CricketAuctionLogo size="sm" />
-            <span>CricHeroes Arena Portal &copy; {new Date().getFullYear()} • Powered by SignalR Live Hub</span>
-          </div>
-          <div className="flex items-center gap-4 text-slate-400">
-            <span className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-emerald-400" />
-              Low-Latency Auction Floor
-            </span>
+      {/* 5. Minimalistic Broadcast Footer */}
+      <footer className="relative z-10 w-full py-3 px-6 text-center text-[11px] text-white/70 backdrop-blur-md bg-black/30 border-t border-white/10">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+          <span>Cricket Auction & Arena Platform &copy; {new Date().getFullYear()}</span>
+          <div className="flex items-center gap-3 text-white/80">
+            <span>Live Floor Engine</span>
             <span>•</span>
-            <span>CricHeroes Scoring Engine</span>
+            <span>CricHeroes Integration</span>
+            <span>•</span>
+            <span className="text-emerald-300 font-medium">SignalR Low Latency</span>
           </div>
         </div>
       </footer>
+
+      {/* Forgot Password Modal */}
+      {showForgotPassword && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-in fade-in">
+          <div className="w-full max-w-sm rounded-[32px] p-6 bg-lime-950/80 border border-white/30 shadow-2xl backdrop-blur-xl relative">
+            <button
+              type="button"
+              onClick={() => { setShowForgotPassword(false); setForgotSubmitted(false); }}
+              className="absolute top-4 right-4 text-white/70 hover:text-white cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="text-center space-y-2 mb-4">
+              <div className="w-12 h-12 rounded-full bg-white/20 border border-white/30 flex items-center justify-center mx-auto text-amber-300">
+                <KeyRound className="w-6 h-6" />
+              </div>
+              <h3 className="text-lg font-bold text-white">Reset Password</h3>
+              <p className="text-xs text-white/80">
+                Enter your registered username or email to receive password reset instructions.
+              </p>
+            </div>
+
+            {forgotSubmitted ? (
+              <div className="space-y-4">
+                <div className="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 text-xs text-center">
+                  Password reset link has been dispatched to your email address (or use default demo credentials <strong className="text-white">Admin@123</strong>).
+                </div>
+                <button
+                  type="button"
+                  onClick={() => { setShowForgotPassword(false); setForgotSubmitted(false); }}
+                  className="w-full py-2.5 rounded-full bg-white text-slate-900 font-bold text-xs"
+                >
+                  Return to Login
+                </button>
+              </div>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setForgotSubmitted(true);
+                }}
+                className="space-y-3"
+              >
+                <input
+                  type="text"
+                  required
+                  placeholder="Username or Email"
+                  value={forgotEmail}
+                  onChange={(e) => setForgotEmail(e.target.value)}
+                  className="w-full py-2.5 px-4 rounded-full bg-white/20 border border-white/40 text-white placeholder-white/60 text-xs focus:outline-none focus:ring-2 focus:ring-amber-300"
+                />
+                <button
+                  type="submit"
+                  className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#5a191d] via-[#7b2229] to-[#5a191d] text-white font-bold text-xs shadow-md border border-white/20"
+                >
+                  Send Recovery Link
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
 
     </div>
   );

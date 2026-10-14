@@ -262,7 +262,7 @@ export const OverviewDashboard: React.FC = () => {
     <div className="space-y-7 animate-in fade-in duration-300 pb-16">
       
       {/* 1. TOP COMMAND & LEAGUE ECOSYSTEM BAR */}
-      <div className="glass-panel p-4 sm:p-5 rounded-3xl border border-slate-800 bg-slate-900/90 shadow-2xl flex flex-wrap items-center justify-between gap-4">
+      <div className="glass-panel p-4 sm:p-5 rounded-[32px] border border-white/10 bg-slate-950/75 shadow-2xl flex flex-wrap items-center justify-between gap-4 backdrop-blur-2xl">
         
         {/* Left: Tournament Identity & Switcher */}
         <div className="flex items-center space-x-3 flex-wrap gap-2">
@@ -289,10 +289,10 @@ export const OverviewDashboard: React.FC = () => {
                       }
                     }
                   }}
-                  className={`px-2 py-0.5 rounded-md text-[10px] font-bold font-mono transition flex items-center gap-1 border cursor-pointer ${
+                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono transition flex items-center gap-1 border cursor-pointer ${
                     hideCompleted
                       ? 'bg-amber-500/10 border-amber-500/30 text-amber-400 hover:bg-amber-500/20'
-                      : 'bg-slate-800 border-slate-700 text-slate-400 hover:text-white'
+                      : 'bg-white/10 border-white/15 text-slate-300 hover:text-white'
                   }`}
                 >
                   <Filter className="w-2.5 h-2.5" />
@@ -312,7 +312,7 @@ export const OverviewDashboard: React.FC = () => {
                     setSelectedSeasonId(matchedAuction.seasonId || 'all');
                   }
                 }}
-                className="bg-slate-950 text-white font-black text-sm sm:text-base px-3 py-1.5 rounded-xl border border-slate-700 hover:border-amber-400 focus:outline-none focus:border-amber-500 font-display cursor-pointer shadow-inner"
+                className="bg-slate-950/90 text-white font-black text-sm sm:text-base px-4 py-1.5 rounded-full border border-white/20 hover:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400 font-display cursor-pointer shadow-inner"
               >
                 {visibleAuctions.length > 0 ? (
                   visibleAuctions.map((a) => (
@@ -334,7 +334,7 @@ export const OverviewDashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowStartMatch(true)}
-            className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 transition active:scale-95 cursor-pointer"
+            className="cricket-btn-pitch px-4 py-2 text-xs flex items-center gap-1.5 shadow-md shadow-emerald-500/20 active:scale-95 cursor-pointer"
           >
             <Zap className="w-3.5 h-3.5 fill-current" /> Start Match
           </button>
@@ -342,7 +342,7 @@ export const OverviewDashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowTournamentReport(true)}
-            className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-lg shadow-amber-500/20 transition active:scale-95 cursor-pointer"
+            className="cricket-btn-gold px-4 py-2 text-xs flex items-center gap-1.5 shadow-md shadow-amber-500/20 active:scale-95 cursor-pointer"
           >
             <Trophy className="w-3.5 h-3.5" /> Series Report
           </button>
@@ -350,7 +350,7 @@ export const OverviewDashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowPointsTable(true)}
-            className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-teal-300 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer"
+            className="px-4 py-2 rounded-full bg-white/10 hover:bg-white/15 border border-white/20 text-teal-300 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-md"
           >
             <BarChart3 className="w-3.5 h-3.5" /> Standings Table
           </button>
@@ -358,14 +358,14 @@ export const OverviewDashboard: React.FC = () => {
           {isAuctionLive ? (
             <Link
               to={`/auction/${selectedAuctionId}`}
-              className="px-3.5 py-2 rounded-xl bg-red-500/20 border border-red-500/40 text-red-300 font-black text-xs flex items-center gap-1.5 animate-pulse transition"
+              className="cricket-btn-maroon px-4 py-2 text-xs font-black flex items-center gap-1.5 animate-pulse transition shadow-lg shadow-black/40"
             >
-              <Radio className="w-3.5 h-3.5 text-red-400" /> Auction Warroom
+              <Radio className="w-3.5 h-3.5 text-white" /> Auction Warroom
             </Link>
           ) : (
             <Link
               to={`/auction/${selectedAuctionId}`}
-              className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold text-xs flex items-center gap-1.5 transition"
+              className="px-4 py-2 rounded-full bg-white/10 hover:bg-white/15 border border-white/20 text-amber-300 font-bold text-xs flex items-center gap-1.5 transition shadow-md"
             >
               <Gavel className="w-3.5 h-3.5 text-amber-400" /> Auction Floor
             </Link>

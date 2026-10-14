@@ -46,26 +46,18 @@ const DEFAULT_SETTINGS_MAP: Record<string, string> = {
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
 
 export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [theme, setThemeState] = useState<ThemeMode>(() => {
-    const saved = localStorage.getItem('cricket_heroes_theme');
-    return (saved === 'light' || saved === 'dark') ? saved : 'dark';
-  });
+  const [theme, setThemeState] = useState<ThemeMode>('light');
 
   const [settingsMap, setSettingsMap] = useState<Record<string, string>>(DEFAULT_SETTINGS_MAP);
   const [allSettings, setAllSettings] = useState<AppSettingItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
-  // Apply theme class to document root
+  // Apply theme class to document root - always light mode as requested
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === 'light') {
-      root.classList.remove('dark');
-      root.classList.add('light');
-    } else {
-      root.classList.remove('light');
-      root.classList.add('dark');
-    }
-    localStorage.setItem('cricket_heroes_theme', theme);
+    root.classList.remove('dark');
+    root.classList.add('light');
+    localStorage.setItem('cricket_heroes_theme', 'light');
   }, [theme]);
 
   // Apply custom brand primary colors if provided
@@ -114,12 +106,12 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     refreshSettings();
   }, []);
 
-  const setTheme = (mode: ThemeMode) => {
-    setThemeState(mode);
+  const setTheme = (_mode: ThemeMode) => {
+    setThemeState('light');
   };
 
   const toggleTheme = () => {
-    setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
+    setThemeState('light');
   };
 
   const updateSetting = async (key: string, value: string): Promise<boolean> => {
@@ -193,7 +185,7 @@ export const useSettings = (): SettingsContextType => {
   const ctx = useContext(SettingsContext);
   if (!ctx) {
     return {
-      theme: 'dark',
+      theme: 'light',
       setTheme: () => {},
       toggleTheme: () => {},
       appName: 'CRICKET HEROES',

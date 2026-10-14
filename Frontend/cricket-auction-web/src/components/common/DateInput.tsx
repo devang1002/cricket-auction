@@ -42,16 +42,16 @@ export const DateInput: React.FC<DateInputProps> = ({
   return (
     <div className={`space-y-1.5 ${className}`}>
       {label && (
-        <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider font-mono">
-          {label} {required && <span className="text-amber-400">*</span>}
+        <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider font-mono">
+          {label} {required && <span className="text-amber-600">*</span>}
         </label>
       )}
       
       <div 
         onClick={handleContainerClick}
-        className="relative flex items-center rounded-xl bg-slate-950 border border-slate-700/80 hover:border-slate-600 focus-within:border-amber-400 focus-within:ring-1 focus-within:ring-amber-400/30 transition-all shadow-inner cursor-pointer group"
+        className="relative flex items-center rounded-xl bg-white border border-slate-300 hover:border-slate-400 focus-within:border-amber-500 focus-within:ring-2 focus-within:ring-amber-500/20 transition-all shadow-xs cursor-pointer group"
       >
-        <div className="pl-3.5 pr-1 text-slate-400 group-hover:text-amber-400 transition-colors pointer-events-none">
+        <div className="pl-3.5 pr-1 text-slate-400 group-hover:text-amber-600 transition-colors pointer-events-none">
           <CalendarIcon className="w-4 h-4" />
         </div>
 
@@ -63,13 +63,13 @@ export const DateInput: React.FC<DateInputProps> = ({
           min={min}
           max={max}
           onChange={(e) => onChange(e.target.value)}
-          className="w-full pl-2 pr-3 py-2.5 bg-transparent text-white text-xs font-medium focus:outline-none [color-scheme:dark] cursor-pointer"
-          style={{ colorScheme: 'dark' }}
+          className="w-full pl-2 pr-3 py-2.5 bg-transparent text-slate-900 text-xs font-medium focus:outline-none [color-scheme:light] cursor-pointer"
+          style={{ colorScheme: 'light' }}
         />
       </div>
 
       {helperText && (
-        <p className="text-[11px] text-slate-400">{helperText}</p>
+        <p className="text-[11px] text-slate-500">{helperText}</p>
       )}
     </div>
   );
