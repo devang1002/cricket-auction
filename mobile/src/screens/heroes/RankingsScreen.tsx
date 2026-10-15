@@ -59,7 +59,7 @@ export const RankingsScreen: React.FC = () => {
   };
 
   return (
-    <ScreenContainer>
+    <ScreenContainer scrollable={false} padding={0}>
       <AppHeader
         title="Official Rankings"
         subtitle="ICC / League Leaderboards"

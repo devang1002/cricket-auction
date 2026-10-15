@@ -72,7 +72,7 @@ class AuctionSignalRService {
 
     const hubUrl =
       import.meta.env.VITE_SIGNALR_URL ||
-      (import.meta.env.VITE_BACKEND_URL ? `${import.meta.env.VITE_BACKEND_URL}/hubs/auction` : 'https://skysixapi.skyttus.in/hubs/auction');
+      (import.meta.env.VITE_BACKEND_URL ? `${import.meta.env.VITE_BACKEND_URL}/hubs/auction` : 'http://localhost:5000/hubs/auction');
 
     this.connection = new signalR.HubConnectionBuilder()
       .withUrl(hubUrl, {

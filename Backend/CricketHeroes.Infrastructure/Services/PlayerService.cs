@@ -70,25 +70,29 @@ namespace CricketHeroes.Infrastructure.Services
                 query = query.Where(p => p.IsRetired == isRetired.Value);
             }
 
-            // Sorting
-            query = (pagination.SortBy?.ToLower()) switch
-            {
-                "runs" => pagination.SortDirection == "asc" 
-                    ? query.OrderBy(p => p.CareerStats.Sum(s => s.Runs))
-                    : query.OrderByDescending(p => p.CareerStats.Sum(s => s.Runs)),
-                "wickets" => pagination.SortDirection == "asc" 
-                    ? query.OrderBy(p => p.CareerStats.Sum(s => s.Wickets))
-                    : query.OrderByDescending(p => p.CareerStats.Sum(s => s.Wickets)),
-                "heroscore" => pagination.SortDirection == "asc" 
-                    ? query.OrderBy(p => p.HeroScore != null ? p.HeroScore.TotalScore : 0)
-                    : query.OrderByDescending(p => p.HeroScore != null ? p.HeroScore.TotalScore : 0),
-                "name" => pagination.SortDirection == "desc" 
-                    ? query.OrderByDescending(p => p.FullName)
-                    : query.OrderBy(p => p.FullName),
-                _ => query.OrderByDescending(p => p.HeroScore != null ? p.HeroScore.TotalScore : 0)
-            };
+            // Query MongoDB with clean Id ordering
+            query = query.OrderByDescending(p => p.Id);
 
             var allItems = await query.ToListAsync(ct);
+
+            // Apply specific sorting in memory
+            allItems = (pagination.SortBy?.ToLower()) switch
+            {
+                "runs" => pagination.SortDirection == "asc" 
+                    ? allItems.OrderBy(p => p.CareerStats.Sum(s => s.Runs)).ToList()
+                    : allItems.OrderByDescending(p => p.CareerStats.Sum(s => s.Runs)).ToList(),
+                "wickets" => pagination.SortDirection == "asc" 
+                    ? allItems.OrderBy(p => p.CareerStats.Sum(s => s.Wickets)).ToList()
+                    : allItems.OrderByDescending(p => p.CareerStats.Sum(s => s.Wickets)).ToList(),
+                "heroscore" => pagination.SortDirection == "asc" 
+                    ? allItems.OrderBy(p => p.HeroScore?.TotalScore ?? 0).ToList()
+                    : allItems.OrderByDescending(p => p.HeroScore?.TotalScore ?? 0).ToList(),
+                "name" => pagination.SortDirection == "desc" 
+                    ? allItems.OrderByDescending(p => p.FullName).ToList()
+                    : allItems.OrderBy(p => p.FullName).ToList(),
+                _ => allItems.OrderByDescending(p => p.HeroScore?.TotalScore ?? 0).ToList()
+            };
+
             var totalCount = allItems.Count;
             var players = allItems
                 .Skip((pagination.PageNumber - 1) * pagination.PageSize)

@@ -66,7 +66,7 @@ export const NewsListScreen: React.FC = () => {
   };
 
   return (
-    <ScreenContainer>
+    <ScreenContainer scrollable={false} padding={0}>
       <AppHeader title="Cricket Newsroom" subtitle="Editorial & Match Reports" />
 
       <View style={styles.filtersHeader}>

@@ -63,7 +63,7 @@ export const TournamentsListScreen: React.FC = () => {
   };
 
   return (
-    <ScreenContainer>
+    <ScreenContainer scrollable={false} hasTabBar={true} padding={0}>
       <AppHeader title="Tournaments & Leagues" subtitle="CricHeroes Championship & Match Engine" />
 
       {/* Unified CricHeroes Hub Selector */}
@@ -78,31 +78,64 @@ export const TournamentsListScreen: React.FC = () => {
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.hubChip}
-            onPress={() => (navigation as any).navigate('MatchHub')}
+            onPress={() => {
+              const nav = navigation.getParent() || navigation;
+              (nav as any).navigate('ScheduleMatch');
+            }}
+          >
+            <Text style={styles.hubChipText}>⚡ Schedule Match</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.hubChip}
+            onPress={() => {
+              const nav = navigation.getParent() || navigation;
+              (nav as any).navigate('LiveScorer');
+            }}
+          >
+            <Text style={styles.hubChipText}>🏏 Live Scorer</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.hubChip}
+            onPress={() => {
+              const nav = navigation.getParent() || navigation;
+              (nav as any).navigate('MatchHub');
+            }}
           >
             <Text style={styles.hubChipText}>🔴 Match Center</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.hubChip}
-            onPress={() => (navigation as any).navigate('HeroRankings')}
+            onPress={() => {
+              const nav = navigation.getParent() || navigation;
+              (nav as any).navigate('HeroRankings');
+            }}
           >
             <Text style={styles.hubChipText}>⭐ Hero Rankings</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.hubChip}
-            onPress={() => (navigation as any).navigate('Records')}
+            onPress={() => {
+              const nav = navigation.getParent() || navigation;
+              (nav as any).navigate('Records');
+            }}
           >
             <Text style={styles.hubChipText}>📊 Records</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={styles.hubChip}
-            onPress={() => (navigation as any).navigate('NewsList')}
+            onPress={() => {
+              const nav = navigation.getParent() || navigation;
+              (nav as any).navigate('NewsList');
+            }}
           >
             <Text style={styles.hubChipText}>📰 News</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.hubChip, styles.auctionChip]}
-            onPress={() => (navigation as any).navigate('AuctionsTab')}
+            onPress={() => {
+              const nav = navigation.getParent() || navigation;
+              (nav as any).navigate('AuctionsTab');
+            }}
           >
             <Text style={[styles.hubChipText, styles.auctionChipText]}>🔨 Auction Arena</Text>
           </TouchableOpacity>

@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { storageService } from '../storage/storageService';
 import { ApiResponse } from '../../types';
 import { CONFIG } from '../../constants/config';
@@ -20,8 +21,12 @@ class ApiClient {
   ): Promise<ApiResponse<T>> {
     try {
       const baseUrl = await this.getBaseUrl();
-      const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-      const url = `${baseUrl}${cleanEndpoint}`;
+      const sanitizedBase = (baseUrl || '').replace(/\/+$/, '');
+      let cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+      if (!sanitizedBase.endsWith('/api') && !cleanEndpoint.startsWith('/api/') && !cleanEndpoint.startsWith('/hubs/')) {
+        cleanEndpoint = `/api${cleanEndpoint}`;
+      }
+      const url = `${sanitizedBase}${cleanEndpoint}`;
 
       const token = await storageService.getToken();
 
@@ -91,6 +96,56 @@ class ApiClient {
           message: 'Request timed out. Please check your network connection.',
         };
       }
+
+      // Android Smart Host Fallback:
+      // If localhost failed on Android (e.g. adb reverse dropped or running on emulator)
+      if (Platform.OS === 'android') {
+        const currentBase = await this.getBaseUrl();
+        const candidateHosts = ['http://10.0.2.2:5000', 'http://192.168.1.36:5000', 'http://localhost:5000'];
+        for (const candidate of candidateHosts) {
+          if (candidate === currentBase) continue;
+          try {
+            const cleanCandidate = candidate.replace(/\/+$/, '');
+            const cleanEp = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+            const fallbackUrl = `${cleanCandidate}${cleanEp}`;
+            const token = await storageService.getToken();
+            const headers: Record<string, string> = {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+              ...(options.headers as Record<string, string>),
+            };
+            if (token) headers['Authorization'] = `Bearer ${token}`;
+
+            const fallbackCtrl = new AbortController();
+            const fbTimeout = setTimeout(() => fallbackCtrl.abort(), 3500);
+            const fbRes = await fetch(fallbackUrl, {
+              ...options,
+              headers,
+              signal: fallbackCtrl.signal,
+            });
+            clearTimeout(fbTimeout);
+
+            if (fbRes.ok || fbRes.status < 500) {
+              this.setBaseUrl(candidate);
+              await storageService.setApiUrl(candidate);
+              const fbText = await fbRes.text();
+              let fbData: any;
+              try {
+                fbData = fbText ? JSON.parse(fbText) : {};
+              } catch {
+                fbData = { message: fbText };
+              }
+              if (fbData && typeof fbData === 'object' && 'success' in fbData && 'data' in fbData) {
+                return fbData as ApiResponse<T>;
+              }
+              return { success: true, message: 'Success', data: fbData as T };
+            }
+          } catch {
+            // try next candidate
+          }
+        }
+      }
+
       return {
         success: false,
         message: error?.message || 'Network connection failed',

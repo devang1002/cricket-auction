@@ -3,7 +3,7 @@ import { ApiResponse } from '../types';
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
-  (import.meta.env.VITE_BACKEND_URL ? `${import.meta.env.VITE_BACKEND_URL}/api` : 'https://skysixapi.skyttus.in/api');
+  (import.meta.env.VITE_BACKEND_URL ? `${import.meta.env.VITE_BACKEND_URL}/api` : 'http://localhost:5000/api');
 
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,

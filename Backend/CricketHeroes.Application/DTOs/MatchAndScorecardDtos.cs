@@ -216,19 +216,21 @@ namespace CricketHeroes.Application.DTOs
         public int? FielderId { get; set; }
         public int? NewBatsmanId { get; set; }
         public string? Commentary { get; set; }
+        public int? ScorerUserId { get; set; }
     }
 
     public class StartMatchRequestDto
     {
+        public int? MatchId { get; set; }
         public int? TournamentId { get; set; }
         public string MatchType { get; set; } = "T20";
         public int TotalOvers { get; set; } = 20;
-        public int Team1Id { get; set; }
-        public int Team2Id { get; set; }
+        public int? Team1Id { get; set; }
+        public int? Team2Id { get; set; }
         public string Venue { get; set; } = "Local Ground";
         public string? City { get; set; } = "Mumbai";
         public DateTime MatchDate { get; set; } = DateTime.UtcNow;
-        public int TossWinnerTeamId { get; set; }
+        public int? TossWinnerTeamId { get; set; }
         public string TossDecision { get; set; } = "Batting"; // Batting or Bowling
         public List<int> Team1PlayerIds { get; set; } = new List<int>();
         public List<int> Team2PlayerIds { get; set; } = new List<int>();
@@ -244,6 +246,7 @@ namespace CricketHeroes.Application.DTOs
         public int MatchId { get; set; }
         public int InningsNumber { get; set; }
         public int BowlerId { get; set; }
+        public int? ScorerUserId { get; set; }
     }
 
     public class ChangeBatsmanDto
@@ -252,6 +255,7 @@ namespace CricketHeroes.Application.DTOs
         public int InningsNumber { get; set; }
         public int IncomingPlayerId { get; set; }
         public string ReplacingPosition { get; set; } = "Striker"; // "Striker" or "NonStriker"
+        public int? ScorerUserId { get; set; }
     }
 
     public class EndInningsDto
@@ -261,6 +265,7 @@ namespace CricketHeroes.Application.DTOs
         public int? NextStrikerId { get; set; }
         public int? NextNonStrikerId { get; set; }
         public int? NextOpeningBowlerId { get; set; }
+        public int? ScorerUserId { get; set; }
     }
 
     public class CompleteMatchDto
@@ -269,6 +274,7 @@ namespace CricketHeroes.Application.DTOs
         public int? WinnerTeamId { get; set; }
         public string? ResultSummary { get; set; }
         public int? PlayerOfMatchId { get; set; }
+        public int? ScorerUserId { get; set; }
     }
 
     public class MatchAwardWinnerDto

@@ -1,15 +1,20 @@
 import { Platform } from 'react-native';
 
-// Default API Base URLs
-// With 'adb reverse tcp:5000 tcp:5000', http://localhost:5000 connects directly
-// to the backend on both physical USB-connected Android devices & iOS Simulator.
-export const DEFAULT_PROD_HOST = 'https://skysixapi.skyttus.in';
-export const DEFAULT_DEV_HOST = 'https://skysixapi.skyttus.in';
+// Default Local ASP.NET Core API Base URLs (backend running on port 5000)
+// - http://localhost:5000: Default for iOS, Web, and Android with 'adb reverse tcp:5000 tcp:5000'
+// - http://10.0.2.2:5000: Standard Android Emulator loopback to host PC
+// - http://192.168.1.36:5000: Wi-Fi LAN host IP for physical devices on the same network
+export const LOCAL_LOCALHOST_HOST = 'http://localhost:5000';
+export const LOCAL_EMULATOR_HOST = 'http://10.0.2.2:5000';
+export const LOCAL_LAN_HOST = 'http://192.168.1.36:5000';
+
+export const DEFAULT_PROD_HOST = LOCAL_LOCALHOST_HOST;
+export const DEFAULT_DEV_HOST = LOCAL_LOCALHOST_HOST;
 
 export const CONFIG = {
   APP_NAME: 'Cricket Auction',
   APP_VERSION: '1.0.0',
-  DEFAULT_API_URL: DEFAULT_PROD_HOST,
+  DEFAULT_API_URL: LOCAL_LOCALHOST_HOST,
   API_TIMEOUT_MS: 15000,
   SIGNALR_HUB_PATH: '/hubs/auction',
   STORAGE_KEYS: {

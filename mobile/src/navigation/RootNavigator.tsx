@@ -28,6 +28,7 @@ import { AuctionCommandCenterScreen } from '../screens/matches/AuctionCommandCen
 import { ScheduleMatchScreen } from '../screens/matches/ScheduleMatchScreen';
 import { MatchHubScreen } from '../screens/matches/MatchHubScreen';
 import { MatchDetailScreen } from '../screens/matches/MatchDetailScreen';
+import { LiveScorerScreen } from '../screens/matches/LiveScorerScreen';
 import { HeroRankingsScreen } from '../screens/heroes/HeroRankingsScreen';
 import { RankingsScreen } from '../screens/heroes/RankingsScreen';
 import { RecordsScreen } from '../screens/heroes/RecordsScreen';
@@ -101,6 +102,7 @@ export const RootNavigator: React.FC = () => {
             <RootStack.Screen name="MatchHub" component={MatchHubScreen} />
             <RootStack.Screen name="ScheduleMatch" component={ScheduleMatchScreen} />
             <RootStack.Screen name="MatchDetail" component={MatchDetailScreen} />
+            <RootStack.Screen name="LiveScorer" component={LiveScorerScreen} />
             <RootStack.Screen name="HeroRankings" component={HeroRankingsScreen} />
             <RootStack.Screen name="Rankings" component={RankingsScreen} />
             <RootStack.Screen name="Records" component={RecordsScreen} />

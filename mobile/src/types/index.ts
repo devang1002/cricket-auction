@@ -585,7 +585,12 @@ export interface CreateMatchDto {
   matchType: string;
   totalOvers: number;
   venue: string;
+  city?: string;
   matchDate: string;
+  startTime?: string;
+  status?: string;
+  tossWinnerId?: number;
+  tossDecision?: string;
 }
 
 // ==========================================

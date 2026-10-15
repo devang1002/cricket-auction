@@ -65,7 +65,7 @@ export const HeroRankingsScreen: React.FC = () => {
   };
 
   return (
-    <ScreenContainer>
+    <ScreenContainer scrollable={false} padding={0}>
       <AppHeader
         title="Hero Score™ Engine"
         subtitle="0–100 Intelligence Leaderboard"

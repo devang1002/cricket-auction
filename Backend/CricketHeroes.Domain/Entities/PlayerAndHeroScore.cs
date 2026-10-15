@@ -6,22 +6,22 @@ namespace CricketHeroes.Domain.Entities
 {
     public class Player : BaseEntity
     {
-        public string FullName { get; set; } = string.Empty;
+        public string? FullName { get; set; }
         public string? ShortName { get; set; }
-        public string DisplayName { get; set; } = string.Empty;
+        public string? DisplayName { get; set; }
         public DateTime? DateOfBirth { get; set; }
-        public string Nationality { get; set; } = "Indian";
+        public string? Nationality { get; set; } = "Indian";
         public int? CountryId { get; set; }
         public int? CurrentTeamId { get; set; }
         public string? ProfileImage { get; set; }
         public string? BannerImage { get; set; }
-        public string PlayingRole { get; set; } = "Batsman"; // Batsman, Bowler, AllRounder, WicketKeeper
-        public string BattingStyle { get; set; } = "Right-arm Bat";
-        public string BowlingStyle { get; set; } = "Right-arm Fast";
+        public string? PlayingRole { get; set; } = "Batsman"; // Batsman, Bowler, AllRounder, WicketKeeper
+        public string? BattingStyle { get; set; } = "Right-arm Bat";
+        public string? BowlingStyle { get; set; } = "Right-arm Fast";
         public int? JerseyNumber { get; set; }
         public DateTime? DebutDate { get; set; }
         public DateTime? RetirementDate { get; set; }
-        public bool IsRetired { get; set; }
+        public bool IsRetired { get; set; } = false;
         public bool IsActive { get; set; } = true;
         public string? Biography { get; set; }
 

@@ -59,7 +59,7 @@ export const RecordsScreen: React.FC = () => {
   };
 
   return (
-    <ScreenContainer>
+    <ScreenContainer scrollable={false} padding={0}>
       <AppHeader
         title="World Records"
         subtitle="Historic Cricket Benchmarks"

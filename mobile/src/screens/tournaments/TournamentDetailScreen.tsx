@@ -85,7 +85,7 @@ export const TournamentDetailScreen: React.FC<Props> = ({ route, navigation }) =
   const matches: Match[] = tournament?.matches || [];
 
   return (
-    <ScreenContainer>
+    <ScreenContainer scrollable={false} padding={0}>
       <AppHeader
         title={tournament?.tournamentName || 'Tournament Center'}
         showBack

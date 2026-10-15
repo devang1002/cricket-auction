@@ -31,8 +31,8 @@ try
 
     var builder = WebApplication.CreateBuilder(args);
     
-    // Listen on both standard Auction port (5000) and CricHeroes port (5050)
-    builder.WebHost.UseUrls("http://localhost:5000", "http://localhost:5050");
+    // Listen on all network interfaces for localhost, Android emulator (10.0.2.2), and LAN
+    builder.WebHost.UseUrls("http://0.0.0.0:5000", "http://0.0.0.0:5050");
 
     builder.Host.UseSerilog();
 
@@ -137,20 +137,12 @@ try
         options.AddPolicy("ContentManagerAccess", policy => policy.RequireRole("SuperAdmin", "Admin", "ContentManager"));
     });
 
-    // 7. Configure CORS
+    // 7. Configure CORS (allow all origins with credentials for local dev, mobile & emulator)
     builder.Services.AddCors(options =>
     {
         options.AddPolicy("AllowReactApp", policy =>
         {
-            policy.WithOrigins(
-                    "http://localhost:3000",
-                    "http://localhost:5173",
-                    "http://localhost:5174",
-                    "http://localhost:5175",
-                    "http://127.0.0.1:3000",
-                    "http://127.0.0.1:5173",
-                    "http://127.0.0.1:5174",
-                    "http://127.0.0.1:5175")
+            policy.SetIsOriginAllowed(_ => true)
                   .AllowAnyHeader()
                   .AllowAnyMethod()
                   .AllowCredentials();
