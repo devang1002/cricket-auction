@@ -102,7 +102,7 @@ export const heroesService = {
 
   async getPlayers(params?: any) {
     try {
-      const res = await apiClient.get<PagedResponse<Player> | Player[]>('/players', params);
+      const res = await apiClient.get<PagedResponse<Player> | Player[]>('/heroes/players', params);
       if (res.success && res.data) {
         return wrapResponse(true, res.data);
       }
@@ -114,13 +114,37 @@ export const heroesService = {
 
   async getPlayerById(id: number) {
     try {
-      const res = await apiClient.get<Player>(`/players/${id}`);
+      const res = await apiClient.get<Player>(`/heroes/players/${id}`);
       if (res.success && res.data) {
         return wrapResponse(true, res.data);
       }
       return wrapResponse(false, null as any, res.message || 'Player not found');
     } catch (err: any) {
       return wrapResponse(false, null as any, err?.message || 'Error fetching player');
+    }
+  },
+
+  async getTeams(params?: any) {
+    try {
+      const res = await apiClient.get<any>('/heroes/teams', params);
+      if (res.success && res.data) {
+        return wrapResponse(true, res.data);
+      }
+      return wrapResponse(false, emptyPaged<any>(), res.message || 'No teams found');
+    } catch (err: any) {
+      return wrapResponse(false, emptyPaged<any>(), err?.message || 'Error fetching teams');
+    }
+  },
+
+  async getTeamById(id: number) {
+    try {
+      const res = await apiClient.get<any>(`/heroes/teams/${id}`);
+      if (res.success && res.data) {
+        return wrapResponse(true, res.data);
+      }
+      return wrapResponse(false, null as any, res.message || 'Team not found');
+    } catch (err: any) {
+      return wrapResponse(false, null as any, err?.message || 'Error fetching team');
     }
   },
 

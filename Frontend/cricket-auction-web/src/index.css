@@ -22,20 +22,76 @@
 }
 
 /* ========================================================= */
-/* PURE LIGHT MODE STADIUM GLASSMORPHISM THEME               */
+/* DYNAMIC DUAL THEME ENGINE (DARK & LIGHT MODE)             */
 /* ========================================================= */
 
-.cricket-portal-arena {
+/* --------------------------------------------------------- */
+/* 1. DARK MODE DEFINITIONS (STADIUM NOIR)                   */
+/* --------------------------------------------------------- */
+html.dark body {
+  background-color: #0b0f19;
+  color: #f8fafc;
+}
+
+html.dark .cricket-portal-arena {
+  background-color: #0b0f19;
+  color: #f8fafc;
+}
+
+html.dark .glass-panel,
+html.dark .cricket-portal-arena .glass-panel,
+html.dark .cricket-card,
+html.dark .cricket-portal-arena .cricket-card {
+  background: rgba(15, 23, 42, 0.88);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(51, 65, 85, 0.6);
+  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5);
+  border-radius: 1.75rem;
+  color: #f8fafc;
+}
+
+html.dark h1, html.dark h2, html.dark h3, html.dark h4, html.dark h5, html.dark h6 {
+  color: #ffffff !important;
+}
+
+html.dark .cricket-portal-arena input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="button"]),
+html.dark .cricket-portal-arena select {
+  background-color: #0f172a !important;
+  border: 1px solid #334155 !important;
+  color: #ffffff !important;
+}
+
+html.dark .cricket-portal-arena textarea {
+  background-color: #0f172a !important;
+  border: 1px solid #334155 !important;
+  color: #ffffff !important;
+}
+
+html.dark .cricket-portal-arena select option {
+  background-color: #0f172a !important;
+  color: #ffffff !important;
+}
+
+/* --------------------------------------------------------- */
+/* 2. LIGHT MODE DEFINITIONS (DAYLIGHT STADIUM GLASS)        */
+/* --------------------------------------------------------- */
+html:not(.dark) body {
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+html:not(.dark) .cricket-portal-arena {
   background-color: #f8fafc;
   color: #0f172a;
 }
 
 /* Frosted Daylight Stadium Glass Panels & Cards */
-.glass-panel,
-.cricket-portal-arena .glass-panel,
-.cricket-card,
-.cricket-portal-arena .cricket-card {
-  background: rgba(255, 255, 255, 0.92);
+html:not(.dark) .glass-panel,
+html:not(.dark) .cricket-portal-arena .glass-panel,
+html:not(.dark) .cricket-card,
+html:not(.dark) .cricket-portal-arena .cricket-card {
+  background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(226, 232, 240, 0.95);
@@ -44,140 +100,189 @@
   color: #0f172a;
 }
 
-.glass-panel-hover,
-.cricket-portal-arena .glass-panel-hover {
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.glass-panel-hover:hover,
-.cricket-portal-arena .glass-panel-hover:hover {
+html:not(.dark) .glass-panel-hover:hover,
+html:not(.dark) .cricket-portal-arena .glass-panel-hover:hover {
   background: #ffffff;
   border-color: rgba(203, 213, 225, 1);
   box-shadow: 0 15px 35px -5px rgba(0, 0, 0, 0.08), 0 0 16px rgba(245, 158, 11, 0.08);
   transform: translateY(-2px);
 }
 
-/* Light Mode Overrides for Dark Background Classes inside Portal */
-.cricket-portal-arena [class*="bg-slate-950"]:not([class*="bg-gradient-"]):not([class*="from-"]):not([class*="to-"]):not(button):not(a),
-.cricket-portal-arena [class*="bg-slate-900"]:not([class*="bg-gradient-"]):not([class*="from-"]):not([class*="to-"]):not(button):not(a),
-.cricket-portal-arena [class*="bg-slate-850"]:not([class*="bg-gradient-"]):not([class*="from-"]):not([class*="to-"]):not(button):not(a) {
+/* Light Mode Overrides for Dark Background Containers */
+html:not(.dark) .cricket-portal-arena [class*="bg-slate-950"]:not([class*="bg-gradient-"]):not([class*="from-"]):not([class*="to-"]):not(button):not(a),
+html:not(.dark) .cricket-portal-arena [class*="bg-slate-900"]:not([class*="bg-gradient-"]):not([class*="from-"]):not([class*="to-"]):not(button):not(a),
+html:not(.dark) .cricket-portal-arena [class*="bg-slate-850"]:not([class*="bg-gradient-"]):not([class*="from-"]):not([class*="to-"]):not(button):not(a) {
   background-color: #ffffff !important;
   color: #0f172a !important;
   border-color: #e2e8f0 !important;
 }
 
-.cricket-portal-arena [class*="bg-slate-800"]:not([class*="bg-gradient-"]):not([class*="from-"]):not([class*="to-"]):not(button):not(a) {
+html:not(.dark) .cricket-portal-arena [class*="bg-slate-800"]:not([class*="bg-gradient-"]):not([class*="from-"]):not([class*="to-"]):not(button):not(a) {
   background-color: #f8fafc !important;
   color: #0f172a !important;
   border-color: #e2e8f0 !important;
 }
 
-.cricket-portal-arena [class*="bg-black/"] {
+html:not(.dark) .cricket-portal-arena [class*="bg-black/"] {
   background-color: rgba(241, 245, 249, 0.9) !important;
   color: #0f172a !important;
 }
 
-.cricket-portal-arena [class*="bg-white/5"],
-.cricket-portal-arena [class*="bg-white/10"],
-.cricket-portal-arena [class*="bg-white/15"],
-.cricket-portal-arena [class*="bg-white/20"] {
+html:not(.dark) .cricket-portal-arena [class*="bg-white/5"],
+html:not(.dark) .cricket-portal-arena [class*="bg-white/10"],
+html:not(.dark) .cricket-portal-arena [class*="bg-white/15"],
+html:not(.dark) .cricket-portal-arena [class*="bg-white/20"] {
   background-color: #f8fafc !important;
   color: #0f172a !important;
 }
 
 /* Headings in Light Mode */
-.cricket-portal-arena h1,
-.cricket-portal-arena h2,
-.cricket-portal-arena h3,
-.cricket-portal-arena h4,
-.cricket-portal-arena h5,
-.cricket-portal-arena h6 {
+html:not(.dark) .cricket-portal-arena h1,
+html:not(.dark) .cricket-portal-arena h2,
+html:not(.dark) .cricket-portal-arena h3,
+html:not(.dark) .cricket-portal-arena h4,
+html:not(.dark) .cricket-portal-arena h5,
+html:not(.dark) .cricket-portal-arena h6 {
   color: #0f172a !important;
 }
 
-/* High Contrast Light Mode Text Colors */
-.cricket-portal-arena [class*="text-slate-100"],
-.cricket-portal-arena [class*="text-slate-200"],
-.cricket-portal-arena [class*="text-slate-300"] {
-  color: #334155 !important;
+/* HIGH-CONTRAST LIGHT MODE TEXT COLOR SYSTEM */
+html:not(.dark) .cricket-portal-arena .text-white:not(button):not(button *):not(a):not(a *):not([class*="bg-gradient-"] *):not([class*="from-"] *):not(.cricket-btn-maroon *):not(.cricket-btn-pitch *):not([class*="bg-emerald-500"] *):not([class*="bg-emerald-600"] *):not([class*="bg-teal-500"] *):not([class*="bg-teal-600"] *):not([class*="bg-indigo-"] *):not([class*="bg-rose-"] *):not([class*="bg-red-"] *):not([class*="bg-amber-"] *),
+html:not(.dark) .cricket-portal-arena [class*="text-slate-100"]:not(button *):not(a *),
+html:not(.dark) .cricket-portal-arena [class*="text-slate-200"]:not(button *):not(a *),
+html:not(.dark) .cricket-portal-arena [class*="text-slate-300"]:not(button *):not(a *) {
+  color: #0f172a !important;
 }
 
-.cricket-portal-arena [class*="text-slate-400"],
-.cricket-portal-arena [class*="text-slate-500"] {
-  color: #64748b !important;
+/* Ensure uncolored/light/slate buttons have high-contrast text in Light Mode */
+html:not(.dark) .cricket-portal-arena button:not([class*="bg-emerald-"]):not([class*="bg-teal-"]):not([class*="bg-indigo-"]):not([class*="bg-blue-"]):not([class*="bg-rose-"]):not([class*="bg-red-"]):not([class*="bg-amber-"]):not([class*="bg-gradient-"]):not(.cricket-btn-maroon):not(.cricket-btn-pitch) .text-white,
+html:not(.dark) .cricket-portal-arena button:not([class*="bg-emerald-"]):not([class*="bg-teal-"]):not([class*="bg-indigo-"]):not([class*="bg-blue-"]):not([class*="bg-rose-"]):not([class*="bg-red-"]):not([class*="bg-amber-"]):not([class*="bg-gradient-"]):not(.cricket-btn-maroon):not(.cricket-btn-pitch) [class*="text-slate-100"],
+html:not(.dark) .cricket-portal-arena button:not([class*="bg-emerald-"]):not([class*="bg-teal-"]):not([class*="bg-indigo-"]):not([class*="bg-blue-"]):not([class*="bg-rose-"]):not([class*="bg-red-"]):not([class*="bg-amber-"]):not([class*="bg-gradient-"]):not(.cricket-btn-maroon):not(.cricket-btn-pitch) [class*="text-slate-200"],
+html:not(.dark) .cricket-portal-arena button:not([class*="bg-emerald-"]):not([class*="bg-teal-"]):not([class*="bg-indigo-"]):not([class*="bg-blue-"]):not([class*="bg-rose-"]):not([class*="bg-red-"]):not([class*="bg-amber-"]):not([class*="bg-gradient-"]):not(.cricket-btn-maroon):not(.cricket-btn-pitch) [class*="text-slate-300"] {
+  color: #0f172a !important;
 }
 
-/* Form Controls (Inputs, Selects, Textareas) - Capsule Pill Shapes in Light Mode */
-.cricket-portal-arena input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="button"]),
-.cricket-portal-arena select {
-  background-color: #ffffff !important;
+html:not(.dark) .cricket-portal-arena [class*="text-slate-400"]:not(button *):not(a *),
+html:not(.dark) .cricket-portal-arena [class*="text-slate-500"]:not(button *):not(a *) {
+  color: #475569 !important;
+}
+
+/* Secondary Action Buttons & Pills in Light Mode */
+html:not(.dark) .cricket-portal-arena button[class*="bg-slate-950"],
+html:not(.dark) .cricket-portal-arena button[class*="bg-slate-900"],
+html:not(.dark) .cricket-portal-arena button[class*="bg-slate-800"],
+html:not(.dark) .cricket-portal-arena button[class*="bg-slate-700"],
+html:not(.dark) .cricket-portal-arena a[class*="bg-slate-950"],
+html:not(.dark) .cricket-portal-arena a[class*="bg-slate-900"],
+html:not(.dark) .cricket-portal-arena a[class*="bg-slate-800"],
+html:not(.dark) .cricket-portal-arena a[class*="bg-slate-700"] {
+  background-color: #f1f5f9 !important;
   border: 1px solid #cbd5e1 !important;
-  border-radius: 9999px !important;
   color: #0f172a !important;
-  padding-left: 1.25rem !important;
-  padding-right: 1.25rem !important;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.04) !important;
-  transition: all 0.2s ease !important;
-}
-
-.cricket-portal-arena textarea {
-  background-color: #ffffff !important;
-  border: 1px solid #cbd5e1 !important;
-  border-radius: 1.5rem !important;
-  color: #0f172a !important;
-  padding: 1rem 1.25rem !important;
-}
-
-.cricket-portal-arena input:focus,
-.cricket-portal-arena select:focus,
-.cricket-portal-arena textarea:focus {
-  border-color: #f59e0b !important;
-  outline: none !important;
-  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2) !important;
-}
-
-.cricket-portal-arena input::placeholder,
-.cricket-portal-arena textarea::placeholder {
-  color: #94a3b8 !important;
-}
-
-.cricket-portal-arena select option {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-}
-
-/* Secondary Action Buttons inside Portal */
-.cricket-portal-arena button[class*="bg-slate-800"],
-.cricket-portal-arena a[class*="bg-slate-800"],
-.cricket-portal-arena button[class*="bg-slate-700"],
-.cricket-portal-arena a[class*="bg-slate-700"] {
-  background-color: #ffffff !important;
-  border: 1px solid #cbd5e1 !important;
-  color: #334155 !important;
-  border-radius: 9999px !important;
   box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
   transition: all 0.2s ease !important;
 }
-.cricket-portal-arena button[class*="bg-slate-800"]:hover,
-.cricket-portal-arena a[class*="bg-slate-800"]:hover,
-.cricket-portal-arena button[class*="bg-slate-700"]:hover,
-.cricket-portal-arena a[class*="bg-slate-700"]:hover {
-  background-color: #f8fafc !important;
+
+html:not(.dark) .cricket-portal-arena button[class*="bg-slate-950"]:hover,
+html:not(.dark) .cricket-portal-arena button[class*="bg-slate-900"]:hover,
+html:not(.dark) .cricket-portal-arena button[class*="bg-slate-800"]:hover,
+html:not(.dark) .cricket-portal-arena button[class*="bg-slate-700"]:hover,
+html:not(.dark) .cricket-portal-arena a[class*="bg-slate-950"]:hover,
+html:not(.dark) .cricket-portal-arena a[class*="bg-slate-900"]:hover,
+html:not(.dark) .cricket-portal-arena a[class*="bg-slate-800"]:hover,
+html:not(.dark) .cricket-portal-arena a[class*="bg-slate-700"]:hover {
+  background-color: #e2e8f0 !important;
   color: #0f172a !important;
   border-color: #94a3b8 !important;
   transform: translateY(-1px);
 }
 
+html:not(.dark) .cricket-portal-arena button[class*="bg-slate-950"] *,
+html:not(.dark) .cricket-portal-arena button[class*="bg-slate-900"] *,
+html:not(.dark) .cricket-portal-arena button[class*="bg-slate-800"] *,
+html:not(.dark) .cricket-portal-arena button[class*="bg-slate-700"] *,
+html:not(.dark) .cricket-portal-arena a[class*="bg-slate-950"] *,
+html:not(.dark) .cricket-portal-arena a[class*="bg-slate-900"] *,
+html:not(.dark) .cricket-portal-arena a[class*="bg-slate-800"] *,
+html:not(.dark) .cricket-portal-arena a[class*="bg-slate-700"] * {
+  color: #0f172a !important;
+}
+
+/* Filled / Gradient Buttons Always Preserve Crisp Contrast */
+html:not(.dark) .cricket-portal-arena button[class*="bg-emerald-"],
+html:not(.dark) .cricket-portal-arena button[class*="bg-teal-"],
+html:not(.dark) .cricket-portal-arena button[class*="bg-indigo-"],
+html:not(.dark) .cricket-portal-arena button[class*="bg-blue-"],
+html:not(.dark) .cricket-portal-arena button[class*="bg-rose-"],
+html:not(.dark) .cricket-portal-arena button[class*="bg-red-"],
+html:not(.dark) .cricket-portal-arena button[class*="bg-gradient-"],
+html:not(.dark) .cricket-portal-arena a[class*="bg-emerald-"],
+html:not(.dark) .cricket-portal-arena a[class*="bg-teal-"],
+html:not(.dark) .cricket-portal-arena a[class*="bg-indigo-"],
+html:not(.dark) .cricket-portal-arena a[class*="bg-blue-"],
+html:not(.dark) .cricket-portal-arena a[class*="bg-rose-"],
+html:not(.dark) .cricket-portal-arena a[class*="bg-red-"],
+html:not(.dark) .cricket-portal-arena a[class*="bg-gradient-"] {
+  color: #ffffff !important;
+}
+
+html:not(.dark) .cricket-portal-arena button[class*="bg-emerald-"] *,
+html:not(.dark) .cricket-portal-arena button[class*="bg-teal-"] *,
+html:not(.dark) .cricket-portal-arena button[class*="bg-indigo-"] *,
+html:not(.dark) .cricket-portal-arena button[class*="bg-blue-"] *,
+html:not(.dark) .cricket-portal-arena button[class*="bg-rose-"] *,
+html:not(.dark) .cricket-portal-arena button[class*="bg-red-"] *,
+html:not(.dark) .cricket-portal-arena button[class*="bg-gradient-"] * {
+  color: #ffffff !important;
+}
+
+/* Form Controls (Inputs, Selects, Textareas) */
+html:not(.dark) .cricket-portal-arena input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="button"]),
+html:not(.dark) .cricket-portal-arena select {
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0.75rem !important;
+  color: #0f172a !important;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.04) !important;
+  transition: all 0.2s ease !important;
+}
+
+html:not(.dark) .cricket-portal-arena textarea {
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0.75rem !important;
+  color: #0f172a !important;
+}
+
+html:not(.dark) .cricket-portal-arena input:focus,
+html:not(.dark) .cricket-portal-arena select:focus,
+html:not(.dark) .cricket-portal-arena textarea:focus {
+  border-color: #10b981 !important;
+  outline: none !important;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2) !important;
+}
+
+html:not(.dark) .cricket-portal-arena input::placeholder,
+html:not(.dark) .cricket-portal-arena textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+html:not(.dark) .cricket-portal-arena select option {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
 /* Borders in Portal */
-.cricket-portal-arena [class*="border-slate-800"],
-.cricket-portal-arena [class*="border-slate-700"],
-.cricket-portal-arena [class*="border-slate-600"] {
+html:not(.dark) .cricket-portal-arena [class*="border-slate-800"],
+html:not(.dark) .cricket-portal-arena [class*="border-slate-700"],
+html:not(.dark) .cricket-portal-arena [class*="border-slate-600"] {
   border-color: #e2e8f0 !important;
 }
 
 /* Tables in Light Mode */
-.cricket-portal-arena table thead,
-.cricket-portal-arena table thead tr,
-.cricket-portal-arena table thead th {
+html:not(.dark) .cricket-portal-arena table thead,
+html:not(.dark) .cricket-portal-arena table thead tr,
+html:not(.dark) .cricket-portal-arena table thead th {
   background-color: #f8fafc !important;
   color: #475569 !important;
   border-bottom: 1px solid #e2e8f0 !important;
@@ -186,66 +291,156 @@
   text-transform: uppercase !important;
 }
 
-.cricket-portal-arena table tbody tr {
+html:not(.dark) .cricket-portal-arena table tbody tr {
   background-color: #ffffff !important;
   border-bottom: 1px solid #f1f5f9 !important;
   color: #1e293b !important;
   transition: background-color 0.15s ease !important;
 }
 
-.cricket-portal-arena table tbody tr:hover {
+html:not(.dark) .cricket-portal-arena table tbody tr:hover {
   background-color: #f8fafc !important;
 }
 
-.cricket-portal-arena table tbody td {
+html:not(.dark) .cricket-portal-arena table tbody td {
   color: #1e293b !important;
 }
 
 /* Status Badges in Light Mode */
-.cricket-portal-arena [class*="bg-emerald-500/10"],
-.cricket-portal-arena [class*="bg-emerald-500/20"] {
+html:not(.dark) .cricket-portal-arena [class*="bg-emerald-500/10"],
+html:not(.dark) .cricket-portal-arena [class*="bg-emerald-500/20"] {
   background-color: #ecfdf5 !important;
   color: #065f46 !important;
   border-color: #a7f3d0 !important;
 }
 
-.cricket-portal-arena [class*="bg-rose-500/10"],
-.cricket-portal-arena [class*="bg-rose-500/20"],
-.cricket-portal-arena [class*="bg-red-500/10"],
-.cricket-portal-arena [class*="bg-red-500/20"] {
+html:not(.dark) .cricket-portal-arena [class*="bg-rose-500/10"],
+html:not(.dark) .cricket-portal-arena [class*="bg-rose-500/20"],
+html:not(.dark) .cricket-portal-arena [class*="bg-red-500/10"],
+html:not(.dark) .cricket-portal-arena [class*="bg-red-500/20"] {
   background-color: #fff1f2 !important;
   color: #9f1239 !important;
   border-color: #fecdd3 !important;
 }
 
-.cricket-portal-arena [class*="bg-amber-500/10"],
-.cricket-portal-arena [class*="bg-amber-500/20"] {
+html:not(.dark) .cricket-portal-arena [class*="bg-amber-500/10"],
+html:not(.dark) .cricket-portal-arena [class*="bg-amber-500/20"] {
   background-color: #fffbeb !important;
   color: #92400e !important;
   border-color: #fde68a !important;
 }
 
-.cricket-portal-arena [class*="bg-blue-500/10"],
-.cricket-portal-arena [class*="bg-blue-500/20"] {
+html:not(.dark) .cricket-portal-arena [class*="bg-blue-500/10"],
+html:not(.dark) .cricket-portal-arena [class*="bg-blue-500/20"] {
   background-color: #eff6ff !important;
   color: #1e40af !important;
   border-color: #bfdbfe !important;
 }
 
-.cricket-portal-arena [class*="bg-purple-500/10"],
-.cricket-portal-arena [class*="bg-purple-500/20"] {
+html:not(.dark) .cricket-portal-arena [class*="bg-purple-500/10"],
+html:not(.dark) .cricket-portal-arena [class*="bg-purple-500/20"] {
   background-color: #faf5ff !important;
   color: #6b21a8 !important;
   border-color: #e9d5ff !important;
 }
 
-/* Modal Dialogs in Light Mode */
-.cricket-portal-arena .fixed.inset-0.bg-black\/85,
-.cricket-portal-arena .fixed.inset-0.bg-black\/80,
-.cricket-portal-arena .fixed.inset-0.bg-black\/75,
-.cricket-portal-arena .fixed.inset-0.bg-black\/70 {
+/* Modal Dialogs in Light Mode (fixes screenshot 2) */
+html:not(.dark) .fixed.inset-0.bg-slate-950\/85,
+html:not(.dark) .fixed.inset-0.bg-slate-950\/80,
+html:not(.dark) .fixed.inset-0.bg-slate-950\/75,
+html:not(.dark) .fixed.inset-0.bg-black\/85,
+html:not(.dark) .fixed.inset-0.bg-black\/80,
+html:not(.dark) .fixed.inset-0.bg-black\/75,
+html:not(.dark) .fixed.inset-0.bg-black\/70 {
   background-color: rgba(15, 23, 42, 0.45) !important;
   backdrop-filter: blur(8px) !important;
+}
+
+html:not(.dark) .fixed.inset-0 .glass-panel,
+html:not(.dark) .fixed.inset-0 [class*="bg-slate-900"],
+html:not(.dark) .fixed.inset-0 [class*="bg-slate-950"] {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #e2e8f0 !important;
+}
+
+html:not(.dark) .fixed.inset-0 h1,
+html:not(.dark) .fixed.inset-0 h2,
+html:not(.dark) .fixed.inset-0 h3,
+html:not(.dark) .fixed.inset-0 h4,
+html:not(.dark) .fixed.inset-0 p,
+html:not(.dark) .fixed.inset-0 label,
+html:not(.dark) .fixed.inset-0 strong {
+  color: #0f172a !important;
+}
+
+html:not(.dark) .fixed.inset-0 .text-white:not(button[class*="bg-emerald-"] *):not(button[class*="bg-teal-"] *):not(button[class*="bg-indigo-"] *):not(button[class*="bg-blue-"] *):not(button[class*="bg-rose-"] *):not(button[class*="bg-red-"] *):not(button[class*="bg-amber-"] *):not(button[class*="bg-gradient-"] *):not([class*="bg-emerald-500"] *):not([class*="bg-teal-500"] *):not([class*="bg-gradient-to-"] *),
+html:not(.dark) .fixed.inset-0 [class*="text-slate-100"],
+html:not(.dark) .fixed.inset-0 [class*="text-slate-200"],
+html:not(.dark) .fixed.inset-0 [class*="text-slate-300"] {
+  color: #0f172a !important;
+}
+
+html:not(.dark) .fixed.inset-0 input,
+html:not(.dark) .fixed.inset-0 select {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+html:not(.dark) .fixed.inset-0 select option {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+/* Quick squad pick cards in modals (fixes Prem Mistry & Jemin Prajapati in screenshot 2) */
+html:not(.dark) .fixed.inset-0 .max-h-48 [class*="rounded-xl"] {
+  background-color: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+}
+html:not(.dark) .fixed.inset-0 .max-h-48 [class*="rounded-xl"]:hover {
+  border-color: #10b981 !important;
+}
+html:not(.dark) .fixed.inset-0 .max-h-48 span.text-white,
+html:not(.dark) .fixed.inset-0 .max-h-48 span.font-bold {
+  color: #0f172a !important;
+}
+html:not(.dark) .fixed.inset-0 .max-h-48 [class*="text-slate-400"] {
+  color: #64748b !important;
+}
+html:not(.dark) .fixed.inset-0 .max-h-48 [class*="bg-slate-800"] {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+/* Shot Sector / Wagon Wheel in Light Mode (fixes screenshot 1) */
+html:not(.dark) .cricket-portal-arena .relative.flex.items-center.justify-center.p-2[class*="bg-gradient-"] {
+  background: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+}
+html:not(.dark) .cricket-portal-arena [class*="grid-cols-2"][class*="sm:grid-cols-4"] button {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+html:not(.dark) .cricket-portal-arena [class*="grid-cols-2"][class*="sm:grid-cols-4"] button * {
+  color: #0f172a !important;
+}
+
+/* Scoring buttons 0-6 in Light Mode */
+html:not(.dark) .cricket-portal-arena [class*="grid-cols-4"][class*="sm:grid-cols-7"] button[class*="bg-slate-950"] {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04) !important;
+}
+html:not(.dark) .cricket-portal-arena [class*="grid-cols-4"][class*="sm:grid-cols-7"] button[class*="bg-slate-950"]:hover {
+  background-color: #f1f5f9 !important;
+  border-color: #10b981 !important;
+  color: #0f172a !important;
+}
+html:not(.dark) .cricket-portal-arena [class*="grid-cols-4"][class*="sm:grid-cols-7"] button[class*="bg-slate-950"] span {
+  color: #0f172a !important;
 }
 
 /* Cricket Leather Ball Maroon Pill Button (Matching Login Submit Button) */

@@ -15,18 +15,22 @@ class ApiClient {
     return await storageService.getApiUrl();
   }
 
+  public formatUrl(baseUrl: string, endpoint: string): string {
+    const sanitizedBase = (baseUrl || '').replace(/\/+$/, '');
+    let cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+    if (!sanitizedBase.endsWith('/api') && !cleanEndpoint.startsWith('/api/') && !cleanEndpoint.startsWith('/hubs/')) {
+      cleanEndpoint = `/api${cleanEndpoint}`;
+    }
+    return `${sanitizedBase}${cleanEndpoint}`;
+  }
+
   private async request<T>(
     endpoint: string,
     options: RequestInit = {}
   ): Promise<ApiResponse<T>> {
     try {
       const baseUrl = await this.getBaseUrl();
-      const sanitizedBase = (baseUrl || '').replace(/\/+$/, '');
-      let cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-      if (!sanitizedBase.endsWith('/api') && !cleanEndpoint.startsWith('/api/') && !cleanEndpoint.startsWith('/hubs/')) {
-        cleanEndpoint = `/api${cleanEndpoint}`;
-      }
-      const url = `${sanitizedBase}${cleanEndpoint}`;
+      const url = this.formatUrl(baseUrl, endpoint);
 
       const token = await storageService.getToken();
 
@@ -101,13 +105,11 @@ class ApiClient {
       // If localhost failed on Android (e.g. adb reverse dropped or running on emulator)
       if (Platform.OS === 'android') {
         const currentBase = await this.getBaseUrl();
-        const candidateHosts = ['http://10.0.2.2:5000', 'http://192.168.1.36:5000', 'http://localhost:5000'];
+        const candidateHosts = ['http://localhost:5000', 'http://192.168.1.36:5000', 'http://10.0.2.2:5000'];
         for (const candidate of candidateHosts) {
           if (candidate === currentBase) continue;
           try {
-            const cleanCandidate = candidate.replace(/\/+$/, '');
-            const cleanEp = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-            const fallbackUrl = `${cleanCandidate}${cleanEp}`;
+            const fallbackUrl = this.formatUrl(candidate, endpoint);
             const token = await storageService.getToken();
             const headers: Record<string, string> = {
               'Content-Type': 'application/json',
@@ -117,7 +119,7 @@ class ApiClient {
             if (token) headers['Authorization'] = `Bearer ${token}`;
 
             const fallbackCtrl = new AbortController();
-            const fbTimeout = setTimeout(() => fallbackCtrl.abort(), 3500);
+            const fbTimeout = setTimeout(() => fallbackCtrl.abort(), 2000);
             const fbRes = await fetch(fallbackUrl, {
               ...options,
               headers,
@@ -125,7 +127,7 @@ class ApiClient {
             });
             clearTimeout(fbTimeout);
 
-            if (fbRes.ok || fbRes.status < 500) {
+            if (fbRes.ok || fbRes.status === 401 || fbRes.status === 403) {
               this.setBaseUrl(candidate);
               await storageService.setApiUrl(candidate);
               const fbText = await fbRes.text();

@@ -38,10 +38,7 @@ namespace CricketHeroes.API.Data
                     }
                 }
                 catch (Exception mEx)
-                
-                
-
-                
+                {
                     logger.LogWarning(mEx, "Could not run MongoDB auto-backfill for Heroes_Players");
                 }
 

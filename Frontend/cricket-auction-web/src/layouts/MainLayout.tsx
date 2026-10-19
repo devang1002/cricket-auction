@@ -5,7 +5,7 @@ import { Sidebar } from '../components/common/Sidebar';
 
 export const MainLayout: React.FC = () => {
   return (
-    <div className="cricket-portal-arena min-h-screen relative flex flex-col w-full bg-slate-50 text-slate-900 overflow-x-hidden selection:bg-amber-400 selection:text-slate-950">
+    <div className="cricket-portal-arena min-h-screen relative flex flex-col w-full dark:bg-slate-950 dark:text-slate-100 bg-slate-50 text-slate-900 overflow-x-hidden selection:bg-amber-400 selection:text-slate-950">
       
       {/* 1. Subtle Luminous Ambient Light Auras on Clean White/Slate Canvas (No background image on portal pages) */}
       <div className="fixed top-0 left-1/4 -translate-x-1/2 w-[700px] h-[350px] bg-amber-400/5 rounded-full blur-[160px] pointer-events-none z-0" />
@@ -25,8 +25,8 @@ export const MainLayout: React.FC = () => {
         </main>
       </div>
 
-      {/* 4. Broadcast Stadium Footer (Light Mode) */}
-      <footer className="relative z-10 w-full border-t border-slate-200/90 bg-white/85 backdrop-blur-2xl px-6 py-3.5 text-center text-[11px] text-slate-600 font-mono shadow-xs">
+      {/* 4. Broadcast Stadium Footer */}
+      <footer className="relative z-10 w-full border-t dark:border-slate-800 dark:bg-slate-950/85 dark:text-slate-400 border-slate-200/90 bg-white/85 backdrop-blur-2xl px-6 py-3.5 text-center text-[11px] text-slate-600 font-mono shadow-xs">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
           <span className="tracking-wide">CRICHEROES ARENA & AUCTION &copy; {new Date().getFullYear()} • Live Match Scoring & Purse War-Room</span>
           <div className="flex items-center gap-3">

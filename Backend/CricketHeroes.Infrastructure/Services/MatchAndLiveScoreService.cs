@@ -836,8 +836,27 @@ namespace CricketHeroes.Infrastructure.Services
             }
 
             var notOutBatsmen = battingPerformances.Where(b => b.IsNotOut).OrderBy(b => b.BattingPosition).ToList();
-            var striker = notOutBatsmen.FirstOrDefault();
-            var nonStriker = notOutBatsmen.Skip(1).FirstOrDefault();
+            BattingPerformance? striker = null;
+            BattingPerformance? nonStriker = null;
+
+            if (notOutBatsmen.Count >= 2)
+            {
+                striker = notOutBatsmen[0];
+                nonStriker = notOutBatsmen[1];
+            }
+            else if (notOutBatsmen.Count == 1)
+            {
+                if (notOutBatsmen[0].BattingPosition >= 2)
+                {
+                    // Partner is at non-striker's end, waiting for new striker
+                    nonStriker = notOutBatsmen[0];
+                }
+                else
+                {
+                    // Batter is on strike, waiting for new non-striker
+                    striker = notOutBatsmen[0];
+                }
+            }
 
             BowlingPerformance? currentBowler = null;
             if (currentInnings.CurrentBowlerPlayerId.HasValue && currentInnings.CurrentBowlerPlayerId.Value > 0)
@@ -1164,15 +1183,42 @@ namespace CricketHeroes.Infrastructure.Services
                 dismissedBatting.BowlerId = request.BowlerId;
                 dismissedBatting.FielderId = request.FielderId;
 
+                var partner = battingPerformances.FirstOrDefault(b => b.IsNotOut && b.PlayerId != dismissedId);
+                bool wasStrikerDismissed = (dismissedId == request.BatsmanId);
+
                 // Add incoming batsman if specified
                 if (request.NewBatsmanId.HasValue && request.NewBatsmanId.Value > 0)
                 {
+                    int newBattingPos;
+                    if (wasStrikerDismissed)
+                    {
+                        // The striker was dismissed -> incoming batsman takes strike (Position 1)
+                        // The not-out partner remains at non-striker's end (Position 2)
+                        newBattingPos = 1;
+                        if (partner != null)
+                        {
+                            partner.BattingPosition = 2;
+                            _uow.Repository<BattingPerformance>().Update(partner);
+                        }
+                    }
+                    else
+                    {
+                        // Non-striker was dismissed (e.g. run out) -> striker remains on strike (Position 1)
+                        // Incoming batsman takes non-striker's end (Position 2)
+                        newBattingPos = 2;
+                        if (partner != null)
+                        {
+                            partner.BattingPosition = 1;
+                            _uow.Repository<BattingPerformance>().Update(partner);
+                        }
+                    }
+
                     var newBatting = new BattingPerformance
                     {
                         InningsId = inn.Id,
                         MatchId = match.Id,
                         PlayerId = request.NewBatsmanId.Value,
-                        BattingPosition = battingPerformances.Count + 1,
+                        BattingPosition = newBattingPos,
                         Runs = 0,
                         Balls = 0,
                         Fours = 0,
@@ -1182,6 +1228,21 @@ namespace CricketHeroes.Infrastructure.Services
                     };
                     await _uow.Repository<BattingPerformance>().AddAsync(newBatting, ct);
                     battingPerformances.Add(newBatting);
+                }
+                else
+                {
+                    // No new batsman provided with this delivery:
+                    // If striker was dismissed, ensure partner is placed at non-striker position (Position 2)
+                    if (wasStrikerDismissed && partner != null)
+                    {
+                        partner.BattingPosition = 2;
+                        _uow.Repository<BattingPerformance>().Update(partner);
+                    }
+                    else if (!wasStrikerDismissed && partner != null)
+                    {
+                        partner.BattingPosition = 1;
+                        _uow.Repository<BattingPerformance>().Update(partner);
+                    }
                 }
             }
 
@@ -1400,97 +1461,117 @@ namespace CricketHeroes.Infrastructure.Services
             var notOuts = battingPerformances.Where(b => b.IsNotOut).OrderBy(b => b.BattingPosition).ToList();
             bool isStrikerSlot = string.IsNullOrEmpty(request.ReplacingPosition) || request.ReplacingPosition.Equals("striker", StringComparison.OrdinalIgnoreCase);
 
-            var currentStriker = notOuts.FirstOrDefault();
-            var currentNonStriker = notOuts.Skip(1).FirstOrDefault();
-
-            if (isStrikerSlot)
+            if (notOuts.Count == 0)
             {
-                // If player is already the striker, treat as successful no-op
-                if (currentStriker != null && currentStriker.PlayerId == request.IncomingPlayerId)
+                // No batsmen on pitch yet: add opener
+                await _uow.Repository<BattingPerformance>().AddAsync(new BattingPerformance
                 {
-                    return await GetLiveStateAsync(request.MatchId, ct);
+                    InningsId = inn.Id,
+                    MatchId = match.Id,
+                    PlayerId = request.IncomingPlayerId,
+                    BattingPosition = isStrikerSlot ? 1 : 2,
+                    IsNotOut = true,
+                    Dismissal = "not out"
+                }, ct);
+            }
+            else if (notOuts.Count == 1)
+            {
+                var existingBatter = notOuts[0];
+                if (existingBatter.PlayerId == request.IncomingPlayerId)
+                {
+                    // Existing batter is just changing to the requested end
+                    existingBatter.BattingPosition = isStrikerSlot ? 1 : 2;
+                    _uow.Repository<BattingPerformance>().Update(existingBatter);
                 }
-
-                // If player is currently the non-striker, swap strike positions seamlessly!
-                if (currentNonStriker != null && currentNonStriker.PlayerId == request.IncomingPlayerId)
+                else
                 {
-                    int p1 = currentStriker != null ? currentStriker.BattingPosition : 1;
-                    int p2 = currentNonStriker.BattingPosition;
-                    if (p1 == p2) p2 = p1 + 1;
-                    if (currentStriker != null)
+                    // A new batsman is joining the crease alongside the existing partner
+                    if (isStrikerSlot)
                     {
-                        currentStriker.BattingPosition = p2;
-                        _uow.Repository<BattingPerformance>().Update(currentStriker);
-                    }
-                    currentNonStriker.BattingPosition = p1;
-                    _uow.Repository<BattingPerformance>().Update(currentNonStriker);
-                    await _uow.SaveChangesAsync(ct);
-                    return await GetLiveStateAsync(request.MatchId, ct);
-                }
+                        // Incoming batsman takes STRIKE (position 1); partner remains at non-striker (position 2)
+                        existingBatter.BattingPosition = 2;
+                        _uow.Repository<BattingPerformance>().Update(existingBatter);
 
-                // Replacing or setting striker
-                if (currentStriker != null)
+                        await _uow.Repository<BattingPerformance>().AddAsync(new BattingPerformance
+                        {
+                            InningsId = inn.Id,
+                            MatchId = match.Id,
+                            PlayerId = request.IncomingPlayerId,
+                            BattingPosition = 1,
+                            IsNotOut = true,
+                            Dismissal = "not out"
+                        }, ct);
+                    }
+                    else
+                    {
+                        // Incoming batsman takes NON-STRIKER (position 2); partner is on strike (position 1)
+                        existingBatter.BattingPosition = 1;
+                        _uow.Repository<BattingPerformance>().Update(existingBatter);
+
+                        await _uow.Repository<BattingPerformance>().AddAsync(new BattingPerformance
+                        {
+                            InningsId = inn.Id,
+                            MatchId = match.Id,
+                            PlayerId = request.IncomingPlayerId,
+                            BattingPosition = 2,
+                            IsNotOut = true,
+                            Dismissal = "not out"
+                        }, ct);
+                    }
+                }
+            }
+            else // Both striker and non-striker are on pitch
+            {
+                var currentStriker = notOuts[0];
+                var currentNonStriker = notOuts[1];
+
+                if (isStrikerSlot)
                 {
+                    if (currentStriker.PlayerId == request.IncomingPlayerId)
+                    {
+                        return await GetLiveStateAsync(request.MatchId, ct);
+                    }
+
+                    if (currentNonStriker.PlayerId == request.IncomingPlayerId)
+                    {
+                        // Swap strike
+                        int p1 = currentStriker.BattingPosition;
+                        int p2 = currentNonStriker.BattingPosition;
+                        if (p1 == p2) p2 = p1 + 1;
+                        currentStriker.BattingPosition = p2;
+                        currentNonStriker.BattingPosition = p1;
+                        _uow.Repository<BattingPerformance>().Update(currentStriker);
+                        _uow.Repository<BattingPerformance>().Update(currentNonStriker);
+                        await _uow.SaveChangesAsync(ct);
+                        return await GetLiveStateAsync(request.MatchId, ct);
+                    }
+
                     currentStriker.PlayerId = request.IncomingPlayerId;
                     _uow.Repository<BattingPerformance>().Update(currentStriker);
                 }
-                else
+                else // NonStriker slot
                 {
-                    await _uow.Repository<BattingPerformance>().AddAsync(new BattingPerformance
+                    if (currentNonStriker.PlayerId == request.IncomingPlayerId)
                     {
-                        InningsId = inn.Id,
-                        MatchId = match.Id,
-                        PlayerId = request.IncomingPlayerId,
-                        BattingPosition = 1,
-                        IsNotOut = true,
-                        Dismissal = "not out"
-                    }, ct);
-                }
-            }
-            else // NonStriker slot
-            {
-                // If player is already the non-striker, treat as successful no-op
-                if (currentNonStriker != null && currentNonStriker.PlayerId == request.IncomingPlayerId)
-                {
-                    return await GetLiveStateAsync(request.MatchId, ct);
-                }
-
-                // If player is currently the striker, swap strike positions seamlessly!
-                if (currentStriker != null && currentStriker.PlayerId == request.IncomingPlayerId)
-                {
-                    int p1 = currentStriker.BattingPosition;
-                    int p2 = currentNonStriker != null ? currentNonStriker.BattingPosition : 2;
-                    if (p1 == p2) p2 = p1 + 1;
-                    currentStriker.BattingPosition = p2;
-                    _uow.Repository<BattingPerformance>().Update(currentStriker);
-                    if (currentNonStriker != null)
-                    {
-                        currentNonStriker.BattingPosition = p1;
-                        _uow.Repository<BattingPerformance>().Update(currentNonStriker);
+                        return await GetLiveStateAsync(request.MatchId, ct);
                     }
-                    await _uow.SaveChangesAsync(ct);
-                    return await GetLiveStateAsync(request.MatchId, ct);
-                }
 
-                // Replacing or setting non-striker
-                if (currentNonStriker != null)
-                {
+                    if (currentStriker.PlayerId == request.IncomingPlayerId)
+                    {
+                        // Swap strike
+                        int p1 = currentStriker.BattingPosition;
+                        int p2 = currentNonStriker.BattingPosition;
+                        if (p1 == p2) p2 = p1 + 1;
+                        currentStriker.BattingPosition = p2;
+                        currentNonStriker.BattingPosition = p1;
+                        _uow.Repository<BattingPerformance>().Update(currentStriker);
+                        _uow.Repository<BattingPerformance>().Update(currentNonStriker);
+                        await _uow.SaveChangesAsync(ct);
+                        return await GetLiveStateAsync(request.MatchId, ct);
+                    }
+
                     currentNonStriker.PlayerId = request.IncomingPlayerId;
                     _uow.Repository<BattingPerformance>().Update(currentNonStriker);
-                }
-                else
-                {
-                    int nextPos = (currentStriker?.BattingPosition ?? 0) + 1;
-                    if (nextPos <= 1) nextPos = 2;
-                    await _uow.Repository<BattingPerformance>().AddAsync(new BattingPerformance
-                    {
-                        InningsId = inn.Id,
-                        MatchId = match.Id,
-                        PlayerId = request.IncomingPlayerId,
-                        BattingPosition = nextPos,
-                        IsNotOut = true,
-                        Dismissal = "not out"
-                    }, ct);
                 }
             }
 

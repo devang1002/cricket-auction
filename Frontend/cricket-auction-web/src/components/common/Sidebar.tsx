@@ -39,28 +39,28 @@ export const Sidebar: React.FC = () => {
   const [isAuctionOpen, setIsAuctionOpen] = useState(true);
   const [isHeroesOpen, setIsHeroesOpen] = useState(true);
 
-  // Pill Capsule styling matching Login tab switches in pure Light Mode
+  // Pill Capsule styling matching Login tab switches in pure Light Mode and high-tech Stadium in Dark Mode
   const auctionItemClass = ({ isActive }: { isActive: boolean }) =>
     `flex items-center space-x-3 px-3.5 py-2.5 rounded-full text-xs font-bold transition-all duration-200 ${
       isActive
         ? 'bg-amber-500 text-slate-950 font-black shadow-md shadow-amber-500/25 scale-[1.02]'
-        : 'text-slate-600 hover:text-slate-950 hover:bg-slate-100/90'
+        : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100/90 dark:hover:bg-slate-900/90'
     }`;
 
   const heroesItemClass = ({ isActive }: { isActive: boolean }) =>
     `flex items-center space-x-3 px-3.5 py-2.5 rounded-full text-xs font-bold transition-all duration-200 ${
       isActive
         ? 'bg-emerald-600 text-white font-black shadow-md shadow-emerald-600/25 scale-[1.02]'
-        : 'text-slate-600 hover:text-slate-950 hover:bg-slate-100/90'
+        : 'text-slate-600 dark:text-slate-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100/90 dark:hover:bg-slate-900/90'
     }`;
 
   return (
-    <aside className="w-64 h-full border-r border-slate-200/90 bg-white/90 backdrop-blur-2xl p-3 flex flex-col justify-between shrink-0 overflow-y-auto select-none custom-scrollbar shadow-xs text-slate-800">
+    <aside className="w-64 h-full border-r border-slate-200/90 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-2xl p-3 flex flex-col justify-between shrink-0 overflow-y-auto select-none custom-scrollbar shadow-xs text-slate-800 dark:text-slate-200">
       <div className="space-y-3">
 
-        {/* Current Active Persona Context Card (Light Mode) */}
+        {/* Current Active Persona Context Card */}
         {user && (
-          <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/90 flex items-center justify-between shadow-xs">
+          <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/90 dark:border-slate-800 flex items-center justify-between shadow-xs">
             <div className="flex items-center space-x-2.5 truncate">
               <div className={`w-8 h-8 rounded-full flex items-center justify-center font-black text-xs shadow-inner ${
                 hasAdmin 
@@ -74,18 +74,18 @@ export const Sidebar: React.FC = () => {
                 {hasAdmin ? '👑' : isTeamManager ? '🏏' : isAuctioneer ? '🔨' : '👤'}
               </div>
               <div className="truncate">
-                <div className="text-xs font-bold text-slate-900 truncate">{user.fullName || user.username}</div>
-                <div className="text-[10px] text-amber-700 font-mono font-semibold truncate">
+                <div className="text-xs font-bold text-slate-900 dark:text-white truncate">{user.fullName || user.username}</div>
+                <div className="text-[10px] text-amber-700 dark:text-amber-400 font-mono font-semibold truncate">
                   {user.teamName ? user.teamName : formatRoleType(user.roleType)}
                 </div>
               </div>
             </div>
             <span className={`text-[9px] font-mono px-2 py-0.5 rounded-full font-black uppercase tracking-wider ${
               isViewer 
-                ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                ? 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800'
                 : isTeamManager 
-                ? 'bg-yellow-100 text-yellow-800 border border-yellow-300'
-                : 'bg-amber-100 text-amber-800 border border-amber-300'
+                ? 'bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-300 border border-yellow-300 dark:border-yellow-800'
+                : 'bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-800'
             }`}>
               {isViewer ? 'PLAYER' : isTeamManager ? 'FRANCHISE' : isAuctioneer ? 'GAVEL' : 'ADMIN'}
             </span>
@@ -95,29 +95,29 @@ export const Sidebar: React.FC = () => {
         {/* ========================================================= */}
         {/* SECTION 1: CRICKET AUCTION MODULE                         */}
         {/* ========================================================= */}
-        <div className="rounded-3xl border border-slate-200/90 bg-slate-50/70 p-2.5 shadow-xs transition-all">
+        <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-900/40 p-2.5 shadow-xs transition-all">
           {/* Section Header with Accordion Toggle */}
           <button
             type="button"
             onClick={() => setIsAuctionOpen(!isAuctionOpen)}
-            className="w-full flex items-center justify-between px-2.5 py-2 rounded-2xl hover:bg-slate-100/80 transition group text-left cursor-pointer"
+            className="w-full flex items-center justify-between px-2.5 py-2 rounded-2xl hover:bg-slate-100/80 dark:hover:bg-slate-800/50 transition group text-left cursor-pointer"
           >
             <div className="flex items-center space-x-2">
-              <div className="w-6 h-6 rounded-lg bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-600 group-hover:scale-105 transition-transform">
+              <div className="w-6 h-6 rounded-lg bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-600 dark:text-amber-400 group-hover:scale-105 transition-transform">
                 <Gavel className="w-3.5 h-3.5" />
               </div>
-              <span className="text-xs font-black text-amber-800 tracking-wide font-display">
+              <span className="text-xs font-black text-amber-800 dark:text-amber-300 tracking-wide font-display">
                 CRICKET AUCTION
               </span>
             </div>
             <div className="flex items-center space-x-1.5">
-              <span className="px-2 py-0.5 text-[9px] font-mono font-black uppercase rounded-full bg-amber-100 text-amber-900 border border-amber-300">
+              <span className="px-2 py-0.5 text-[9px] font-mono font-black uppercase rounded-full bg-amber-100 dark:bg-amber-950/50 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-800">
                 AUCTION
               </span>
               {isAuctionOpen ? (
-                <ChevronDown className="w-3.5 h-3.5 text-amber-700" />
+                <ChevronDown className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
               ) : (
-                <ChevronRight className="w-3.5 h-3.5 text-amber-700" />
+                <ChevronRight className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
               )}
             </div>
           </button>
@@ -251,29 +251,29 @@ export const Sidebar: React.FC = () => {
         {/* ========================================================= */}
         {/* SECTION 2: CRICHEROES MODULE                              */}
         {/* ========================================================= */}
-        <div className="rounded-3xl border border-slate-200/90 bg-slate-50/70 p-2.5 shadow-xs transition-all">
+        <div className="rounded-3xl border border-slate-200/90 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-900/40 p-2.5 shadow-xs transition-all">
           {/* Section Header with Accordion Toggle */}
           <button
             type="button"
             onClick={() => setIsHeroesOpen(!isHeroesOpen)}
-            className="w-full flex items-center justify-between px-2.5 py-2 rounded-2xl hover:bg-slate-100/80 transition group text-left cursor-pointer"
+            className="w-full flex items-center justify-between px-2.5 py-2 rounded-2xl hover:bg-slate-100/80 dark:hover:bg-slate-800/50 transition group text-left cursor-pointer"
           >
             <div className="flex items-center space-x-2">
-              <div className="w-6 h-6 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-600 group-hover:scale-105 transition-transform">
+              <div className="w-6 h-6 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 group-hover:scale-105 transition-transform">
                 <Flame className="w-3.5 h-3.5" />
               </div>
-              <span className="text-xs font-black text-emerald-800 tracking-wide font-display">
+              <span className="text-xs font-black text-emerald-800 dark:text-emerald-300 tracking-wide font-display">
                 CRICHEROES
               </span>
             </div>
             <div className="flex items-center space-x-1.5">
-              <span className="px-2 py-0.5 text-[9px] font-mono font-black uppercase rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">
+              <span className="px-2 py-0.5 text-[9px] font-mono font-black uppercase rounded-full bg-emerald-100 dark:bg-emerald-950/50 text-emerald-900 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
                 HEROES
               </span>
               {isHeroesOpen ? (
-                <ChevronDown className="w-3.5 h-3.5 text-emerald-700" />
+                <ChevronDown className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
               ) : (
-                <ChevronRight className="w-3.5 h-3.5 text-emerald-700" />
+                <ChevronRight className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
               )}
             </div>
           </button>
@@ -284,9 +284,9 @@ export const Sidebar: React.FC = () => {
               
               {/* MATCH SCORING & CREATION: Available to ALL ROLES */}
               <div className="pt-1 pb-2 border-b border-emerald-500/15 mb-2">
-                <div className="px-2 text-[10px] font-bold text-emerald-700 uppercase tracking-wider mb-1 font-mono flex items-center justify-between">
+                <div className="px-2 text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider mb-1 font-mono flex items-center justify-between">
                   <span>Match Engine</span>
-                  <span className="text-[9px] bg-emerald-100 px-1 py-0.2 rounded text-emerald-900 font-bold">ALL ROLES</span>
+                  <span className="text-[9px] bg-emerald-100 dark:bg-emerald-950/50 px-1 py-0.2 rounded text-emerald-900 dark:text-emerald-300 font-bold border border-emerald-300 dark:border-emerald-800">ALL ROLES</span>
                 </div>
 
                 {canAccessScorerMenu && (
@@ -294,7 +294,7 @@ export const Sidebar: React.FC = () => {
                     <Radio className="w-3.5 h-3.5 text-red-500 animate-pulse" />
                     <div className="flex items-center justify-between flex-1">
                       <span className="font-bold">Live Match Scorer</span>
-                      <span className="px-1.5 py-0.2 text-[8px] bg-red-100 text-red-700 rounded font-mono">
+                      <span className="px-1.5 py-0.2 text-[8px] bg-red-100 dark:bg-red-950/50 text-red-700 dark:text-red-300 rounded font-mono border border-red-300 dark:border-red-800">
                         {createdMatches.length > 0 ? `${createdMatches.length} ACTIVE` : 'SCORER'}
                       </span>
                     </div>
@@ -302,22 +302,22 @@ export const Sidebar: React.FC = () => {
                 )}
 
                 <NavLink to="/heroes/admin/matches" className={heroesItemClass}>
-                  <Swords className="w-3.5 h-3.5 text-blue-600" />
+                  <Swords className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                   <div className="flex items-center justify-between flex-1">
                     <span className="font-bold">Create & Schedule</span>
-                    <span className="px-1.5 py-0.2 text-[8px] bg-blue-100 text-blue-700 rounded font-mono">CREATE</span>
+                    <span className="px-1.5 py-0.2 text-[8px] bg-blue-100 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 rounded font-mono border border-blue-300 dark:border-blue-800">CREATE</span>
                   </div>
                 </NavLink>
 
                 {canOrganizeMatches && (
                   <>
                     <NavLink to="/heroes/admin/tournaments" className={heroesItemClass}>
-                      <Trophy className="w-3.5 h-3.5 text-amber-600" />
+                      <Trophy className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                       <span>Tournaments & Leagues</span>
                     </NavLink>
 
                     <NavLink to="/heroes/admin/teams" className={heroesItemClass}>
-                      <Users className="w-3.5 h-3.5 text-cyan-600" />
+                      <Users className="w-3.5 h-3.5 text-cyan-600 dark:text-cyan-400" />
                       <span>Squads & Rosters</span>
                     </NavLink>
                   </>
@@ -326,29 +326,29 @@ export const Sidebar: React.FC = () => {
 
               {/* Public CricHeroes features: Available to ALL (Players, Franchises, Public) */}
               <NavLink to="/heroes/matches" className={heroesItemClass}>
-                <Swords className="w-3.5 h-3.5 text-emerald-600" />
+                <Swords className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 <span>Matches & Fixtures</span>
               </NavLink>
 
               <NavLink to="/heroes/players" className={heroesItemClass}>
-                <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
+                <UserCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 <span>Players Directory</span>
               </NavLink>
 
               <NavLink to="/heroes/compare" className={heroesItemClass}>
-                <GitCompare className="w-3.5 h-3.5 text-rose-500" />
+                <GitCompare className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400" />
                 <span>Compare Players</span>
               </NavLink>
 
               {/* CRICHEROES ADMIN SUBMENU: ONLY SuperAdmin & Admin */}
               {hasAdmin && (
                 <div className="pt-2">
-                  <div className="px-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 font-mono flex items-center justify-between">
+                  <div className="px-2 text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1 font-mono flex items-center justify-between">
                     <span>Heroes Admin</span>
-                    <span className="text-[9px] bg-purple-100 px-1 py-0.2 rounded text-purple-900 font-bold">ADMIN</span>
+                    <span className="text-[9px] bg-purple-100 dark:bg-purple-950/50 px-1 py-0.2 rounded text-purple-900 dark:text-purple-300 font-bold border border-purple-300 dark:border-purple-800">ADMIN</span>
                   </div>
                   <NavLink to="/heroes/admin/settings" className={heroesItemClass}>
-                    <Settings className="w-3.5 h-3.5 text-slate-500" />
+                    <Settings className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
                     <span>Heroes Settings</span>
                   </NavLink>
                 </div>
@@ -360,10 +360,10 @@ export const Sidebar: React.FC = () => {
       </div>
 
       {/* System Footer Badge with active role indicator */}
-      <div className="pt-3 border-t border-slate-200 text-[11px] text-slate-500 flex items-center justify-between">
+      <div className="pt-3 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between">
         <div className="flex flex-col">
-          <span className="font-mono text-[10px] text-slate-700 font-semibold tracking-wider">CRICKET AUCTION</span>
-          <span className="text-[9px] text-slate-500 font-mono">
+          <span className="font-mono text-[10px] text-slate-700 dark:text-slate-300 font-semibold tracking-wider">CRICKET AUCTION</span>
+          <span className="text-[9px] text-slate-500 dark:text-slate-400 font-mono">
             {isViewer ? 'Mode: Player Hub' : isTeamManager ? 'Mode: Franchise' : isAuctioneer ? 'Mode: Auctioneer' : 'Mode: Full Admin'}
           </span>
         </div>

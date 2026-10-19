@@ -22,8 +22,7 @@ import {
   AppInput,
 } from '../../components';
 import { matchService } from '../../services/api/matchService';
-import { teamService } from '../../services/api/teamService';
-import { playerService } from '../../services/api/playerService';
+import { heroesService } from '../../services/api/heroesService';
 import { useTheme } from '../../store/ThemeContext';
 import { useAuth } from '../../store/AuthContext';
 import { spacing } from '../../theme/spacing';
@@ -39,6 +38,8 @@ export interface ScorerPlayer {
   isActive: boolean;
   avatarUrl?: string;
   jerseyNumber?: number;
+  teamId?: number;
+  teamName?: string;
 }
 
 export const LiveScorerScreen: React.FC = () => {
@@ -57,8 +58,11 @@ export const LiveScorerScreen: React.FC = () => {
   const [liveState, setLiveState] = useState<LiveMatchState | null>(null);
 
   // Squads and players
+  const [allPlayers, setAllPlayers] = useState<ScorerPlayer[]>([]);
   const [battingTeamPlayers, setBattingTeamPlayers] = useState<ScorerPlayer[]>([]);
   const [bowlingTeamPlayers, setBowlingTeamPlayers] = useState<ScorerPlayer[]>([]);
+  const [playerSearchQuery, setPlayerSearchQuery] = useState('');
+  const [playerFilterTab, setPlayerFilterTab] = useState<'Team' | 'All'>('Team');
 
   // State loading
   const [loading, setLoading] = useState(true);
@@ -86,6 +90,7 @@ export const LiveScorerScreen: React.FC = () => {
   const [wicketType, setWicketType] = useState<string>('Caught');
   const [wicketFielderId, setWicketFielderId] = useState<number | null>(null);
   const [incomingBatsmanId, setIncomingBatsmanId] = useState<number | null>(null);
+  const [nextStrikePosition, setNextStrikePosition] = useState<'Incoming' | 'NonStriker'>('Incoming');
 
   // End innings state
   const [inn2StrikerId, setInn2StrikerId] = useState<number | null>(null);
@@ -150,60 +155,153 @@ export const LiveScorerScreen: React.FC = () => {
     }
   }, []);
 
-  // 3. Load squads for team1 and team2
+  // 3. Load squads for team1 and team2, plus full player directory
   const loadTeamSquads = useCallback(async (team1Id?: number, team2Id?: number) => {
-    if (!team1Id && !team2Id) return;
     try {
-      const [t1SquadRes, t2SquadRes] = await Promise.all([
-        team1Id ? teamService.getTeamSquad(team1Id) : Promise.resolve({ success: false, data: [] }),
-        team2Id ? teamService.getTeamSquad(team2Id) : Promise.resolve({ success: false, data: [] }),
+      const [t1Res, t2Res, playersRes] = await Promise.all([
+        team1Id ? heroesService.getTeamById(team1Id).catch(() => ({ success: false, data: null })) : Promise.resolve({ success: false, data: null }),
+        team2Id ? heroesService.getTeamById(team2Id).catch(() => ({ success: false, data: null })) : Promise.resolve({ success: false, data: null }),
+        heroesService.getPlayers({ pageSize: 300, isActive: true }).catch(() => ({ success: false, data: [] })),
       ]);
 
-      const t1Players: ScorerPlayer[] = (t1SquadRes.data || []).map((s: any) => ({
-        id: s.playerId || s.id,
-        fullName: s.playerName || s.fullName || `Player #${s.id}`,
-        displayName: s.playerName || s.displayName || `Player #${s.id}`,
-        playingRole: s.role || 'Player',
-        isActive: true,
+      const t1SquadList = t1Res?.data?.squad || (Array.isArray(t1Res?.data) ? t1Res.data : []);
+      const t2SquadList = t2Res?.data?.squad || (Array.isArray(t2Res?.data) ? t2Res.data : []);
+
+      const t1Players: ScorerPlayer[] = t1SquadList.map((s: any) => ({
+        id: s.id || s.playerId,
+        fullName: s.fullName || s.displayName || s.playerName || `Player #${s.id}`,
+        displayName: s.displayName || s.fullName || s.playerName || `Player #${s.id}`,
+        playingRole: s.playingRole || s.role || 'Player',
+        isActive: s.isActive !== false,
+        teamId: team1Id,
+        teamName: s.currentTeamName,
       }));
 
-      const t2Players: ScorerPlayer[] = (t2SquadRes.data || []).map((s: any) => ({
-        id: s.playerId || s.id,
-        fullName: s.playerName || s.fullName || `Player #${s.id}`,
-        displayName: s.playerName || s.displayName || `Player #${s.id}`,
-        playingRole: s.role || 'Player',
-        isActive: true,
+      const t2Players: ScorerPlayer[] = t2SquadList.map((s: any) => ({
+        id: s.id || s.playerId,
+        fullName: s.fullName || s.displayName || s.playerName || `Player #${s.id}`,
+        displayName: s.displayName || s.fullName || s.playerName || `Player #${s.id}`,
+        playingRole: s.playingRole || s.role || 'Player',
+        isActive: s.isActive !== false,
+        teamId: team2Id,
+        teamName: s.currentTeamName,
       }));
 
-      // If team squad is empty, fetch registered players dynamically from database
-      let fallbackPlayers: ScorerPlayer[] = [];
-      if (t1Players.length === 0 || t2Players.length === 0) {
-        try {
-          const playersRes = await playerService.getPlayers({ pageSize: 50 });
-          if (playersRes.success && playersRes.data) {
-            const list = Array.isArray(playersRes.data) ? playersRes.data : playersRes.data.items || [];
-            fallbackPlayers = list.map((p: any) => ({
-              id: p.id,
-              fullName: p.fullName || `${p.firstName || ''} ${p.lastName || ''}`.trim() || `Player #${p.id}`,
-              displayName: p.displayName || p.fullName || `${p.firstName || ''} ${p.lastName || ''}`.trim() || `Player #${p.id}`,
-              playingRole: p.playerType ? String(p.playerType) : 'AllRounder',
-              isActive: true,
-              avatarUrl: p.profileImage,
-              jerseyNumber: p.jerseyNumber,
-            }));
-          }
-        } catch {}
+      let allMapped: ScorerPlayer[] = [];
+      if (playersRes.success && playersRes.data) {
+        const rawList = Array.isArray(playersRes.data) ? playersRes.data : (playersRes.data as any).items || [];
+        allMapped = rawList.map((p: any) => ({
+          id: p.id,
+          fullName: p.fullName || p.displayName || `${p.firstName || ''} ${p.lastName || ''}`.trim() || `Player #${p.id}`,
+          displayName: p.displayName || p.fullName || `${p.firstName || ''} ${p.lastName || ''}`.trim() || `Player #${p.id}`,
+          playingRole: p.playingRole || (p.playerType ? String(p.playerType) : 'Player'),
+          isActive: p.isActive !== false,
+          avatarUrl: p.profileImage,
+          jerseyNumber: p.jerseyNumber,
+          teamId: p.currentTeamId || (p.teamIds && p.teamIds[0]),
+          teamName: p.currentTeamName || (p.teamNames && p.teamNames[0]),
+        }));
+        setAllPlayers(allMapped);
       }
 
-      const defaultT1: ScorerPlayer[] = t1Players.length > 0 ? t1Players : fallbackPlayers.slice(0, 15);
-      const defaultT2: ScorerPlayer[] = t2Players.length > 0 ? t2Players : fallbackPlayers.slice(15, 30);
+      const matchObj = currentMatch;
+      const t1Name = matchObj?.team1Name;
+      const t2Name = matchObj?.team2Name;
 
-      setBattingTeamPlayers(defaultT1);
-      setBowlingTeamPlayers(defaultT2);
+      const resolveTeamPlayers = (tId?: number, tName?: string, explicitSquad: ScorerPlayer[] = []) => {
+        if (explicitSquad.length > 0) return explicitSquad;
+        if (!tId && !tName) return allMapped;
+        const target = (tName || '').trim().toLowerCase();
+        const matched = allMapped.filter((p) => {
+          if (tId && p.teamId === tId) return true;
+          const pTeam = (p.teamName || '').trim().toLowerCase();
+          if (target && pTeam && (pTeam === target || pTeam.includes(target) || target.includes(pTeam))) return true;
+          return false;
+        });
+        return matched.length > 0 ? matched : allMapped;
+      };
+
+      const finalT1 = resolveTeamPlayers(team1Id, t1Name, t1Players);
+      const finalT2 = resolveTeamPlayers(team2Id, t2Name, t2Players);
+
+      // Determine batting & bowling teams based on liveState or match setup
+      const isTeam2Batting = (liveState?.battingTeamId && liveState.battingTeamId === team2Id) ||
+        (liveState?.battingTeamName && t2Name && liveState.battingTeamName.toLowerCase().includes(t2Name.toLowerCase()));
+
+      if (isTeam2Batting) {
+        setBattingTeamPlayers(finalT2);
+        setBowlingTeamPlayers(finalT1);
+      } else {
+        setBattingTeamPlayers(finalT1);
+        setBowlingTeamPlayers(finalT2);
+      }
     } catch (err) {
       console.warn('Error loading squads:', err);
     }
-  }, []);
+  }, [currentMatch, liveState?.battingTeamId, liveState?.battingTeamName]);
+
+  const getBatsmanStatus = useCallback((playerId: number) => {
+    if (!liveState) return { status: 'AVAILABLE', label: 'Yet to Bat', isOut: false, disabled: false };
+
+    const dismissed = liveState.inningsBatsmen?.find((b) => b.playerId === playerId && !b.isNotOut);
+    if (dismissed) {
+      return {
+        status: 'OUT',
+        label: `OUT (${dismissed.dismissal || 'Wkt'}, ${dismissed.runs}r)`,
+        isOut: true,
+        disabled: true,
+      };
+    }
+
+    if (liveState.striker?.playerId === playerId) {
+      return {
+        status: 'STRIKER',
+        label: 'ON PITCH (Striker)',
+        isOut: false,
+        disabled: batsmanPosition !== 'Striker',
+      };
+    }
+
+    if (liveState.nonStriker?.playerId === playerId) {
+      return {
+        status: 'NON_STRIKER',
+        label: 'ON PITCH (Non-Striker)',
+        isOut: false,
+        disabled: batsmanPosition !== 'NonStriker',
+      };
+    }
+
+    return {
+      status: 'AVAILABLE',
+      label: 'Yet to Bat',
+      isOut: false,
+      disabled: false,
+    };
+  }, [liveState, batsmanPosition]);
+
+  const getFilteredModalPlayers = (teamPlayers: ScorerPlayer[], filterTab: 'Team' | 'All', query: string) => {
+    const baseList = (filterTab === 'Team' && teamPlayers.length > 0) ? teamPlayers : (allPlayers.length > 0 ? allPlayers : teamPlayers);
+    if (!query.trim()) return baseList;
+    const q = query.trim().toLowerCase();
+    return baseList.filter((p) =>
+      (p.displayName && p.displayName.toLowerCase().includes(q)) ||
+      (p.fullName && p.fullName.toLowerCase().includes(q)) ||
+      (p.playingRole && p.playingRole.toLowerCase().includes(q)) ||
+      (p.teamName && p.teamName.toLowerCase().includes(q))
+    );
+  };
+
+  const filterTeamPlayers = useCallback((teamId?: number | null, teamName?: string) => {
+    if (!teamId && !teamName) return allPlayers;
+    const targetName = (teamName || '').trim().toLowerCase();
+    const matched = allPlayers.filter((p) => {
+      if (teamId && p.teamId === teamId) return true;
+      const pTeam = (p.teamName || '').trim().toLowerCase();
+      if (targetName && pTeam && (pTeam === targetName || pTeam.includes(targetName) || targetName.includes(pTeam))) return true;
+      return false;
+    });
+    return matched.length > 0 ? matched : allPlayers;
+  }, [allPlayers]);
 
   // Update live state polling
   useEffect(() => {
@@ -324,13 +422,29 @@ export const LiveScorerScreen: React.FC = () => {
       const res = await matchService.updateLiveBall(payload);
       if (res.success && res.data) {
         setLiveState(res.data);
+
+        // If user chose that the non-striker partner should take strike:
+        if (nextStrikePosition === 'NonStriker') {
+          try {
+            const swapRes = await matchService.swapStrike(selectedMatchId);
+            if (swapRes.success && swapRes.data) {
+              setLiveState(swapRes.data);
+            }
+          } catch (e) {
+            console.warn("Strike swap error:", e);
+          }
+        }
+        setNextStrikePosition('Incoming');
+        setIncomingBatsmanId(null);
+        setWicketFielderId(null);
+        setPlayerSearchQuery('');
         setStatusMessage(`WICKET! (${wicketType})`);
       } else {
-        const nextBatter = battingTeamPlayers.find((p) => p.id === incomingBatsmanId);
-        const newStriker: BattingPerformance | undefined = nextBatter
+        const nextBatter = allPlayers.find((p) => p.id === incomingBatsmanId) || battingTeamPlayers.find((p) => p.id === incomingBatsmanId);
+        const newBatterPerf: BattingPerformance | undefined = nextBatter
           ? {
               id: nextBatter.id,
-              inningsId: 1,
+              inningsId: liveState.currentInningsNumber || 1,
               playerId: nextBatter.id,
               playerName: nextBatter.fullName || nextBatter.displayName,
               battingPosition: (liveState.inningsBatsmen?.length || 0) + 1,
@@ -344,11 +458,24 @@ export const LiveScorerScreen: React.FC = () => {
             }
           : undefined;
 
-        setLiveState({
-          ...liveState,
-          wickets: liveState.wickets + 1,
-          striker: newStriker || liveState.striker,
-        });
+        if (nextStrikePosition === 'Incoming') {
+          setLiveState({
+            ...liveState,
+            wickets: liveState.wickets + 1,
+            striker: newBatterPerf || liveState.striker,
+          });
+        } else {
+          setLiveState({
+            ...liveState,
+            wickets: liveState.wickets + 1,
+            striker: liveState.nonStriker,
+            nonStriker: newBatterPerf || liveState.striker,
+          });
+        }
+        setNextStrikePosition('Incoming');
+        setIncomingBatsmanId(null);
+        setWicketFielderId(null);
+        setPlayerSearchQuery('');
         setStatusMessage(`WICKET! (${wicketType})`);
       }
     } catch {
@@ -1049,6 +1176,9 @@ export const LiveScorerScreen: React.FC = () => {
       {/* ============================================================== */}
       {/* MODAL 1: START MATCH SETUP                                     */}
       {/* ============================================================== */}
+      {/* ============================================================== */}
+      {/* MODAL 1: START MATCH SETUP                                     */}
+      {/* ============================================================== */}
       <Modal visible={showStartModal} transparent animationType="slide">
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
@@ -1059,114 +1189,145 @@ export const LiveScorerScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
 
-            <ScrollView style={{ maxHeight: 420 }}>
-              {/* Toss Decision */}
-              <AppText variant="subtitle2" weight="700" color="#0F172A" style={{ marginTop: 8 }}>
-                Toss Winner & Decision
-              </AppText>
-              <View style={styles.modalPickerRow}>
-                <TouchableOpacity
-                  onPress={() => setStartTossWinnerId(currentMatch?.team1Id || 1)}
-                  style={[styles.modalPickPill, startTossWinnerId === currentMatch?.team1Id && styles.modalPickPillActive]}
-                >
-                  <AppText variant="caption" weight="800" color={startTossWinnerId === currentMatch?.team1Id ? '#1D4ED8' : '#64748B'}>
-                    {currentMatch?.team1Name || 'Team 1'}
+            {(() => {
+              const effTossWinner = startTossWinnerId || currentMatch?.team1Id || 1;
+              const isT1Winner = effTossWinner === currentMatch?.team1Id;
+              const effBattingTeamId = startTossDecision === 'Bowling'
+                ? (isT1Winner ? currentMatch?.team2Id : currentMatch?.team1Id)
+                : effTossWinner;
+              const effBowlingTeamId = startTossDecision === 'Bowling'
+                ? effTossWinner
+                : (isT1Winner ? currentMatch?.team2Id : currentMatch?.team1Id);
+
+              const effBattingTeamName = effBattingTeamId === currentMatch?.team1Id ? currentMatch?.team1Name : currentMatch?.team2Name;
+              const effBowlingTeamName = effBowlingTeamId === currentMatch?.team1Id ? currentMatch?.team1Name : currentMatch?.team2Name;
+
+              const dynamicBattingSquad = filterTeamPlayers(effBattingTeamId, effBattingTeamName);
+              const dynamicBowlingSquad = filterTeamPlayers(effBowlingTeamId, effBowlingTeamName);
+
+              const battingOptions = dynamicBattingSquad.length > 0 ? dynamicBattingSquad : allPlayers;
+              const bowlingOptions = dynamicBowlingSquad.length > 0 ? dynamicBowlingSquad : allPlayers;
+
+              return (
+                <ScrollView style={{ maxHeight: 440 }} showsVerticalScrollIndicator={false}>
+                  {/* Toss Decision */}
+                  <AppText variant="subtitle2" weight="700" color="#0F172A" style={{ marginTop: 8 }}>
+                    Toss Winner & Decision
                   </AppText>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={() => setStartTossWinnerId(currentMatch?.team2Id || 2)}
-                  style={[styles.modalPickPill, startTossWinnerId === currentMatch?.team2Id && styles.modalPickPillActive]}
-                >
-                  <AppText variant="caption" weight="800" color={startTossWinnerId === currentMatch?.team2Id ? '#1D4ED8' : '#64748B'}>
-                    {currentMatch?.team2Name || 'Team 2'}
-                  </AppText>
-                </TouchableOpacity>
-              </View>
-
-              <View style={[styles.modalPickerRow, { marginTop: 6 }]}>
-                <TouchableOpacity
-                  onPress={() => setStartTossDecision('Batting')}
-                  style={[styles.modalPickPill, startTossDecision === 'Batting' && styles.modalPickPillActive]}
-                >
-                  <AppText variant="caption" weight="800" color={startTossDecision === 'Batting' ? '#1D4ED8' : '#64748B'}>
-                    Elected to Bat
-                  </AppText>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={() => setStartTossDecision('Bowling')}
-                  style={[styles.modalPickPill, startTossDecision === 'Bowling' && styles.modalPickPillActive]}
-                >
-                  <AppText variant="caption" weight="800" color={startTossDecision === 'Bowling' ? '#1D4ED8' : '#64748B'}>
-                    Elected to Bowl
-                  </AppText>
-                </TouchableOpacity>
-              </View>
-
-              {/* Striker Picker */}
-              <AppText variant="subtitle2" weight="700" color="#0F172A" style={{ marginTop: 14 }}>
-                Striker Batter
-              </AppText>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 6 }}>
-                {battingTeamPlayers.map((p) => (
-                  <TouchableOpacity
-                    key={p.id}
-                    onPress={() => setStartStrikerId(p.id)}
-                    style={[styles.playerSelectChip, startStrikerId === p.id && styles.playerSelectChipActive]}
-                  >
-                    <AppText variant="caption" weight="800" color={startStrikerId === p.id ? '#1D4ED8' : '#0F172A'}>
-                      {p.displayName || p.fullName}
-                    </AppText>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-
-              {/* Non-Striker Picker */}
-              <AppText variant="subtitle2" weight="700" color="#0F172A" style={{ marginTop: 10 }}>
-                Non-Striker Batter
-              </AppText>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 6 }}>
-                {battingTeamPlayers
-                  .filter((p) => p.id !== startStrikerId)
-                  .map((p) => (
+                  <View style={styles.modalPickerRow}>
                     <TouchableOpacity
-                      key={p.id}
-                      onPress={() => setStartNonStrikerId(p.id)}
-                      style={[styles.playerSelectChip, startNonStrikerId === p.id && styles.playerSelectChipActive]}
+                      onPress={() => setStartTossWinnerId(currentMatch?.team1Id || 1)}
+                      style={[styles.modalPickPill, effTossWinner === currentMatch?.team1Id && styles.modalPickPillActive]}
                     >
-                      <AppText variant="caption" weight="800" color={startNonStrikerId === p.id ? '#1D4ED8' : '#0F172A'}>
-                        {p.displayName || p.fullName}
+                      <AppText variant="caption" weight="800" color={effTossWinner === currentMatch?.team1Id ? '#1D4ED8' : '#64748B'}>
+                        {currentMatch?.team1Name || 'Team 1'}
                       </AppText>
                     </TouchableOpacity>
-                  ))}
-              </ScrollView>
 
-              {/* Opening Bowler */}
-              <AppText variant="subtitle2" weight="700" color="#0F172A" style={{ marginTop: 10 }}>
-                Opening Bowler
-              </AppText>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 6 }}>
-                {bowlingTeamPlayers.map((p) => (
-                  <TouchableOpacity
-                    key={p.id}
-                    onPress={() => setStartBowlerId(p.id)}
-                    style={[styles.playerSelectChip, startBowlerId === p.id && styles.playerSelectChipActive]}
-                  >
-                    <AppText variant="caption" weight="800" color={startBowlerId === p.id ? '#1D4ED8' : '#0F172A'}>
-                      {p.displayName || p.fullName}
-                    </AppText>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
-            </ScrollView>
+                    <TouchableOpacity
+                      onPress={() => setStartTossWinnerId(currentMatch?.team2Id || 2)}
+                      style={[styles.modalPickPill, effTossWinner === currentMatch?.team2Id && styles.modalPickPillActive]}
+                    >
+                      <AppText variant="caption" weight="800" color={effTossWinner === currentMatch?.team2Id ? '#1D4ED8' : '#64748B'}>
+                        {currentMatch?.team2Name || 'Team 2'}
+                      </AppText>
+                    </TouchableOpacity>
+                  </View>
 
-            <AppButton
-              title="START LIVE SCORING 🚀"
-              onPress={handleStartMatchSubmit}
-              loading={submitting}
-              style={{ marginTop: 16 }}
-            />
+                  <View style={[styles.modalPickerRow, { marginTop: 6 }]}>
+                    <TouchableOpacity
+                      onPress={() => setStartTossDecision('Batting')}
+                      style={[styles.modalPickPill, startTossDecision === 'Batting' && styles.modalPickPillActive]}
+                    >
+                      <AppText variant="caption" weight="800" color={startTossDecision === 'Batting' ? '#1D4ED8' : '#64748B'}>
+                        Elected to Bat
+                      </AppText>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      onPress={() => setStartTossDecision('Bowling')}
+                      style={[styles.modalPickPill, startTossDecision === 'Bowling' && styles.modalPickPillActive]}
+                    >
+                      <AppText variant="caption" weight="800" color={startTossDecision === 'Bowling' ? '#1D4ED8' : '#64748B'}>
+                        Elected to Bowl
+                      </AppText>
+                    </TouchableOpacity>
+                  </View>
+
+                  {/* Striker Picker */}
+                  <AppText variant="subtitle2" weight="700" color="#0F172A" style={{ marginTop: 14 }}>
+                    Opening Striker ({effBattingTeamName || 'Batting Team'})
+                  </AppText>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 6 }}>
+                    {battingOptions.map((p) => (
+                      <TouchableOpacity
+                        key={p.id}
+                        onPress={() => setStartStrikerId(p.id)}
+                        style={[styles.playerSelectChip, startStrikerId === p.id && styles.playerSelectChipActive]}
+                      >
+                        <AppText variant="caption" weight="800" color={startStrikerId === p.id ? '#1D4ED8' : '#0F172A'}>
+                          {p.displayName || p.fullName}
+                        </AppText>
+                        <AppText variant="caption" color="#64748B" style={{ fontSize: 9 }}>
+                          {p.playingRole}
+                        </AppText>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+
+                  {/* Non-Striker Picker */}
+                  <AppText variant="subtitle2" weight="700" color="#0F172A" style={{ marginTop: 10 }}>
+                    Opening Non-Striker ({effBattingTeamName || 'Batting Team'})
+                  </AppText>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 6 }}>
+                    {battingOptions
+                      .filter((p) => p.id !== startStrikerId)
+                      .map((p) => (
+                        <TouchableOpacity
+                          key={p.id}
+                          onPress={() => setStartNonStrikerId(p.id)}
+                          style={[styles.playerSelectChip, startNonStrikerId === p.id && styles.playerSelectChipActive]}
+                        >
+                          <AppText variant="caption" weight="800" color={startNonStrikerId === p.id ? '#1D4ED8' : '#0F172A'}>
+                            {p.displayName || p.fullName}
+                          </AppText>
+                          <AppText variant="caption" color="#64748B" style={{ fontSize: 9 }}>
+                            {p.playingRole}
+                          </AppText>
+                        </TouchableOpacity>
+                      ))}
+                  </ScrollView>
+
+                  {/* Opening Bowler */}
+                  <AppText variant="subtitle2" weight="700" color="#0F172A" style={{ marginTop: 10 }}>
+                    Opening Bowler ({effBowlingTeamName || 'Bowling Team'})
+                  </AppText>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 6 }}>
+                    {bowlingOptions.map((p) => (
+                      <TouchableOpacity
+                        key={p.id}
+                        onPress={() => setStartBowlerId(p.id)}
+                        style={[styles.playerSelectChip, startBowlerId === p.id && styles.playerSelectChipActive]}
+                      >
+                        <AppText variant="caption" weight="800" color={startBowlerId === p.id ? '#1D4ED8' : '#0F172A'}>
+                          {p.displayName || p.fullName}
+                        </AppText>
+                        <AppText variant="caption" color="#64748B" style={{ fontSize: 9 }}>
+                          {p.playingRole}
+                        </AppText>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+
+                  <AppButton
+                    title="START LIVE SCORING 🚀"
+                    onPress={handleStartMatchSubmit}
+                    loading={submitting}
+                    style={{ marginTop: 16 }}
+                  />
+                </ScrollView>
+              );
+            })()}
           </View>
         </View>
       </Modal>
@@ -1180,20 +1341,25 @@ export const LiveScorerScreen: React.FC = () => {
             <View style={styles.modalHeader}>
               <View style={styles.titleIconRow}>
                 <AppIcon name="alert-triangle" size={18} color="#DC2626" />
-                <AppText variant="h3" weight="800" color="#DC2626">Fall of Wicket</AppText>
+                <View>
+                  <AppText variant="h3" weight="800" color="#DC2626">Fall of Wicket</AppText>
+                  <AppText variant="caption" color="#64748B">
+                    Dismissed: <AppText variant="caption" weight="800" color="#0F172A">{liveState?.striker?.playerName || 'Striker'}</AppText>
+                  </AppText>
+                </View>
               </View>
               <TouchableOpacity onPress={() => setShowWicketModal(false)}>
                 <AppIcon name="x" size={20} color="#64748B" />
               </TouchableOpacity>
             </View>
 
-            <ScrollView style={{ maxHeight: 380 }}>
+            <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false}>
               {/* Dismissal type */}
               <AppText variant="subtitle2" weight="700" color="#0F172A" style={{ marginTop: 8 }}>
                 Dismissal Mode
               </AppText>
               <View style={styles.wrapChipRow}>
-                {['Caught', 'Bowled', 'LBW', 'Run Out', 'Stumped', 'Hit Wicket'].map((mode) => (
+                {['Caught', 'Bowled', 'LBW', 'Run Out', 'Stumped', 'Hit Wicket', 'Retired'].map((mode) => (
                   <TouchableOpacity
                     key={mode}
                     onPress={() => setWicketType(mode)}
@@ -1210,10 +1376,18 @@ export const LiveScorerScreen: React.FC = () => {
               {(wicketType === 'Caught' || wicketType === 'Run Out' || wicketType === 'Stumped') && (
                 <>
                   <AppText variant="subtitle2" weight="700" color="#0F172A" style={{ marginTop: 12 }}>
-                    Fielder Involved
+                    Fielder Involved ({liveState?.bowlingTeamName || 'Bowling Team'})
                   </AppText>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 6 }}>
-                    {bowlingTeamPlayers.map((p) => (
+                    <TouchableOpacity
+                      onPress={() => setWicketFielderId(null)}
+                      style={[styles.playerSelectChip, !wicketFielderId && styles.playerSelectChipActive]}
+                    >
+                      <AppText variant="caption" weight="700" color={!wicketFielderId ? '#1D4ED8' : '#0F172A'}>
+                        Direct Hit / Keeper
+                      </AppText>
+                    </TouchableOpacity>
+                    {(bowlingTeamPlayers.length > 0 ? bowlingTeamPlayers : allPlayers).map((p) => (
                       <TouchableOpacity
                         key={p.id}
                         onPress={() => setWicketFielderId(p.id)}
@@ -1229,22 +1403,111 @@ export const LiveScorerScreen: React.FC = () => {
               )}
 
               {/* Incoming Batsman */}
-              <AppText variant="subtitle2" weight="700" color="#0F172A" style={{ marginTop: 12 }}>
-                Next Incoming Batter
-              </AppText>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 6 }}>
-                {battingTeamPlayers.map((p) => (
+              <View style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: '#F1F5F9', paddingTop: 8 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <AppText variant="subtitle2" weight="700" color="#0F172A">
+                    Next Incoming Batter ({liveState?.battingTeamName || 'Batting Team'})
+                  </AppText>
+                  <View style={{ flexDirection: 'row', gap: 6 }}>
+                    <TouchableOpacity
+                      onPress={() => setPlayerFilterTab('Team')}
+                      style={[styles.modalTabBtn, playerFilterTab === 'Team' && styles.modalTabBtnActive]}
+                    >
+                      <AppText variant="caption" weight="800" color={playerFilterTab === 'Team' ? '#FFFFFF' : '#475569'}>
+                        Squad
+                      </AppText>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => setPlayerFilterTab('All')}
+                      style={[styles.modalTabBtn, playerFilterTab === 'All' && styles.modalTabBtnActive]}
+                    >
+                      <AppText variant="caption" weight="800" color={playerFilterTab === 'All' ? '#FFFFFF' : '#475569'}>
+                        All ({allPlayers.length})
+                      </AppText>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                {/* Search input for incoming batter */}
+                <AppInput
+                  placeholder="Search player by name or role..."
+                  value={playerSearchQuery}
+                  onChangeText={setPlayerSearchQuery}
+                  clearable
+                  leftIcon="search"
+                  containerStyle={{ marginTop: 6, marginBottom: 4 }}
+                />
+
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 6 }}>
+                  {getFilteredModalPlayers(battingTeamPlayers, playerFilterTab, playerSearchQuery).map((p) => {
+                    const status = getBatsmanStatus(p.id);
+                    const isSelected = incomingBatsmanId === p.id;
+                    return (
+                      <TouchableOpacity
+                        key={p.id}
+                        disabled={status.disabled}
+                        onPress={() => setIncomingBatsmanId(p.id)}
+                        style={[
+                          styles.playerSelectChip,
+                          isSelected && styles.playerSelectChipActive,
+                          status.disabled && { opacity: 0.45, backgroundColor: '#F1F5F9' },
+                        ]}
+                      >
+                        <AppText
+                          variant="caption"
+                          weight="700"
+                          color={isSelected ? '#1D4ED8' : status.isOut ? '#DC2626' : '#0F172A'}
+                        >
+                          {p.displayName || p.fullName}
+                        </AppText>
+                        <AppText variant="caption" color={status.isOut ? '#DC2626' : '#64748B'} style={{ fontSize: 9 }}>
+                          {status.status === 'OUT' ? 'OUT' : status.status === 'STRIKER' ? 'ON STRIKE' : status.status === 'NON_STRIKER' ? 'NON-STRIKER' : p.playingRole}
+                        </AppText>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+
+              {/* Who takes Strike for the next ball? */}
+              <View style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: '#F1F5F9', paddingTop: 8 }}>
+                <AppText variant="subtitle2" weight="700" color="#0F172A">
+                  Who takes Strike for the next ball?
+                </AppText>
+                <View style={styles.strikeSelectorRow}>
                   <TouchableOpacity
-                    key={p.id}
-                    onPress={() => setIncomingBatsmanId(p.id)}
-                    style={[styles.playerSelectChip, incomingBatsmanId === p.id && styles.playerSelectChipActive]}
+                    onPress={() => setNextStrikePosition('Incoming')}
+                    style={[
+                      styles.strikeOptionPill,
+                      nextStrikePosition === 'Incoming' && styles.strikeOptionPillActive,
+                    ]}
                   >
-                    <AppText variant="caption" weight="700" color={incomingBatsmanId === p.id ? '#1D4ED8' : '#0F172A'}>
-                      {p.displayName || p.fullName}
+                    <AppText
+                      variant="caption"
+                      weight="800"
+                      color={nextStrikePosition === 'Incoming' ? '#0F766E' : '#475569'}
+                    >
+                      🏏 Incoming Batter (On Strike)
                     </AppText>
                   </TouchableOpacity>
-                ))}
-              </ScrollView>
+
+                  <TouchableOpacity
+                    onPress={() => setNextStrikePosition('NonStriker')}
+                    style={[
+                      styles.strikeOptionPill,
+                      nextStrikePosition === 'NonStriker' && styles.strikeOptionPillActive,
+                    ]}
+                  >
+                    <AppText
+                      variant="caption"
+                      weight="800"
+                      color={nextStrikePosition === 'NonStriker' ? '#0F766E' : '#475569'}
+                    >
+                      🔄 Non-Striker Partner
+                    </AppText>
+                  </TouchableOpacity>
+                </View>
+              </View>
             </ScrollView>
 
             <AppButton
@@ -1265,28 +1528,76 @@ export const LiveScorerScreen: React.FC = () => {
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
-              <AppText variant="h3" weight="800" color="#0F172A">Select Bowler</AppText>
+              <View>
+                <AppText variant="h3" weight="800" color="#0F172A">Select Bowler</AppText>
+                <AppText variant="caption" color="#64748B">{liveState?.bowlingTeamName || 'Bowling Team'}</AppText>
+              </View>
               <TouchableOpacity onPress={() => setShowBowlerModal(false)}>
                 <AppIcon name="x" size={20} color="#64748B" />
               </TouchableOpacity>
             </View>
 
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 6, marginVertical: 6 }}>
+              <TouchableOpacity
+                onPress={() => setPlayerFilterTab('Team')}
+                style={[styles.modalTabBtn, playerFilterTab === 'Team' && styles.modalTabBtnActive]}
+              >
+                <AppText variant="caption" weight="800" color={playerFilterTab === 'Team' ? '#FFFFFF' : '#475569'}>
+                  Bowling Squad
+                </AppText>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => setPlayerFilterTab('All')}
+                style={[styles.modalTabBtn, playerFilterTab === 'All' && styles.modalTabBtnActive]}
+              >
+                <AppText variant="caption" weight="800" color={playerFilterTab === 'All' ? '#FFFFFF' : '#475569'}>
+                  All Players ({allPlayers.length})
+                </AppText>
+              </TouchableOpacity>
+            </View>
+
+            <AppInput
+              placeholder="Search bowler by name or role..."
+              value={playerSearchQuery}
+              onChangeText={setPlayerSearchQuery}
+              clearable
+              leftIcon="search"
+              containerStyle={{ marginBottom: 6 }}
+            />
+
             <ScrollView nestedScrollEnabled style={{ maxHeight: 320 }} showsVerticalScrollIndicator={false}>
-              {bowlingTeamPlayers.map((item) => (
-                <TouchableOpacity
-                  key={item.id}
-                  onPress={() => handleChangeBowler(item.id)}
-                  style={styles.modalPlayerItem}
-                >
-                  <View>
-                    <AppText variant="body2" weight="800" color="#0F172A">
-                      {item.fullName || item.displayName}
-                    </AppText>
-                    <AppText variant="caption" color="#64748B">{item.playingRole || 'Bowler'}</AppText>
-                  </View>
-                  <AppIcon name="chevron-right" size={16} color="#94A3B8" />
-                </TouchableOpacity>
-              ))}
+              {getFilteredModalPlayers(bowlingTeamPlayers, playerFilterTab, playerSearchQuery).map((item) => {
+                const prevBowling = liveState?.inningsBowlers?.find((b) => b.playerId === item.id);
+                const isCurrent = liveState?.currentBowler?.playerId === item.id;
+                return (
+                  <TouchableOpacity
+                    key={item.id}
+                    onPress={() => {
+                      setShowBowlerModal(false);
+                      setPlayerSearchQuery('');
+                      handleChangeBowler(item.id);
+                    }}
+                    style={[styles.modalPlayerItem, isCurrent && { backgroundColor: '#F0FDF4' }]}
+                  >
+                    <View>
+                      <AppText variant="body2" weight="800" color={isCurrent ? '#16A34A' : '#0F172A'}>
+                        {item.fullName || item.displayName} {isCurrent ? '⚡ (Current)' : ''}
+                      </AppText>
+                      <AppText variant="caption" color="#64748B">
+                        {item.playingRole || 'Bowler'} {item.teamName ? `• ${item.teamName}` : ''}
+                      </AppText>
+                    </View>
+                    <View style={{ alignItems: 'flex-end' }}>
+                      {prevBowling && (
+                        <AppText variant="caption" weight="700" color="#0F766E">
+                          {prevBowling.wickets}-{prevBowling.runsConceded} ({prevBowling.overs} ov)
+                        </AppText>
+                      )}
+                      <AppIcon name="chevron-right" size={16} color="#94A3B8" />
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
             </ScrollView>
           </View>
         </View>
@@ -1299,30 +1610,94 @@ export const LiveScorerScreen: React.FC = () => {
         <View style={styles.modalBackdrop}>
           <View style={styles.modalCard}>
             <View style={styles.modalHeader}>
-              <AppText variant="h3" weight="800" color="#0F172A">
-                Select {batsmanPosition}
-              </AppText>
+              <View>
+                <AppText variant="h3" weight="800" color="#0F172A">
+                  Select {batsmanPosition}
+                </AppText>
+                <AppText variant="caption" color="#64748B">{liveState?.battingTeamName || 'Batting Team'}</AppText>
+              </View>
               <TouchableOpacity onPress={() => setShowBatsmanModal(false)}>
                 <AppIcon name="x" size={20} color="#64748B" />
               </TouchableOpacity>
             </View>
 
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 6, marginVertical: 6 }}>
+              <TouchableOpacity
+                onPress={() => setPlayerFilterTab('Team')}
+                style={[styles.modalTabBtn, playerFilterTab === 'Team' && styles.modalTabBtnActive]}
+              >
+                <AppText variant="caption" weight="800" color={playerFilterTab === 'Team' ? '#FFFFFF' : '#475569'}>
+                  Batting Squad
+                </AppText>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => setPlayerFilterTab('All')}
+                style={[styles.modalTabBtn, playerFilterTab === 'All' && styles.modalTabBtnActive]}
+              >
+                <AppText variant="caption" weight="800" color={playerFilterTab === 'All' ? '#FFFFFF' : '#475569'}>
+                  All Players ({allPlayers.length})
+                </AppText>
+              </TouchableOpacity>
+            </View>
+
+            <AppInput
+              placeholder="Search batter by name or role..."
+              value={playerSearchQuery}
+              onChangeText={setPlayerSearchQuery}
+              clearable
+              leftIcon="search"
+              containerStyle={{ marginBottom: 6 }}
+            />
+
             <ScrollView nestedScrollEnabled style={{ maxHeight: 320 }} showsVerticalScrollIndicator={false}>
-              {battingTeamPlayers.map((item) => (
-                <TouchableOpacity
-                  key={item.id}
-                  onPress={() => handleChangeBatsman(item.id)}
-                  style={styles.modalPlayerItem}
-                >
-                  <View>
-                    <AppText variant="body2" weight="800" color="#0F172A">
-                      {item.fullName || item.displayName}
-                    </AppText>
-                    <AppText variant="caption" color="#64748B">{item.playingRole || 'Batter'}</AppText>
-                  </View>
-                  <AppIcon name="chevron-right" size={16} color="#94A3B8" />
-                </TouchableOpacity>
-              ))}
+              {getFilteredModalPlayers(battingTeamPlayers, playerFilterTab, playerSearchQuery).map((item) => {
+                const status = getBatsmanStatus(item.id);
+                return (
+                  <TouchableOpacity
+                    key={item.id}
+                    disabled={status.disabled}
+                    onPress={() => {
+                      setShowBatsmanModal(false);
+                      setPlayerSearchQuery('');
+                      handleChangeBatsman(item.id);
+                    }}
+                    style={[
+                      styles.modalPlayerItem,
+                      status.disabled && { opacity: 0.45, backgroundColor: '#F8FAFC' },
+                    ]}
+                  >
+                    <View>
+                      <AppText
+                        variant="body2"
+                        weight="800"
+                        color={status.isOut ? '#DC2626' : '#0F172A'}
+                      >
+                        {item.fullName || item.displayName}
+                      </AppText>
+                      <AppText variant="caption" color="#64748B">
+                        {item.playingRole || 'Batter'} {item.teamName ? `• ${item.teamName}` : ''}
+                      </AppText>
+                    </View>
+                    <View style={{ alignItems: 'flex-end' }}>
+                      <View
+                        style={[
+                          styles.statusBadge,
+                          status.isOut ? styles.statusBadgeOut : status.disabled ? styles.statusBadgePitch : styles.statusBadgeAvailable,
+                        ]}
+                      >
+                        <AppText
+                          variant="caption"
+                          weight="700"
+                          color={status.isOut ? '#DC2626' : status.disabled ? '#2563EB' : '#16A34A'}
+                          style={{ fontSize: 10 }}
+                        >
+                          {status.label}
+                        </AppText>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
             </ScrollView>
           </View>
         </View>
@@ -1807,6 +2182,63 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: '#F1F5F9',
+  },
+  modalTabsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginVertical: 4,
+  },
+  modalTabBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
+  },
+  modalTabBtnActive: {
+    backgroundColor: '#0F766E',
+    borderColor: '#0F766E',
+  },
+  strikeSelectorRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 6,
+  },
+  strikeOptionPill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    backgroundColor: '#F8FAFC',
+  },
+  strikeOptionPillActive: {
+    backgroundColor: '#CCFBF1',
+    borderColor: '#0D9488',
+  },
+  statusBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1,
+  },
+  statusBadgeOut: {
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FECACA',
+  },
+  statusBadgePitch: {
+    backgroundColor: '#EFF6FF',
+    borderColor: '#BFDBFE',
+  },
+  statusBadgeAvailable: {
+    backgroundColor: '#F0FDF4',
+    borderColor: '#BBF7D0',
   },
 });
 

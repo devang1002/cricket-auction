@@ -11,9 +11,12 @@ import {
   ChevronDown,
   Coins,
   Sparkles,
-  Radio
+  Radio,
+  Sun,
+  Moon
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { useTheme } from '../../contexts/CricketHeroesSettingsContext';
 import { useScorerAccess } from '../../hooks/useScorerAccess';
 import { formatRoleType } from '../../utils/formatters';
 import { CricketAuctionLogo } from './CricketAuctionLogo';
@@ -21,6 +24,7 @@ import { CricketAuctionLogo } from './CricketAuctionLogo';
 export const Navbar: React.FC = () => {
   const { user, logout, isSuperAdmin, isAdmin, isAuctioneer, isTeamManager, isViewer, canOrganizeMatches } = useAuth();
   const { canAccessScorerMenu } = useScorerAccess();
+  const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const [showUserMenu, setShowUserMenu] = useState(false);
 
@@ -84,6 +88,20 @@ export const Navbar: React.FC = () => {
               <span className="text-[10px] bg-black/20 text-white px-2 py-0.5 rounded-full font-mono">PLAYER</span>
             </Link>
           ) : null}
+
+          {/* Theme Toggle Button */}
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className={`p-2 rounded-full border transition-all shadow-xs cursor-pointer shrink-0 ${
+              isDark 
+                ? 'bg-slate-900 border-slate-700 text-indigo-400 hover:bg-slate-800' 
+                : 'bg-slate-100/90 border-slate-200/90 text-amber-500 hover:bg-slate-200/90'
+            }`}
+            title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+          >
+            {isDark ? <Moon className="w-4 h-4 text-indigo-400" /> : <Sun className="w-4 h-4 text-amber-500" />}
+          </button>
 
           {/* User Profile Pill Capsule (Light Mode) */}
           {user ? (
