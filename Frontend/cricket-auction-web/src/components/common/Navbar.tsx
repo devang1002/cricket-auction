@@ -87,11 +87,11 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
             </Link>
           ) : isTeamManager ? (
             <Link
-              to="/team/dashboard"
+              to="/register-franchise"
               className="hidden sm:flex items-center space-x-1.5 px-4 py-2 text-xs font-bold rounded-full bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-600 text-slate-950 hover:from-amber-400 hover:to-yellow-300 shadow-md shadow-amber-500/20 border border-amber-300/40 transition transform hover:-translate-y-0.5 active:translate-y-0"
-              title="Franchise Bidding & Purse Console"
+              title="Franchise Tournaments & Entry"
             >
-              <Coins className="w-3.5 h-3.5 text-slate-950" />
+              <Trophy className="w-3.5 h-3.5 text-slate-950" />
               <span>💼 Franchise Console</span>
               <span className="text-[10px] bg-black/20 text-slate-950 px-2 py-0.5 rounded-full font-mono font-black">FRANCHISE</span>
             </Link>
@@ -162,18 +162,18 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
                   {(isTeamManager || hasAdmin) && (
                     <>
                       <Link
-                        to="/team/dashboard"
+                        to="/register-franchise"
                         onClick={() => setShowUserMenu(false)}
                         className="block px-4 py-2 text-xs text-amber-400 hover:bg-slate-900 hover:text-amber-300 font-semibold transition"
                       >
-                        💼 Franchise Purse & Bids
+                        🏆 Tournaments & Entry
                       </Link>
                       <Link
-                        to="/team/squad"
+                        to="/admin/seasons"
                         onClick={() => setShowUserMenu(false)}
                         className="block px-4 py-2 text-xs text-slate-300 hover:bg-slate-900 hover:text-white font-semibold transition"
                       >
-                        👥 Squad & Captaincy
+                        📅 Seasons & Leagues
                       </Link>
                     </>
                   )}

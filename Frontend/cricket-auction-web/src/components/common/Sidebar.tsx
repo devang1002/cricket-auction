@@ -7,18 +7,13 @@ import {
   UserCheck, 
   Calendar, 
   Sliders, 
-  ShieldAlert, 
-  BarChart3, 
   Trophy, 
-  Coins, 
-  UserMinus, 
   Sparkles,
   Layers,
   ChevronDown,
   ChevronRight,
   Radio,
   Swords,
-  GitCompare,
   Settings,
   Flame,
   ShieldCheck,
@@ -257,20 +252,21 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
                 isLive ? 'text-red-400' : 'text-amber-400'
               )}
 
-              {/* FRANCHISE CONSOLE: Exclusively for Franchise Managers (or Admins) */}
-              {(isTeamManager || hasAdmin) && (
+              {/* FRANCHISE CONSOLE: Exclusively for Franchise Managers */}
+              {isTeamManager && !hasAdmin && (
                 <div className="pt-2">
                   <div className="px-2 text-[10px] font-bold text-amber-400 uppercase tracking-wider mb-1 font-mono flex items-center justify-between">
                     <span>Franchise Console</span>
                     <span className="text-[9px] bg-amber-500/20 px-1.5 py-0.2 rounded text-amber-300 border border-amber-500/30 font-bold">TEAM</span>
                   </div>
-                  {renderAuctionItem('/team/dashboard', 'Purse & Bids', Coins, false, undefined, 'text-amber-400')}
-                  {renderAuctionItem('/team/squad', 'Squad & Captaincy', Users, false, undefined, 'text-emerald-400')}
+                  {renderAuctionItem('/register-franchise', 'Tournaments & Entry', Trophy, false, undefined, 'text-sky-400')}
+                  {renderAuctionItem('/admin/seasons', 'Seasons & Leagues', Calendar, false, undefined, 'text-sky-400')}
+                  {renderAuctionItem('/admin/auctions', 'Auctions & Queues', Layers, false, undefined, 'text-purple-400')}
                 </div>
               )}
 
-              {/* PLAYER PORTAL: Exclusively for Players/Viewers (and Admins for testing) */}
-              {(isViewer || hasAdmin) && (
+              {/* PLAYER PORTAL: Exclusively for Players/Viewers */}
+              {isViewer && !hasAdmin && (
                 <div className="pt-2">
                   <div className="px-2 text-[10px] font-bold text-emerald-400 uppercase tracking-wider mb-1 font-mono flex items-center justify-between">
                     <span>Player Portal</span>
@@ -278,6 +274,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
                   </div>
                   {renderAuctionItem('/player/my-hub', 'My Profile & Hub', Sparkles, false, undefined, 'text-emerald-400')}
                   {renderAuctionItem('/league-register', 'League Registration', Trophy, false, undefined, 'text-amber-400')}
+                  {renderAuctionItem('/admin/seasons', 'Seasons & Leagues', Calendar, false, undefined, 'text-sky-400')}
+                  {renderAuctionItem('/admin/auctions', 'Auctions & Queues', Layers, false, undefined, 'text-purple-400')}
                 </div>
               )}
 
@@ -288,8 +286,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
                 </div>
                 {renderAuctionItem('/gallery/players', 'Player Pool', UserCheck, false, undefined, 'text-emerald-400')}
                 {renderAuctionItem('/gallery/teams', 'Franchises', Users, false, undefined, 'text-sky-400')}
-                {renderAuctionItem('/leaderboard', 'Leaderboard', Trophy, false, undefined, 'text-yellow-400')}
-                {renderAuctionItem('/analytics', 'Analytics & Reports', BarChart3, false, undefined, 'text-cyan-400')}
               </div>
 
               {/* AUCTION ADMIN SUBMENU: ONLY SuperAdmin & Admin */}
@@ -303,9 +299,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
                   {renderAuctionItem('/admin/auctions', 'Auctions & Queues', Layers, false, undefined, 'text-purple-400')}
                   {renderAuctionItem('/admin/players', 'Auction Players', UserCheck, false, undefined, 'text-cyan-400')}
                   {renderAuctionItem('/admin/registrations', 'Player Approvals', ShieldCheck, false, undefined, 'text-emerald-400')}
-                  {renderAuctionItem('/admin/retentions', 'Retentions & Releases', UserMinus, false, undefined, 'text-rose-400')}
                   {renderAuctionItem('/admin/rules', 'Auction Rules Engine', Sliders, false, undefined, 'text-amber-400')}
-                  {isSuperAdmin && renderAuctionItem('/admin/audit-logs', 'Audit Logs', ShieldAlert, false, undefined, 'text-red-400')}
+                  {renderAuctionItem('/register-franchise', 'Franchise Registration', Trophy, false, undefined, 'text-amber-400')}
+                  {renderAuctionItem('/league-register', 'Player Registration', UserCheck, false, undefined, 'text-emerald-400')}
                 </div>
               )}
             </div>
@@ -378,7 +374,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
                   'text-blue-400'
                 )}
 
-                {canOrganizeMatches && (
+                {(canOrganizeMatches || isViewer || isTeamManager || hasAdmin) && (
                   <>
                     {renderHeroesItem('/heroes/admin/tournaments', 'Tournaments & Leagues', Trophy, false, undefined, 'text-amber-400')}
                     {renderHeroesItem('/heroes/admin/teams', 'Squads & Rosters', Users, false, undefined, 'text-cyan-400')}
@@ -389,7 +385,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
               {/* Public CricHeroes features: Available to ALL (Players, Franchises, Public) */}
               {renderHeroesItem('/heroes/matches', 'Matches & Fixtures', Swords, false, undefined, 'text-emerald-400')}
               {renderHeroesItem('/heroes/players', 'Players Directory', UserCheck, false, undefined, 'text-emerald-400')}
-              {renderHeroesItem('/heroes/compare', 'Compare Players', GitCompare, false, undefined, 'text-rose-400')}
               {renderHeroesItem('/heroes/tournaments', 'Browse Tournaments', Trophy, false, undefined, 'text-yellow-400')}
 
               {/* CRICHEROES ADMIN SUBMENU: ONLY SuperAdmin & Admin */}

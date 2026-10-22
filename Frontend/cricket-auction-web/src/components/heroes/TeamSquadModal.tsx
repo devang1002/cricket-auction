@@ -74,6 +74,10 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
   const [removeConfirmPlayer, setRemoveConfirmPlayer] = useState<Player | null>(null);
   const [removing, setRemoving] = useState(false);
 
+  // Playing 11 State
+  const [playing11Ids, setPlaying11Ids] = useState<number[]>([]);
+  const [savingPlaying11, setSavingPlaying11] = useState<boolean>(false);
+
   const fetchTeamDetails = async () => {
     if (!teamId) return;
     try {
@@ -81,7 +85,13 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
       const res = await cricketApi.getTeamById(teamId);
       if (res.data.success && res.data.data) {
         setTeam(res.data.data);
-        setSquad(res.data.data.squad || []);
+        const sq = res.data.data.squad || [];
+        setSquad(sq);
+        // Sync Playing 11 IDs
+        const p11 = res.data.data.playing11Ids && res.data.data.playing11Ids.length > 0
+          ? res.data.data.playing11Ids
+          : sq.filter(p => p.isPlaying11).map(p => p.id);
+        setPlaying11Ids(p11);
       }
     } catch (err) {
       console.error('Error fetching team squad:', err);
@@ -92,7 +102,7 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
 
   const fetchAllAvailablePlayers = async () => {
     try {
-      const res = await cricketApi.getPlayers({ pageSize: 150, isActive: true });
+      const res = await cricketApi.getPlayers({ pageSize: 1000, isActive: true });
       if (res.data.success && res.data.data) {
         setAllPlayers((res.data.data.items || []).filter((p) => p.isActive !== false));
       }
@@ -150,6 +160,11 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
       const res = await cricketApi.removePlayerFromTeam(teamId, removeConfirmPlayer.id);
       if (res.data.success) {
         setMessage({ type: 'success', text: `${removeConfirmPlayer.displayName} removed from squad.` });
+        if (playing11Ids.includes(removeConfirmPlayer.id)) {
+          const nextP11 = playing11Ids.filter(id => id !== removeConfirmPlayer.id);
+          setPlaying11Ids(nextP11);
+          await cricketApi.setPlaying11(teamId, nextP11).catch(() => {});
+        }
         setRemoveConfirmPlayer(null);
         fetchTeamDetails();
         if (onSquadUpdated) onSquadUpdated();
@@ -160,6 +175,138 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
       setMessage({ type: 'error', text: err?.response?.data?.message || 'Error removing player' });
     } finally {
       setRemoving(false);
+    }
+  };
+
+  // Toggle Player in Playing 11
+  const handleTogglePlaying11 = async (playerId: number) => {
+    if (!teamId) return;
+    try {
+      setSavingPlaying11(true);
+      let newIds: number[];
+      const isCurrentlyIn = playing11Ids.includes(playerId);
+
+      if (isCurrentlyIn) {
+        newIds = playing11Ids.filter(id => id !== playerId);
+      } else {
+        if (playing11Ids.length >= 11) {
+          setMessage({
+            type: 'error',
+            text: 'Playing 11 is full (11 players). Please deselect a player before selecting another.'
+          });
+          setSavingPlaying11(false);
+          return;
+        }
+        newIds = [...playing11Ids, playerId];
+      }
+
+      setPlaying11Ids(newIds);
+      setSquad(prev => prev.map(p => ({
+        ...p,
+        isPlaying11: newIds.includes(p.id)
+      })));
+
+      const res = await cricketApi.setPlaying11(teamId, newIds);
+      if (res.data.success) {
+        const playerName = squad.find(p => p.id === playerId)?.displayName || 'Player';
+        if (isCurrentlyIn) {
+          setMessage({
+            type: 'success',
+            text: `${playerName} removed from Playing 11 (${newIds.length}/11 selected).`
+          });
+        } else if (newIds.length === 11) {
+          setMessage({
+            type: 'success',
+            text: `🎉 Playing 11 complete with 11 players! These players will be used for match scoring.`
+          });
+        } else {
+          setMessage({
+            type: 'success',
+            text: `${playerName} added to Playing 11 (${newIds.length}/11 selected).`
+          });
+        }
+        if (onSquadUpdated) onSquadUpdated();
+      } else {
+        setMessage({ type: 'error', text: res.data.message || 'Failed to update Playing 11' });
+        fetchTeamDetails();
+      }
+    } catch (err: any) {
+      setMessage({ type: 'error', text: err?.response?.data?.message || 'Error updating Playing 11' });
+      fetchTeamDetails();
+    } finally {
+      setSavingPlaying11(false);
+    }
+  };
+
+  // Auto Pick 11 (picks balanced XI from current squad)
+  const handleAutoPick11 = async () => {
+    if (!teamId || squad.length === 0) return;
+    try {
+      setSavingPlaying11(true);
+      const picked: number[] = [];
+      const activeSquad = squad.filter(p => p.isActive !== false);
+
+      // 1. Pick 1 Wicket Keeper if available
+      const keepers = activeSquad.filter(p => p.playingRole === 'Wicket Keeper');
+      if (keepers.length > 0) picked.push(keepers[0].id);
+
+      // 2. Pick top 4 Batsmen
+      const batsmen = activeSquad.filter(p => p.playingRole === 'Batsman' && !picked.includes(p.id));
+      batsmen.slice(0, 4).forEach(p => picked.push(p.id));
+
+      // 3. Pick top 2 All-Rounders
+      const allRounders = activeSquad.filter(p => p.playingRole === 'All-Rounder' && !picked.includes(p.id));
+      allRounders.slice(0, 2).forEach(p => picked.push(p.id));
+
+      // 4. Pick top 4 Bowlers
+      const bowlers = activeSquad.filter(p => p.playingRole === 'Bowler' && !picked.includes(p.id));
+      bowlers.slice(0, 4).forEach(p => picked.push(p.id));
+
+      // 5. Fill remaining up to 11 with highest HeroScore remaining
+      const remaining = activeSquad
+        .filter(p => !picked.includes(p.id))
+        .sort((a, b) => (b.heroScore || 0) - (a.heroScore || 0));
+
+      while (picked.length < 11 && remaining.length > 0) {
+        const next = remaining.shift();
+        if (next) picked.push(next.id);
+      }
+
+      setPlaying11Ids(picked);
+      setSquad(prev => prev.map(p => ({
+        ...p,
+        isPlaying11: picked.includes(p.id)
+      })));
+
+      const res = await cricketApi.setPlaying11(teamId, picked);
+      if (res.data.success) {
+        setMessage({
+          type: 'success',
+          text: `⚡ Auto-selected ${picked.length} players for Playing 11 based on squad balance!`
+        });
+        if (onSquadUpdated) onSquadUpdated();
+      }
+    } catch (err: any) {
+      setMessage({ type: 'error', text: 'Error auto-picking Playing 11' });
+    } finally {
+      setSavingPlaying11(false);
+    }
+  };
+
+  // Clear Playing 11
+  const handleClearPlaying11 = async () => {
+    if (!teamId) return;
+    try {
+      setSavingPlaying11(true);
+      setPlaying11Ids([]);
+      setSquad(prev => prev.map(p => ({ ...p, isPlaying11: false })));
+      await cricketApi.setPlaying11(teamId, []);
+      setMessage({ type: 'success', text: 'Playing 11 selection cleared.' });
+      if (onSquadUpdated) onSquadUpdated();
+    } catch (err: any) {
+      setMessage({ type: 'error', text: 'Failed to clear Playing 11' });
+    } finally {
+      setSavingPlaying11(false);
     }
   };
 
@@ -279,7 +426,9 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
       p.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.displayName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (p.playingRole && p.playingRole.toLowerCase().includes(searchQuery.toLowerCase()));
-    const matchesRole = roleFilter === 'ALL' || p.playingRole === roleFilter;
+    const matchesRole =
+      roleFilter === 'ALL' ||
+      (roleFilter === 'Playing 11' ? playing11Ids.includes(p.id) : p.playingRole === roleFilter);
     return matchesSearch && matchesRole;
   });
 
@@ -312,6 +461,13 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-[10px] font-black">
                   👥 {squad.length} Players in Squad
+                </span>
+                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black flex items-center gap-1 border ${
+                  playing11Ids.length === 11
+                    ? 'bg-amber-500/20 border-amber-500/40 text-amber-300 shadow-sm'
+                    : 'bg-indigo-500/20 border-indigo-500/30 text-indigo-300'
+                }`}>
+                  ⭐ Playing 11: {playing11Ids.length}/11 Selected
                 </span>
               </div>
               <h2 className="text-xl sm:text-2xl font-black text-white leading-tight mt-1">
@@ -456,19 +612,51 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-            {['ALL', 'Batsman', 'Bowler', 'All-Rounder', 'Wicket Keeper'].map((r) => (
+            {['ALL', 'Playing 11', 'Batsman', 'Bowler', 'All-Rounder', 'Wicket Keeper'].map((r) => {
+              const isSelected = roleFilter === r;
+              let label = r === 'ALL' ? 'All Roles' : r;
+              if (r === 'Playing 11') {
+                label = `⭐ Playing 11 (${playing11Ids.length}/11)`;
+              }
+              return (
+                <button
+                  key={r}
+                  onClick={() => setRoleFilter(r)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+                    isSelected
+                      ? r === 'Playing 11'
+                        ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30'
+                        : 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
+                      : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Quick XI Actions */}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleAutoPick11}
+              disabled={savingPlaying11 || squad.length < 11}
+              title="Automatically pick a balanced 11 players"
+              className="px-2.5 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-bold flex items-center gap-1 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            >
+              <Zap className="w-3.5 h-3.5 text-amber-400" />
+              <span>Auto Pick 11</span>
+            </button>
+            {playing11Ids.length > 0 && (
               <button
-                key={r}
-                onClick={() => setRoleFilter(r)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
-                  roleFilter === r
-                    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
-                    : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
-                }`}
+                onClick={handleClearPlaying11}
+                disabled={savingPlaying11}
+                title="Clear selected Playing 11"
+                className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 border border-slate-700 hover:border-rose-500/30 text-xs font-bold transition-all cursor-pointer"
               >
-                {r === 'ALL' ? 'All Roles' : r}
+                Clear
               </button>
-            ))}
+            )}
           </div>
         </div>
 
@@ -492,11 +680,16 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredSquad.map((player) => {
                 const isCaptain = team?.captain === player.displayName || team?.captain === player.fullName;
+                const isInPlaying11 = playing11Ids.includes(player.id) || player.isPlaying11;
                 return (
                   <div
                     key={player.id}
                     className={`rounded-2xl p-4 border transition-all flex flex-col justify-between space-y-3 relative group shadow-lg ${
-                      isCaptain
+                      isInPlaying11
+                        ? isCaptain
+                          ? 'bg-gradient-to-br from-amber-500/10 via-emerald-950/20 to-slate-950 border-emerald-500/50 shadow-emerald-500/10 ring-1 ring-emerald-500/30'
+                          : 'bg-gradient-to-br from-emerald-950/25 via-slate-950 to-slate-950 border-emerald-500/40 shadow-emerald-500/5'
+                        : isCaptain
                         ? 'bg-gradient-to-br from-amber-500/10 via-slate-950 to-slate-950 border-amber-500/40 shadow-amber-500/5'
                         : 'bg-slate-950/80 border-slate-800 hover:border-slate-700'
                     }`}
@@ -518,13 +711,18 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
                         </div>
 
                         <div>
-                          <div className="flex items-center gap-1.5">
+                          <div className="flex items-center gap-1.5 flex-wrap">
                             <h4 className="font-bold text-white text-sm leading-tight">
                               {player.displayName || player.fullName}
                             </h4>
                             {isCaptain && (
                               <span className="px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 text-[10px] font-black">
                                 (C)
+                              </span>
+                            )}
+                            {isInPlaying11 && (
+                              <span className="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[9px] font-black tracking-wider">
+                                XI
                               </span>
                             )}
                           </div>
@@ -556,33 +754,63 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
                     </div>
 
                     {/* Bottom: Action Buttons */}
-                    <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2">
-                      {!isCaptain ? (
+                    <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-1.5 flex-wrap">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {/* Playing 11 Toggle Button */}
                         <button
-                          onClick={() => handleSetCaptain(player)}
-                          title="Set as Captain"
-                          className="px-2 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-bold flex items-center gap-1 transition-colors"
+                          type="button"
+                          onClick={() => handleTogglePlaying11(player.id)}
+                          disabled={savingPlaying11}
+                          title={isInPlaying11 ? "Click to remove from Playing 11" : "Click to add to Playing 11"}
+                          className={`px-2.5 py-1 rounded-lg text-[10px] font-black flex items-center gap-1 transition-all border cursor-pointer ${
+                            isInPlaying11
+                              ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-md shadow-emerald-500/20 hover:bg-emerald-400'
+                              : 'bg-slate-800/90 hover:bg-emerald-600/20 text-slate-300 hover:text-emerald-300 border-slate-700 hover:border-emerald-500/40'
+                          }`}
                         >
-                          <Crown className="w-3 h-3" /> Set Captain
+                          {isInPlaying11 ? (
+                            <>
+                              <CheckCircle2 className="w-3 h-3 text-slate-950" />
+                              <span>Playing 11</span>
+                            </>
+                          ) : (
+                            <>
+                              <Plus className="w-3 h-3" />
+                              <span>+ Playing 11</span>
+                            </>
+                          )}
                         </button>
-                      ) : (
-                        <span className="text-[10px] font-black text-amber-400 flex items-center gap-1">
-                          <Crown className="w-3 h-3" /> Team Captain
-                        </span>
-                      )}
 
-                      <div className="flex items-center gap-1.5 ml-auto">
+                        {!isCaptain ? (
+                          <button
+                            type="button"
+                            onClick={() => handleSetCaptain(player)}
+                            title="Set as Captain"
+                            className="px-2 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                          >
+                            <Crown className="w-3 h-3" /> Captain
+                          </button>
+                        ) : (
+                          <span className="text-[10px] font-black text-amber-400 flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/20">
+                            <Crown className="w-3 h-3" /> Captain
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1 ml-auto">
                         <button
+                          type="button"
                           onClick={() => handleOpenEditPlayer(player)}
                           title="Edit Player Details"
-                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 hover:text-white text-slate-300 transition-colors"
+                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 hover:text-white text-slate-300 transition-colors cursor-pointer"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
                         <button
+                          type="button"
                           onClick={() => setRemoveConfirmPlayer(player)}
                           title="Remove from Team Squad"
-                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 hover:text-white text-slate-300 transition-colors"
+                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 hover:text-white text-slate-300 transition-colors cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -596,14 +824,18 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="bg-slate-900 border-t border-slate-800 p-4 sm:px-6 flex items-center justify-between shrink-0">
-          <div className="text-xs text-slate-400">
-            Total Squad: <strong className="text-white">{squad.length} Players</strong>
+        <div className="bg-slate-900 border-t border-slate-800 p-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
+          <div className="text-xs text-slate-400 flex items-center gap-2 sm:gap-3 flex-wrap">
+            <span>Total Squad: <strong className="text-white">{squad.length} Players</strong></span>
+            <span>•</span>
+            <span className={playing11Ids.length === 11 ? 'text-emerald-400 font-bold' : 'text-amber-300 font-bold'}>
+              ⭐ Playing 11: {playing11Ids.length}/11 Selected {playing11Ids.length === 11 ? '(Ready for Match Scoring)' : '(Configure 11)'}
+            </span>
           </div>
 
           <button
             onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white transition-colors"
+            className="px-6 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition-all shadow-lg shadow-indigo-600/20 cursor-pointer"
           >
             Done
           </button>

@@ -78,7 +78,7 @@ namespace CricketAuction.API.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "SuperAdmin,Admin,Auctioneer,MatchOrganizer")]
+        [Authorize(Roles = "SuperAdmin,Admin,Auctioneer,MatchOrganizer,TeamManager,Viewer")]
         public async Task<IActionResult> CreateTeam([FromBody] CreateTeamDto request)
         {
             var result = await _teamService.CreateTeamAsync(request);
@@ -87,7 +87,7 @@ namespace CricketAuction.API.Controllers
         }
 
         [HttpPut("{id}")]
-        [Authorize(Roles = "SuperAdmin,Admin,Auctioneer,MatchOrganizer")]
+        [Authorize(Roles = "SuperAdmin,Admin,Auctioneer,MatchOrganizer,TeamManager,Viewer")]
         public async Task<IActionResult> UpdateTeam(int id, [FromBody] UpdateTeamDto request)
         {
             var result = await _teamService.UpdateTeamAsync(id, request);
@@ -96,7 +96,7 @@ namespace CricketAuction.API.Controllers
         }
 
         [HttpDelete("{id}")]
-        [Authorize(Roles = "SuperAdmin,Admin")]
+        [Authorize(Roles = "SuperAdmin,Admin,MatchOrganizer,TeamManager,Viewer")]
         public async Task<IActionResult> DeleteTeam(int id)
         {
             var result = await _teamService.DeleteTeamAsync(id);
@@ -105,7 +105,7 @@ namespace CricketAuction.API.Controllers
         }
 
         [HttpPost("{id}/approve-franchise")]
-        [Authorize(Roles = "SuperAdmin,Admin")]
+        [Authorize(Roles = "SuperAdmin,Admin,MatchOrganizer,TeamManager,Viewer")]
         public async Task<IActionResult> ApproveFranchise(int id, [FromBody] ApproveFranchiseDto request)
         {
             var result = await _teamService.ApproveFranchiseAsync(id, request);
@@ -142,8 +142,29 @@ namespace CricketAuction.API.Controllers
             return Ok(result);
         }
 
+        [HttpPost("{id}/squad/direct-add")]
+        [HttpPost("/api/team-squad/{id}/direct-add")]
+        [Authorize(Roles = "SuperAdmin,Admin,TeamManager")]
+        public async Task<IActionResult> DirectAddSquadPlayer(int id, [FromBody] DirectAddSquadPlayerDto request)
+        {
+            request.TeamId = id;
+            var result = await _squadService.DirectAddPlayerToSquadAsync(request);
+            if (!result.Success) return BadRequest(result);
+            return Ok(result);
+        }
+
+        [HttpGet("{id}/available-players")]
+        [HttpGet("/api/team-squad/{id}/available-players")]
+        [Authorize(Roles = "SuperAdmin,Admin,TeamManager")]
+        public async Task<IActionResult> GetAvailablePlayers(int id, [FromQuery] string? search = null)
+        {
+            var result = await _squadService.GetAvailablePlayersForTeamAsync(id, search);
+            if (!result.Success) return BadRequest(result);
+            return Ok(result);
+        }
+
         [HttpDelete("squad/{squadId}")]
-        [Authorize(Roles = "SuperAdmin,Admin")]
+        [Authorize(Roles = "SuperAdmin,Admin,TeamManager")]
         public async Task<IActionResult> RemoveSquadMember(int squadId)
         {
             var result = await _squadService.RemoveSquadMemberAsync(squadId);
@@ -161,7 +182,7 @@ namespace CricketAuction.API.Controllers
 
         [HttpPost("{id}/purse/adjust")]
         [HttpPost("/api/purse/{id}/adjust")]
-        [Authorize(Roles = "SuperAdmin,Admin")]
+        [Authorize(Roles = "SuperAdmin,Admin,MatchOrganizer,TeamManager,Viewer")]
         public async Task<IActionResult> AdjustPurse(int id, [FromBody] AdjustPurseDto request)
         {
             request.TeamId = id;

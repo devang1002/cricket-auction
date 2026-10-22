@@ -199,4 +199,13 @@ namespace CricketAuction.Application.DTOs.Team
         public int MaxForeignPlayers { get; set; } = 8;
         public bool IsApproved { get; set; } = true;
     }
+
+    public class DirectAddSquadPlayerDto
+    {
+        public int TeamId { get; set; }
+        public int PlayerId { get; set; }
+        public decimal BoughtPrice { get; set; } = 0;
+        public bool DeductFromPurse { get; set; } = true;
+        public string? Reason { get; set; }
+    }
 }

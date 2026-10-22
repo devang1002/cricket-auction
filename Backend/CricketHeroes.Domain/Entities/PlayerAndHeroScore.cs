@@ -48,6 +48,7 @@ namespace CricketHeroes.Domain.Entities
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
         public bool IsCurrentTeam { get; set; } = true;
+        public bool? IsPlaying11 { get; set; } = false;
 
         public virtual Player Player { get; set; } = null!;
         public virtual Team Team { get; set; } = null!;

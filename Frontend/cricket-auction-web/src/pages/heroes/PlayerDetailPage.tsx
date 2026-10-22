@@ -227,13 +227,6 @@ export const PlayerDetailPage: React.FC = () => {
                   <Heart className={`w-4 h-4 ${isFavorited ? 'fill-red-500' : ''}`} />
                   {isFavorited ? 'Favorited' : 'Add to Favorites'}
                 </button>
-
-                <Link
-                  to={`/compare?ids=${player.id}`}
-                  className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 hover:border-emerald-500 text-slate-200 text-xs font-bold transition-all"
-                >
-                  <Zap className="w-3.5 h-3.5 text-amber-400" /> Compare Player
-                </Link>
               </div>
             </div>
 

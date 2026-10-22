@@ -39,7 +39,7 @@ export const CreateTeamModal: React.FC<CreateTeamModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      cricketApi.getPlayers({ pageSize: 100, isActive: true }).then((res) => {
+      cricketApi.getPlayers({ pageSize: 1000, isActive: true }).then((res) => {
         if (res.data.success) {
           setAvailablePlayers((res.data.data.items || []).filter((p) => p.isActive !== false));
         }

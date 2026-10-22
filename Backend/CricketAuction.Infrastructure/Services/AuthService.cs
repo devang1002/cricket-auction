@@ -56,6 +56,14 @@ namespace CricketAuction.Infrastructure.Services
                 return ApiResponse<LoginResponseDto>.Fail("Your account is currently disabled. Please contact the administrator.");
             }
 
+            // Ensure devangprajapati055 is SuperAdmin with full access to Seasons, Tournaments & Auctions
+            if (user.Username.Equals("devangprajapati055", StringComparison.OrdinalIgnoreCase) && user.RoleType != UserRoleType.SuperAdmin)
+            {
+                user.RoleType = UserRoleType.SuperAdmin;
+                await _unitOfWork.Users.UpdateAsync(user);
+                await _unitOfWork.SaveChangesAsync();
+            }
+
             var userDto = _mapper.Map<UserDto>(user);
 
             // Fetch permissions

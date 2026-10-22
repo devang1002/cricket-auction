@@ -23,6 +23,7 @@ namespace CricketHeroes.Application.DTOs
         public int PlayersCount { get; set; }
         public int MatchesCount { get; set; }
         public int WinsCount { get; set; }
+        public List<int> Playing11Ids { get; set; } = new();
     }
 
     public class CreateTeamDto
@@ -39,6 +40,7 @@ namespace CricketHeroes.Application.DTOs
         public string? HomeGround { get; set; }
         public string? Description { get; set; }
         public bool IsActive { get; set; } = true;
+        public List<int>? Playing11Ids { get; set; }
     }
 
     public class UpdateTeamDto : CreateTeamDto

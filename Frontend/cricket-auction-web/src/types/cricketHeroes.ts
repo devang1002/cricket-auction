@@ -114,6 +114,7 @@ export interface Player {
   isFollowed?: boolean;
   teamNames?: string[];
   teamIds?: number[];
+  isPlaying11?: boolean;
 }
 
 export interface HeroScoreDetail {
@@ -353,6 +354,7 @@ export interface Team {
   matchesCount: number;
   winsCount: number;
   squad?: Player[];
+  playing11Ids?: number[];
   recentMatches?: Match[];
   upcomingMatches?: Match[];
 }

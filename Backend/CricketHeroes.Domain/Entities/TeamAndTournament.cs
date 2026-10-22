@@ -32,6 +32,7 @@ namespace CricketHeroes.Domain.Entities
         public string? HomeGround { get; set; }
         public string? Description { get; set; }
         public bool IsActive { get; set; } = true;
+        public List<int>? Playing11PlayerIds { get; set; } = new();
 
         public virtual Country? Country { get; set; }
         public virtual ICollection<PlayerTeam> PlayerTeams { get; set; } = new List<PlayerTeam>();
@@ -68,15 +69,15 @@ namespace CricketHeroes.Domain.Entities
         public int TournamentId { get; set; }
         public int TeamId { get; set; }
         public string? GroupName { get; set; } = "Group A";
-        public int Points { get; set; }
-        public int MatchesPlayed { get; set; }
-        public int Won { get; set; }
-        public int Lost { get; set; }
-        public int Tied { get; set; }
-        public int NoResult { get; set; }
-        public decimal NetRunRate { get; set; }
+        public int? Points { get; set; } = 0;
+        public int? MatchesPlayed { get; set; } = 0;
+        public int? Won { get; set; } = 0;
+        public int? Lost { get; set; } = 0;
+        public int? Tied { get; set; } = 0;
+        public int? NoResult { get; set; } = 0;
+        public decimal? NetRunRate { get; set; } = 0m;
 
-        public virtual Tournament Tournament { get; set; } = null!;
-        public virtual Team Team { get; set; } = null!;
+        public virtual Tournament? Tournament { get; set; }
+        public virtual Team? Team { get; set; }
     }
 }

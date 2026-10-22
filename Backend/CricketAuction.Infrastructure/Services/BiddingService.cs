@@ -614,14 +614,30 @@ namespace CricketAuction.Infrastructure.Services
             else
             {
                 // Next in queue
-                targetQueueItem = (await _unitOfWork.AuctionQueues.GetAsync(
-                    q => q.AuctionId == auctionId && q.Status == PlayerAuctionStatus.Queued,
-                    orderBy: q => q.OrderBy(item => item.SetNumber).ThenBy(item => item.OrderIndex)
-                )).FirstOrDefault();
-
-                if (targetQueueItem == null)
+                while (true)
                 {
-                    return ApiResponse<LiveAuctionStateDto>.Fail("No more queued players remaining in this auction.");
+                    targetQueueItem = (await _unitOfWork.AuctionQueues.GetAsync(
+                        q => q.AuctionId == auctionId && q.Status == PlayerAuctionStatus.Queued,
+                        orderBy: q => q.OrderBy(item => item.SetNumber).ThenBy(item => item.OrderIndex)
+                    )).FirstOrDefault();
+
+                    if (targetQueueItem == null)
+                    {
+                        return ApiResponse<LiveAuctionStateDto>.Fail("No more queued players remaining in this auction.");
+                    }
+
+                    // CRITICAL CHECK: Ensure player is not already signed to ANY squad in this season
+                    var alreadyInSquad = await _unitOfWork.TeamSquads.AnyAsync(s => s.SeasonId == auction.SeasonId && s.PlayerId == targetQueueItem.PlayerId);
+                    if (alreadyInSquad)
+                    {
+                        // Player was already signed to a squad (e.g. direct addition or prior sale) - skip and mark Sold
+                        targetQueueItem.Status = PlayerAuctionStatus.Sold;
+                        await _unitOfWork.AuctionQueues.UpdateAsync(targetQueueItem);
+                        await _unitOfWork.SaveChangesAsync();
+                        continue;
+                    }
+
+                    break;
                 }
 
                 // Fetch Registration for base price
@@ -706,6 +722,13 @@ namespace CricketAuction.Infrastructure.Services
             if (team == null || player == null || reg == null)
             {
                 return ApiResponse<AuctionResultDto>.Fail("Required entity data missing for completing purchase.");
+            }
+
+            // CRITICAL CHECK: "je player alredy done for any teame and franchice for per season and tournament not select for secound time"
+            var alreadyInSquad = await _unitOfWork.TeamSquads.AnyAsync(s => s.SeasonId == auction.SeasonId && s.PlayerId == playerId);
+            if (alreadyInSquad)
+            {
+                return ApiResponse<AuctionResultDto>.Fail($"Player '{player.DisplayName}' has already been signed/sold to a team in this season/tournament and cannot be assigned a second time.");
             }
 
             // ATOMIC TRANSACTION FOR PLAYER SOLD
