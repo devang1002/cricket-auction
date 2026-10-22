@@ -139,124 +139,13 @@ namespace CricketHeroes.API.Data
                 }
                 await context.SaveChangesAsync();
 
-                // 5. Cleanup Static/Dummy Seeded Teams
-                var staticTeamShortNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    "IND", "AUS", "ENG", "SA", "NZ", "CSK", "MI", "RCB", "KKR", "SRH", "GT", "RR", "DC", "LSG", "PBKS"
-                };
-
-                var staticTeams = await context.Teams
-                    .Where(t => staticTeamShortNames.Contains(t.ShortName) || t.TeamType == "International")
-                    .ToListAsync();
-
-                if (staticTeams.Any())
-                {
-                    var staticTeamIds = staticTeams.Select(t => t.Id).ToList();
-
-                    var ptToDelete = await context.PlayerTeams
-                        .Where(pt => staticTeamIds.Contains(pt.TeamId))
-                        .ToListAsync();
-                    context.PlayerTeams.RemoveRange(ptToDelete);
-
-                    var ttToDelete = await context.TournamentTeams
-                        .Where(tt => staticTeamIds.Contains(tt.TeamId))
-                        .ToListAsync();
-                    context.TournamentTeams.RemoveRange(ttToDelete);
-
-                    context.Teams.RemoveRange(staticTeams);
-                    await context.SaveChangesAsync();
-                    logger.LogInformation($"Removed {staticTeams.Count} static seeded teams.");
-                }
-
-                // 6. Cleanup Static/Dummy Seeded Tournaments
-                var staticTournamentShortNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    "T20 WC 2026", "IPL 2026"
-                };
-
-                var staticTournaments = await context.Tournaments
-                    .Where(t => staticTournamentShortNames.Contains(t.ShortName) || t.TournamentType == "International")
-                    .ToListAsync();
-
-                if (staticTournaments.Any())
-                {
-                    var staticTournIds = staticTournaments.Select(t => t.Id).ToList();
-
-                    var ttToDelete = await context.TournamentTeams
-                        .Where(tt => staticTournIds.Contains(tt.TournamentId))
-                        .ToListAsync();
-                    context.TournamentTeams.RemoveRange(ttToDelete);
-
-                    context.Tournaments.RemoveRange(staticTournaments);
-                    await context.SaveChangesAsync();
-                    logger.LogInformation($"Removed {staticTournaments.Count} static seeded tournaments.");
-                }
-
-                // 7. Cleanup Static 30 Superstar Players
-                var staticPlayerNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-                {
-                    "Virat Kohli", "Rohit Sharma", "Jasprit Bumrah", "MS Dhoni", "Pat Cummins", "Hardik Pandya",
-                    "Suryakumar Yadav", "Shubman Gill", "Rishabh Pant", "Ravindra Jadeja", "Mohammed Shami",
-                    "KL Rahul", "Kuldeep Yadav", "Yashasvi Jaiswal", "Axar Patel", "Travis Head", "Mitchell Starc",
-                    "Glenn Maxwell", "David Warner", "Steve Smith", "Jos Buttler", "Ben Stokes", "Jofra Archer",
-                    "Joe Root", "Harry Brook", "Kagiso Rabada", "Heinrich Klaasen", "Quinton de Kock",
-                    "Kane Williamson", "Trent Boult", "Mahendra Singh Dhoni"
-                };
-
-                var staticPlayers = await context.Players
-                    .Where(p => staticPlayerNames.Contains(p.FullName) || staticPlayerNames.Contains(p.DisplayName))
-                    .ToListAsync();
-
-                if (staticPlayers.Any())
-                {
-                    var staticPlayerIds = staticPlayers.Select(p => p.Id).ToList();
-
-                    var statsToDelete = await context.PlayerCareerStats
-                        .Where(s => staticPlayerIds.Contains(s.PlayerId))
-                        .ToListAsync();
-                    context.PlayerCareerStats.RemoveRange(statsToDelete);
-
-                    var scoresToDelete = await context.HeroScores
-                        .Where(h => staticPlayerIds.Contains(h.PlayerId))
-                        .ToListAsync();
-                    context.HeroScores.RemoveRange(scoresToDelete);
-
-                    var ptToDelete = await context.PlayerTeams
-                        .Where(pt => staticPlayerIds.Contains(pt.PlayerId))
-                        .ToListAsync();
-                    context.PlayerTeams.RemoveRange(ptToDelete);
-
-                    var favsToDelete = await context.FavoritePlayers
-                        .Where(f => staticPlayerIds.Contains(f.PlayerId))
-                        .ToListAsync();
-                    context.FavoritePlayers.RemoveRange(favsToDelete);
-
-                    var followsToDelete = await context.FollowedPlayers
-                        .Where(f => staticPlayerIds.Contains(f.PlayerId))
-                        .ToListAsync();
-                    context.FollowedPlayers.RemoveRange(followsToDelete);
-
-                    var rankingsToDelete = await context.PlayerRankings
-                        .Where(r => staticPlayerIds.Contains(r.PlayerId))
-                        .ToListAsync();
-                    context.PlayerRankings.RemoveRange(rankingsToDelete);
-
-                    var achToDelete = await context.PlayerAchievements
-                        .Where(a => staticPlayerIds.Contains(a.PlayerId))
-                        .ToListAsync();
-                    context.PlayerAchievements.RemoveRange(achToDelete);
-
-                    context.Players.RemoveRange(staticPlayers);
-                    await context.SaveChangesAsync();
-                    logger.LogInformation($"Removed {staticPlayers.Count} static seeded players.");
-                }
-
-                logger.LogInformation("Database initialization and cleanup completed.");
+                logger.LogInformation("Database initialization completed safely without deleting any user teams, tournaments, or players.");
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "An error occurred while initializing/cleaning the database.");
+                logger.LogError(ex, "An error occurred while initializing the database.");
             }
         }
     }
 }
+

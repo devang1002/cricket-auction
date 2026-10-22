@@ -36,7 +36,8 @@ namespace CricketAuction.Application.Mappings
                 .ForMember(d => d.FranchiseRegistrationFee, opt => opt.MapFrom(s => s.FranchiseRegistrationFee ?? 0))
                 .ForMember(d => d.FranchiseDefaultPurse, opt => opt.MapFrom(s => s.FranchiseDefaultPurse ?? 1000000000))
                 .ForMember(d => d.TeamsCount, opt => opt.MapFrom(s => s.Teams.Count))
-                .ForMember(d => d.AuctionsCount, opt => opt.MapFrom(s => s.Auctions.Count));
+                .ForMember(d => d.AuctionsCount, opt => opt.MapFrom(s => s.Auctions.Count))
+                .ForMember(d => d.CreatedBy, opt => opt.MapFrom(s => s.CreatedBy));
             CreateMap<CreateSeasonDto, Season>();
             CreateMap<UpdateSeasonDto, Season>();
 

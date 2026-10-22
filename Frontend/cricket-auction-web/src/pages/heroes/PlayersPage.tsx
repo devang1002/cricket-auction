@@ -22,9 +22,6 @@ export const PlayersPage: React.FC = () => {
   const [totalPages, setTotalPages] = useState<number>(1);
   const [totalRecords, setTotalRecords] = useState<number>(0);
 
-  // Comparison selection basket (up to 4 players)
-  const [selectedForCompare, setSelectedForCompare] = useState<number[]>([]);
-
   useEffect(() => {
     cricketApi.getCountries().then((res) => {
       if (res.data.success) {
@@ -67,26 +64,6 @@ export const PlayersPage: React.FC = () => {
     e.preventDefault();
     setPage(1);
     fetchPlayers();
-  };
-
-  const toggleComparePlayer = (playerId: number) => {
-    if (selectedForCompare.includes(playerId)) {
-      setSelectedForCompare(selectedForCompare.filter((id) => id !== playerId));
-    } else {
-      if (selectedForCompare.length >= 4) {
-        alert('You can compare a maximum of 4 players at once.');
-        return;
-      }
-      setSelectedForCompare([...selectedForCompare, playerId]);
-    }
-  };
-
-  const handleLaunchCompare = () => {
-    if (selectedForCompare.length < 2) {
-      alert('Please select at least 2 players to compare.');
-      return;
-    }
-    navigate(`/compare?ids=${selectedForCompare.join(',')}`);
   };
 
   const roles = [
@@ -206,8 +183,6 @@ export const PlayersPage: React.FC = () => {
             <PlayerCard
               key={player.id}
               player={player}
-              isCompareSelected={selectedForCompare.includes(player.id)}
-              onCompareToggle={toggleComparePlayer}
             />
           ))}
         </div>
@@ -238,35 +213,6 @@ export const PlayersPage: React.FC = () => {
         </div>
       )}
 
-      {/* Floating Compare Basket Bar */}
-      {selectedForCompare.length > 0 && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900 border border-emerald-500/50 shadow-[0_0_30px_rgba(16,185,129,0.3)] rounded-2xl p-4 flex items-center gap-4 animate-in slide-in-from-bottom duration-300 max-w-lg w-full">
-          <div className="flex-1 truncate">
-            <span className="text-xs font-bold text-emerald-400 block">
-              {selectedForCompare.length} of 4 Players Selected
-            </span>
-            <span className="text-[11px] text-slate-400">Ready for head-to-head comparison</span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setSelectedForCompare([])}
-              className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white"
-              title="Clear selection"
-            >
-              <X className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={handleLaunchCompare}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-lg"
-            >
-              <Zap className="w-3.5 h-3.5" /> Compare Now
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

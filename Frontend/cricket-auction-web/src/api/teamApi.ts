@@ -58,5 +58,19 @@ export const teamApi = {
   approveFranchise: async (teamId: number, data: { approvedPurse?: number; maxSquadSize?: number; minSquadSize?: number; maxForeignPlayers?: number; isApproved: boolean }): Promise<Team> => {
     const res = await apiClient.post<ApiResponse<Team>>(`/teams/${teamId}/approve-franchise`, data);
     return res.data.data!;
+  },
+
+  directAddSquadPlayer: async (teamId: number, data: { playerId: number; boughtPrice?: number; deductFromPurse?: boolean; reason?: string }): Promise<TeamSquadMember> => {
+    const res = await apiClient.post<ApiResponse<TeamSquadMember>>(`/teams/${teamId}/squad/direct-add`, { teamId, ...data });
+    return res.data.data!;
+  },
+
+  getAvailablePlayers: async (teamId: number, search?: string): Promise<any[]> => {
+    const res = await apiClient.get<ApiResponse<any[]>>(`/teams/${teamId}/available-players`, { params: { search } });
+    return res.data.data || [];
+  },
+
+  removeSquadMember: async (squadId: number): Promise<void> => {
+    await apiClient.delete(`/teams/squad/${squadId}`);
   }
 };

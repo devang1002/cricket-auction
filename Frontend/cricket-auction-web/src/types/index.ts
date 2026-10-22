@@ -67,6 +67,7 @@ export interface Season {
   franchiseRegistrationFee?: number;
   franchiseDefaultPurse?: number;
   status: SeasonStatus;
+  createdBy?: string;
   createdAt: string;
 }
 
@@ -168,6 +169,7 @@ export interface TeamSquadMember {
   isOverseas: boolean;
   boughtPrice: number;
   isRetained: boolean;
+  auctionId?: number;
   isCaptain: boolean;
   isViceCaptain: boolean;
   jerseyNumber?: number;

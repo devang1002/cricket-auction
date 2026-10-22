@@ -14,13 +14,15 @@ import {
 } from 'lucide-react';
 
 export const TeamDashboard: React.FC = () => {
-  const { user } = useAuth();
+  const { user, hasAdminPrivileges } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryTeamId = searchParams.get('teamId') ? parseInt(searchParams.get('teamId')!) : null;
 
   const [teams, setTeams] = useState<Team[]>([]);
   const [seasons, setSeasons] = useState<Season[]>([]);
-  const [selectedTeamId, setSelectedTeamId] = useState<number | null>(queryTeamId || user?.teamId || null);
+  const [selectedTeamId, setSelectedTeamId] = useState<number | null>(
+    !hasAdminPrivileges && user?.teamId ? user.teamId : (queryTeamId || user?.teamId || null)
+  );
   const [team, setTeam] = useState<Team | null>(null);
   const [squad, setSquad] = useState<TeamSquadMember[]>([]);
   const [transactions, setTransactions] = useState<TeamPurseTransaction[]>([]);
@@ -34,14 +36,21 @@ export const TeamDashboard: React.FC = () => {
   const [applyError, setApplyError] = useState<string | null>(null);
   const [isSubmittingApply, setIsSubmittingApply] = useState(false);
 
-  // Sync with searchParams
+  // Sync with searchParams (Admins only, franchise is locked to their teamId)
   useEffect(() => {
+    if (!hasAdminPrivileges && user?.teamId) {
+      if (selectedTeamId !== user.teamId) {
+        setSelectedTeamId(user.teamId);
+      }
+      return;
+    }
     if (queryTeamId && queryTeamId !== selectedTeamId) {
       setSelectedTeamId(queryTeamId);
     }
-  }, [queryTeamId]);
+  }, [queryTeamId, hasAdminPrivileges, user?.teamId]);
 
   const handleSelectTeam = (id: number) => {
+    if (!hasAdminPrivileges && user?.teamId && id !== user.teamId) return;
     setSelectedTeamId(id);
     setSearchParams({ teamId: String(id) });
   };
@@ -54,7 +63,11 @@ export const TeamDashboard: React.FC = () => {
           teamApi.getTeams(),
           auctionApi.getSeasons()
         ]);
-        const list = Array.isArray(teamsData) ? teamsData : [];
+        const allTeams = Array.isArray(teamsData) ? teamsData : [];
+        const list = !hasAdminPrivileges && user?.teamId
+          ? allTeams.filter(t => t.id === user.teamId)
+          : allTeams;
+
         setTeams(list);
         setSeasons(Array.isArray(seasonsData) ? seasonsData : []);
 
@@ -62,16 +75,16 @@ export const TeamDashboard: React.FC = () => {
           setApplySeasonId(seasonsData[0].id);
         }
 
-        if (!selectedTeamId && list.length > 0) {
-          const defaultId = queryTeamId || (user?.teamId && list.some(t => t.id === user.teamId) ? user.teamId : list[0].id);
-          setSelectedTeamId(defaultId);
-        }
+        const effectiveId = !hasAdminPrivileges && user?.teamId
+          ? user.teamId
+          : (queryTeamId || (user?.teamId && list.some(t => t.id === user.teamId) ? user.teamId : (list[0]?.id || null)));
+        setSelectedTeamId(effectiveId);
       } catch (e) {
         console.error('Failed fetching teams or seasons for dashboard', e);
       }
     };
     fetchBaseData();
-  }, [user?.teamId]);
+  }, [user?.teamId, hasAdminPrivileges]);
 
   useEffect(() => {
     if (!selectedTeamId) return;
@@ -153,8 +166,8 @@ export const TeamDashboard: React.FC = () => {
   return (
     <div className="space-y-6 animate-in fade-in pb-12">
       
-      {/* Franchise Switcher Bar */}
-      {teams.length > 1 && (
+      {/* Franchise Switcher Bar (Admins Only) */}
+      {hasAdminPrivileges && teams.length > 1 && (
         <div className="glass-panel p-4 rounded-2xl border border-slate-800 bg-slate-900/60 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center space-x-2">
             <Shield className="w-4 h-4 text-amber-400" />

@@ -10,16 +10,12 @@ interface PlayerCardProps {
   player: Player;
   isFavorite?: boolean;
   onFavoriteToggle?: (playerId?: number, isFav?: boolean) => void;
-  isCompareSelected?: boolean;
-  onCompareToggle?: (playerId: number) => void;
 }
 
 export const PlayerCard: React.FC<PlayerCardProps> = ({
   player,
   isFavorite,
   onFavoriteToggle,
-  isCompareSelected,
-  onCompareToggle,
 }) => {
   const { isAuthenticated } = useAuth();
   const [isFavorited, setIsFavorited] = useState<boolean>(isFavorite ?? player.isFavorited ?? false);
@@ -69,20 +65,6 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
           <HeroScoreBadge score={player.heroScore} level={player.performanceLevel} size="sm" />
           
           <div className="flex items-center gap-1.5">
-            {onCompareToggle && (
-              <button
-                type="button"
-                onClick={() => onCompareToggle(player.id)}
-                className={`text-xs px-2.5 py-1 rounded-lg font-mono font-bold transition-colors cursor-pointer ${
-                  isCompareSelected
-                    ? 'bg-teal-500 text-slate-950 font-black'
-                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-950 dark:hover:bg-slate-800 dark:text-slate-300 border border-slate-300 dark:border-slate-800'
-                }`}
-                title="Select for comparison"
-              >
-                {isCompareSelected ? 'Comparing' : '+ Compare'}
-              </button>
-            )}
 
             <button
               type="button"

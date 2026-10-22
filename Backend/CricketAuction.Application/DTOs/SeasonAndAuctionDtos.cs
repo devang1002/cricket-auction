@@ -20,6 +20,7 @@ namespace CricketAuction.Application.DTOs.SeasonAndAuction
         public int TeamsCount { get; set; }
         public int AuctionsCount { get; set; }
         public DateTime CreatedAt { get; set; }
+        public string? CreatedBy { get; set; }
     }
 
     public class CreateSeasonDto
@@ -34,6 +35,7 @@ namespace CricketAuction.Application.DTOs.SeasonAndAuction
         public decimal FranchiseRegistrationFee { get; set; } = 0;
         public decimal FranchiseDefaultPurse { get; set; } = 1000000000;
         public SeasonStatus Status { get; set; } = SeasonStatus.Draft;
+        public string? CreatedBy { get; set; }
     }
 
     public class UpdateSeasonDto

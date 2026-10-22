@@ -40,7 +40,7 @@ namespace CricketAuction.API.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "SuperAdmin,Admin")]
+        [Authorize(Roles = "SuperAdmin,Admin,MatchOrganizer,TeamManager,Viewer")]
         public async Task<IActionResult> CreatePlayer([FromBody] CreatePlayerDto request)
         {
             var result = await _playerService.CreatePlayerAsync(request);
@@ -49,7 +49,7 @@ namespace CricketAuction.API.Controllers
         }
 
         [HttpPut("{id}")]
-        [Authorize(Roles = "SuperAdmin,Admin")]
+        [Authorize(Roles = "SuperAdmin,Admin,MatchOrganizer,TeamManager,Viewer")]
         public async Task<IActionResult> UpdatePlayer(int id, [FromBody] UpdatePlayerDto request)
         {
             var result = await _playerService.UpdatePlayerAsync(id, request);
@@ -77,7 +77,7 @@ namespace CricketAuction.API.Controllers
 
         [HttpPost("categories")]
         [HttpPost("/api/player-categories")]
-        [Authorize(Roles = "SuperAdmin,Admin")]
+        [Authorize(Roles = "SuperAdmin,Admin,MatchOrganizer,TeamManager,Viewer")]
         public async Task<IActionResult> CreateCategory([FromBody] CreatePlayerCategoryDto request)
         {
             var result = await _playerService.CreateCategoryAsync(request);
@@ -87,7 +87,7 @@ namespace CricketAuction.API.Controllers
 
         [HttpPut("categories/{id}")]
         [HttpPut("/api/player-categories/{id}")]
-        [Authorize(Roles = "SuperAdmin,Admin")]
+        [Authorize(Roles = "SuperAdmin,Admin,MatchOrganizer,TeamManager,Viewer")]
         public async Task<IActionResult> UpdateCategory(int id, [FromBody] UpdatePlayerCategoryDto request)
         {
             var result = await _playerService.UpdateCategoryAsync(id, request);
@@ -116,7 +116,7 @@ namespace CricketAuction.API.Controllers
 
         [HttpPost("register")]
         [HttpPost("/api/player-registrations")]
-        [Authorize(Roles = "SuperAdmin,Admin")]
+        [Authorize(Roles = "SuperAdmin,Admin,MatchOrganizer,TeamManager,Viewer")]
         public async Task<IActionResult> RegisterPlayer([FromBody] RegisterPlayerDto request)
         {
             var result = await _playerService.RegisterPlayerAsync(request);
@@ -126,7 +126,7 @@ namespace CricketAuction.API.Controllers
 
         [HttpPost("register/bulk")]
         [HttpPost("/api/player-registrations/{auctionId}/bulk-register")]
-        [Authorize(Roles = "SuperAdmin,Admin")]
+        [Authorize(Roles = "SuperAdmin,Admin,MatchOrganizer,TeamManager,Viewer")]
         public async Task<IActionResult> BulkRegisterPlayers([FromBody] BulkRegisterPlayersDto request)
         {
             var result = await _playerService.BulkRegisterPlayersAsync(request);
@@ -136,7 +136,7 @@ namespace CricketAuction.API.Controllers
 
         [HttpPost("registrations/approve")]
         [HttpPost("/api/player-registrations/{id}/approve")]
-        [Authorize(Roles = "SuperAdmin,Admin")]
+        [Authorize(Roles = "SuperAdmin,Admin,MatchOrganizer,TeamManager,Viewer")]
         public async Task<IActionResult> ApproveRegistration([FromBody] ApproveRegistrationDto request, [FromRoute] int? id = null)
         {
             if (request.RegistrationId == 0 && id.HasValue) request.RegistrationId = id.Value;
@@ -147,7 +147,7 @@ namespace CricketAuction.API.Controllers
 
         [HttpPost("registrations/bulk-update")]
         [HttpPost("/api/player-registrations/bulk-update")]
-        [Authorize(Roles = "SuperAdmin,Admin")]
+        [Authorize(Roles = "SuperAdmin,Admin,MatchOrganizer,TeamManager,Viewer")]
         public async Task<IActionResult> BulkUpdateRegistrations([FromBody] BulkUpdateRegistrationsDto request)
         {
             var result = await _playerService.BulkUpdateRegistrationsAsync(request);

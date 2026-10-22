@@ -322,9 +322,23 @@ export default function AdminTeams() {
                     </div>
                   </div>
 
-                  <span className="px-2.5 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-[11px] font-black shrink-0 flex items-center gap-1 font-mono">
-                    <Users className="w-3 h-3" /> {team.playersCount || 0}
-                  </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className="px-2.5 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-[11px] font-black flex items-center gap-1 font-mono" title="Total squad size">
+                      <Users className="w-3 h-3" /> {team.playersCount || 0}
+                    </span>
+                    <span
+                      className={`px-2 py-1 rounded-full text-[10px] font-black flex items-center gap-1 font-mono border ${
+                        (team.playing11Ids?.length || 0) === 11
+                          ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
+                          : (team.playing11Ids?.length || 0) > 0
+                          ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+                          : 'bg-slate-800/60 border-slate-700 text-slate-400'
+                      }`}
+                      title="Playing 11 Selected"
+                    >
+                      ⭐ {team.playing11Ids?.length || 0}/11
+                    </span>
+                  </div>
                 </div>
 
                 {/* Team Details */}
@@ -357,7 +371,7 @@ export default function AdminTeams() {
                   className="w-full py-2.5 px-4 rounded-xl bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white border border-indigo-500/30 hover:border-transparent font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-xs group/btn cursor-pointer"
                 >
                   <Users className="w-4 h-4 text-indigo-400 group-hover/btn:text-white" />
-                  Manage Squad & Players ({team.playersCount || 0})
+                  Manage Squad & Playing 11 ({team.playersCount || 0})
                 </button>
 
                 <div className="flex items-center justify-between">

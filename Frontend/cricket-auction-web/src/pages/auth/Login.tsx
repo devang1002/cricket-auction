@@ -274,7 +274,7 @@ export const Login: React.FC = () => {
     { username: 'praharsh', password: 'Admin@123', label: 'Praharsh_11', icon: Trophy, role: 'Franchise Owner', badgeBg: 'bg-blue-500/20 text-blue-300 border-blue-500/30' },
     { username: 'ishan', password: 'Admin@123', label: 'Ishan (Player)', icon: UserIcon, role: 'All-Rounder', badgeBg: 'bg-teal-500/20 text-teal-300 border-teal-500/30' },
     { username: 'prem', password: 'Admin@123', label: 'Prem (Player)', icon: UserIcon, role: 'Player Portal', badgeBg: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30' },
-    { username: 'devangprajapati055', password: 'Admin@123', label: 'Devang', icon: UserIcon, role: 'Player Portal', badgeBg: 'bg-purple-500/20 text-purple-300 border-purple-500/30' }
+    { username: 'devangprajapati055', password: 'Admin@123', label: 'Devang (Super Admin)', icon: Crown, role: 'Full System Control', badgeBg: 'bg-purple-500/20 text-purple-300 border-purple-500/30' }
   ];
 
   return (
@@ -499,7 +499,7 @@ export const Login: React.FC = () => {
 
                 <form onSubmit={handleFranchiseSubmit} className="space-y-3">
                   <div>
-                    <label className="block font-semibold text-slate-300 mb-1">Target League *</label>
+                    <label className="block font-semibold text-slate-300 mb-1">Season & Tournament *</label>
                     <select
                       value={franchiseForm.seasonId}
                       onChange={(e) => setFranchiseForm({ ...franchiseForm, seasonId: e.target.value })}
@@ -507,7 +507,7 @@ export const Login: React.FC = () => {
                     >
                       {leagues.map((l) => (
                         <option key={l.seasonId} value={l.seasonId} className="bg-slate-900 text-white">
-                          {l.leagueName} ({l.seasonCode})
+                          {l.leagueName} ({l.seasonCode}) {l.auctionName ? `• ${l.auctionName}` : ''}
                         </option>
                       ))}
                     </select>
@@ -686,6 +686,21 @@ export const Login: React.FC = () => {
                 </div>
 
                 <form onSubmit={handlePlayerSubmit} className="space-y-3">
+                  <div>
+                    <label className="block font-semibold text-slate-300 mb-1">Season & Tournament *</label>
+                    <select
+                      value={playerForm.auctionId}
+                      onChange={(e) => setPlayerForm({ ...playerForm, auctionId: e.target.value })}
+                      className="w-full px-4 py-2 rounded-full bg-slate-900 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                    >
+                      {leagues.map((l) => (
+                        <option key={l.auctionId || l.seasonId} value={l.auctionId} className="bg-slate-900 text-white">
+                          {l.leagueName} ({l.seasonCode}) {l.auctionName ? `• ${l.auctionName}` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
                       <label className="block font-semibold text-slate-300 mb-1">First Name *</label>

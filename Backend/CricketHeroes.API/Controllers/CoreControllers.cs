@@ -269,6 +269,14 @@ namespace CricketHeroes.API.Controllers
             var res = await _teamService.RemovePlayerFromTeamAsync(id, playerId, ct);
             return res.Success ? Ok(res) : BadRequest(res);
         }
+
+        [HttpPut("{id}/playing11")]
+        [Authorize]
+        public async Task<IActionResult> SetPlaying11(int id, [FromBody] List<int> playerIds, CancellationToken ct)
+        {
+            var res = await _teamService.SetPlaying11Async(id, playerIds, ct);
+            return res.Success ? Ok(res) : BadRequest(res);
+        }
     }
 
     [ApiController]

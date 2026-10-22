@@ -36,7 +36,6 @@ export const Footer: React.FC = () => {
             <ul className="space-y-2 text-sm text-slate-400">
               <li><Link to="/heroes" className="hover:text-emerald-400 transition-colors">Cricket Heroes Ranking</Link></li>
               <li><Link to="/players" className="hover:text-emerald-400 transition-colors">Players Directory</Link></li>
-              <li><Link to="/compare" className="hover:text-emerald-400 transition-colors">Head-to-Head Compare</Link></li>
               <li><Link to="/teams" className="hover:text-emerald-400 transition-colors">Teams & Franchises</Link></li>
               <li><Link to="/tournaments" className="hover:text-emerald-400 transition-colors">Tournaments & Leagues</Link></li>
             </ul>

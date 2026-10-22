@@ -131,6 +131,8 @@ namespace CricketAuction.Application.Interfaces.Services
         Task<ApiResponse<List<TeamSquadMemberDto>>> GetTeamSquadAsync(int teamId, int? seasonId = null);
         Task<ApiResponse> AssignSquadRolesAsync(AssignSquadRolesDto request);
         Task<ApiResponse> RemoveSquadMemberAsync(int teamSquadId);
+        Task<ApiResponse<TeamSquadMemberDto>> DirectAddPlayerToSquadAsync(DirectAddSquadPlayerDto request);
+        Task<ApiResponse<List<PlayerDto>>> GetAvailablePlayersForTeamAsync(int teamId, string? search = null);
     }
 
     public interface IPurseService

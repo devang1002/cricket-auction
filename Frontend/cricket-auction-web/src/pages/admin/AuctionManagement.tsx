@@ -2,17 +2,23 @@ import React, { useState, useEffect } from 'react';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Modal } from '../../components/common/Modal';
 import { DateInput } from '../../components/common/DateInput';
-import { Auction, AuctionType, AuctionStatus, Season, AuctionQueueItem, Player } from '../../types';
+import { Auction, AuctionType, AuctionStatus, Season, AuctionQueueItem, Player, Team } from '../../types';
 import { auctionApi } from '../../api/auctionApi';
 import { biddingApi } from '../../api/biddingApi';
 import { playerApi } from '../../api/playerApi';
+import { teamApi } from '../../api/teamApi';
 import { formatDate, formatCurrency, formatPlayerType, getAuctionStatusBadge } from '../../utils/formatters';
-import { Plus, Play, Layers, ListOrdered, Sparkles, Sliders, Trash2, Edit2, ArrowRight, StopCircle, UserPlus, RefreshCw, CheckCircle2 } from 'lucide-react';
+import { Plus, Play, Layers, ListOrdered, Sparkles, Sliders, Trash2, Edit2, ArrowRight, StopCircle, UserPlus, RefreshCw, CheckCircle2, Trophy } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../../contexts/AuthContext';
 
 export const AuctionManagement: React.FC = () => {
+  const { user, isSuperAdmin, isAdmin, isTeamManager, isViewer } = useAuth();
+  const hasAdmin = isSuperAdmin || isAdmin;
+
   const [auctions, setAuctions] = useState<Auction[]>([]);
   const [seasons, setSeasons] = useState<Season[]>([]);
+  const [teams, setTeams] = useState<Team[]>([]);
   const [selectedAuction, setSelectedAuction] = useState<Auction | null>(null);
   const [queue, setQueue] = useState<AuctionQueueItem[]>([]);
   const [allPlayers, setAllPlayers] = useState<Player[]>([]);
@@ -34,12 +40,14 @@ export const AuctionManagement: React.FC = () => {
 
   const fetchData = async () => {
     try {
-      const [auctionsData, seasonsData] = await Promise.all([
+      const [auctionsData, seasonsData, teamsData] = await Promise.all([
         auctionApi.getAuctions(),
-        auctionApi.getSeasons()
+        auctionApi.getSeasons(),
+        teamApi.getTeams()
       ]);
       setAuctions(Array.isArray(auctionsData) ? auctionsData : []);
       setSeasons(Array.isArray(seasonsData) ? seasonsData : []);
+      setTeams(Array.isArray(teamsData) ? teamsData : []);
       if (Array.isArray(seasonsData) && seasonsData.length > 0) {
         setFormData((prev) => ({ ...prev, seasonId: seasonsData[0].id }));
       }
@@ -47,6 +55,7 @@ export const AuctionManagement: React.FC = () => {
       console.error(e);
       setAuctions([]);
       setSeasons([]);
+      setTeams([]);
     }
   };
 
@@ -54,9 +63,39 @@ export const AuctionManagement: React.FC = () => {
     fetchData();
   }, []);
 
+  const isSeasonVisible = (season: Season): boolean => {
+    if (hasAdmin) return true;
+    const isCreatedByUser = Boolean(
+      (season.createdBy && user?.username && season.createdBy.toLowerCase() === user.username.toLowerCase()) ||
+      (season.createdBy && user?.fullName && season.createdBy.toLowerCase() === user.fullName.toLowerCase()) ||
+      (user?.username && localStorage.getItem(`season_creator_${season.id}`) === user.username.toLowerCase()) ||
+      (user?.username && localStorage.getItem(`season_created_by_${user.username.toLowerCase()}_${season.id}`) === 'true')
+    );
+    if (isCreatedByUser) return true;
+
+    return teams.some(t => {
+      if (t.seasonId !== season.id) return false;
+      const teamIdMatch = user?.teamId && t.id === user.teamId;
+      const teamNameMatch = user?.teamName && t.teamName?.toLowerCase() === user.teamName.toLowerCase();
+      const ownerMatch = user?.username && (
+        t.ownerName?.toLowerCase() === user.username.toLowerCase() ||
+        t.managerName?.toLowerCase() === user.username.toLowerCase()
+      );
+      const fullNameMatch = user?.fullName && (
+        t.ownerName?.toLowerCase() === user.fullName.toLowerCase() ||
+        t.managerName?.toLowerCase() === user.fullName.toLowerCase()
+      );
+      return Boolean(teamIdMatch || teamNameMatch || ownerMatch || fullNameMatch);
+    });
+  };
+
+  const visibleSeasons = seasons.filter(isSeasonVisible);
+  const visibleSeasonIdSet = new Set(visibleSeasons.map(s => s.id));
+  const visibleAuctions = auctions.filter(a => hasAdmin || visibleSeasonIdSet.has(a.seasonId));
+
   const handleOpenCreate = () => {
     setFormData({
-      seasonId: seasons[0]?.id || 1,
+      seasonId: visibleSeasons[0]?.id || seasons[0]?.id || 1,
       name: '',
       auctionType: AuctionType.MegaAuction,
       startDate: new Date().toISOString().split('T')[0],
@@ -197,7 +236,7 @@ export const AuctionManagement: React.FC = () => {
       <PageHeader
         title="Auction Events & Queues"
         subtitle="Schedule auctions, manage participant pools and generate player bidding sets"
-        badge="ADMIN"
+        badge={hasAdmin ? 'ADMIN' : isTeamManager ? 'FRANCHISE' : isViewer ? 'PLAYER' : 'AUCTION EVENT'}
       >
         <button
           onClick={handleOpenCreate}
@@ -208,97 +247,121 @@ export const AuctionManagement: React.FC = () => {
         </button>
       </PageHeader>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {auctions.map((auction) => {
-          const badge = getAuctionStatusBadge(auction.status);
-          return (
-            <div
-              key={auction.id}
-              className="glass-panel rounded-2xl p-5 border border-slate-800 bg-slate-900/70 flex flex-col justify-between hover:border-amber-500/40 transition"
-            >
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[11px] font-bold text-slate-400 font-mono">
-                    {auction.seasonName || 'Season 2027'}
-                  </span>
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase border font-mono ${badge.color}`}>
-                    {badge.label}
-                  </span>
+      {visibleAuctions.length === 0 ? (
+        <div className="glass-panel rounded-3xl p-12 border border-slate-800 bg-slate-900/50 text-center flex flex-col items-center justify-center space-y-4 shadow-xl">
+          <div className="w-16 h-16 rounded-2xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
+            <Layers className="w-8 h-8" />
+          </div>
+          <div className="max-w-md">
+            <h3 className="text-lg font-black text-white font-display">No Auction Events Scheduled</h3>
+            <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
+              No auctions found for your accessible tournaments. Click below to schedule a new mega auction or mini auction event.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleOpenCreate}
+            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-black font-extrabold text-xs flex items-center space-x-2 transition shadow-lg shadow-amber-500/25 cursor-pointer active:scale-95"
+          >
+            <Plus className="w-4 h-4" />
+            <span>+ Schedule New Auction Event</span>
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {visibleAuctions.map((auction) => {
+            const badge = getAuctionStatusBadge(auction.status);
+            return (
+              <div
+                key={auction.id}
+                className="glass-panel rounded-2xl p-5 border border-slate-800 bg-slate-900/70 flex flex-col justify-between hover:border-amber-500/40 transition"
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[11px] font-bold text-slate-400 font-mono">
+                      {auction.seasonName || 'Season 2027'}
+                    </span>
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase border font-mono ${badge.color}`}>
+                      {badge.label}
+                    </span>
+                  </div>
+
+                  <h3 className="text-xl font-bold text-white font-display mt-2">{auction.name}</h3>
+                  <p className="text-xs text-slate-400 mt-1 line-clamp-2">
+                    {auction.description || 'Official PCL bidding event with dynamic purse rules.'}
+                  </p>
+
+                  <div className="mt-4 pt-3 border-t border-slate-800/80 grid grid-cols-2 gap-2 text-xs font-mono text-slate-400">
+                    <div>
+                      <span>Date: </span>
+                      <span className="text-slate-200 font-bold">{formatDate(auction.startDate)}</span>
+                    </div>
+                    <div>
+                      <span>Timer: </span>
+                      <span className="text-amber-400 font-bold">{auction.bidTimerSeconds || 20}s</span>
+                    </div>
+                  </div>
                 </div>
 
-                <h3 className="text-xl font-bold text-white font-display mt-2">{auction.name}</h3>
-                <p className="text-xs text-slate-400 mt-1 line-clamp-2">
-                  {auction.description || 'Official PCL bidding event with dynamic purse rules.'}
-                </p>
+                <div className="mt-6 pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center space-x-1.5">
+                    <button
+                      onClick={() => handleViewQueue(auction)}
+                      className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center space-x-1 transition"
+                      title="View & generate player queue sets"
+                    >
+                      <ListOrdered className="w-3.5 h-3.5 text-cyan-400" />
+                      <span>Queue</span>
+                    </button>
 
-                <div className="mt-4 pt-3 border-t border-slate-800/80 grid grid-cols-2 gap-2 text-xs font-mono text-slate-400">
-                  <div>
-                    <span>Date: </span>
-                    <span className="text-slate-200 font-bold">{formatDate(auction.startDate)}</span>
+                    {auction.status !== AuctionStatus.Live && auction.status !== AuctionStatus.Completed && (
+                      <button
+                        onClick={() => handleStartAuction(auction.id)}
+                        className="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 border border-emerald-500/40 text-xs font-bold flex items-center space-x-1 transition"
+                        title="Start live auction"
+                      >
+                        <Play className="w-3.5 h-3.5" />
+                        <span>Start</span>
+                      </button>
+                    )}
+
+                    {(auction.status === AuctionStatus.Live || auction.status === AuctionStatus.Paused) && (
+                      <button
+                        onClick={() => handleCompleteAuction(auction.id)}
+                        className="px-2.5 py-1.5 rounded-lg bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 border border-rose-500/40 text-xs font-bold flex items-center space-x-1 transition"
+                        title="Officially end / close this auction"
+                      >
+                        <StopCircle className="w-3.5 h-3.5" />
+                        <span>End</span>
+                      </button>
+                    )}
                   </div>
-                  <div>
-                    <span>Timer: </span>
-                    <span className="text-amber-400 font-bold">{auction.bidTimerSeconds || 20}s</span>
+
+                  <div className="flex items-center space-x-1.5">
+                    {isSuperAdmin && (
+                      <button
+                        onClick={() => handleDeleteAuction(auction.id)}
+                        className="p-1.5 text-slate-500 hover:text-rose-400 rounded-lg hover:bg-rose-500/10 transition"
+                        title="Delete auction"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+
+                    <Link
+                      to={`/auction/${auction.id}`}
+                      className="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 border border-amber-500/40 text-xs font-bold flex items-center space-x-1 transition"
+                    >
+                      <span>Floor</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
                   </div>
                 </div>
               </div>
-
-              <div className="mt-6 pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center space-x-1.5">
-                  <button
-                    onClick={() => handleViewQueue(auction)}
-                    className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center space-x-1 transition"
-                    title="View & generate player queue sets"
-                  >
-                    <ListOrdered className="w-3.5 h-3.5 text-cyan-400" />
-                    <span>Queue</span>
-                  </button>
-
-                  {auction.status !== AuctionStatus.Live && auction.status !== AuctionStatus.Completed && (
-                    <button
-                      onClick={() => handleStartAuction(auction.id)}
-                      className="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 border border-emerald-500/40 text-xs font-bold flex items-center space-x-1 transition"
-                      title="Start live auction"
-                    >
-                      <Play className="w-3.5 h-3.5" />
-                      <span>Start</span>
-                    </button>
-                  )}
-
-                  {(auction.status === AuctionStatus.Live || auction.status === AuctionStatus.Paused) && (
-                    <button
-                      onClick={() => handleCompleteAuction(auction.id)}
-                      className="px-2.5 py-1.5 rounded-lg bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 border border-rose-500/40 text-xs font-bold flex items-center space-x-1 transition"
-                      title="Officially end / close this auction"
-                    >
-                      <StopCircle className="w-3.5 h-3.5" />
-                      <span>End</span>
-                    </button>
-                  )}
-                </div>
-
-                <div className="flex items-center space-x-1.5">
-                  <button
-                    onClick={() => handleDeleteAuction(auction.id)}
-                    className="p-1.5 text-slate-500 hover:text-rose-400 rounded-lg hover:bg-rose-500/10 transition"
-                    title="Delete auction"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-
-                  <Link
-                    to={`/auction/${auction.id}`}
-                    className="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 border border-amber-500/40 text-xs font-bold flex items-center space-x-1 transition"
-                  >
-                    <span>Floor</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* Auction Modal */}
       <Modal
@@ -314,7 +377,7 @@ export const AuctionManagement: React.FC = () => {
               onChange={(e) => setFormData({ ...formData, seasonId: parseInt(e.target.value) })}
               className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none"
             >
-              {seasons.map((s) => (
+              {visibleSeasons.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name} ({s.code})
                 </option>

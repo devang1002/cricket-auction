@@ -16,14 +16,8 @@ import { TeamManagement } from '../pages/admin/TeamManagement';
 import { PlayerManagement } from '../pages/admin/PlayerManagement';
 import { PlayerRegistrationApproval } from '../pages/admin/PlayerRegistrationApproval';
 import { AuctionRulesConfig } from '../pages/admin/AuctionRulesConfig';
-import { RetentionReleaseManager } from '../pages/admin/RetentionReleaseManager';
-import { AuditLogsViewer } from '../pages/admin/AuditLogsViewer';
-import { TeamDashboard } from '../pages/team/TeamDashboard';
-import { SquadManagement } from '../pages/team/SquadManagement';
-import { LeaderboardPage } from '../pages/viewer/LeaderboardPage';
 import { TeamsGallery } from '../pages/viewer/TeamsGallery';
 import { PlayersGallery } from '../pages/viewer/PlayersGallery';
-import { ReportsAndAnalyticsPage } from '../pages/reports/ReportsAndAnalyticsPage';
 import { RegisterFranchisePage } from '../pages/public/RegisterFranchisePage';
 import { LeaguePlayerRegistrationPage } from '../pages/public/LeaguePlayerRegistrationPage';
 import { PlayerProfileHub } from '../pages/viewer/PlayerProfileHub';
@@ -45,7 +39,6 @@ import RankingsPage from '../pages/heroes/RankingsPage';
 import RecordsPage from '../pages/heroes/RecordsPage';
 import NewsPage from '../pages/heroes/NewsPage';
 import NewsDetailPage from '../pages/heroes/NewsDetailPage';
-import ComparePage from '../pages/heroes/ComparePage';
 import FavoritesPage from '../pages/heroes/FavoritesPage';
 
 // ==========================================
@@ -93,11 +86,9 @@ export const AppRoutes: React.FC = () => {
         />
         <Route path="/dashboard" element={<OverviewDashboard />} />
         <Route path="/auction/:id" element={<LiveAuctionRoom />} />
-        <Route path="/leaderboard" element={<LeaderboardPage />} />
         <Route path="/gallery/teams" element={<TeamsGallery />} />
         <Route path="/teams" element={<TeamsGallery />} />
         <Route path="/gallery/players" element={<PlayersGallery />} />
-        <Route path="/analytics" element={<ReportsAndAnalyticsPage />} />
         <Route path="/register-franchise" element={<RegisterFranchisePage />} />
         <Route path="/franchise-register" element={<RegisterFranchisePage />} />
         
@@ -110,50 +101,12 @@ export const AppRoutes: React.FC = () => {
         <Route path="/player/profile" element={<PlayerProfileHub />} />
 
         {/* ======================================================== */}
-        {/* FRANCHISE CONSOLE: PROTECTED (TeamManager, Admin, SuperAdmin) */}
-        {/* ======================================================== */}
-        <Route 
-          path="/team/dashboard" 
-          element={
-            <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin, UserRoleType.TeamManager]}>
-              <TeamDashboard />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/team/squad" 
-          element={
-            <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin, UserRoleType.TeamManager]}>
-              <SquadManagement />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/team/transactions" 
-          element={
-            <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin, UserRoleType.TeamManager]}>
-              <Navigate to="/team/dashboard" replace />
-            </ProtectedRoute>
-          } 
-        />
-
-        {/* Auctioneer History */}
-        <Route 
-          path="/auctioneer/history" 
-          element={
-            <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin, UserRoleType.Auctioneer]}>
-              <ReportsAndAnalyticsPage />
-            </ProtectedRoute>
-          } 
-        />
-
-        {/* ======================================================== */}
-        {/* AUCTION ADMIN CONSOLE: STRICTLY SuperAdmin & Admin       */}
+        {/* AUCTION ADMIN CONSOLE: SuperAdmin, Admin & MatchOrganizer */}
         {/* ======================================================== */}
         <Route 
           path="/admin/seasons" 
           element={
-            <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin]}>
+            <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin, UserRoleType.MatchOrganizer, UserRoleType.TeamManager, UserRoleType.Viewer]}>
               <SeasonManagement />
             </ProtectedRoute>
           } 
@@ -161,7 +114,7 @@ export const AppRoutes: React.FC = () => {
         <Route 
           path="/admin/auctions" 
           element={
-            <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin]}>
+            <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin, UserRoleType.MatchOrganizer, UserRoleType.TeamManager, UserRoleType.Viewer]}>
               <AuctionManagement />
             </ProtectedRoute>
           } 
@@ -169,7 +122,7 @@ export const AppRoutes: React.FC = () => {
         <Route 
           path="/admin/teams" 
           element={
-            <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin]}>
+            <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin, UserRoleType.MatchOrganizer]}>
               <TeamManagement />
             </ProtectedRoute>
           } 
@@ -177,7 +130,7 @@ export const AppRoutes: React.FC = () => {
         <Route 
           path="/admin/players" 
           element={
-            <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin]}>
+            <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin, UserRoleType.MatchOrganizer]}>
               <PlayerManagement />
             </ProtectedRoute>
           } 
@@ -185,7 +138,7 @@ export const AppRoutes: React.FC = () => {
         <Route 
           path="/admin/registrations" 
           element={
-            <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin]}>
+            <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin, UserRoleType.MatchOrganizer]}>
               <PlayerRegistrationApproval />
             </ProtectedRoute>
           } 
@@ -193,27 +146,12 @@ export const AppRoutes: React.FC = () => {
         <Route 
           path="/admin/rules" 
           element={
-            <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin]}>
+            <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin, UserRoleType.MatchOrganizer]}>
               <AuctionRulesConfig />
             </ProtectedRoute>
           } 
         />
-        <Route 
-          path="/admin/retentions" 
-          element={
-            <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin]}>
-              <RetentionReleaseManager />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
-          path="/admin/audit-logs" 
-          element={
-            <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin]}>
-              <AuditLogsViewer />
-            </ProtectedRoute>
-          } 
-        />
+
 
         {/* ======================================================== */}
         {/* CRICHEROES MODULE - PUBLIC & SPECTATOR ROUTES           */}
@@ -231,7 +169,8 @@ export const AppRoutes: React.FC = () => {
         <Route path="/heroes/records" element={<RecordsPage />} />
         <Route path="/heroes/news" element={<NewsPage />} />
         <Route path="/heroes/news/:id" element={<NewsDetailPage />} />
-        <Route path="/heroes/compare" element={<ComparePage />} />
+        <Route path="/heroes/compare" element={<Navigate to="/heroes/players" replace />} />
+        <Route path="/compare" element={<Navigate to="/heroes/players" replace />} />
         <Route path="/heroes/favorites" element={<FavoritesPage />} />
 
         {/* ======================================================== */}
@@ -268,7 +207,7 @@ export const AppRoutes: React.FC = () => {
         <Route 
           path="/heroes/admin/tournaments" 
           element={
-            <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin, UserRoleType.Auctioneer, UserRoleType.MatchOrganizer, UserRoleType.TeamManager]}>
+            <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin, UserRoleType.Auctioneer, UserRoleType.MatchOrganizer, UserRoleType.TeamManager, UserRoleType.Viewer]}>
               <AdminTournaments />
             </ProtectedRoute>
           } 
@@ -276,7 +215,7 @@ export const AppRoutes: React.FC = () => {
         <Route 
           path="/heroes/admin/teams" 
           element={
-            <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin, UserRoleType.Auctioneer, UserRoleType.MatchOrganizer, UserRoleType.TeamManager]}>
+            <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin, UserRoleType.Auctioneer, UserRoleType.MatchOrganizer, UserRoleType.TeamManager, UserRoleType.Viewer]}>
               <AdminTeams />
             </ProtectedRoute>
           } 

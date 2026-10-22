@@ -89,6 +89,7 @@ namespace CricketHeroes.Application.DTOs
         public bool IsFollowed { get; set; }
         public List<string> TeamNames { get; set; } = new List<string>();
         public List<int> TeamIds { get; set; } = new List<int>();
+        public bool IsPlaying11 { get; set; }
     }
 
     public class PlayerDetailDto : PlayerDto

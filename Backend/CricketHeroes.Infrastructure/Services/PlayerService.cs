@@ -151,7 +151,8 @@ namespace CricketHeroes.Infrastructure.Services
                 IsFavorited = userFavs.Contains(p.Id),
                 IsFollowed = userFollows.Contains(p.Id),
                 TeamNames = p.PlayerTeams.Where(pt => pt.Team != null).Select(pt => pt.Team.TeamName).Distinct().ToList(),
-                TeamIds = p.PlayerTeams.Select(pt => pt.TeamId).Concat(p.CurrentTeamId.HasValue ? new[] { p.CurrentTeamId.Value } : Array.Empty<int>()).Distinct().ToList()
+                TeamIds = p.PlayerTeams.Select(pt => pt.TeamId).Concat(p.CurrentTeamId.HasValue ? new[] { p.CurrentTeamId.Value } : Array.Empty<int>()).Distinct().ToList(),
+                IsPlaying11 = p.PlayerTeams.Any(pt => pt.IsPlaying11 == true)
             }).ToList();
 
             return ApiResponse<PagedResponse<PlayerDto>>.Ok(

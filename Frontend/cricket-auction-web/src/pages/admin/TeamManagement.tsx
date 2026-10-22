@@ -538,9 +538,9 @@ export const TeamManagement: React.FC = () => {
                       <Edit2 className="w-3.5 h-3.5" />
                     </button>
                     <Link
-                      to={`/team/squad?teamId=${team.id}`}
+                      to={`/heroes/teams/${team.id}`}
                       className="p-1.5 rounded-lg bg-slate-800 text-cyan-400 hover:bg-cyan-500/20 transition"
-                      title={`View Squad for ${team.teamName}`}
+                      title={`View Team Details for ${team.teamName}`}
                     >
                       <Users className="w-3.5 h-3.5" />
                     </Link>

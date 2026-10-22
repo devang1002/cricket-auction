@@ -878,22 +878,32 @@ namespace CricketHeroes.Infrastructure.Services
                 currentBowler = bowlingPerformances.OrderByDescending(b => b.LastBowledAt ?? DateTime.MinValue).ThenByDescending(b => b.Id).FirstOrDefault();
             }
 
-            var recentBallsDto = recentOverBalls.Select(bb => new BallByBallDto
+            var recentBallsDto = recentOverBalls.Select(bb =>
             {
-                Id = bb.Id,
-                InningsId = bb.InningsId,
-                OverNumber = bb.OverNumber,
-                BallNumber = bb.BallNumber,
-                BatsmanId = bb.BatsmanId,
-                BatsmanName = playerMap.TryGetValue(bb.BatsmanId, out var batP) ? batP.DisplayName : "Batsman",
-                BowlerId = bb.BowlerId,
-                BowlerName = playerMap.TryGetValue(bb.BowlerId, out var bowlP) ? bowlP.DisplayName : "Bowler",
-                RunsScored = bb.RunsScored,
-                Extras = bb.Extras,
-                ExtraType = bb.ExtraType,
-                IsWicket = bb.IsWicket,
-                BallDisplay = bb.BallDisplay,
-                Commentary = bb.Commentary
+                var prevBall = recentOverBalls.Where(p => p.Id < bb.Id && p.InningsId == bb.InningsId).OrderByDescending(p => p.Id).FirstOrDefault();
+                int effectiveOverNum = bb.OverNumber;
+                if (bb.BallNumber == 6 && prevBall != null && prevBall.OverNumber < bb.OverNumber)
+                {
+                    effectiveOverNum = prevBall.OverNumber;
+                }
+
+                return new BallByBallDto
+                {
+                    Id = bb.Id,
+                    InningsId = bb.InningsId,
+                    OverNumber = effectiveOverNum,
+                    BallNumber = bb.BallNumber,
+                    BatsmanId = bb.BatsmanId,
+                    BatsmanName = playerMap.TryGetValue(bb.BatsmanId, out var batP) ? batP.DisplayName : "Batsman",
+                    BowlerId = bb.BowlerId,
+                    BowlerName = playerMap.TryGetValue(bb.BowlerId, out var bowlP) ? bowlP.DisplayName : "Bowler",
+                    RunsScored = bb.RunsScored,
+                    Extras = bb.Extras,
+                    ExtraType = bb.ExtraType,
+                    IsWicket = bb.IsWicket,
+                    BallDisplay = bb.BallDisplay,
+                    Commentary = bb.Commentary
+                };
             }).ToList();
 
             var allBatsmenDto = battingPerformances.OrderBy(b => b.BattingPosition).Select(b =>
@@ -1063,7 +1073,8 @@ namespace CricketHeroes.Infrastructure.Services
             if (inn == null) return ApiResponse<LiveMatchStateDto>.Fail("Innings not found.");
 
             // Calculate over and ball
-            int totalBallsBowled = (int)Math.Floor(inn.Overs) * 6 + (int)Math.Round((inn.Overs - Math.Floor(inn.Overs)) * 10);
+            int overIndexAtDelivery = (int)Math.Floor(inn.Overs);
+            int totalBallsBowled = overIndexAtDelivery * 6 + (int)Math.Round((inn.Overs - Math.Floor(inn.Overs)) * 10);
             bool isLegalBall = string.IsNullOrEmpty(request.ExtraType) || (request.ExtraType != "WIDE" && request.ExtraType != "NOBALL");
 
             if (isLegalBall) totalBallsBowled++;
@@ -1284,7 +1295,7 @@ namespace CricketHeroes.Infrastructure.Services
             {
                 InningsId = inn.Id,
                 MatchId = match.Id,
-                OverNumber = overNum,
+                OverNumber = overIndexAtDelivery,
                 BallNumber = ballNum == 0 ? 6 : ballNum,
                 BatsmanId = request.BatsmanId,
                 BowlerId = request.BowlerId,

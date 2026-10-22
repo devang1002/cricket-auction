@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { Link, useSearchParams, useNavigate } from 'react-router-dom';
 import { cricketApi } from '@/services/cricketHeroesApi';
 import { Match, LiveMatchState, Player, MatchReport } from '@/types/cricketHeroes';
@@ -101,6 +101,65 @@ export default function AdminLiveScorer() {
   const [commentary, setCommentary] = useState<string>('');
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
+  const oversContainerRef = useRef<HTMLDivElement>(null);
+
+  // Group deliveries by Over with metrics, bowler, and completeness
+  const groupedOvers = useMemo(() => {
+    if (!liveState?.recentOverBalls || liveState.recentOverBalls.length === 0) return [];
+
+    // Chronological sorting: oldest to newest
+    const sorted = [...liveState.recentOverBalls].sort((a, b) => a.id - b.id);
+
+    // Group balls by effective overNumber
+    const map = new Map<number, typeof sorted>();
+    for (let i = 0; i < sorted.length; i++) {
+      const b = sorted[i];
+      let ov = b.overNumber ?? 0;
+      // Resilient fallback for legacy ball 6
+      if (b.ballNumber === 6 && i > 0 && sorted[i - 1].overNumber < ov) {
+        ov = sorted[i - 1].overNumber;
+      }
+      if (!map.has(ov)) map.set(ov, []);
+      map.get(ov)!.push(b);
+    }
+
+    return Array.from(map.entries())
+      .sort(([ovA], [ovB]) => ovA - ovB)
+      .map(([overNum, balls]) => {
+        const totalRuns = balls.reduce((sum, b) => sum + (b.runsScored || 0) + (b.extras || 0), 0);
+        const wickets = balls.filter((b) => b.isWicket).length;
+        const bowlerName = balls[balls.length - 1]?.bowlerName || balls[0]?.bowlerName || '';
+        
+        // Count legal deliveries in this over
+        const legalBallsCount = balls.filter(
+          (b) => !b.extraType || (b.extraType !== 'WIDE' && b.extraType !== 'NOBALL')
+        ).length;
+        
+        const isCompleted = legalBallsCount >= 6;
+
+        return {
+          overNum,
+          displayOverNum: overNum + 1,
+          balls,
+          totalRuns,
+          wickets,
+          bowlerName,
+          legalBallsCount,
+          isCompleted,
+        };
+      });
+  }, [liveState?.recentOverBalls]);
+
+  // Auto-scroll overs container to newest over
+  useEffect(() => {
+    if (oversContainerRef.current) {
+      oversContainerRef.current.scrollTo({
+        left: oversContainerRef.current.scrollWidth,
+        behavior: 'smooth'
+      });
+    }
+  }, [groupedOvers.length, liveState?.overs]);
+
   const userCanScore = (m: any) => Boolean(
     (currentUserId && (m.createdByUserId == currentUserId || Number(m.createdByUserId) === Number(currentUserId))) ||
     isAdmin ||
@@ -112,7 +171,7 @@ export default function AdminLiveScorer() {
       setLoading(true);
       const [matchesRes, playersRes, teamsRes] = await Promise.all([
         cricketApi.getMatches({ pageSize: 100 }).catch(() => ({ data: { success: false, data: { items: [] } } })),
-        cricketApi.getPlayers({ pageSize: 250, isActive: true }).catch(() => ({ data: { success: false, data: { items: [] } } })),
+        cricketApi.getPlayers({ pageSize: 1000, isActive: true }).catch(() => ({ data: { success: false, data: { items: [] } } })),
         cricketApi.getTeams({ pageSize: 100 }).catch(() => ({ data: { success: false, data: { items: [] } } }))
       ]);
 
@@ -201,29 +260,54 @@ export default function AdminLiveScorer() {
   };
 
   const filterPlayersByTeam = (teamId?: number | null, teamName?: string) => {
-    if (!teamId && !teamName) return allPlayers;
-    const teamObj = teams.find(t => t.id === teamId);
+    if (!teamId && !teamName) return [];
+    const teamObj = teams.find(t => (teamId && t.id === teamId) || (teamName && t.teamName?.toLowerCase() === teamName?.toLowerCase()));
+    const effTeamId = teamId || teamObj?.id;
     const targetName = (teamName || teamObj?.teamName || '').trim().toLowerCase();
     const targetShort = (teamObj?.shortName || '').trim().toLowerCase();
 
     const matched = allPlayers.filter(p => {
-      if (teamId && p.currentTeamId === teamId) return true;
-      if (teamId && p.teamIds && p.teamIds.includes(teamId)) return true;
+      // 1. Direct teamId match
+      if (effTeamId && (p.currentTeamId === effTeamId || (Array.isArray(p.teamIds) && p.teamIds.includes(effTeamId)))) {
+        return true;
+      }
       
+      // 2. Exact or substring match on player's currentTeamName
       const pTeamName = (p.currentTeamName || '').trim().toLowerCase();
-      if (targetName && pTeamName && (pTeamName === targetName || pTeamName.includes(targetName) || targetName.includes(pTeamName))) return true;
-      if (targetShort && pTeamName && pTeamName.includes(targetShort)) return true;
+      if (targetName && pTeamName && (pTeamName === targetName || (targetName.length > 2 && pTeamName.includes(targetName)))) {
+        return true;
+      }
+      if (targetShort && pTeamName && targetShort.length > 1 && (pTeamName === targetShort || pTeamName.includes(targetShort))) {
+        return true;
+      }
 
-      if (p.teamNames && p.teamNames.some(tn => {
+      // 3. Player's teamNames array
+      if (Array.isArray(p.teamNames) && p.teamNames.some(tn => {
+        if (!tn || typeof tn !== 'string') return false;
         const tnl = tn.trim().toLowerCase();
-        return (targetName && (tnl === targetName || tnl.includes(targetName) || targetName.includes(tnl))) ||
-               (targetShort && tnl.includes(targetShort));
-      })) return true;
+        return (targetName && (tnl === targetName || (targetName.length > 2 && tnl.includes(targetName)))) ||
+               (targetShort && targetShort.length > 1 && (tnl === targetShort || tnl.includes(targetShort)));
+      })) {
+        return true;
+      }
 
       return false;
     });
 
-    return matched.length > 0 ? matched : allPlayers;
+    // Priority: If team has designated Playing 11, use ONLY those players for match scoring!
+    if (teamObj?.playing11Ids && Array.isArray(teamObj.playing11Ids) && teamObj.playing11Ids.length > 0) {
+      const p11Players = matched.filter(p => teamObj.playing11Ids!.includes(p.id));
+      if (p11Players.length > 0) {
+        return p11Players;
+      }
+    }
+
+    const p11ByFlag = matched.filter(p => p.isPlaying11);
+    if (p11ByFlag.length > 0) {
+      return p11ByFlag;
+    }
+
+    return matched; // Fallback to full squad from database if Playing 11 not yet set
   };
 
   const fetchLiveState = async (matchId: number) => {
@@ -1028,44 +1112,149 @@ export default function AdminLiveScorer() {
               )}
             </div>
 
-            {/* Recent Deliveries */}
+            {/* Recent Deliveries Separated By Over */}
             <div className="space-y-2 pt-2 border-t border-slate-800">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">This Over</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-black text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full bg-teal-400 animate-pulse"></span>
+                    Overs Breakdown
+                  </span>
+                  {groupedOvers.length > 0 && (
+                    <span className="text-[10px] font-bold text-teal-400 bg-teal-950/60 border border-teal-800/40 px-2 py-0.5 rounded-full">
+                      {groupedOvers.length} {groupedOvers.length === 1 ? 'Over' : 'Overs'} Bowled
+                    </span>
+                  )}
+                </div>
                 <button
                   type="button"
                   disabled={!canScore}
                   onClick={handleUndo}
-                  className="text-[11px] font-bold text-rose-400 hover:text-rose-300 flex items-center gap-1 transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  className="text-[11px] font-bold text-rose-400 hover:text-rose-300 flex items-center gap-1 transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer bg-rose-950/30 hover:bg-rose-950/50 px-2 py-1 rounded-lg border border-rose-900/30"
                   title="Undo Last Ball"
                 >
                   <Undo2 className="w-3.5 h-3.5" /> Undo Last Ball
                 </button>
               </div>
-              <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-                {liveState?.recentOverBalls && liveState.recentOverBalls.length > 0 ? (
-                  liveState.recentOverBalls.map((b, idx) => (
-                    <span
-                      key={idx}
-                      className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-black shrink-0 shadow-md ${
-                        b.isWicket
-                          ? 'bg-rose-500 text-white'
-                          : b.runsScored === 4
-                          ? 'bg-indigo-600 text-white'
-                          : b.runsScored === 6
-                          ? 'bg-emerald-500 text-slate-950 font-extrabold'
-                          : b.extras > 0
-                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                          : 'bg-slate-800 text-slate-200'
-                      }`}
-                    >
-                      {b.ballDisplay || (b.isWicket ? 'W' : b.runsScored)}
-                    </span>
-                  ))
-                ) : (
-                  <span className="text-xs text-slate-500 italic">No balls bowled in this over yet</span>
-                )}
-              </div>
+
+              {groupedOvers.length > 0 ? (
+                <div
+                  ref={oversContainerRef}
+                  className="flex items-stretch gap-2.5 overflow-x-auto pb-2 pt-1 scrollbar-thin scrollbar-thumb-slate-700 select-none"
+                >
+                  {groupedOvers.map((over, idx) => {
+                    const isLatest = idx === groupedOvers.length - 1;
+                    const isCurrentActive = !over.isCompleted;
+
+                    return (
+                      <div
+                        key={over.overNum}
+                        className={`flex flex-col justify-between p-3 rounded-2xl border shrink-0 transition-all shadow-md min-w-[215px] max-w-[260px] ${
+                          isCurrentActive
+                            ? 'bg-gradient-to-b from-teal-950/60 via-slate-900/90 to-slate-950/90 border-teal-500/60 ring-2 ring-teal-500/20 shadow-teal-950/40'
+                            : 'bg-slate-900/80 border-slate-800/90 hover:border-slate-700/80'
+                        }`}
+                      >
+                        {/* Over Top Bar */}
+                        <div className="flex items-center justify-between gap-1.5 pb-2 mb-2 border-b border-slate-800/80">
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className={`text-[11px] font-black px-2 py-0.5 rounded-lg flex items-center gap-1 ${
+                                isCurrentActive
+                                  ? 'bg-teal-500 text-slate-950 shadow-sm shadow-teal-500/30'
+                                  : 'bg-slate-800 text-teal-400 border border-slate-700/60'
+                              }`}
+                            >
+                              Over {over.displayOverNum}
+                            </span>
+                            {over.bowlerName && (
+                              <span
+                                className="text-[11px] font-bold text-slate-300 truncate max-w-[85px]"
+                                title={`Bowler: ${over.bowlerName}`}
+                              >
+                                {over.bowlerName}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-1 shrink-0">
+                            <span className="text-[11px] font-black text-amber-400 bg-amber-950/60 border border-amber-900/50 px-1.5 py-0.5 rounded-md">
+                              {over.totalRuns} {over.totalRuns === 1 ? 'run' : 'runs'}
+                            </span>
+                            {over.wickets > 0 && (
+                              <span className="text-[11px] font-black text-white bg-rose-600 px-1.5 py-0.5 rounded-md shadow-sm shadow-rose-600/30">
+                                {over.wickets}w
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Deliveries Row */}
+                        <div className="flex items-center gap-1.5 flex-wrap min-h-[34px] py-1">
+                          {over.balls.map((b, bIdx) => (
+                            <span
+                              key={b.id || bIdx}
+                              title={`Ball ${b.ballNumber}: ${b.runsScored} runs${b.extraType ? ` (${b.extraType})` : ''}${b.isWicket ? ' • WICKET' : ''}`}
+                              className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-black shrink-0 transition-transform hover:scale-110 shadow-sm cursor-default ${
+                                b.isWicket
+                                  ? 'bg-rose-500 text-white shadow-rose-500/40 ring-1 ring-rose-400'
+                                  : b.runsScored === 4
+                                  ? 'bg-indigo-600 text-white shadow-indigo-600/40 ring-1 ring-indigo-400'
+                                  : b.runsScored === 6
+                                  ? 'bg-emerald-500 text-slate-950 font-black shadow-emerald-500/40 ring-1 ring-emerald-300'
+                                  : b.extras > 0
+                                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50'
+                                  : 'bg-slate-800 text-slate-200 border border-slate-700/60'
+                              }`}
+                            >
+                              {b.ballDisplay || (b.isWicket ? 'W' : b.runsScored)}
+                            </span>
+                          ))}
+
+                          {/* If current over in progress, show dashed placeholder slots for remaining balls up to 6 */}
+                          {isCurrentActive && over.legalBallsCount < 6 && (
+                            Array.from({ length: 6 - over.legalBallsCount }).map((_, phIdx) => (
+                              <span
+                                key={`ph-${phIdx}`}
+                                className="w-7 h-7 rounded-full border border-dashed border-slate-700/70 flex items-center justify-center text-[10px] text-slate-500 font-bold shrink-0"
+                                title={`Ball ${over.legalBallsCount + phIdx + 1} (pending)`}
+                              >
+                                {over.legalBallsCount + phIdx + 1}
+                              </span>
+                            ))
+                          )}
+                        </div>
+
+                        {/* Over Footer Status */}
+                        <div className="pt-2 mt-2 border-t border-slate-800/60 flex items-center justify-between text-[10px]">
+                          <span className="text-slate-400 font-medium">
+                            {over.legalBallsCount}/6 legal {over.legalBallsCount === 1 ? 'ball' : 'balls'}
+                            {over.balls.length > over.legalBallsCount && ` (${over.balls.length - over.legalBallsCount} extra)`}
+                          </span>
+                          <span className="font-bold flex items-center gap-1">
+                            {isCurrentActive ? (
+                              <span className="text-teal-400 flex items-center gap-1 font-extrabold">
+                                <span className="w-1.5 h-1.5 rounded-full bg-teal-400 animate-ping"></span>
+                                In Progress
+                              </span>
+                            ) : (
+                              <span className="text-slate-400 flex items-center gap-1">
+                                <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                                Completed
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="py-4 px-3 rounded-xl bg-slate-900/60 border border-dashed border-slate-800 text-center space-y-1">
+                  <span className="text-xs text-slate-400 font-medium">No deliveries bowled in this innings yet</span>
+                  <p className="text-[10px] text-slate-500">Tap runs or extras on the scoring keypad to record balls</p>
+                </div>
+              )}
             </div>
 
             {/* Quick Match Control Buttons */}
@@ -1396,36 +1585,17 @@ export default function AdminLiveScorer() {
               </button>
             </div>
 
-            {/* Team Filter Tabs */}
+            {/* Batting Team Squad Badge */}
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setBatsmanTeamFilter('Batting')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer font-mono ${
-                  batsmanTeamFilter === 'Batting'
-                    ? 'bg-teal-500/20 text-teal-700 dark:text-teal-300 border border-teal-500/40'
-                    : 'bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800'
-                }`}
-              >
+              <div className="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 font-mono bg-teal-500/20 text-teal-700 dark:text-teal-300 border border-teal-500/40">
                 <Shield className="w-3.5 h-3.5" />
-                {liveState?.battingTeamName || 'Batting Team'} Squad
-              </button>
-              <button
-                type="button"
-                onClick={() => setBatsmanTeamFilter('All')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer font-mono ${
-                  batsmanTeamFilter === 'All'
-                    ? 'bg-teal-500/20 text-teal-700 dark:text-teal-300 border border-teal-500/40'
-                    : 'bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800'
-                }`}
-              >
-                👥 All Players
-              </button>
+                {liveState?.battingTeamName || 'Batting Team'} Squad Only
+              </div>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 font-mono">
-                Choose Batsman
+                Choose Batsman ({liveState?.battingTeamName || 'Batting Team'})
               </label>
               <select
                 value={selectedNewBatsmanId || ''}
@@ -1433,10 +1603,7 @@ export default function AdminLiveScorer() {
                 className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-slate-900 dark:text-white text-xs outline-none font-mono focus:border-teal-500"
               >
                 <option value="">-- Select Batsman --</option>
-                {(batsmanTeamFilter === 'Batting' 
-                  ? filterPlayersByTeam(liveState?.battingTeamId, liveState?.battingTeamName) 
-                  : allPlayers
-                ).map((p) => {
+                {filterPlayersByTeam(liveState?.battingTeamId, liveState?.battingTeamName).map((p) => {
                   const status = getBatsmanStatus(p.id);
                   return (
                     <option key={p.id} value={p.id} disabled={status.disabled}>
@@ -1450,25 +1617,16 @@ export default function AdminLiveScorer() {
             {/* Visual Quick-Select Squad Cards */}
             <div className="space-y-1.5">
               <div className="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider font-mono">
-                Quick Squad Pick ({batsmanTeamFilter === 'Batting' ? liveState?.battingTeamName : 'All Players'}):
+                Quick Squad Pick ({liveState?.battingTeamName || 'Batting Team'}):
               </div>
               <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
                 {(() => {
-                  const playersToShow = batsmanTeamFilter === 'Batting'
-                    ? filterPlayersByTeam(liveState?.battingTeamId, liveState?.battingTeamName)
-                    : allPlayers;
+                  const playersToShow = filterPlayersByTeam(liveState?.battingTeamId, liveState?.battingTeamName);
 
                   if (playersToShow.length === 0) {
                     return (
                       <div className="p-4 text-center rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 font-mono">
-                        No players found for {liveState?.battingTeamName || 'this squad'}.{' '}
-                        <button
-                          type="button"
-                          onClick={() => setBatsmanTeamFilter('All')}
-                          className="text-teal-600 dark:text-teal-400 font-bold underline hover:text-teal-500 ml-1 cursor-pointer font-mono"
-                        >
-                          Switch to All Players
-                        </button>
+                        No registered players found in {liveState?.battingTeamName || 'batting team'} squad.
                       </div>
                     );
                   }
@@ -1595,28 +1753,8 @@ export default function AdminLiveScorer() {
             <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
               <div className="flex items-center justify-between">
                 <label className="block text-xs font-bold text-teal-600 dark:text-teal-400 uppercase tracking-wider font-mono">
-                  Next Incoming Batsman ({liveState?.battingTeamName || 'Batting Team'})
+                  Next Incoming Batsman ({liveState?.battingTeamName || 'Batting Team'} Squad Only)
                 </label>
-                <div className="flex gap-1.5 font-mono">
-                  <button
-                    type="button"
-                    onClick={() => setWicketBatsmanTeamFilter('Batting')}
-                    className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
-                      wicketBatsmanTeamFilter === 'Batting' ? 'bg-teal-500/20 text-teal-700 dark:text-teal-300 border border-teal-500/40' : 'text-slate-500 dark:text-slate-400'
-                    }`}
-                  >
-                    Batting Squad
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setWicketBatsmanTeamFilter('All')}
-                    className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
-                      wicketBatsmanTeamFilter === 'All' ? 'bg-teal-500/20 text-teal-700 dark:text-teal-300 border border-teal-500/40' : 'text-slate-500 dark:text-slate-400'
-                    }`}
-                  >
-                    All
-                  </button>
-                </div>
               </div>
 
               <select
@@ -1625,10 +1763,7 @@ export default function AdminLiveScorer() {
                 className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-slate-900 dark:text-white text-xs outline-none font-mono focus:border-teal-500"
               >
                 <option value="">-- Select Next Incoming Batsman --</option>
-                {(wicketBatsmanTeamFilter === 'Batting'
-                  ? filterPlayersByTeam(liveState?.battingTeamId, liveState?.battingTeamName)
-                  : allPlayers
-                ).map((p) => {
+                {filterPlayersByTeam(liveState?.battingTeamId, liveState?.battingTeamName).map((p) => {
                   const status = getBatsmanStatus(p.id);
                   return (
                     <option key={p.id} value={p.id} disabled={status.disabled}>
@@ -1706,45 +1841,25 @@ export default function AdminLiveScorer() {
               💡 <strong>Cricket Rule:</strong> Players who bowled earlier can bowl their <strong>2nd or 3rd over</strong>. The bowler who bowled the immediate previous over cannot bowl back-to-back overs.
             </div>
 
-            {/* Team Filter Tabs */}
+            {/* Bowling Team Squad Badge */}
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setBowlerTeamFilter('Bowling')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer font-mono ${
-                  bowlerTeamFilter === 'Bowling'
-                    ? 'bg-teal-500/20 text-teal-700 dark:text-teal-300 border border-teal-500/40'
-                    : 'bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800'
-                }`}
-              >
+              <div className="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 font-mono bg-teal-500/20 text-teal-700 dark:text-teal-300 border border-teal-500/40">
                 <Shield className="w-3.5 h-3.5" />
-                {liveState?.bowlingTeamName || 'Bowling Team'} Squad
-              </button>
-              <button
-                type="button"
-                onClick={() => setBowlerTeamFilter('All')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer font-mono ${
-                  bowlerTeamFilter === 'All'
-                    ? 'bg-teal-500/20 text-teal-700 dark:text-teal-300 border border-teal-500/40'
-                    : 'bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800'
-                }`}
-              >
-                👥 All Players
-              </button>
+                {liveState?.bowlingTeamName || 'Bowling Team'} Squad Only
+              </div>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 font-mono">Choose Bowler</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 font-mono">
+                Choose Bowler ({liveState?.bowlingTeamName || 'Bowling Team'})
+              </label>
               <select
                 value={selectedNewBowlerId || ''}
                 onChange={(e) => setSelectedNewBowlerId(Number(e.target.value))}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-slate-900 dark:text-white text-xs outline-none font-mono focus:border-teal-500"
               >
                 <option value="">Select Bowler from Squad</option>
-                {(bowlerTeamFilter === 'Bowling'
-                  ? filterPlayersByTeam(liveState?.bowlingTeamId, liveState?.bowlingTeamName)
-                  : allPlayers
-                ).map((p) => {
+                {filterPlayersByTeam(liveState?.bowlingTeamId, liveState?.bowlingTeamName).map((p) => {
                   const bowlerStats = liveState?.inningsBowlers?.find(b => b.playerId === p.id);
                   const isCurrentBowler = liveState?.currentBowler?.playerId === p.id;
                   const statText = bowlerStats ? `(${bowlerStats.wickets}-${bowlerStats.runsConceded} in ${bowlerStats.overs} ov)` : '';
@@ -1761,25 +1876,16 @@ export default function AdminLiveScorer() {
             {/* Visual Quick-Select Bowler Squad Cards */}
             <div className="space-y-1.5">
               <div className="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider font-mono">
-                Quick Bowler Pick ({bowlerTeamFilter === 'Bowling' ? liveState?.bowlingTeamName : 'All Players'}):
+                Quick Bowler Pick ({liveState?.bowlingTeamName || 'Bowling Team'}):
               </div>
               <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
                 {(() => {
-                  const bowlersToShow = bowlerTeamFilter === 'Bowling'
-                    ? filterPlayersByTeam(liveState?.bowlingTeamId, liveState?.bowlingTeamName)
-                    : allPlayers;
+                  const bowlersToShow = filterPlayersByTeam(liveState?.bowlingTeamId, liveState?.bowlingTeamName);
 
                   if (bowlersToShow.length === 0) {
                     return (
                       <div className="p-4 text-center rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 font-mono">
-                        No bowlers found for {liveState?.bowlingTeamName || 'this squad'}.{' '}
-                        <button
-                          type="button"
-                          onClick={() => setBowlerTeamFilter('All')}
-                          className="text-teal-600 dark:text-teal-400 font-bold underline hover:text-teal-500 ml-1 cursor-pointer font-mono"
-                        >
-                          Switch to All Players
-                        </button>
+                        No bowlers found in {liveState?.bowlingTeamName || 'bowling team'} squad.
                       </div>
                     );
                   }
@@ -1981,16 +2087,21 @@ export default function AdminLiveScorer() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 font-mono">Player of the Match</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 font-mono">Player of the Match (Playing Teams Only)</label>
               <select
                 value={playerOfMatchId || ''}
                 onChange={(e) => setPlayerOfMatchId(Number(e.target.value))}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-slate-900 dark:text-white text-xs outline-none font-mono focus:border-amber-500"
               >
                 <option value="">Select Player of the Match</option>
-                {allPlayers.map((p) => (
-                  <option key={p.id} value={p.id}>{p.displayName}</option>
-                ))}
+                {(() => {
+                  const t1 = filterPlayersByTeam(selectedMatch?.team1Id, selectedMatch?.team1Name);
+                  const t2 = filterPlayersByTeam(selectedMatch?.team2Id, selectedMatch?.team2Name);
+                  const combined = [...t1, ...t2.filter(p2 => !t1.some(p1 => p1.id === p2.id))];
+                  return combined.map((p) => (
+                    <option key={p.id} value={p.id}>{p.displayName} ({p.currentTeamName || p.playingRole})</option>
+                  ));
+                })()}
               </select>
             </div>
 

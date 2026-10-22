@@ -102,6 +102,7 @@ export const RegisterFranchisePage: React.FC = () => {
   });
 
   const [appliedFranchises, setAppliedFranchises] = useState<any[]>([]);
+  const [userFranchises, setUserFranchises] = useState<any[]>([]);
 
   // Clean up any stale legacy franchise nomination caches
   useEffect(() => {
@@ -136,21 +137,22 @@ export const RegisterFranchisePage: React.FC = () => {
     const seasonId = Number(league.seasonId || league.auctionId);
     if (!seasonId) return null;
 
-    // 1. Check if user is already assigned a team in this season
-    if (user?.teamId) {
+    // 1. Check if user has an existing team specifically registered for THIS season
+    const matchedTeam = userFranchises.find(t => Number(t.seasonId) === seasonId);
+    if (matchedTeam) {
       return {
         seasonId,
-        teamId: user.teamId,
-        teamName: user.teamName || 'My Team',
-        shortCode: (user.teamName || 'FRN').slice(0, 3).toUpperCase(),
-        ownerName: user.fullName || user.username || 'Franchise Owner',
-        ownerEmail: user.email || '',
-        requestedPurse: league.franchiseDefaultPurse || league.defaultPurse || 1000000000,
-        status: 'Active Team'
+        teamId: matchedTeam.id,
+        teamName: matchedTeam.teamName,
+        shortCode: (matchedTeam.shortCode || (matchedTeam.teamName ? matchedTeam.teamName.slice(0, 3) : 'FRN')).toUpperCase(),
+        ownerName: matchedTeam.ownerName || user?.fullName || 'Franchise Owner',
+        ownerEmail: matchedTeam.ownerEmail || user?.email || '',
+        requestedPurse: matchedTeam.initialPurse || league.franchiseDefaultPurse || 1000000000,
+        status: matchedTeam.status ? 'Active Team' : 'Pending Approval'
       };
     }
 
-    // 2. Check active in-memory session applications
+    // 2. Check active in-memory / session applications for THIS specific season
     const match = appliedFranchises.find(f => Number(f.seasonId) === seasonId);
     if (match) {
       return match;
@@ -161,7 +163,7 @@ export const RegisterFranchisePage: React.FC = () => {
 
   useEffect(() => {
     loadLeagues();
-  }, []);
+  }, [user]);
 
   // Autofill owner details from active login session
   useEffect(() => {
@@ -186,9 +188,41 @@ export const RegisterFranchisePage: React.FC = () => {
   const loadLeagues = async () => {
     try {
       setIsLoadingLeagues(true);
-      const data = await playerApi.getActiveLeagues();
+      const [data, allTeams] = await Promise.all([
+        playerApi.getActiveLeagues(),
+        teamApi.getTeams().catch(() => [])
+      ]);
       const leagueList = Array.isArray(data) ? data : [];
       setLeagues(leagueList);
+
+      const teamsList = Array.isArray(allTeams) ? allTeams : [];
+      let myTeams: any[] = [];
+      if (user) {
+        const userEmail = (user.email || '').trim().toLowerCase();
+        const userFull = (user.fullName || '').trim().toLowerCase();
+        const userName = (user.username || '').trim().toLowerCase();
+        const userTeamName = (user.teamName || '').trim().toLowerCase();
+
+        myTeams = teamsList.filter((t: any) => {
+          if (user.teamId && Number(t.id) === Number(user.teamId)) return true;
+          if (userEmail && t.ownerEmail && t.ownerEmail.trim().toLowerCase() === userEmail) return true;
+          if (userFull && t.ownerName && t.ownerName.trim().toLowerCase() === userFull) return true;
+          if (userName && t.ownerName && t.ownerName.trim().toLowerCase() === userName) return true;
+          if (userTeamName && t.teamName && t.teamName.trim().toLowerCase() === userTeamName) return true;
+          return false;
+        });
+
+        // Also fetch by specific ID if user has teamId not found in paginated teams
+        if (user.teamId && !myTeams.some(t => Number(t.id) === Number(user.teamId))) {
+          try {
+            const specific = await teamApi.getTeamById(Number(user.teamId));
+            if (specific && specific.id) {
+              myTeams.push(specific);
+            }
+          } catch {}
+        }
+      }
+      setUserFranchises(myTeams);
 
       // Check URL query param e.g. ?seasonId=1 or ?auctionId=1
       const querySeasonId = searchParams.get('seasonId') || searchParams.get('auctionId');
@@ -316,7 +350,7 @@ export const RegisterFranchisePage: React.FC = () => {
     }
   };
 
-  // When clicking YES on confirmation modal: directly send request to admin
+  // When clicking YES on confirmation modal: directly add team for franchise
   const handleConfirmDirectApplication = async () => {
     if (!selectedLeagueForModal) return;
 
@@ -340,8 +374,39 @@ export const RegisterFranchisePage: React.FC = () => {
         applicationNotes: 'Direct application request submitted via Tournament Portal'
       };
 
-      await teamApi.publicRegisterFranchise(payload);
-      markFranchiseSeasonAsApplied(targetSeasonId);
+      let directTeam: any = null;
+      let isDirect = false;
+      if (user) {
+        try {
+          directTeam = await teamApi.createTeam({
+            seasonId: targetSeasonId,
+            teamName: payload.teamName,
+            shortCode: payload.shortCode,
+            logo: payload.logo,
+            primaryColor: payload.primaryColor,
+            secondaryColor: payload.secondaryColor,
+            ownerName: payload.ownerName,
+            managerName: payload.managerName,
+            homeCity: payload.homeCity,
+            initialPurse: payload.requestedPurse,
+            currentPurse: payload.requestedPurse,
+            maxSquadSize: 25,
+            minSquadSize: 15,
+            maxForeignPlayers: 8,
+            minDomesticPlayers: 7,
+            status: true
+          });
+          isDirect = true;
+        } catch (directErr: any) {
+          console.warn('Direct create team failed, fallback to public registration', directErr);
+          directTeam = await teamApi.publicRegisterFranchise(payload);
+        }
+      } else {
+        directTeam = await teamApi.publicRegisterFranchise(payload);
+      }
+
+      markFranchiseSeasonAsApplied(targetSeasonId, directTeam || payload);
+      await loadLeagues();
 
       setSubmittedTeamSummary({
         teamName: payload.teamName,
@@ -355,9 +420,13 @@ export const RegisterFranchisePage: React.FC = () => {
         seasonCode: selectedLeagueForModal.seasonCode
       });
 
-      setSuccessMessage('Franchise application request has been sent directly to the tournament administrator! Your nomination is now pending review.');
+      setSuccessMessage(
+        isDirect
+          ? `Your franchise team "${payload.teamName}" has been directly registered and added to ${selectedLeagueForModal.leagueName}!`
+          : 'Franchise application request has been sent to the tournament administrator! Your nomination is now under review.'
+      );
       setIsConfirmModalOpen(false);
-      setActiveTab('form');
+      setActiveTab('events');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err: any) {
       const errData = err.response?.data;
@@ -795,10 +864,10 @@ export const RegisterFranchisePage: React.FC = () => {
                             type="button"
                             onClick={() => handleOpenSquadModal(league)}
                             className="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 hover:border-blue-500/50 text-xs font-bold transition flex items-center justify-center gap-1.5 shrink-0 cursor-pointer shadow-sm hover:shadow-blue-500/10"
-                            title="Inspect My Team Squad and Roster"
+                            title="Inspect Enrolled Team Squads"
                           >
                             <Users className="w-4 h-4 text-blue-400" />
-                            <span>My Team Squad</span>
+                            <span>Inspect Squads</span>
                           </button>
 
                           <button
@@ -816,10 +885,10 @@ export const RegisterFranchisePage: React.FC = () => {
                             type="button"
                             onClick={() => handleOpenSquadModal(league)}
                             className="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 text-xs font-bold transition flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
-                            title="Inspect My Team Squad"
+                            title="Inspect Enrolled Team Squads"
                           >
                             <Users className="w-4 h-4 text-blue-400" />
-                            <span>My Team Squad</span>
+                            <span>Inspect Squads</span>
                           </button>
 
                           {isUpcoming ? (
@@ -1014,8 +1083,8 @@ export const RegisterFranchisePage: React.FC = () => {
         <Modal
           isOpen={isConfirmModalOpen}
           onClose={() => setIsConfirmModalOpen(false)}
-          title="Confirm Franchise Application Request"
-          subtitle="Directly submit your franchise nomination to the tournament administrator"
+          title={user ? "Directly Add Franchise Team to Tournament" : "Confirm Franchise Application Request"}
+          subtitle={user ? "Your franchise team will be immediately enrolled and active in this tournament" : "Directly submit your franchise nomination to the tournament administrator"}
           maxWidth="lg"
         >
           <div className="space-y-5 animate-in fade-in">
@@ -1127,12 +1196,17 @@ export const RegisterFranchisePage: React.FC = () => {
             </div>
 
             {/* Direct Admin Request Confirmation Box */}
-            <div className="p-3.5 rounded-xl bg-blue-500/10 border border-blue-500/30 flex items-start gap-3 text-xs text-blue-200">
-              <HelpCircle className="w-5 h-5 text-blue-400 shrink-0 mt-0.5" />
+            <div className={`p-3.5 rounded-xl border flex items-start gap-3 text-xs ${user ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200' : 'bg-blue-500/10 border-blue-500/30 text-blue-200'}`}>
+              <HelpCircle className={`w-5 h-5 shrink-0 mt-0.5 ${user ? 'text-emerald-400' : 'text-blue-400'}`} />
               <div>
-                <strong className="block text-white font-bold mb-0.5">Ready to submit franchise request to Administrator?</strong>
-                <span className="text-blue-300/90 text-[11px]">
-                  Clicking <strong>"Yes, Send Request to Admin"</strong> will register your franchise nomination for <strong>{selectedLeagueForModal.leagueName}</strong> and alert the organizer for auction review.
+                <strong className="block text-white font-bold mb-0.5">
+                  {user ? "Directly add your team to this tournament?" : "Ready to submit franchise request to Administrator?"}
+                </strong>
+                <span className={`text-[11px] ${user ? 'text-emerald-300/90' : 'text-blue-300/90'}`}>
+                  {user 
+                    ? `Clicking "Directly Add Team" will immediately register and activate your franchise into ${selectedLeagueForModal.leagueName}.`
+                    : `Clicking "Send Request to Admin" will register your nomination for ${selectedLeagueForModal.leagueName} and alert the organizer for auction review.`
+                  }
                 </span>
               </div>
             </div>
@@ -1169,12 +1243,12 @@ export const RegisterFranchisePage: React.FC = () => {
                   {isSubmitting ? (
                     <>
                       <span className="w-3.5 h-3.5 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
-                      <span>Sending Request...</span>
+                      <span>{user ? 'Adding Team...' : 'Sending Request...'}</span>
                     </>
                   ) : (
                     <>
                       <Check className="w-4 h-4" />
-                      <span>Yes, Send Request to Admin</span>
+                      <span>{user ? 'Yes, Directly Add My Team' : 'Yes, Send Request to Admin'}</span>
                     </>
                   )}
                 </button>
@@ -1272,10 +1346,10 @@ export const RegisterFranchisePage: React.FC = () => {
               </button>
 
               <Link
-                to="/team/dashboard"
+                to="/admin/seasons"
                 className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span>Go to Purse & Dashboard</span>
+                <span>View Seasons & Tournaments</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>

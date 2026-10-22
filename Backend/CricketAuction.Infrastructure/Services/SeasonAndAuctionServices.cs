@@ -78,6 +78,10 @@ namespace CricketAuction.Infrastructure.Services
             }
 
             var season = _mapper.Map<Season>(request);
+            if (!string.IsNullOrEmpty(request.CreatedBy))
+            {
+                season.CreatedBy = request.CreatedBy;
+            }
             await _unitOfWork.Seasons.AddAsync(season);
             await _unitOfWork.SaveChangesAsync();
 

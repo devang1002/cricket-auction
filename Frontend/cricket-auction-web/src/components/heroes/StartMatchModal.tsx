@@ -90,7 +90,7 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
       const [tournRes, teamsRes, playersRes] = await Promise.all([
         cricketApi.getTournaments({ pageSize: 50 }),
         cricketApi.getTeams({ pageSize: 50 }),
-        cricketApi.getPlayers({ pageSize: 100, isActive: true })
+        cricketApi.getPlayers({ pageSize: 1000, isActive: true })
       ]);
 
       let loadedTournaments: Tournament[] = [];
@@ -291,18 +291,47 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
 
   const filterPlayersByTeam = (teamId?: number | null, teamName?: string) => {
     if (!teamId && !teamName) return [];
-    const teamObj = teams.find(t => t.id === teamId);
+    const teamObj = (teams || []).find(t => (teamId && t?.id === teamId) || (teamName && t?.teamName?.toLowerCase() === teamName?.toLowerCase()));
+    const effTeamId = teamId || teamObj?.id;
     const targetName = (teamName || teamObj?.teamName || '').trim().toLowerCase();
+    const targetShort = (teamObj?.shortName || '').trim().toLowerCase();
 
-    const matched = allPlayers.filter(p => {
-      if (teamId && p.currentTeamId === teamId) return true;
-      if (teamId && p.teamIds && p.teamIds.includes(teamId)) return true;
-      if (targetName && p.currentTeamName && p.currentTeamName.trim().toLowerCase() === targetName) return true;
-      if (targetName && p.teamNames && p.teamNames.some(tn => tn.trim().toLowerCase() === targetName)) return true;
+    const matched = (allPlayers || []).filter(p => {
+      if (!p) return false;
+      // 1. Direct teamId match
+      if (effTeamId && (p.currentTeamId === effTeamId || (Array.isArray(p.teamIds) && p.teamIds.includes(effTeamId)))) {
+        return true;
+      }
+      
+      // 2. Exact or substring match on player's currentTeamName
+      const pCurrentTeam = (p.currentTeamName || '').trim().toLowerCase();
+      if (targetName && pCurrentTeam && (pCurrentTeam === targetName || (targetName.length > 2 && pCurrentTeam.includes(targetName)))) return true;
+      if (targetShort && pCurrentTeam && targetShort.length > 1 && (pCurrentTeam === targetShort || pCurrentTeam.includes(targetShort))) return true;
+
+      // 3. Player's teamNames array
+      if (targetName && Array.isArray(p.teamNames)) {
+        if (p.teamNames.some(tn => Boolean(tn && typeof tn === 'string' && (tn.trim().toLowerCase() === targetName || (targetName.length > 2 && tn.trim().toLowerCase().includes(targetName)))))) {
+          return true;
+        }
+      }
+
       return false;
     });
 
-    return matched;
+    // Priority: If team has designated Playing 11, use ONLY those players
+    if (teamObj?.playing11Ids && Array.isArray(teamObj.playing11Ids) && teamObj.playing11Ids.length > 0) {
+      const p11Players = matched.filter(p => teamObj.playing11Ids!.includes(p.id));
+      if (p11Players.length > 0) {
+        return p11Players;
+      }
+    }
+
+    const p11ByFlag = matched.filter(p => p.isPlaying11);
+    if (p11ByFlag.length > 0) {
+      return p11ByFlag;
+    }
+
+    return matched; // Fallback to full squad from database if Playing 11 not yet set
   };
 
   if (!isOpen) return null;
@@ -701,9 +730,17 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
               </div>
 
               <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
-                <div className="flex items-center gap-2 text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
-                  <span>🏏 1st Innings Openers ({battingTeam?.teamName || 'Batting Team'})</span>
+                <div className="flex items-center justify-between text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+                  <span>🏏 1st Innings Openers ({battingTeam?.teamName || 'Batting Team'} Squad Only)</span>
+                  <span className="text-[11px] font-mono text-slate-500">
+                    {filterPlayersByTeam(battingTeam?.id, battingTeam?.teamName).length} players in squad
+                  </span>
                 </div>
+                {filterPlayersByTeam(battingTeam?.id, battingTeam?.teamName).length === 0 && (
+                  <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-400 text-xs">
+                    ⚠️ No registered players found in <strong>{battingTeam?.teamName || 'batting team'}</strong> squad. Please add players to this team in Teams & Squads before selecting openers.
+                  </div>
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] text-slate-700 dark:text-slate-300 mb-1">Striker (Facing 1st Ball)</label>
@@ -712,7 +749,7 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
                       onChange={(e) => setStrikerId(e.target.value ? Number(e.target.value) : null)}
                       className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs focus:border-emerald-500 outline-none font-bold cursor-pointer"
                     >
-                      <option value="">-- Select Striker (or on pitch) --</option>
+                      <option value="">-- Select Striker from Squad --</option>
                       {filterPlayersByTeam(battingTeam?.id, battingTeam?.teamName).map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.displayName} ({p.playingRole})
@@ -727,7 +764,7 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
                       onChange={(e) => setNonStrikerId(e.target.value ? Number(e.target.value) : null)}
                       className="w-full px-3 py-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs focus:border-emerald-500 outline-none font-bold cursor-pointer"
                     >
-                      <option value="">-- Select Non-Striker (or on pitch) --</option>
+                      <option value="">-- Select Non-Striker from Squad --</option>
                       {filterPlayersByTeam(battingTeam?.id, battingTeam?.teamName).map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.displayName} ({p.playingRole})
@@ -739,16 +776,24 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
               </div>
 
               <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
-                <div className="flex items-center gap-2 text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">
-                  <span>🎯 Opening Bowler ({bowlingTeam?.teamName || 'Bowling Team'})</span>
+                <div className="flex items-center justify-between text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">
+                  <span>🎯 Opening Bowler ({bowlingTeam?.teamName || 'Bowling Team'} Squad Only)</span>
+                  <span className="text-[11px] font-mono text-slate-500">
+                    {filterPlayersByTeam(bowlingTeam?.id, bowlingTeam?.teamName).length} players in squad
+                  </span>
                 </div>
+                {filterPlayersByTeam(bowlingTeam?.id, bowlingTeam?.teamName).length === 0 && (
+                  <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-400 text-xs">
+                    ⚠️ No registered players found in <strong>{bowlingTeam?.teamName || 'bowling team'}</strong> squad. Please add players to this team in Teams & Squads before selecting bowler.
+                  </div>
+                )}
                 <div>
                   <select
                     value={openingBowlerId || ''}
                     onChange={(e) => setOpeningBowlerId(e.target.value ? Number(e.target.value) : null)}
                     className="w-full px-3 py-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-blue-500 outline-none font-semibold cursor-pointer"
                   >
-                    <option value="">-- Select Opening Bowler (or on pitch) --</option>
+                    <option value="">-- Select Opening Bowler from Squad --</option>
                     {filterPlayersByTeam(bowlingTeam?.id, bowlingTeam?.teamName).map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.displayName} ({p.bowlingStyle || p.playingRole})

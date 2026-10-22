@@ -424,7 +424,7 @@ export default function AdminPlayers() {
                     <td className="py-3 px-4">
                       {player.teamNames && player.teamNames.length > 0 ? (
                         <div className="flex flex-wrap gap-1">
-                          {player.teamNames.map((tName, i) => (
+                          {player.teamNames.filter(Boolean).map((tName, i) => (
                             <span
                               key={i}
                               className="px-2 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-[10px] font-bold"

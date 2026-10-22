@@ -12,8 +12,10 @@ import {
   Clock, Coins, Shield, CheckCircle2, AlertTriangle, X, XCircle,
   Users, UserCheck, Eye, ArrowRight, ExternalLink, Sparkles, Filter, Check,
   Layers, ChevronRight, RefreshCw, Mail, Phone, Building, DollarSign, Search,
-  Sliders, UserPlus, Image as ImageIcon, MapPin
+  Sliders, UserPlus, Image as ImageIcon, MapPin, Trophy
 } from 'lucide-react';
+
+import { useAuth } from '../../contexts/AuthContext';
 
 interface SeasonFormState {
   name: string;
@@ -29,6 +31,10 @@ interface SeasonFormState {
 }
 
 export const SeasonManagement: React.FC = () => {
+  const { user, isSuperAdmin, isAdmin, isTeamManager, isViewer } = useAuth();
+  const hasAdmin = isSuperAdmin || isAdmin;
+  const [adminViewScope, setAdminViewScope] = useState<'all' | 'mine'>('all');
+
   const [seasons, setSeasons] = useState<Season[]>([]);
   const [teams, setTeams] = useState<Team[]>([]);
   const [auctions, setAuctions] = useState<Auction[]>([]);
@@ -826,14 +832,19 @@ export const SeasonManagement: React.FC = () => {
         registrationEndDate: formData.registrationEndDate || undefined,
         franchiseRegistrationFee: feeNum,
         franchiseDefaultPurse: purseNum,
-        status: formData.status
+        status: formData.status,
+        createdBy: user?.username || user?.fullName || 'User'
       };
 
       if (editingSeason) {
         await auctionApi.updateSeason(editingSeason.id, payload);
         setActionSuccess(`✅ Season '${payload.name}' updated! Franchise Entry Fee: ${feeNum > 0 ? formatCurrency(feeNum) : 'Free Entry (₹0)'}`);
       } else {
-        await auctionApi.createSeason(payload);
+        const created = await auctionApi.createSeason(payload);
+        if (created?.id && user?.username) {
+          localStorage.setItem(`season_creator_${created.id}`, user.username.toLowerCase());
+          localStorage.setItem(`season_created_by_${user.username.toLowerCase()}_${created.id}`, 'true');
+        }
         setActionSuccess(`✅ Season '${payload.name}' created! Franchise Entry Fee: ${feeNum > 0 ? formatCurrency(feeNum) : 'Free Entry (₹0)'}`);
       }
 
@@ -887,12 +898,70 @@ export const SeasonManagement: React.FC = () => {
     }
   };
 
+  // Visibility Filter for Tournaments:
+  // "je ne create karelu hoy te tournament te j potane view thava joiaaa"
+  const isSeasonVisibleToUser = (season: Season): boolean => {
+    // 1. SuperAdmin / Admin view scope
+    if (hasAdmin) {
+      if (adminViewScope === 'mine') {
+        const creatorMatches = 
+          (season.createdBy && user?.username && season.createdBy.toLowerCase() === user.username.toLowerCase()) ||
+          (season.createdBy && user?.fullName && season.createdBy.toLowerCase() === user.fullName.toLowerCase()) ||
+          (user?.username && localStorage.getItem(`season_creator_${season.id}`) === user.username.toLowerCase()) ||
+          (user?.username && localStorage.getItem(`season_created_by_${user.username.toLowerCase()}_${season.id}`) === 'true');
+        return Boolean(creatorMatches);
+      }
+      return true;
+    }
+
+    // 2. Non-Admins (Franchise Managers & Players)
+    // Strictly filter so user only views what they created OR where their franchise/player is registered
+    const isCreatedByUser = Boolean(
+      (season.createdBy && user?.username && season.createdBy.toLowerCase() === user.username.toLowerCase()) ||
+      (season.createdBy && user?.fullName && season.createdBy.toLowerCase() === user.fullName.toLowerCase()) ||
+      (user?.username && localStorage.getItem(`season_creator_${season.id}`) === user.username.toLowerCase()) ||
+      (user?.username && localStorage.getItem(`season_created_by_${user.username.toLowerCase()}_${season.id}`) === 'true')
+    );
+    if (isCreatedByUser) return true;
+
+    // Check if user's franchise / team belongs to this tournament
+    const isTeamAssociated = teams.some(t => {
+      if (t.seasonId !== season.id) return false;
+      const teamIdMatch = user?.teamId && t.id === user.teamId;
+      const teamNameMatch = user?.teamName && t.teamName?.toLowerCase() === user.teamName.toLowerCase();
+      const ownerMatch = user?.username && (
+        t.ownerName?.toLowerCase() === user.username.toLowerCase() ||
+        t.managerName?.toLowerCase() === user.username.toLowerCase()
+      );
+      const fullNameMatch = user?.fullName && (
+        t.ownerName?.toLowerCase() === user.fullName.toLowerCase() ||
+        t.managerName?.toLowerCase() === user.fullName.toLowerCase()
+      );
+      return Boolean(teamIdMatch || teamNameMatch || ownerMatch || fullNameMatch);
+    });
+    if (isTeamAssociated) return true;
+
+    // Check if player is registered in this tournament
+    if (isViewer && user?.id) {
+      const isPlayerEnrolled = activeLeagues.some(l => 
+        l.seasonId === season.id && (
+          l.players?.some((p: any) => p.userId === user.id || p.username?.toLowerCase() === user.username?.toLowerCase())
+        )
+      );
+      if (isPlayerEnrolled) return true;
+    }
+
+    return false;
+  };
+
+  const visibleSeasons = seasons.filter(isSeasonVisibleToUser);
+
   return (
     <div className="space-y-6 animate-in fade-in pb-12">
       <PageHeader
         title="Season & Tournament Operations"
         subtitle="Manage tournaments, franchise applications, purse budgets and player nominations all in one place"
-        badge="ADMIN"
+        badge={hasAdmin ? 'ADMIN' : isTeamManager ? 'FRANCHISE' : isViewer ? 'PLAYER' : 'LEAGUE OPERATIONS'}
       >
         <button
           onClick={handleOpenCreate}
@@ -928,159 +997,268 @@ export const SeasonManagement: React.FC = () => {
         </div>
       )}
 
-      {/* Seasons Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        {seasons.map((season) => {
-          const seasonTeams = teams.filter(t => t.seasonId === season.id);
-          const pendingSeasonTeams = seasonTeams.filter(t => !t.status);
-          const leagueInfo = activeLeagues.find(l => l.seasonId === season.id);
-          const playersCount = leagueInfo?.registeredPlayersCount || 0;
-
-          return (
-            <div
-              key={season.id}
-              className="glass-panel rounded-2xl p-5 border border-slate-800 bg-slate-900/60 flex flex-col justify-between hover:border-amber-500/40 transition group shadow-xl"
+      {/* Scope Navigation & Persona Context Filter */}
+      {hasAdmin ? (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900/60 p-3 rounded-2xl border border-slate-800 backdrop-blur-xl">
+          <div className="flex items-center space-x-2">
+            <button
+              type="button"
+              onClick={() => setAdminViewScope('all')}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+                adminViewScope === 'all'
+                  ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
+                  : 'text-slate-400 hover:text-white hover:bg-slate-800'
+              }`}
             >
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase font-mono bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                    {season.code}
-                  </span>
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase font-mono ${
-                    season.status === SeasonStatus.Active ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-400'
-                  }`}>
-                    {SeasonStatus[season.status]}
-                  </span>
-                </div>
+              <span>All Tournaments</span>
+              <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold ${
+                adminViewScope === 'all' ? 'bg-black/20 text-slate-950' : 'bg-slate-800 text-slate-300'
+              }`}>
+                {seasons.length}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setAdminViewScope('mine')}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+                adminViewScope === 'mine'
+                  ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20'
+                  : 'text-slate-400 hover:text-white hover:bg-slate-800'
+              }`}
+            >
+              <UserCheck className="w-3.5 h-3.5" />
+              <span>My Created Tournaments</span>
+              <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold ${
+                adminViewScope === 'mine' ? 'bg-black/20 text-slate-950' : 'bg-slate-800 text-slate-300'
+              }`}>
+                {seasons.filter(s => 
+                  (s.createdBy && user?.username && s.createdBy.toLowerCase() === user.username.toLowerCase()) ||
+                  (user?.username && localStorage.getItem(`season_creator_${s.id}`) === user.username.toLowerCase())
+                ).length}
+              </span>
+            </button>
+          </div>
+          <span className="text-[11px] text-slate-500 font-mono hidden sm:inline">
+            Administrator Master Console • Showing {visibleSeasons.length} of {seasons.length} Tournaments
+          </span>
+        </div>
+      ) : (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900/60 p-3 rounded-2xl border border-slate-800/90 backdrop-blur-xl">
+          <div className="flex items-center space-x-3">
+            <div className="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 font-bold shrink-0">
+              <Trophy className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="text-xs font-bold text-white flex items-center gap-2">
+                <span>Your Tournaments & Seasons</span>
+                <span className="px-2 py-0.2 rounded-full text-[9px] font-mono font-black uppercase bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                  {isTeamManager ? 'Franchise Scope' : 'Player Scope'}
+                </span>
+              </div>
+              <span className="text-slate-400 block text-[11px] mt-0.5">
+                Showing tournaments created by you ({user?.username}) or associated with your team.
+              </span>
+            </div>
+          </div>
+          <span className="px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-amber-500/10 text-amber-400 border border-amber-500/30 shrink-0 self-start sm:self-auto">
+            {visibleSeasons.length} {visibleSeasons.length === 1 ? 'Tournament' : 'Tournaments'} Available
+          </span>
+        </div>
+      )}
 
-                <h3 className="text-lg font-black text-white font-display mt-2">{season.name}</h3>
-                {season.description && (
-                  <p className="text-xs text-slate-400 mt-1 line-clamp-2">{season.description}</p>
-                )}
+      {/* Empty State when no tournaments match */}
+      {visibleSeasons.length === 0 ? (
+        <div className="glass-panel rounded-3xl p-12 border border-slate-800 bg-slate-900/50 text-center flex flex-col items-center justify-center space-y-4 shadow-xl">
+          <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shadow-inner">
+            <Trophy className="w-8 h-8" />
+          </div>
+          <div className="max-w-md">
+            <h3 className="text-lg font-black text-white font-display">No Tournaments Created Yet</h3>
+            <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
+              You haven't created any tournaments yet. Click below to create your very own season & tournament with custom purse budgets, registration fees and franchise slots!
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleOpenCreate}
+            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-black font-extrabold text-xs flex items-center space-x-2 transition shadow-lg shadow-amber-500/25 cursor-pointer active:scale-95"
+          >
+            <Plus className="w-4 h-4" />
+            <span>+ Create Your First Tournament</span>
+          </button>
+        </div>
+      ) : (
+        /* Seasons Grid */
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {visibleSeasons.map((season) => {
+            const seasonTeams = teams.filter(t => t.seasonId === season.id);
+            const pendingSeasonTeams = seasonTeams.filter(t => !t.status);
+            const leagueInfo = activeLeagues.find(l => l.seasonId === season.id);
+            const playersCount = leagueInfo?.registeredPlayersCount || 0;
+            const isMyCreated = Boolean(
+              (season.createdBy && user?.username && season.createdBy.toLowerCase() === user.username.toLowerCase()) ||
+              (user?.username && localStorage.getItem(`season_creator_${season.id}`) === user.username.toLowerCase())
+            );
 
-                {/* Franchise Financials & Dates */}
-                <div className="mt-4 pt-3 border-t border-slate-800/80 text-xs text-slate-400 space-y-2.5 font-mono">
-                  {/* Franchise Entry Amount & Purse */}
-                  <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1.5">
-                    <div className="flex justify-between items-center text-[11px]">
-                      <span className="text-slate-400">Franchise Entry Fee:</span>
-                      <span className="font-bold text-amber-400 font-mono">
-                        {season.franchiseRegistrationFee !== undefined && Number(season.franchiseRegistrationFee) > 0
-                          ? formatCurrency(Number(season.franchiseRegistrationFee))
-                          : 'Free Entry (₹0)'}
+            return (
+              <div
+                key={season.id}
+                className="glass-panel rounded-2xl p-5 border border-slate-800 bg-slate-900/60 flex flex-col justify-between hover:border-amber-500/40 transition group shadow-xl"
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center space-x-1.5">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase font-mono bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                        {season.code}
                       </span>
+                      {isMyCreated ? (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                          👑 Created by You
+                        </span>
+                      ) : season.createdBy ? (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-800 text-slate-400 border border-slate-700">
+                          By {season.createdBy}
+                        </span>
+                      ) : null}
                     </div>
-                    <div className="flex justify-between items-center text-[11px]">
-                      <span className="text-slate-400">Default Franchise Purse:</span>
-                      <span className="font-bold text-emerald-400 font-mono">
-                        {formatCurrency(season.franchiseDefaultPurse || 1000000000)}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex justify-between items-center text-[11px]">
-                    <span className="text-slate-400">Tournament Dates:</span>
-                    <span className="text-slate-200 font-bold">
-                      {formatDate(season.startDate)} - {formatDate(season.endDate)}
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase font-mono ${
+                      season.status === SeasonStatus.Active ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-400'
+                    }`}>
+                      {SeasonStatus[season.status]}
                     </span>
                   </div>
 
-                  {/* Registration Window */}
-                  <div className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[10px] text-slate-400 font-semibold uppercase">Registration Window</span>
-                      {getRegistrationStatusBadge(season.registrationStartDate, season.registrationEndDate)}
-                    </div>
-                    <div className="flex justify-between text-[11px] pt-1 text-slate-300">
-                      <span>
-                        {season.registrationStartDate ? formatDate(season.registrationStartDate) : 'Not Set'}
-                      </span>
-                      <span className="text-slate-500">to</span>
-                      <span>
-                        {season.registrationEndDate ? formatDate(season.registrationEndDate) : 'Not Set'}
-                      </span>
-                    </div>
-                  </div>
+                  <h3 className="text-lg font-black text-white font-display mt-2">{season.name}</h3>
+                  {season.description && (
+                    <p className="text-xs text-slate-400 mt-1 line-clamp-2">{season.description}</p>
+                  )}
 
-                  {/* Operations In-Page Management Buttons (Single Page Modal Opener) */}
-                  <div className="grid grid-cols-2 gap-2 pt-1 font-sans">
-                    <button
-                      type="button"
-                      onClick={() => openSeasonHub(season, 'franchises')}
-                      className={`p-2.5 rounded-xl border flex flex-col justify-between text-left transition group/btn cursor-pointer ${
-                        pendingSeasonTeams.length > 0 
-                          ? 'bg-amber-500/10 border-amber-500/40 hover:bg-amber-500/20' 
-                          : 'bg-slate-950/90 border-slate-800 hover:border-blue-500/40 hover:bg-slate-900'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between text-[10px] text-slate-400 font-semibold uppercase">
-                        <span className="flex items-center gap-1">
-                          <Shield className="w-3 h-3 text-blue-400" /> Franchises
+                  {/* Franchise Financials & Dates */}
+                  <div className="mt-4 pt-3 border-t border-slate-800/80 text-xs text-slate-400 space-y-2.5 font-mono">
+                    {/* Franchise Entry Amount & Purse */}
+                    <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1.5">
+                      <div className="flex justify-between items-center text-[11px]">
+                        <span className="text-slate-400">Franchise Entry Fee:</span>
+                        <span className="font-bold text-amber-400 font-mono">
+                          {season.franchiseRegistrationFee !== undefined && Number(season.franchiseRegistrationFee) > 0
+                            ? formatCurrency(Number(season.franchiseRegistrationFee))
+                            : 'Free Entry (₹0)'}
                         </span>
-                        {pendingSeasonTeams.length > 0 && (
-                          <span className="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 animate-pulse">
-                            {pendingSeasonTeams.length} PENDING
+                      </div>
+                      <div className="flex justify-between items-center text-[11px]">
+                        <span className="text-slate-400">Default Franchise Purse:</span>
+                        <span className="font-bold text-emerald-400 font-mono">
+                          {formatCurrency(season.franchiseDefaultPurse || 1000000000)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex justify-between items-center text-[11px]">
+                      <span className="text-slate-400">Tournament Dates:</span>
+                      <span className="text-slate-200 font-bold">
+                        {formatDate(season.startDate)} - {formatDate(season.endDate)}
+                      </span>
+                    </div>
+
+                    {/* Registration Window */}
+                    <div className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] text-slate-400 font-semibold uppercase">Registration Window</span>
+                        {getRegistrationStatusBadge(season.registrationStartDate, season.registrationEndDate)}
+                      </div>
+                      <div className="flex justify-between text-[11px] pt-1 text-slate-300">
+                        <span>
+                          {season.registrationStartDate ? formatDate(season.registrationStartDate) : 'Not Set'}
+                        </span>
+                        <span className="text-slate-500">to</span>
+                        <span>
+                          {season.registrationEndDate ? formatDate(season.registrationEndDate) : 'Not Set'}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Operations In-Page Management Buttons (Single Page Modal Opener) */}
+                    <div className="grid grid-cols-2 gap-2 pt-1 font-sans">
+                      <button
+                        type="button"
+                        onClick={() => openSeasonHub(season, 'franchises')}
+                        className={`p-2.5 rounded-xl border flex flex-col justify-between text-left transition group/btn cursor-pointer ${
+                          pendingSeasonTeams.length > 0 
+                            ? 'bg-amber-500/10 border-amber-500/40 hover:bg-amber-500/20' 
+                            : 'bg-slate-950/90 border-slate-800 hover:border-blue-500/40 hover:bg-slate-900'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between text-[10px] text-slate-400 font-semibold uppercase">
+                          <span className="flex items-center gap-1">
+                            <Shield className="w-3 h-3 text-blue-400" /> Franchises
                           </span>
-                        )}
-                      </div>
-                      <div className="mt-1 flex items-center justify-between">
-                        <span className="text-xs font-bold text-white font-mono">{seasonTeams.length} Teams</span>
-                        <ArrowRight className="w-3 h-3 text-slate-500 group-hover/btn:text-white transition" />
-                      </div>
-                    </button>
+                          {pendingSeasonTeams.length > 0 && (
+                            <span className="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 animate-pulse">
+                              {pendingSeasonTeams.length} PENDING
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-1 flex items-center justify-between">
+                          <span className="text-xs font-bold text-white font-mono">{seasonTeams.length} Teams</span>
+                          <ArrowRight className="w-3 h-3 text-slate-500 group-hover/btn:text-white transition" />
+                        </div>
+                      </button>
 
+                      <button
+                        type="button"
+                        onClick={() => openSeasonHub(season, 'players')}
+                        className="p-2.5 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-emerald-500/40 hover:bg-slate-900 flex flex-col justify-between text-left transition group/btn cursor-pointer"
+                      >
+                        <div className="flex items-center justify-between text-[10px] text-slate-400 font-semibold uppercase">
+                          <span className="flex items-center gap-1">
+                            <UserCheck className="w-3 h-3 text-emerald-400" /> Players
+                          </span>
+                          <span className="text-[9px] font-mono text-slate-500">POOL</span>
+                        </div>
+                        <div className="mt-1 flex items-center justify-between">
+                          <span className="text-xs font-bold text-white font-mono">{playersCount} Players</span>
+                          <ArrowRight className="w-3 h-3 text-slate-500 group-hover/btn:text-white transition" />
+                        </div>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Card Footer Actions */}
+                <div className="mt-5 pt-3 border-t border-slate-800 flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => openSeasonHub(season, 'franchises')}
+                    className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-blue-600/20 to-indigo-600/20 hover:from-blue-600/30 hover:to-indigo-600/30 border border-blue-500/30 text-blue-300 text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>Manage Season Hub</span>
+                  </button>
+
+                  <div className="flex items-center space-x-1.5">
                     <button
-                      type="button"
-                      onClick={() => openSeasonHub(season, 'players')}
-                      className="p-2.5 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-emerald-500/40 hover:bg-slate-900 flex flex-col justify-between text-left transition group/btn cursor-pointer"
+                      onClick={() => handleOpenEdit(season)}
+                      className="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition cursor-pointer"
+                      title="Edit Season"
                     >
-                      <div className="flex items-center justify-between text-[10px] text-slate-400 font-semibold uppercase">
-                        <span className="flex items-center gap-1">
-                          <UserCheck className="w-3 h-3 text-emerald-400" /> Players
-                        </span>
-                        <span className="text-[9px] font-mono text-slate-500">POOL</span>
-                      </div>
-                      <div className="mt-1 flex items-center justify-between">
-                        <span className="text-xs font-bold text-white font-mono">{playersCount} Players</span>
-                        <ArrowRight className="w-3 h-3 text-slate-500 group-hover/btn:text-white transition" />
-                      </div>
+                      <Edit2 className="w-3.5 h-3.5" />
                     </button>
+                    {(isSuperAdmin || (user?.username && season.createdBy?.toLowerCase() === user.username.toLowerCase())) && (
+                      <button
+                        onClick={() => handleDelete(season.id)}
+                        className="p-2 rounded-xl bg-slate-800 text-rose-400 hover:bg-rose-500/20 transition cursor-pointer"
+                        title="Delete Season"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
-
-              {/* Card Footer Actions */}
-              <div className="mt-5 pt-3 border-t border-slate-800 flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => openSeasonHub(season, 'franchises')}
-                  className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-blue-600/20 to-indigo-600/20 hover:from-blue-600/30 hover:to-indigo-600/30 border border-blue-500/30 text-blue-300 text-xs font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer"
-                >
-                  <Eye className="w-3.5 h-3.5" />
-                  <span>Manage Season Hub</span>
-                </button>
-
-                <div className="flex items-center space-x-1.5">
-                  <button
-                    onClick={() => handleOpenEdit(season)}
-                    className="p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition cursor-pointer"
-                    title="Edit Season"
-                  >
-                    <Edit2 className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={() => handleDelete(season.id)}
-                    className="p-2 rounded-xl bg-slate-800 text-rose-400 hover:bg-rose-500/20 transition cursor-pointer"
-                    title="Delete Season"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* ========================================================================= */}
       {/* ALL-IN-ONE TOURNAMENT SEASON HUB MODAL (MANAGES FRANCHISES & PLAYERS) */}
