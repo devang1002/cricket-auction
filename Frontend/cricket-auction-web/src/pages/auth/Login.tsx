@@ -268,31 +268,31 @@ export const Login: React.FC = () => {
   };
 
   const personas = [
-    { username: 'superadmin', password: 'Admin@123', label: 'Super Admin', icon: Crown, role: 'Full System Control', badgeBg: 'bg-amber-100 text-amber-900 border-amber-300' },
-    { username: 'organizer', password: 'Admin@123', label: 'Match Organizer', icon: Target, role: 'Scorer & Master', badgeBg: 'bg-emerald-100 text-emerald-900 border-emerald-300' },
-    { username: 'yatin', password: 'Admin@123', label: 'YATIN_11', icon: Trophy, role: 'Franchise Owner', badgeBg: 'bg-yellow-100 text-yellow-900 border-yellow-300' },
-    { username: 'praharsh', password: 'Admin@123', label: 'Praharsh_11', icon: Trophy, role: 'Franchise Owner', badgeBg: 'bg-blue-100 text-blue-900 border-blue-300' },
-    { username: 'ishan', password: 'Admin@123', label: 'Ishan (Player)', icon: UserIcon, role: 'All-Rounder', badgeBg: 'bg-teal-100 text-teal-900 border-teal-300' },
-    { username: 'prem', password: 'Admin@123', label: 'Prem (Player)', icon: UserIcon, role: 'Player Portal', badgeBg: 'bg-cyan-100 text-cyan-900 border-cyan-300' },
-    { username: 'devangprajapati055', password: 'Admin@123', label: 'Devang', icon: UserIcon, role: 'Player Portal', badgeBg: 'bg-purple-100 text-purple-900 border-purple-300' }
+    { username: 'superadmin', password: 'Admin@123', label: 'Super Admin', icon: Crown, role: 'Full System Control', badgeBg: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
+    { username: 'organizer', password: 'Admin@123', label: 'Match Organizer', icon: Target, role: 'Scorer & Master', badgeBg: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' },
+    { username: 'yatin', password: 'Admin@123', label: 'YATIN_11', icon: Trophy, role: 'Franchise Owner', badgeBg: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/30' },
+    { username: 'praharsh', password: 'Admin@123', label: 'Praharsh_11', icon: Trophy, role: 'Franchise Owner', badgeBg: 'bg-blue-500/20 text-blue-300 border-blue-500/30' },
+    { username: 'ishan', password: 'Admin@123', label: 'Ishan (Player)', icon: UserIcon, role: 'All-Rounder', badgeBg: 'bg-teal-500/20 text-teal-300 border-teal-500/30' },
+    { username: 'prem', password: 'Admin@123', label: 'Prem (Player)', icon: UserIcon, role: 'Player Portal', badgeBg: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30' },
+    { username: 'devangprajapati055', password: 'Admin@123', label: 'Devang', icon: UserIcon, role: 'Player Portal', badgeBg: 'bg-purple-500/20 text-purple-300 border-purple-500/30' }
   ];
 
   return (
-    <div className="min-h-screen relative flex flex-col justify-between overflow-x-hidden selection:bg-amber-400 selection:text-slate-950">
+    <div className="min-h-screen relative flex flex-col justify-between overflow-x-hidden bg-[#080c14] text-slate-100 selection:bg-amber-400 selection:text-slate-950">
       
-      {/* 1. Photorealistic Full HD Cricket Ball & Bat Background (Login Page ONLY) */}
+      {/* 1. Photorealistic Cricket Stadium Arena Background */}
       <div 
-        className="fixed inset-0 bg-cover bg-center bg-no-repeat z-0 transform scale-100 transition-transform duration-1000 ease-out"
-        style={{ backgroundImage: `url('/images/cricket_login_bg.jpg')` }}
+        className="fixed inset-0 bg-cover bg-center bg-no-repeat z-0"
+        style={{ backgroundImage: `url('/images/stadium_login_bg.jpg')` }}
       />
 
-      {/* 2. Soft Ambient Contrast Overlay (Ensures vivid realism while keeping text crisp) */}
-      <div className="fixed inset-0 bg-gradient-to-b from-black/25 via-black/10 to-black/35 z-0 pointer-events-none" />
-      <div className="fixed inset-0 backdrop-blur-[0.5px] z-0 pointer-events-none" />
+      {/* 2. Atmospheric Stadium Vignette & Contrast Overlay */}
+      <div className="fixed inset-0 bg-gradient-to-b from-[#080c14]/70 via-[#080c14]/30 to-[#080c14]/85 z-0 pointer-events-none" />
+      <div className="fixed inset-0 bg-[radial-gradient(ellipse_at_center,_transparent_30%,_rgba(8,12,20,0.65)_80%,_rgba(8,12,20,0.92)_100%)] z-0 pointer-events-none" />
 
-      {/* Ambient Stadium Glow Lighting */}
-      <div className="fixed top-0 left-1/4 -translate-x-1/2 w-[600px] h-[300px] bg-amber-400/10 rounded-full blur-[140px] pointer-events-none z-0" />
-      <div className="fixed bottom-0 right-1/4 translate-x-1/2 w-[600px] h-[300px] bg-emerald-500/10 rounded-full blur-[140px] pointer-events-none z-0" />
+      {/* Ambient Stadium Floodlight Warm & Cool Accents */}
+      <div className="fixed top-0 left-1/4 -translate-x-1/2 w-[600px] h-[300px] bg-amber-500/10 rounded-full blur-[140px] pointer-events-none z-0" />
+      <div className="fixed bottom-0 right-1/4 translate-x-1/2 w-[600px] h-[300px] bg-blue-500/10 rounded-full blur-[140px] pointer-events-none z-0" />
 
       {/* 3. Floating IPL Team Logos In Background (Interactive Hover) */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden select-none">
@@ -300,7 +300,7 @@ export const Login: React.FC = () => {
           <div
             key={team.id}
             title={team.name}
-            className={`absolute transition-all duration-700 pointer-events-auto filter drop-shadow-[0_8px_20px_rgba(0,0,0,0.45)] hover:scale-125 cursor-pointer ${team.style}`}
+            className={`absolute transition-all duration-700 pointer-events-auto filter drop-shadow-[0_8px_25px_rgba(0,0,0,0.85)] hover:scale-125 cursor-pointer ${team.style}`}
           >
             <img 
               src={team.file} 
@@ -316,9 +316,9 @@ export const Login: React.FC = () => {
 
       {/* Top Bar Branding */}
       <header className="relative z-10 w-full px-6 py-4 flex items-center justify-between">
-        <Link to="/" className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-white/90 backdrop-blur-md border border-white/80 shadow-md text-slate-900 hover:bg-white transition group">
+        <Link to="/" className="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-slate-900/80 backdrop-blur-md border border-slate-800 shadow-xl text-slate-100 hover:bg-slate-800 transition group">
           <CricketAuctionLogo size="sm" />
-          <span className="font-bold text-xs uppercase tracking-wider text-amber-800 font-display">
+          <span className="font-bold text-xs uppercase tracking-wider text-amber-400 font-display">
             Cricket Auction & Arena
           </span>
         </Link>
@@ -327,10 +327,10 @@ export const Login: React.FC = () => {
         <Link
           to="/"
           onClick={() => localStorage.setItem('guest_mode', 'true')}
-          className="text-xs font-semibold px-4 py-2 rounded-full bg-white/90 hover:bg-white text-slate-800 backdrop-blur-md border border-white/80 shadow-md transition flex items-center gap-1.5"
+          className="text-xs font-semibold px-4 py-2 rounded-full bg-slate-900/80 hover:bg-slate-800 text-slate-200 backdrop-blur-md border border-slate-800 shadow-xl transition flex items-center gap-1.5"
         >
           <span>Live Arena Guest</span>
-          <ArrowRight className="w-3.5 h-3.5 text-slate-600" />
+          <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
         </Link>
       </header>
 
@@ -339,14 +339,14 @@ export const Login: React.FC = () => {
         <div className="w-full max-w-[440px]">
           
           {/* Navigation Pill Switcher */}
-          <div className="flex rounded-full bg-white/85 backdrop-blur-md p-1 border border-white/60 mb-4 shadow-lg">
+          <div className="flex rounded-full bg-slate-900/90 backdrop-blur-md p-1 border border-slate-800 mb-4 shadow-2xl">
             <button
               type="button"
               onClick={() => { setActiveTab('login'); setError(null); }}
               className={`flex-1 py-2 px-3 rounded-full text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
                 activeTab === 'login'
-                  ? 'bg-white text-slate-900 shadow-md scale-[1.02]'
-                  : 'text-slate-600 hover:text-slate-950 hover:bg-slate-200/60'
+                  ? 'bg-amber-400 text-slate-950 shadow-md scale-[1.02]'
+                  : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
               }`}
             >
               <LogIn className="w-3.5 h-3.5" />
@@ -359,7 +359,7 @@ export const Login: React.FC = () => {
               className={`flex-1 py-2 px-3 rounded-full text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
                 activeTab === 'franchise'
                   ? 'bg-amber-400 text-slate-950 shadow-md scale-[1.02]'
-                  : 'text-slate-600 hover:text-slate-950 hover:bg-slate-200/60'
+                  : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
               }`}
             >
               <Building className="w-3.5 h-3.5" />
@@ -372,7 +372,7 @@ export const Login: React.FC = () => {
               className={`flex-1 py-2 px-3 rounded-full text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
                 activeTab === 'player'
                   ? 'bg-emerald-500 text-white shadow-md scale-[1.02]'
-                  : 'text-slate-600 hover:text-slate-950 hover:bg-slate-200/60'
+                  : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
               }`}
             >
               <UserPlus className="w-3.5 h-3.5" />
@@ -380,24 +380,24 @@ export const Login: React.FC = () => {
             </button>
           </div>
 
-          {/* MAIN GLASSMORPHIC CARD (Light Mode Pure Colors over Cricket Stadium background) */}
-          <div className="relative rounded-[36px] p-7 sm:p-9 bg-white/95 backdrop-blur-2xl border border-white/80 shadow-[0_25px_65px_rgba(0,0,0,0.35)] transition-all duration-300 text-slate-900">
+          {/* MAIN GLASSMORPHIC CARD (Stadium Dark Mode) */}
+          <div className="relative rounded-[36px] p-7 sm:p-9 bg-slate-950/85 backdrop-blur-2xl border border-slate-800/80 shadow-[0_25px_65px_rgba(0,0,0,0.65)] transition-all duration-300 text-slate-100">
             
             {/* Ambient Inner Glow */}
-            <div className="absolute inset-0 rounded-[36px] bg-gradient-to-b from-white/60 to-transparent pointer-events-none" />
+            <div className="absolute inset-0 rounded-[36px] bg-gradient-to-b from-white/5 to-transparent pointer-events-none" />
 
             {/* Error Message Banner */}
             {error && (
-              <div className="mb-4 p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2 animate-in fade-in shadow-xs">
-                <AlertCircle className="w-4 h-4 shrink-0 text-rose-500" />
+              <div className="mb-4 p-3 rounded-2xl bg-rose-950/50 border border-rose-800 text-rose-300 text-xs flex items-center gap-2 animate-in fade-in shadow-xs">
+                <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
                 <span>{error}</span>
               </div>
             )}
 
             {/* Success Message Banner */}
             {success && (
-              <div className="mb-4 p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2 animate-in fade-in shadow-xs">
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+              <div className="mb-4 p-3 rounded-2xl bg-emerald-950/50 border border-emerald-800 text-emerald-300 text-xs flex items-center gap-2 animate-in fade-in shadow-xs">
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
                 <span>{success}</span>
               </div>
             )}
@@ -410,7 +410,7 @@ export const Login: React.FC = () => {
                 
                 {/* 1. Header: "Login" */}
                 <div className="text-center pb-1">
-                  <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight font-display">
+                  <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight font-display">
                     Login
                   </h1>
                 </div>
@@ -426,7 +426,7 @@ export const Login: React.FC = () => {
                       value={loginIdentifier}
                       onChange={(e) => setLoginIdentifier(e.target.value)}
                       placeholder="Username"
-                      className="w-full py-3.5 px-6 rounded-full bg-slate-50 hover:bg-white focus:bg-white border border-slate-300 text-slate-900 placeholder-slate-400 text-sm backdrop-blur-md shadow-xs focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 transition-all"
+                      className="w-full py-3.5 px-6 rounded-full bg-slate-900/90 hover:bg-slate-900 focus:bg-slate-900 border border-slate-700/80 text-white placeholder-slate-500 text-sm backdrop-blur-md shadow-inner focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-400 transition-all"
                     />
                   </div>
 
@@ -438,12 +438,12 @@ export const Login: React.FC = () => {
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
                       placeholder="Password"
-                      className="w-full py-3.5 pl-6 pr-12 rounded-full bg-slate-50 hover:bg-white focus:bg-white border border-slate-300 text-slate-900 placeholder-slate-400 text-sm backdrop-blur-md shadow-xs focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-500 transition-all"
+                      className="w-full py-3.5 pl-6 pr-12 rounded-full bg-slate-900/90 hover:bg-slate-900 focus:bg-slate-900 border border-slate-700/80 text-white placeholder-slate-500 text-sm backdrop-blur-md shadow-inner focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-400 transition-all"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition cursor-pointer p-1"
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 transition cursor-pointer p-1"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -472,7 +472,7 @@ export const Login: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setShowForgotPassword(true)}
-                      className="text-xs text-slate-600 hover:text-slate-900 transition hover:underline cursor-pointer font-medium tracking-wide"
+                      className="text-xs text-slate-400 hover:text-amber-400 transition hover:underline cursor-pointer font-medium tracking-wide"
                     >
                       Forgot password
                     </button>
@@ -489,24 +489,24 @@ export const Login: React.FC = () => {
             {activeTab === 'franchise' && (
               <div className="space-y-4 animate-in fade-in text-xs max-h-[500px] overflow-y-auto pr-1">
                 <div className="text-center space-y-1 pb-1">
-                  <h2 className="text-2xl font-black text-slate-900 uppercase tracking-tight font-display">
+                  <h2 className="text-2xl font-black text-white uppercase tracking-tight font-display">
                     Register Franchise
                   </h2>
-                  <p className="text-slate-600 text-[11px]">
+                  <p className="text-slate-400 text-[11px]">
                     Create your team franchise, upload crest, set purse budget & owner login.
                   </p>
                 </div>
 
                 <form onSubmit={handleFranchiseSubmit} className="space-y-3">
                   <div>
-                    <label className="block font-semibold text-slate-800 mb-1">Target League *</label>
+                    <label className="block font-semibold text-slate-300 mb-1">Target League *</label>
                     <select
                       value={franchiseForm.seasonId}
                       onChange={(e) => setFranchiseForm({ ...franchiseForm, seasonId: e.target.value })}
-                      className="w-full px-4 py-2.5 rounded-full bg-slate-50 border border-slate-300 text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500/40"
+                      className="w-full px-4 py-2.5 rounded-full bg-slate-900 border border-slate-700 text-white focus:outline-none focus:ring-2 focus:ring-amber-500/40"
                     >
                       {leagues.map((l) => (
-                        <option key={l.seasonId} value={l.seasonId} className="bg-white text-slate-900">
+                        <option key={l.seasonId} value={l.seasonId} className="bg-slate-900 text-white">
                           {l.leagueName} ({l.seasonCode})
                         </option>
                       ))}
@@ -514,29 +514,29 @@ export const Login: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-800 mb-1">Franchise / Team Name *</label>
+                    <label className="block font-semibold text-slate-300 mb-1">Franchise / Team Name *</label>
                     <input
                       type="text"
                       required
                       placeholder="e.g. Royal Challengers Gujarat"
                       value={franchiseForm.teamName}
                       onChange={(e) => setFranchiseForm({ ...franchiseForm, teamName: e.target.value })}
-                      className="w-full px-4 py-2.5 rounded-full bg-slate-50 border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/40"
+                      className="w-full px-4 py-2.5 rounded-full bg-slate-900 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500/40"
                     />
                   </div>
 
                   {/* Logo Upload Box */}
-                  <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                  <div className="p-3 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-slate-800 flex items-center gap-1.5">
-                        <ImageIcon className="w-3.5 h-3.5 text-amber-600" />
+                      <span className="font-semibold text-slate-300 flex items-center gap-1.5">
+                        <ImageIcon className="w-3.5 h-3.5 text-amber-400" />
                         <span>Team Logo Image</span>
                       </span>
                       {franchiseForm.logo && (
                         <button
                           type="button"
                           onClick={() => setFranchiseForm((prev) => ({ ...prev, logo: '' }))}
-                          className="text-[10px] text-rose-600 hover:text-rose-700 flex items-center gap-1"
+                          className="text-[10px] text-rose-400 hover:text-rose-300 flex items-center gap-1 cursor-pointer"
                         >
                           <Trash2 className="w-3 h-3" />
                           <span>Remove</span>
@@ -546,7 +546,7 @@ export const Login: React.FC = () => {
 
                     <div className="flex items-center gap-3">
                       <div
-                        className="w-12 h-12 rounded-xl border border-slate-200 overflow-hidden flex items-center justify-center shrink-0 shadow-inner bg-white"
+                        className="w-12 h-12 rounded-xl border border-slate-700 overflow-hidden flex items-center justify-center shrink-0 shadow-inner bg-slate-950"
                       >
                         {franchiseForm.logo ? (
                           <img
@@ -556,7 +556,7 @@ export const Login: React.FC = () => {
                             onError={() => setFranchiseForm((prev) => ({ ...prev, logo: '' }))}
                           />
                         ) : (
-                          <span className="font-bold text-slate-600 text-xs">
+                          <span className="font-bold text-slate-400 text-xs">
                             {franchiseForm.shortCode || 'LOGO'}
                           </span>
                         )}
@@ -578,7 +578,7 @@ export const Login: React.FC = () => {
                           placeholder="or paste logo URL"
                           value={franchiseForm.logo}
                           onChange={(e) => setFranchiseForm({ ...franchiseForm, logo: e.target.value })}
-                          className="w-full px-3 py-1 rounded-full bg-white border border-slate-200 text-slate-800 text-[11px] placeholder-slate-400"
+                          className="w-full px-3 py-1 rounded-full bg-slate-900 border border-slate-700 text-slate-200 text-[11px] placeholder-slate-500"
                         />
                       </div>
                     </div>
@@ -586,7 +586,7 @@ export const Login: React.FC = () => {
 
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
-                      <label className="block font-semibold text-slate-800 mb-1">Short Code (2-4) *</label>
+                      <label className="block font-semibold text-slate-300 mb-1">Short Code (2-4) *</label>
                       <input
                         type="text"
                         required
@@ -594,68 +594,68 @@ export const Login: React.FC = () => {
                         placeholder="RCG"
                         value={franchiseForm.shortCode}
                         onChange={(e) => setFranchiseForm({ ...franchiseForm, shortCode: e.target.value.toUpperCase() })}
-                        className="w-full px-4 py-2 rounded-full bg-slate-50 border border-slate-300 text-slate-900 placeholder-slate-400 uppercase font-mono"
+                        className="w-full px-4 py-2 rounded-full bg-slate-900 border border-slate-700 text-white placeholder-slate-500 uppercase font-mono"
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-slate-800 mb-1">Owner Name *</label>
+                      <label className="block font-semibold text-slate-300 mb-1">Owner Name *</label>
                       <input
                         type="text"
                         required
                         placeholder="Full Owner Name"
                         value={franchiseForm.ownerName}
                         onChange={(e) => setFranchiseForm({ ...franchiseForm, ownerName: e.target.value })}
-                        className="w-full px-4 py-2 rounded-full bg-slate-50 border border-slate-300 text-slate-900 placeholder-slate-400"
+                        className="w-full px-4 py-2 rounded-full bg-slate-900 border border-slate-700 text-white placeholder-slate-500"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
-                      <label className="block font-semibold text-slate-800 mb-1">Owner Email *</label>
+                      <label className="block font-semibold text-slate-300 mb-1">Owner Email *</label>
                       <input
                         type="email"
                         required
                         placeholder="owner@franchise.com"
                         value={franchiseForm.ownerEmail}
                         onChange={(e) => setFranchiseForm({ ...franchiseForm, ownerEmail: e.target.value })}
-                        className="w-full px-4 py-2 rounded-full bg-slate-50 border border-slate-300 text-slate-900 placeholder-slate-400"
+                        className="w-full px-4 py-2 rounded-full bg-slate-900 border border-slate-700 text-white placeholder-slate-500"
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-slate-800 mb-1">Owner Phone *</label>
+                      <label className="block font-semibold text-slate-300 mb-1">Owner Phone *</label>
                       <input
                         type="tel"
                         required
                         placeholder="9898012345"
                         value={franchiseForm.ownerPhone}
                         onChange={(e) => setFranchiseForm({ ...franchiseForm, ownerPhone: e.target.value })}
-                        className="w-full px-4 py-2 rounded-full bg-slate-50 border border-slate-300 text-slate-900 placeholder-slate-400"
+                        className="w-full px-4 py-2 rounded-full bg-slate-900 border border-slate-700 text-white placeholder-slate-500"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
-                      <label className="block font-semibold text-slate-800 mb-1">Password *</label>
+                      <label className="block font-semibold text-slate-300 mb-1">Password *</label>
                       <input
                         type="password"
                         required
                         placeholder="Create password"
                         value={franchiseForm.password}
                         onChange={(e) => setFranchiseForm({ ...franchiseForm, password: e.target.value })}
-                        className="w-full px-4 py-2 rounded-full bg-slate-50 border border-slate-300 text-slate-900 placeholder-slate-400"
+                        className="w-full px-4 py-2 rounded-full bg-slate-900 border border-slate-700 text-white placeholder-slate-500"
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-slate-800 mb-1">Confirm Password *</label>
+                      <label className="block font-semibold text-slate-300 mb-1">Confirm Password *</label>
                       <input
                         type="password"
                         required
                         placeholder="Confirm"
                         value={franchiseForm.confirmPassword}
                         onChange={(e) => setFranchiseForm({ ...franchiseForm, confirmPassword: e.target.value })}
-                        className="w-full px-4 py-2 rounded-full bg-slate-50 border border-slate-300 text-slate-900 placeholder-slate-400"
+                        className="w-full px-4 py-2 rounded-full bg-slate-900 border border-slate-700 text-white placeholder-slate-500"
                       />
                     </div>
                   </div>
@@ -663,7 +663,7 @@ export const Login: React.FC = () => {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full mt-2 py-3 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black uppercase tracking-wider text-xs shadow-md transition"
+                    className="w-full mt-2 py-3 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black uppercase tracking-wider text-xs shadow-md transition cursor-pointer"
                   >
                     {loading ? 'Submitting Registration...' : 'Complete Franchise Sign Up'}
                   </button>
@@ -677,10 +677,10 @@ export const Login: React.FC = () => {
             {activeTab === 'player' && (
               <div className="space-y-4 animate-in fade-in text-xs max-h-[500px] overflow-y-auto pr-1">
                 <div className="text-center space-y-1 pb-1">
-                  <h2 className="text-2xl font-black text-slate-900 uppercase tracking-tight font-display">
+                  <h2 className="text-2xl font-black text-white uppercase tracking-tight font-display">
                     Player Registration
                   </h2>
-                  <p className="text-slate-600 text-[11px]">
+                  <p className="text-slate-400 text-[11px]">
                     Create your athlete portal account to participate in upcoming cricket drafts.
                   </p>
                 </div>
@@ -688,75 +688,75 @@ export const Login: React.FC = () => {
                 <form onSubmit={handlePlayerSubmit} className="space-y-3">
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
-                      <label className="block font-semibold text-slate-800 mb-1">First Name *</label>
+                      <label className="block font-semibold text-slate-300 mb-1">First Name *</label>
                       <input
                         type="text"
                         required
                         placeholder="Prem"
                         value={playerForm.firstName}
                         onChange={(e) => setPlayerForm({ ...playerForm, firstName: e.target.value })}
-                        className="w-full px-4 py-2 rounded-full bg-slate-50 border border-slate-300 text-slate-900 placeholder-slate-400"
+                        className="w-full px-4 py-2 rounded-full bg-slate-900 border border-slate-700 text-white placeholder-slate-500"
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-slate-800 mb-1">Last Name *</label>
+                      <label className="block font-semibold text-slate-300 mb-1">Last Name *</label>
                       <input
                         type="text"
                         required
                         placeholder="Mistry"
                         value={playerForm.lastName}
                         onChange={(e) => setPlayerForm({ ...playerForm, lastName: e.target.value })}
-                        className="w-full px-4 py-2 rounded-full bg-slate-50 border border-slate-300 text-slate-900 placeholder-slate-400"
+                        className="w-full px-4 py-2 rounded-full bg-slate-900 border border-slate-700 text-white placeholder-slate-500"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
-                      <label className="block font-semibold text-slate-800 mb-1">Email Address *</label>
+                      <label className="block font-semibold text-slate-300 mb-1">Email Address *</label>
                       <input
                         type="email"
                         required
                         placeholder="prem@example.com"
                         value={playerForm.email}
                         onChange={(e) => setPlayerForm({ ...playerForm, email: e.target.value })}
-                        className="w-full px-4 py-2 rounded-full bg-slate-50 border border-slate-300 text-slate-900 placeholder-slate-400"
+                        className="w-full px-4 py-2 rounded-full bg-slate-900 border border-slate-700 text-white placeholder-slate-500"
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-slate-800 mb-1">Phone Number *</label>
+                      <label className="block font-semibold text-slate-300 mb-1">Phone Number *</label>
                       <input
                         type="tel"
                         required
                         placeholder="9898012345"
                         value={playerForm.phoneNumber}
                         onChange={(e) => setPlayerForm({ ...playerForm, phoneNumber: e.target.value })}
-                        className="w-full px-4 py-2 rounded-full bg-slate-50 border border-slate-300 text-slate-900 placeholder-slate-400"
+                        className="w-full px-4 py-2 rounded-full bg-slate-900 border border-slate-700 text-white placeholder-slate-500"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
-                      <label className="block font-semibold text-slate-800 mb-1">Password *</label>
+                      <label className="block font-semibold text-slate-300 mb-1">Password *</label>
                       <input
                         type="password"
                         required
                         placeholder="Create password"
                         value={playerForm.password}
                         onChange={(e) => setPlayerForm({ ...playerForm, password: e.target.value })}
-                        className="w-full px-4 py-2 rounded-full bg-slate-50 border border-slate-300 text-slate-900 placeholder-slate-400"
+                        className="w-full px-4 py-2 rounded-full bg-slate-900 border border-slate-700 text-white placeholder-slate-500"
                       />
                     </div>
                     <div>
-                      <label className="block font-semibold text-slate-800 mb-1">Confirm *</label>
+                      <label className="block font-semibold text-slate-300 mb-1">Confirm *</label>
                       <input
                         type="password"
                         required
                         placeholder="Confirm password"
                         value={playerForm.confirmPassword}
                         onChange={(e) => setPlayerForm({ ...playerForm, confirmPassword: e.target.value })}
-                        className="w-full px-4 py-2 rounded-full bg-slate-50 border border-slate-300 text-slate-900 placeholder-slate-400"
+                        className="w-full px-4 py-2 rounded-full bg-slate-900 border border-slate-700 text-white placeholder-slate-500"
                       />
                     </div>
                   </div>
@@ -764,7 +764,7 @@ export const Login: React.FC = () => {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full mt-2 py-3 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white font-black uppercase tracking-wider text-xs shadow-md transition"
+                    className="w-full mt-2 py-3 rounded-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black uppercase tracking-wider text-xs shadow-md transition cursor-pointer"
                   >
                     {loading ? 'Registering Player...' : 'Create Account & Sign In'}
                   </button>
@@ -779,17 +779,17 @@ export const Login: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowDemoPersonas(!showDemoPersonas)}
-              className="w-full py-2 px-4 rounded-full bg-white/90 hover:bg-white backdrop-blur-md border border-white/80 text-slate-800 text-xs font-semibold flex items-center justify-between shadow-md transition cursor-pointer"
+              className="w-full py-2 px-4 rounded-full bg-slate-900/85 hover:bg-slate-800 backdrop-blur-md border border-slate-800 text-slate-200 text-xs font-semibold flex items-center justify-between shadow-lg transition cursor-pointer"
             >
               <span className="flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
                 <span>One-Click Demo Personas (Admin • Owner • Player)</span>
               </span>
-              {showDemoPersonas ? <ChevronUp className="w-4 h-4 text-slate-600" /> : <ChevronDown className="w-4 h-4 text-slate-600" />}
+              {showDemoPersonas ? <ChevronUp className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-400" />}
             </button>
 
             {showDemoPersonas && (
-              <div className="mt-2.5 p-3 rounded-2xl bg-white/95 backdrop-blur-xl border border-white/90 shadow-2xl grid grid-cols-2 sm:grid-cols-3 gap-2 animate-in fade-in">
+              <div className="mt-2.5 p-3 rounded-2xl bg-slate-950/90 backdrop-blur-xl border border-slate-800/90 shadow-2xl grid grid-cols-2 sm:grid-cols-3 gap-2 animate-in fade-in">
                 {personas.map((p) => {
                   const Icon = p.icon;
                   return (
@@ -798,17 +798,17 @@ export const Login: React.FC = () => {
                       type="button"
                       disabled={loading}
                       onClick={() => handleQuickDemoLogin(p.username, p.password)}
-                      className="p-2 rounded-xl bg-slate-50 hover:bg-slate-100/90 border border-slate-200 text-left transition-all cursor-pointer group"
+                      className="p-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-800/80 text-left transition-all cursor-pointer group"
                     >
                       <div className="flex items-center gap-1.5 mb-0.5">
                         <span className={`p-1 rounded-md border ${p.badgeBg}`}>
                           <Icon className="w-3 h-3" />
                         </span>
-                        <span className="font-bold text-slate-900 text-[11px] truncate">
+                        <span className="font-bold text-white text-[11px] truncate">
                           {p.label}
                         </span>
                       </div>
-                      <div className="text-[9px] text-slate-500 font-mono truncate pl-1">
+                      <div className="text-[9px] text-slate-400 font-mono truncate pl-1">
                         {p.role}
                       </div>
                     </button>
@@ -821,51 +821,51 @@ export const Login: React.FC = () => {
         </div>
       </main>
 
-      {/* 5. Minimalistic Broadcast Footer (Light Mode) */}
-      <footer className="relative z-10 w-full py-3 px-6 text-center text-[11px] text-slate-800 backdrop-blur-md bg-white/90 border-t border-white/80 shadow-md">
+      {/* 5. Minimalistic Broadcast Footer (Stadium Dark Mode) */}
+      <footer className="relative z-10 w-full py-3 px-6 text-center text-[11px] text-slate-400 backdrop-blur-md bg-slate-950/80 border-t border-slate-800/80 shadow-xl">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>Cricket Auction & Arena Platform &copy; {new Date().getFullYear()}</span>
-          <div className="flex items-center gap-3 text-slate-800">
+          <div className="flex items-center gap-3 text-slate-400">
             <span>Live Floor Engine</span>
             <span>•</span>
             <span>CricHeroes Integration</span>
             <span>•</span>
-            <span className="text-emerald-700 font-bold">SignalR Low Latency</span>
+            <span className="text-emerald-400 font-bold">SignalR Low Latency</span>
           </div>
         </div>
       </footer>
 
-      {/* Forgot Password Modal (Light Mode) */}
+      {/* Forgot Password Modal (Stadium Dark Mode) */}
       {showForgotPassword && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md animate-in fade-in">
-          <div className="w-full max-w-sm rounded-[32px] p-6 bg-white border border-slate-200 shadow-2xl backdrop-blur-xl relative text-slate-900">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in">
+          <div className="w-full max-w-sm rounded-[32px] p-6 bg-slate-950 border border-slate-800 shadow-2xl backdrop-blur-xl relative text-slate-100">
             <button
               type="button"
               onClick={() => { setShowForgotPassword(false); setForgotSubmitted(false); }}
-              className="absolute top-4 right-4 text-slate-400 hover:text-slate-700 cursor-pointer"
+              className="absolute top-4 right-4 text-slate-400 hover:text-white cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
 
             <div className="text-center space-y-2 mb-4">
-              <div className="w-12 h-12 rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center mx-auto text-amber-600">
+              <div className="w-12 h-12 rounded-full bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mx-auto text-amber-400">
                 <KeyRound className="w-6 h-6" />
               </div>
-              <h3 className="text-lg font-bold text-slate-900">Reset Password</h3>
-              <p className="text-xs text-slate-600">
+              <h3 className="text-lg font-bold text-white">Reset Password</h3>
+              <p className="text-xs text-slate-400">
                 Enter your registered username or email to receive password reset instructions.
               </p>
             </div>
 
             {forgotSubmitted ? (
               <div className="space-y-4">
-                <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs text-center">
-                  Password reset link has been dispatched to your email address (or use default demo credentials <strong className="text-slate-900">Admin@123</strong>).
+                <div className="p-3 rounded-2xl bg-emerald-950/50 border border-emerald-800 text-emerald-300 text-xs text-center">
+                  Password reset link has been dispatched to your email address (or use default demo credentials <strong className="text-white">Admin@123</strong>).
                 </div>
                 <button
                   type="button"
                   onClick={() => { setShowForgotPassword(false); setForgotSubmitted(false); }}
-                  className="w-full py-2.5 rounded-full bg-slate-900 text-white font-bold text-xs shadow-xs"
+                  className="w-full py-2.5 rounded-full bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs shadow-xs cursor-pointer"
                 >
                   Return to Login
                 </button>
@@ -884,11 +884,11 @@ export const Login: React.FC = () => {
                   placeholder="Username or Email"
                   value={forgotEmail}
                   onChange={(e) => setForgotEmail(e.target.value)}
-                  className="w-full py-2.5 px-4 rounded-full bg-slate-50 border border-slate-300 text-slate-900 placeholder-slate-400 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/40"
+                  className="w-full py-2.5 px-4 rounded-full bg-slate-900 border border-slate-700 text-white placeholder-slate-500 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500/40"
                 />
                 <button
                   type="submit"
-                  className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#7b2229] via-[#9e2a2b] to-[#7b2229] text-white font-bold text-xs shadow-md border border-white/20"
+                  className="w-full py-2.5 rounded-full bg-gradient-to-r from-[#7b2229] via-[#9e2a2b] to-[#7b2229] text-white font-bold text-xs shadow-md border border-white/20 cursor-pointer"
                 >
                   Send Recovery Link
                 </button>

@@ -101,52 +101,7 @@ class ApiClient {
         };
       }
 
-      // Android Smart Host Fallback:
-      // If localhost failed on Android (e.g. adb reverse dropped or running on emulator)
-      if (Platform.OS === 'android') {
-        const currentBase = await this.getBaseUrl();
-        const candidateHosts = ['http://localhost:5000', 'http://192.168.1.36:5000', 'http://10.0.2.2:5000'];
-        for (const candidate of candidateHosts) {
-          if (candidate === currentBase) continue;
-          try {
-            const fallbackUrl = this.formatUrl(candidate, endpoint);
-            const token = await storageService.getToken();
-            const headers: Record<string, string> = {
-              'Content-Type': 'application/json',
-              Accept: 'application/json',
-              ...(options.headers as Record<string, string>),
-            };
-            if (token) headers['Authorization'] = `Bearer ${token}`;
 
-            const fallbackCtrl = new AbortController();
-            const fbTimeout = setTimeout(() => fallbackCtrl.abort(), 2000);
-            const fbRes = await fetch(fallbackUrl, {
-              ...options,
-              headers,
-              signal: fallbackCtrl.signal,
-            });
-            clearTimeout(fbTimeout);
-
-            if (fbRes.ok || fbRes.status === 401 || fbRes.status === 403) {
-              this.setBaseUrl(candidate);
-              await storageService.setApiUrl(candidate);
-              const fbText = await fbRes.text();
-              let fbData: any;
-              try {
-                fbData = fbText ? JSON.parse(fbText) : {};
-              } catch {
-                fbData = { message: fbText };
-              }
-              if (fbData && typeof fbData === 'object' && 'success' in fbData && 'data' in fbData) {
-                return fbData as ApiResponse<T>;
-              }
-              return { success: true, message: 'Success', data: fbData as T };
-            }
-          } catch {
-            // try next candidate
-          }
-        }
-      }
 
       return {
         success: false,

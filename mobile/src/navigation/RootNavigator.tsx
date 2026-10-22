@@ -36,6 +36,7 @@ import { TournamentsListScreen } from '../screens/tournaments/TournamentsListScr
 import { TournamentDetailScreen } from '../screens/tournaments/TournamentDetailScreen';
 import { NewsListScreen } from '../screens/news/NewsListScreen';
 import { NewsDetailScreen } from '../screens/news/NewsDetailScreen';
+import { LeaderboardScreen } from '../screens/reports/LeaderboardScreen';
 import { AppLoader } from '../components/ui/AppLoader';
 import { RootStackParamList } from '../types/navigation';
 
@@ -110,6 +111,7 @@ export const RootNavigator: React.FC = () => {
             <RootStack.Screen name="TournamentDetail" component={TournamentDetailScreen} />
             <RootStack.Screen name="NewsList" component={NewsListScreen} />
             <RootStack.Screen name="NewsDetail" component={NewsDetailScreen} />
+            <RootStack.Screen name="Leaderboard" component={LeaderboardScreen} />
           </>
         )}
       </RootStack.Navigator>

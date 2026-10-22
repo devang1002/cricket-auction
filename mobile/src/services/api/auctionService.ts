@@ -19,7 +19,7 @@ export const auctionService = {
   },
 
   async getLiveAuctionState(auctionId: number): Promise<ApiResponse<LiveAuctionState>> {
-    return apiClient.get<LiveAuctionState>(`/api/auctions/${auctionId}/live-state`);
+    return apiClient.get<LiveAuctionState>(`/api/bids/live/${auctionId}`);
   },
 
   async getAuctionRules(auctionId: number): Promise<ApiResponse<AuctionRule>> {
@@ -27,7 +27,7 @@ export const auctionService = {
   },
 
   async getBidHistory(auctionId: number, playerId?: number): Promise<ApiResponse<BidHistory[]>> {
-    return apiClient.get<BidHistory[]>(`/api/bids/auction/${auctionId}`, { playerId });
+    return apiClient.get<BidHistory[]>(`/api/bids/history/${auctionId}`, { playerId });
   },
 
   async getUpcomingQueue(auctionId: number): Promise<ApiResponse<AuctionQueueItem[]>> {
@@ -71,16 +71,19 @@ export const auctionService = {
     auctionId: number;
     teamId: number;
     bidAmount: number;
+    playerId?: number;
   }): Promise<ApiResponse<any>> {
-    return apiClient.post('/api/bids', data);
+    return apiClient.post('/api/bids/place', data);
   },
 
   async placeQuickBid(data: {
     auctionId: number;
     teamId: number;
+    bidAmount?: number;
     incrementAmount?: number;
+    playerId?: number;
   }): Promise<ApiResponse<any>> {
-    return apiClient.post('/api/bids/quick-bid', data);
+    return apiClient.post('/api/bids/place', data);
   },
 
   // Auctioneer Controls
@@ -96,19 +99,23 @@ export const auctionService = {
     return apiClient.post(`/api/auctions/${auctionId}/resume`);
   },
 
+  async openBidding(auctionId: number): Promise<ApiResponse<any>> {
+    return apiClient.post(`/api/auctions/${auctionId}/open-bidding`);
+  },
+
   async hammerSold(auctionId: number): Promise<ApiResponse<any>> {
-    return apiClient.post(`/api/auctions/${auctionId}/hammer-sold`);
+    return apiClient.post(`/api/auctions/${auctionId}/sold`);
   },
 
   async hammerUnsold(auctionId: number): Promise<ApiResponse<any>> {
-    return apiClient.post(`/api/auctions/${auctionId}/hammer-unsold`);
+    return apiClient.post(`/api/auctions/${auctionId}/unsold`);
   },
 
-  async nextPlayer(auctionId: number): Promise<ApiResponse<any>> {
-    return apiClient.post(`/api/auctions/${auctionId}/next-player`);
+  async nextPlayer(auctionId: number, playerId?: number): Promise<ApiResponse<any>> {
+    return apiClient.post(`/api/auctions/${auctionId}/next-player`, { playerId });
   },
 
-  async resetTimer(auctionId: number, seconds?: number): Promise<ApiResponse<any>> {
-    return apiClient.post(`/api/auctions/${auctionId}/reset-timer`, { seconds });
+  async resetTimer(auctionId: number, seconds: number = 30): Promise<ApiResponse<any>> {
+    return apiClient.post(`/api/auctions/${auctionId}/timer?secondsRemaining=${seconds}&isPaused=false`);
   },
 };

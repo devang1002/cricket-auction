@@ -61,7 +61,7 @@ export const storageService = {
       if (url && !url.includes('skysixapi.skyttus.in')) {
         return url;
       }
-      // Stale remote URL detected or empty: reset to local default
+      // Stale or empty: reset to local default (http://localhost:5000)
       await AsyncStorage.setItem(CONFIG.STORAGE_KEYS.API_URL, CONFIG.DEFAULT_API_URL);
       return CONFIG.DEFAULT_API_URL;
     } catch {

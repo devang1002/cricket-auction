@@ -57,9 +57,8 @@ export const SettingsScreen: React.FC = () => {
   };
 
   const presets = [
-    { label: 'Localhost (USB reverse)', url: 'http://localhost:5000' },
-    { label: 'Port 5188', url: 'http://localhost:5188' },
-    { label: 'Wi-Fi IP (192.168.1.36)', url: 'http://192.168.1.36:5000' },
+    { label: 'Localhost (Default)', url: 'http://localhost:5000' },
+    { label: 'Wi-Fi / LAN Host', url: 'http://192.168.1.36:5000' },
     { label: 'Emulator (10.0.2.2)', url: 'http://10.0.2.2:5000' },
   ];
 

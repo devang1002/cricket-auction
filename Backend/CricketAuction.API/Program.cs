@@ -140,12 +140,12 @@ try
     // 7. Configure CORS (allow all origins with credentials for local dev, mobile & emulator)
     builder.Services.AddCors(options =>
     {
-        options.AddPolicy("AllowReactApp", policy =>
+        options.AddDefaultPolicy(
+        builder =>
         {
-            policy.SetIsOriginAllowed(_ => true)
-                  .AllowAnyHeader()
-                  .AllowAnyMethod()
-                  .AllowCredentials();
+            builder.AllowAnyHeader();
+            builder.AllowAnyMethod();
+            builder.AllowAnyOrigin();
         });
     });
 
@@ -215,7 +215,7 @@ try
     app.UseStaticFiles();
     app.UseRouting();
 
-    app.UseCors("AllowReactApp");
+    app.UseCors();
 
     app.UseAuthentication();
     app.UseAuthorization();

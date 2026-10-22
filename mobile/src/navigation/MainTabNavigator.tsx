@@ -26,20 +26,20 @@ export const MainTabNavigator: React.FC = () => {
         headerShown: false,
         tabBarHideOnKeyboard: true,
         tabBarStyle: {
-          backgroundColor: isDark ? colors.surface : colors.surfaceElevated,
-          borderTopColor: colors.border,
+          backgroundColor: '#FFFFFF',
+          borderTopColor: '#E2E8F0',
           borderTopWidth: 1,
-          height: Platform.OS === 'ios' ? 88 : 64 + bottomInset,
+          height: Platform.OS === 'ios' ? 88 : 60 + bottomInset,
           paddingBottom: bottomInset,
-          paddingTop: 8,
-          elevation: 20,
+          paddingTop: 6,
+          elevation: 10,
           shadowColor: '#000',
-          shadowOffset: { width: 0, height: -4 },
-          shadowOpacity: isDark ? 0.35 : 0.08,
-          shadowRadius: 10,
+          shadowOffset: { width: 0, height: -2 },
+          shadowOpacity: 0.06,
+          shadowRadius: 8,
         },
-        tabBarActiveTintColor: colors.gold,
-        tabBarInactiveTintColor: colors.textSecondary,
+        tabBarActiveTintColor: '#10B981',
+        tabBarInactiveTintColor: '#64748B',
       }}
     >
       <Tab.Screen
@@ -137,7 +137,7 @@ export const MainTabNavigator: React.FC = () => {
             </AppText>
           ),
           tabBarIcon: ({ color, focused }) => (
-            <AppIcon name="user" size={focused ? 23 : 21} color={color} />
+            <AppIcon name="users" size={focused ? 23 : 21} color={color} />
           ),
         }}
       />
@@ -157,7 +157,7 @@ export const MainTabNavigator: React.FC = () => {
             </AppText>
           ),
           tabBarIcon: ({ color, focused }) => (
-            <AppIcon name="settings" size={focused ? 23 : 21} color={color} />
+            <AppIcon name="user" size={focused ? 23 : 21} color={color} />
           ),
         }}
       />

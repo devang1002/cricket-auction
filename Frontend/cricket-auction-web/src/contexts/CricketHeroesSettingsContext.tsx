@@ -41,6 +41,7 @@ const DEFAULT_SETTINGS_MAP: Record<string, string> = {
   PrimaryColor: '#10b981',
   SecondaryColor: '#064e3b',
   DefaultPageSize: '20',
+  ThemeMode: 'dark',
 };
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
@@ -53,7 +54,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     } catch {
       // fallback
     }
-    return 'light';
+    return 'dark';
   });
 
   const [settingsMap, setSettingsMap] = useState<Record<string, string>>(DEFAULT_SETTINGS_MAP);
@@ -115,7 +116,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         if (newMap.ThemeMode === 'dark' || newMap.ThemeMode === 'light') {
           const localTheme = localStorage.getItem('cricket_heroes_theme');
           if (!localTheme) {
-            setThemeState(newMap.ThemeMode as ThemeMode);
+            setThemeState('dark');
           }
         }
       }
@@ -215,7 +216,7 @@ export const useSettings = (): SettingsContextType => {
   const ctx = useContext(SettingsContext);
   if (!ctx) {
     return {
-      theme: 'light',
+      theme: 'dark',
       setTheme: () => {},
       toggleTheme: () => {},
       appName: 'CRICKET HEROES',

@@ -3,7 +3,7 @@ import { ApiResponse, Team, TeamSquadMember, TeamPurseTransaction } from '../../
 
 export const teamService = {
   async getTeams(params?: { seasonId?: number; status?: boolean; pageNumber?: number; pageSize?: number }): Promise<ApiResponse<Team[]>> {
-    return apiClient.get<Team[]>('/api/teams', params);
+    return apiClient.get<Team[]>('/api/teams', { pageSize: 100, ...params });
   },
 
   async getTeamById(id: number): Promise<ApiResponse<Team>> {
@@ -46,6 +46,13 @@ export const teamService = {
     isApproved: boolean;
   }): Promise<ApiResponse<Team>> {
     return apiClient.post<Team>(`/api/teams/${teamId}/approve-franchise`, data);
+  },
+
+  async rejectFranchise(teamId: number, deleteRecord: boolean = false): Promise<ApiResponse<any>> {
+    if (deleteRecord) {
+      return apiClient.delete(`/api/teams/${teamId}`);
+    }
+    return apiClient.post<Team>(`/api/teams/${teamId}/approve-franchise`, { isApproved: false });
   },
 
   async registerFranchise(data: {

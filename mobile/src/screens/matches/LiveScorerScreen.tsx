@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
   View,
   StyleSheet,
@@ -59,8 +59,8 @@ export const LiveScorerScreen: React.FC = () => {
 
   // Squads and players
   const [allPlayers, setAllPlayers] = useState<ScorerPlayer[]>([]);
-  const [battingTeamPlayers, setBattingTeamPlayers] = useState<ScorerPlayer[]>([]);
-  const [bowlingTeamPlayers, setBowlingTeamPlayers] = useState<ScorerPlayer[]>([]);
+  const [team1Squad, setTeam1Squad] = useState<ScorerPlayer[]>([]);
+  const [team2Squad, setTeam2Squad] = useState<ScorerPlayer[]>([]);
   const [playerSearchQuery, setPlayerSearchQuery] = useState('');
   const [playerFilterTab, setPlayerFilterTab] = useState<'Team' | 'All'>('Team');
 
@@ -91,6 +91,7 @@ export const LiveScorerScreen: React.FC = () => {
   const [wicketFielderId, setWicketFielderId] = useState<number | null>(null);
   const [incomingBatsmanId, setIncomingBatsmanId] = useState<number | null>(null);
   const [nextStrikePosition, setNextStrikePosition] = useState<'Incoming' | 'NonStriker'>('Incoming');
+  const [dismissedBatterEnd, setDismissedBatterEnd] = useState<'Striker' | 'NonStriker'>('Striker');
 
   // End innings state
   const [inn2StrikerId, setInn2StrikerId] = useState<number | null>(null);
@@ -118,17 +119,13 @@ export const LiveScorerScreen: React.FC = () => {
       });
 
       if (res.success && res.data && res.data.length > 0) {
-        setMatches(res.data);
-        if (selectedMatchId) {
-          const found = res.data.find((m) => m.id === selectedMatchId);
-          if (found) setCurrentMatch(found);
-          else setCurrentMatch(res.data[0]);
-        } else {
-          // Default to live match or first
-          const live = res.data.find((m) => m.status === 'Live') || res.data[0];
-          setSelectedMatchId(live.id);
-          setCurrentMatch(live);
-        }
+        const matchesList = res.data;
+        setMatches(matchesList);
+        setSelectedMatchId((prev) => {
+          if (prev && matchesList.some((m) => m.id === prev)) return prev;
+          const live = matchesList.find((m) => m.status === 'Live') || matchesList[0];
+          return live.id;
+        });
       } else {
         setMatches([]);
       }
@@ -137,7 +134,7 @@ export const LiveScorerScreen: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [routeTournamentId, selectedMatchId]);
+  }, [routeTournamentId]);
 
   useEffect(() => {
     loadMatches();
@@ -156,7 +153,7 @@ export const LiveScorerScreen: React.FC = () => {
   }, []);
 
   // 3. Load squads for team1 and team2, plus full player directory
-  const loadTeamSquads = useCallback(async (team1Id?: number, team2Id?: number) => {
+  const loadTeamSquads = useCallback(async (team1Id?: number, team2Id?: number, matchT1Name?: string, matchT2Name?: string) => {
     try {
       const [t1Res, t2Res, playersRes] = await Promise.all([
         team1Id ? heroesService.getTeamById(team1Id).catch(() => ({ success: false, data: null })) : Promise.resolve({ success: false, data: null }),
@@ -204,10 +201,6 @@ export const LiveScorerScreen: React.FC = () => {
         setAllPlayers(allMapped);
       }
 
-      const matchObj = currentMatch;
-      const t1Name = matchObj?.team1Name;
-      const t2Name = matchObj?.team2Name;
-
       const resolveTeamPlayers = (tId?: number, tName?: string, explicitSquad: ScorerPlayer[] = []) => {
         if (explicitSquad.length > 0) return explicitSquad;
         if (!tId && !tName) return allMapped;
@@ -221,26 +214,34 @@ export const LiveScorerScreen: React.FC = () => {
         return matched.length > 0 ? matched : allMapped;
       };
 
-      const finalT1 = resolveTeamPlayers(team1Id, t1Name, t1Players);
-      const finalT2 = resolveTeamPlayers(team2Id, t2Name, t2Players);
+      const finalT1 = resolveTeamPlayers(team1Id, matchT1Name, t1Players);
+      const finalT2 = resolveTeamPlayers(team2Id, matchT2Name, t2Players);
 
-      // Determine batting & bowling teams based on liveState or match setup
-      const isTeam2Batting = (liveState?.battingTeamId && liveState.battingTeamId === team2Id) ||
-        (liveState?.battingTeamName && t2Name && liveState.battingTeamName.toLowerCase().includes(t2Name.toLowerCase()));
-
-      if (isTeam2Batting) {
-        setBattingTeamPlayers(finalT2);
-        setBowlingTeamPlayers(finalT1);
-      } else {
-        setBattingTeamPlayers(finalT1);
-        setBowlingTeamPlayers(finalT2);
-      }
+      setTeam1Squad(finalT1);
+      setTeam2Squad(finalT2);
     } catch (err) {
       console.warn('Error loading squads:', err);
     }
-  }, [currentMatch, liveState?.battingTeamId, liveState?.battingTeamName]);
+  }, []);
 
-  const getBatsmanStatus = useCallback((playerId: number) => {
+  const isTeam2Batting = useMemo(() => {
+    if (!currentMatch) return false;
+    const t2Name = currentMatch.team2Name;
+    return (
+      (liveState?.battingTeamId && currentMatch.team2Id && liveState.battingTeamId === currentMatch.team2Id) ||
+      (liveState?.battingTeamName && t2Name && liveState.battingTeamName.toLowerCase().includes(t2Name.toLowerCase()))
+    );
+  }, [currentMatch?.team2Id, currentMatch?.team2Name, liveState?.battingTeamId, liveState?.battingTeamName]);
+
+  const battingTeamPlayers = useMemo<ScorerPlayer[]>(() => {
+    return isTeam2Batting ? team2Squad : team1Squad;
+  }, [isTeam2Batting, team1Squad, team2Squad]);
+
+  const bowlingTeamPlayers = useMemo<ScorerPlayer[]>(() => {
+    return isTeam2Batting ? team1Squad : team2Squad;
+  }, [isTeam2Batting, team1Squad, team2Squad]);
+
+  const getBatsmanStatus = useCallback((playerId: number, isWicketSelection = false) => {
     if (!liveState) return { status: 'AVAILABLE', label: 'Yet to Bat', isOut: false, disabled: false };
 
     const dismissed = liveState.inningsBatsmen?.find((b) => b.playerId === playerId && !b.isNotOut);
@@ -258,7 +259,7 @@ export const LiveScorerScreen: React.FC = () => {
         status: 'STRIKER',
         label: 'ON PITCH (Striker)',
         isOut: false,
-        disabled: batsmanPosition !== 'Striker',
+        disabled: isWicketSelection || showWicketModal || batsmanPosition === 'Striker',
       };
     }
 
@@ -267,7 +268,7 @@ export const LiveScorerScreen: React.FC = () => {
         status: 'NON_STRIKER',
         label: 'ON PITCH (Non-Striker)',
         isOut: false,
-        disabled: batsmanPosition !== 'NonStriker',
+        disabled: isWicketSelection || showWicketModal || batsmanPosition === 'NonStriker',
       };
     }
 
@@ -277,7 +278,7 @@ export const LiveScorerScreen: React.FC = () => {
       isOut: false,
       disabled: false,
     };
-  }, [liveState, batsmanPosition]);
+  }, [liveState, batsmanPosition, showWicketModal]);
 
   const getFilteredModalPlayers = (teamPlayers: ScorerPlayer[], filterTab: 'Team' | 'All', query: string) => {
     const baseList = (filterTab === 'Team' && teamPlayers.length > 0) ? teamPlayers : (allPlayers.length > 0 ? allPlayers : teamPlayers);
@@ -303,25 +304,33 @@ export const LiveScorerScreen: React.FC = () => {
     return matched.length > 0 ? matched : allPlayers;
   }, [allPlayers]);
 
-  // Update live state polling
+  // Synchronize current match and load squads ONCE per match
+  const lastSquadMatchIdRef = useRef<number | null>(null);
   useEffect(() => {
-    if (selectedMatchId) {
-      fetchLiveState(selectedMatchId);
-      const matchObj = matches.find((m) => m.id === selectedMatchId);
-      if (matchObj) {
-        setCurrentMatch(matchObj);
-        loadTeamSquads(matchObj.team1Id, matchObj.team2Id);
-      }
+    if (!selectedMatchId || matches.length === 0) return;
+    const matchObj = matches.find((m) => m.id === selectedMatchId) || matches[0];
+    setCurrentMatch(matchObj);
 
-      pollIntervalRef.current = setInterval(() => {
-        fetchLiveState(selectedMatchId);
-      }, 3500);
-
-      return () => {
-        if (pollIntervalRef.current) clearInterval(pollIntervalRef.current);
-      };
+    if (lastSquadMatchIdRef.current !== matchObj.id) {
+      lastSquadMatchIdRef.current = matchObj.id;
+      loadTeamSquads(matchObj.team1Id, matchObj.team2Id, matchObj.team1Name, matchObj.team2Name);
     }
-  }, [selectedMatchId, matches, fetchLiveState, loadTeamSquads]);
+  }, [selectedMatchId, matches, loadTeamSquads]);
+
+  // Polling for live score state ONLY
+  useEffect(() => {
+    if (!selectedMatchId) return;
+
+    fetchLiveState(selectedMatchId);
+
+    const timer = setInterval(() => {
+      fetchLiveState(selectedMatchId);
+    }, 4000);
+
+    return () => {
+      clearInterval(timer);
+    };
+  }, [selectedMatchId, fetchLiveState]);
 
   // Scoring ball event
   const handleScoreBall = async (
@@ -334,6 +343,27 @@ export const LiveScorerScreen: React.FC = () => {
 
     // Check if match requires start setup
     if (!liveState.striker || !liveState.currentBowler) {
+      const isMatchInProgress = (liveState.wickets || 0) > 0 || liveState.totalRuns > 0 || liveState.overs > 0 || (liveState.recentOverBalls && liveState.recentOverBalls.length > 0);
+      if (isMatchInProgress) {
+        if (!liveState.striker) {
+          setBatsmanPosition('Striker');
+          setShowBatsmanModal(true);
+          setStatusMessage('Please select new Striker to take crease');
+          return;
+        }
+        if (!liveState.nonStriker) {
+          setBatsmanPosition('NonStriker');
+          setShowBatsmanModal(true);
+          setStatusMessage('Please select Non-Striker');
+          return;
+        }
+        if (!liveState.currentBowler) {
+          setShowBowlerModal(true);
+          setStatusMessage('Please select current Bowler');
+          return;
+        }
+      }
+
       if (currentMatch) {
         setStartBattingTeamId(currentMatch.team1Id);
         setStartTossWinnerId(currentMatch.team1Id);
@@ -343,6 +373,12 @@ export const LiveScorerScreen: React.FC = () => {
     }
 
     if (isWicket) {
+      setWicketType('Caught');
+      setWicketFielderId(null);
+      setIncomingBatsmanId(null);
+      setNextStrikePosition('Incoming');
+      setDismissedBatterEnd('Striker');
+      setPlayerSearchQuery('');
       setShowWicketModal(true);
       return;
     }
@@ -404,6 +440,16 @@ export const LiveScorerScreen: React.FC = () => {
     setSubmitting(true);
     setShowWicketModal(false);
 
+    const isStrikerOut = dismissedBatterEnd === 'Striker';
+    const dismissedId = isStrikerOut ? (liveState.striker?.playerId || 1) : (liveState.nonStriker?.playerId || 2);
+    const partnerId = isStrikerOut ? liveState.nonStriker?.playerId : liveState.striker?.playerId;
+
+    // A standard over has 6 balls (0.1 through 0.6 / 1.0)
+    // If balls bowled so far in this over is 5 (e.g. 0.5, 1.5, 2.5), this delivery finishes the over
+    const currentOverBalls = Math.round((liveState.overs % 1) * 10);
+    const isOverEndingThisBall = currentOverBalls === 5;
+    const isRunningOver = !isOverEndingThisBall;
+
     const payload = {
       matchId: selectedMatchId,
       inningsNumber: liveState.currentInningsNumber || 1,
@@ -412,7 +458,7 @@ export const LiveScorerScreen: React.FC = () => {
       isWicket: true,
       dismissalType: wicketType,
       batsmanId: liveState.striker?.playerId || 1,
-      dismissedBatsmanId: liveState.striker?.playerId || 1,
+      dismissedBatsmanId: dismissedId,
       bowlerId: liveState.currentBowler?.playerId || 2,
       fielderId: wicketFielderId || undefined,
       newBatsmanId: incomingBatsmanId || undefined,
@@ -421,24 +467,62 @@ export const LiveScorerScreen: React.FC = () => {
     try {
       const res = await matchService.updateLiveBall(payload);
       if (res.success && res.data) {
-        setLiveState(res.data);
+        let nextState = res.data;
 
-        // If user chose that the non-striker partner should take strike:
-        if (nextStrikePosition === 'NonStriker') {
-          try {
-            const swapRes = await matchService.swapStrike(selectedMatchId);
-            if (swapRes.success && swapRes.data) {
-              setLiveState(swapRes.data);
+        // Auto-align strike if incoming batter was selected
+        if (incomingBatsmanId) {
+          let expectedStrikerId: number | undefined;
+          if (isStrikerOut) {
+            if (isRunningOver) {
+              // MCC Law 18.11: in running over, incoming batsman takes strike unless user explicitly chose NonStriker partner
+              expectedStrikerId = (nextStrikePosition === 'NonStriker') ? partnerId : incomingBatsmanId;
+            } else {
+              // Over ended: not-out partner takes strike for next over
+              expectedStrikerId = partnerId;
             }
-          } catch (e) {
-            console.warn("Strike swap error:", e);
+          } else {
+            // Non-striker dismissed: striker remains on strike during running over
+            if (isRunningOver) {
+              expectedStrikerId = liveState.striker?.playerId;
+            } else {
+              expectedStrikerId = incomingBatsmanId;
+            }
+          }
+
+          // If both batsmen are on pitch, ensure the expected batsman is on strike
+          if (
+            expectedStrikerId &&
+            nextState.striker &&
+            nextState.nonStriker &&
+            nextState.striker.playerId !== expectedStrikerId &&
+            nextState.nonStriker.playerId === expectedStrikerId
+          ) {
+            try {
+              const swapRes = await matchService.swapStrike(selectedMatchId);
+              if (swapRes.success && swapRes.data) {
+                nextState = swapRes.data;
+              }
+            } catch (e) {
+              console.warn("Strike swap auto-alignment error:", e);
+            }
           }
         }
+
+        setLiveState(nextState);
         setNextStrikePosition('Incoming');
         setIncomingBatsmanId(null);
         setWicketFielderId(null);
+        setDismissedBatterEnd('Striker');
         setPlayerSearchQuery('');
-        setStatusMessage(`WICKET! (${wicketType})`);
+
+        // If no incoming batter was selected in modal and striker position is empty:
+        if (!incomingBatsmanId && !nextState.striker) {
+          setBatsmanPosition('Striker');
+          setShowBatsmanModal(true);
+          setStatusMessage(`WICKET! (${wicketType}) - Select incoming batsman for Strike`);
+        } else {
+          setStatusMessage(`WICKET! (${wicketType})`);
+        }
       } else {
         const nextBatter = allPlayers.find((p) => p.id === incomingBatsmanId) || battingTeamPlayers.find((p) => p.id === incomingBatsmanId);
         const newBatterPerf: BattingPerformance | undefined = nextBatter
@@ -458,23 +542,55 @@ export const LiveScorerScreen: React.FC = () => {
             }
           : undefined;
 
-        if (nextStrikePosition === 'Incoming') {
-          setLiveState({
-            ...liveState,
-            wickets: liveState.wickets + 1,
-            striker: newBatterPerf || liveState.striker,
-          });
+        if (isStrikerOut) {
+          if (isRunningOver) {
+            if (nextStrikePosition === 'Incoming') {
+              setLiveState({
+                ...liveState,
+                wickets: liveState.wickets + 1,
+                striker: newBatterPerf,
+                nonStriker: liveState.nonStriker,
+              });
+            } else {
+              setLiveState({
+                ...liveState,
+                wickets: liveState.wickets + 1,
+                striker: liveState.nonStriker,
+                nonStriker: newBatterPerf,
+              });
+            }
+          } else {
+            // Over end: partner takes strike for next over
+            setLiveState({
+              ...liveState,
+              wickets: liveState.wickets + 1,
+              striker: liveState.nonStriker,
+              nonStriker: newBatterPerf,
+            });
+          }
         } else {
-          setLiveState({
-            ...liveState,
-            wickets: liveState.wickets + 1,
-            striker: liveState.nonStriker,
-            nonStriker: newBatterPerf || liveState.striker,
-          });
+          // Non-striker out
+          if (isRunningOver) {
+            setLiveState({
+              ...liveState,
+              wickets: liveState.wickets + 1,
+              striker: liveState.striker,
+              nonStriker: newBatterPerf,
+            });
+          } else {
+            setLiveState({
+              ...liveState,
+              wickets: liveState.wickets + 1,
+              striker: newBatterPerf,
+              nonStriker: liveState.striker,
+            });
+          }
         }
+
         setNextStrikePosition('Incoming');
         setIncomingBatsmanId(null);
         setWicketFielderId(null);
+        setDismissedBatterEnd('Striker');
         setPlayerSearchQuery('');
         setStatusMessage(`WICKET! (${wicketType})`);
       }
@@ -699,16 +815,40 @@ export const LiveScorerScreen: React.FC = () => {
       });
 
       if (res.success && res.data) {
-        setLiveState(res.data);
+        let updated = res.data;
+        // Verify that the requested position received the selected player:
+        if (batsmanPosition === 'Striker' && updated.striker?.playerId !== playerId && updated.nonStriker?.playerId === playerId) {
+          // Backend placed them at Non-Striker due to position sorting! Swap strike so they are at Striker!
+          try {
+            const swapRes = await matchService.swapStrike(selectedMatchId);
+            if (swapRes.success && swapRes.data) {
+              updated = swapRes.data;
+            }
+          } catch (e) {
+            console.warn("Strike correction error:", e);
+          }
+        } else if (batsmanPosition === 'NonStriker' && updated.nonStriker?.playerId !== playerId && updated.striker?.playerId === playerId) {
+          // Backend placed them at Striker! Swap strike so they are at Non-Striker!
+          try {
+            const swapRes = await matchService.swapStrike(selectedMatchId);
+            if (swapRes.success && swapRes.data) {
+              updated = swapRes.data;
+            }
+          } catch (e) {
+            console.warn("Strike correction error:", e);
+          }
+        }
+        setLiveState(updated);
+        setStatusMessage(`${batsmanPosition} Assigned`);
       } else {
-        const p = battingTeamPlayers.find((pl) => pl.id === playerId);
+        const p = battingTeamPlayers.find((pl) => pl.id === playerId) || allPlayers.find((pl) => pl.id === playerId);
         if (p) {
           const newPerf: BattingPerformance = {
             id: p.id,
             inningsId: liveState.currentInningsNumber || 1,
             playerId: p.id,
             playerName: p.fullName || p.displayName,
-            battingPosition: 3,
+            battingPosition: (liveState.inningsBatsmen?.length || 0) + 1,
             runs: 0,
             balls: 0,
             fours: 0,
@@ -723,10 +863,10 @@ export const LiveScorerScreen: React.FC = () => {
             setLiveState({ ...liveState, nonStriker: newPerf });
           }
         }
+        setStatusMessage(`${batsmanPosition} Changed locally`);
       }
-      setStatusMessage(`${batsmanPosition} Changed`);
     } catch {
-      setStatusMessage('Batsman Updated');
+      setStatusMessage('Batsman Updated Offline');
     } finally {
       setSubmitting(false);
       setTimeout(() => setStatusMessage(null), 2000);
@@ -893,7 +1033,14 @@ export const LiveScorerScreen: React.FC = () => {
           </View>
 
           {/* Striker */}
-          <View style={[styles.playerCreaseRow, styles.strikerRow]}>
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={() => {
+              setBatsmanPosition('Striker');
+              setShowBatsmanModal(true);
+            }}
+            style={[styles.playerCreaseRow, styles.strikerRow]}
+          >
             <View style={styles.playerCreaseLeft}>
               <View style={styles.strikeIndicatorDot} />
               <View>
@@ -906,24 +1053,25 @@ export const LiveScorerScreen: React.FC = () => {
                   </View>
                 </View>
                 <AppText variant="caption" color="#64748B">
-                  {liveState?.striker ? `${liveState.striker.runs}r (${liveState.striker.balls}b) • 4s: ${liveState.striker.fours} • 6s: ${liveState.striker.sixes}` : 'Tap change to assign'}
+                  {liveState?.striker ? `${liveState.striker.runs}r (${liveState.striker.balls}b) • 4s: ${liveState.striker.fours} • 6s: ${liveState.striker.sixes}` : 'Tap here to assign new striker'}
                 </AppText>
               </View>
             </View>
 
-            <TouchableOpacity
-              onPress={() => {
-                setBatsmanPosition('Striker');
-                setShowBatsmanModal(true);
-              }}
-              style={styles.changeMiniBtn}
-            >
+            <View style={styles.changeMiniBtn}>
               <AppText variant="caption" weight="700" color="#1D4ED8">Change</AppText>
-            </TouchableOpacity>
-          </View>
+            </View>
+          </TouchableOpacity>
 
           {/* Non-Striker */}
-          <View style={styles.playerCreaseRow}>
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={() => {
+              setBatsmanPosition('NonStriker');
+              setShowBatsmanModal(true);
+            }}
+            style={styles.playerCreaseRow}
+          >
             <View style={styles.playerCreaseLeft}>
               <View style={styles.nonStrikeDot} />
               <View>
@@ -931,21 +1079,15 @@ export const LiveScorerScreen: React.FC = () => {
                   {liveState?.nonStriker?.playerName || 'Select Non-Striker'}
                 </AppText>
                 <AppText variant="caption" color="#64748B">
-                  {liveState?.nonStriker ? `${liveState.nonStriker.runs}r (${liveState.nonStriker.balls}b) • 4s: ${liveState.nonStriker.fours}` : 'Tap change to assign'}
+                  {liveState?.nonStriker ? `${liveState.nonStriker.runs}r (${liveState.nonStriker.balls}b) • 4s: ${liveState.nonStriker.fours}` : 'Tap here to assign non-striker'}
                 </AppText>
               </View>
             </View>
 
-            <TouchableOpacity
-              onPress={() => {
-                setBatsmanPosition('NonStriker');
-                setShowBatsmanModal(true);
-              }}
-              style={styles.changeMiniBtn}
-            >
+            <View style={styles.changeMiniBtn}>
               <AppText variant="caption" weight="700" color="#1D4ED8">Change</AppText>
-            </TouchableOpacity>
-          </View>
+            </View>
+          </TouchableOpacity>
 
           <View style={styles.dividerLine} />
 
@@ -1344,7 +1486,11 @@ export const LiveScorerScreen: React.FC = () => {
                 <View>
                   <AppText variant="h3" weight="800" color="#DC2626">Fall of Wicket</AppText>
                   <AppText variant="caption" color="#64748B">
-                    Dismissed: <AppText variant="caption" weight="800" color="#0F172A">{liveState?.striker?.playerName || 'Striker'}</AppText>
+                    Dismissed: <AppText variant="caption" weight="800" color="#0F172A">
+                      {dismissedBatterEnd === 'Striker'
+                        ? (liveState?.striker?.playerName || 'Striker')
+                        : (liveState?.nonStriker?.playerName || 'Non-Striker')}
+                    </AppText>
                   </AppText>
                 </View>
               </View>
@@ -1354,8 +1500,46 @@ export const LiveScorerScreen: React.FC = () => {
             </View>
 
             <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false}>
-              {/* Dismissal type */}
+              {/* Who got Out? */}
               <AppText variant="subtitle2" weight="700" color="#0F172A" style={{ marginTop: 8 }}>
+                Who got Out?
+              </AppText>
+              <View style={styles.strikeSelectorRow}>
+                <TouchableOpacity
+                  onPress={() => setDismissedBatterEnd('Striker')}
+                  style={[
+                    styles.strikeOptionPill,
+                    dismissedBatterEnd === 'Striker' && styles.strikeOptionPillActive,
+                  ]}
+                >
+                  <AppText
+                    variant="caption"
+                    weight="800"
+                    color={dismissedBatterEnd === 'Striker' ? '#DC2626' : '#475569'}
+                  >
+                    ⚡ Striker: {liveState?.striker?.playerName || 'Striker'}
+                  </AppText>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={() => setDismissedBatterEnd('NonStriker')}
+                  style={[
+                    styles.strikeOptionPill,
+                    dismissedBatterEnd === 'NonStriker' && styles.strikeOptionPillActive,
+                  ]}
+                >
+                  <AppText
+                    variant="caption"
+                    weight="800"
+                    color={dismissedBatterEnd === 'NonStriker' ? '#DC2626' : '#475569'}
+                  >
+                    🔄 Non-Striker: {liveState?.nonStriker?.playerName || 'Non-Striker'}
+                  </AppText>
+                </TouchableOpacity>
+              </View>
+
+              {/* Dismissal type */}
+              <AppText variant="subtitle2" weight="700" color="#0F172A" style={{ marginTop: 12 }}>
                 Dismissal Mode
               </AppText>
               <View style={styles.wrapChipRow}>
@@ -1440,28 +1624,29 @@ export const LiveScorerScreen: React.FC = () => {
 
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 6 }}>
                   {getFilteredModalPlayers(battingTeamPlayers, playerFilterTab, playerSearchQuery).map((p) => {
-                    const status = getBatsmanStatus(p.id);
+                    const status = getBatsmanStatus(p.id, true);
                     const isSelected = incomingBatsmanId === p.id;
+                    const isOnPitchOrDismissed = status.isOut || liveState?.striker?.playerId === p.id || liveState?.nonStriker?.playerId === p.id;
                     return (
                       <TouchableOpacity
                         key={p.id}
-                        disabled={status.disabled}
+                        disabled={isOnPitchOrDismissed}
                         onPress={() => setIncomingBatsmanId(p.id)}
                         style={[
                           styles.playerSelectChip,
                           isSelected && styles.playerSelectChipActive,
-                          status.disabled && { opacity: 0.45, backgroundColor: '#F1F5F9' },
+                          isOnPitchOrDismissed && { opacity: 0.45, backgroundColor: '#F1F5F9' },
                         ]}
                       >
                         <AppText
                           variant="caption"
                           weight="700"
-                          color={isSelected ? '#1D4ED8' : status.isOut ? '#DC2626' : '#0F172A'}
+                          color={isSelected ? '#1D4ED8' : isOnPitchOrDismissed ? '#94A3B8' : '#0F172A'}
                         >
                           {p.displayName || p.fullName}
                         </AppText>
-                        <AppText variant="caption" color={status.isOut ? '#DC2626' : '#64748B'} style={{ fontSize: 9 }}>
-                          {status.status === 'OUT' ? 'OUT' : status.status === 'STRIKER' ? 'ON STRIKE' : status.status === 'NON_STRIKER' ? 'NON-STRIKER' : p.playingRole}
+                        <AppText variant="caption" color={isOnPitchOrDismissed ? '#DC2626' : '#64748B'} style={{ fontSize: 9 }}>
+                          {status.status === 'OUT' ? 'OUT' : liveState?.striker?.playerId === p.id ? 'OUT (Striker)' : liveState?.nonStriker?.playerId === p.id ? 'ON PITCH' : p.playingRole}
                         </AppText>
                       </TouchableOpacity>
                     );
@@ -1487,7 +1672,9 @@ export const LiveScorerScreen: React.FC = () => {
                       weight="800"
                       color={nextStrikePosition === 'Incoming' ? '#0F766E' : '#475569'}
                     >
-                      🏏 Incoming Batter (On Strike)
+                      {dismissedBatterEnd === 'Striker'
+                        ? '🏏 Incoming Batter (Takes Strike)'
+                        : `🏏 Striker (${liveState?.striker?.playerName || 'Striker'})`}
                     </AppText>
                   </TouchableOpacity>
 
@@ -1503,7 +1690,9 @@ export const LiveScorerScreen: React.FC = () => {
                       weight="800"
                       color={nextStrikePosition === 'NonStriker' ? '#0F766E' : '#475569'}
                     >
-                      🔄 Non-Striker Partner
+                      {dismissedBatterEnd === 'Striker'
+                        ? `🔄 Partner (${liveState?.nonStriker?.playerName || 'Partner'})`
+                        : '🔄 Incoming Batter'}
                     </AppText>
                   </TouchableOpacity>
                 </View>

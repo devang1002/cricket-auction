@@ -55,6 +55,7 @@ export type RootStackParamList = {
   ScheduleMatch: { tournamentId?: number; auctionId?: number } | undefined;
   MatchDetail: { matchId: number; title?: string };
   LiveScorer: { matchId?: number; tournamentId?: number } | undefined;
+  Leaderboard: { auctionId?: number } | undefined;
 };
 
 declare global {

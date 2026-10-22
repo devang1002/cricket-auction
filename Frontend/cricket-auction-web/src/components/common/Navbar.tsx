@@ -8,12 +8,14 @@ import {
   User as UserIcon, 
   Shield, 
   Activity, 
-  ChevronDown,
-  Coins,
-  Sparkles,
-  Radio,
-  Sun,
-  Moon
+  ChevronDown, 
+  Coins, 
+  Sparkles, 
+  Radio, 
+  Sun, 
+  Moon,
+  Menu,
+  X
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/CricketHeroesSettingsContext';
@@ -21,7 +23,12 @@ import { useScorerAccess } from '../../hooks/useScorerAccess';
 import { formatRoleType } from '../../utils/formatters';
 import { CricketAuctionLogo } from './CricketAuctionLogo';
 
-export const Navbar: React.FC = () => {
+interface NavbarProps {
+  isMobileSidebarOpen?: boolean;
+  onToggleSidebar?: () => void;
+}
+
+export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSidebar }) => {
   const { user, logout, isSuperAdmin, isAdmin, isAuctioneer, isTeamManager, isViewer, canOrganizeMatches } = useAuth();
   const { canAccessScorerMenu } = useScorerAccess();
   const { isDark, toggleTheme } = useTheme();
@@ -32,23 +39,34 @@ export const Navbar: React.FC = () => {
   const canAccessScorer = canAccessScorerMenu;
 
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-200/90 bg-white/90 backdrop-blur-2xl w-full shadow-xs transition-all">
+    <header className="fixed top-0 left-0 right-0 h-16 z-50 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-2xl w-full shadow-lg transition-all">
       <div className="w-full px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         
         {/* Brand & Logo matching Login Header */}
-        <div className="flex items-center space-x-4">
+        <div className="flex items-center space-x-3">
+          {onToggleSidebar && (
+            <button
+              type="button"
+              onClick={onToggleSidebar}
+              className="lg:hidden p-2 -ml-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-900 border border-slate-800 transition cursor-pointer"
+              aria-label="Toggle navigation menu"
+            >
+              {isMobileSidebarOpen ? <X className="w-5 h-5 text-amber-400" /> : <Menu className="w-5 h-5" />}
+            </button>
+          )}
+
           <Link to="/" className="flex items-center space-x-3 group">
-            <div className="p-1.5 rounded-2xl bg-slate-50 border border-slate-200 shadow-xs group-hover:scale-105 transition-transform">
+            <div className="p-1.5 rounded-2xl bg-slate-900 border border-slate-800 shadow-md group-hover:scale-105 transition-transform">
               <CricketAuctionLogo size="md" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-extrabold text-lg tracking-tight text-slate-900 font-display block">
+                <span className="font-extrabold text-lg tracking-tight text-white font-display block">
                   CRICHEROES ARENA
                 </span>
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse hidden sm:inline-block shadow-[0_0_8px_rgba(16,185,129,0.5)]" />
               </div>
-              <p className="text-[11px] text-amber-700 font-mono tracking-wide font-semibold">Live Auction & Match Scoring Platform</p>
+              <p className="text-[11px] text-amber-400 font-mono tracking-wide font-semibold">Live Auction & Match Scoring Platform</p>
             </div>
           </Link>
         </div>
@@ -96,36 +114,36 @@ export const Navbar: React.FC = () => {
             className={`p-2 rounded-full border transition-all shadow-xs cursor-pointer shrink-0 ${
               isDark 
                 ? 'bg-slate-900 border-slate-700 text-indigo-400 hover:bg-slate-800' 
-                : 'bg-slate-100/90 border-slate-200/90 text-amber-500 hover:bg-slate-200/90'
+                : 'bg-slate-900 border-slate-700 text-amber-400 hover:bg-slate-800'
             }`}
-            title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+            title={isDark ? "Switch Theme" : "Switch Theme"}
           >
             {isDark ? <Moon className="w-4 h-4 text-indigo-400" /> : <Sun className="w-4 h-4 text-amber-500" />}
           </button>
 
-          {/* User Profile Pill Capsule (Light Mode) */}
+          {/* User Profile Pill Capsule (Dark Mode) */}
           {user ? (
             <div className="relative">
               <button
                 onClick={() => setShowUserMenu(!showUserMenu)}
-                className="flex items-center space-x-2.5 p-1.5 pr-3 rounded-full bg-slate-100/90 hover:bg-slate-200/90 border border-slate-200/90 shadow-xs backdrop-blur-md transition cursor-pointer text-slate-900"
+                className="flex items-center space-x-2.5 p-1.5 pr-3 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-slate-800 shadow-md backdrop-blur-md transition cursor-pointer text-slate-100"
               >
                 <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-amber-400 to-yellow-300 flex items-center justify-center font-black text-xs text-slate-950 shadow-inner">
                   {user.fullName ? user.fullName.charAt(0) : 'U'}
                 </div>
                 <div className="hidden md:block text-left pr-1">
-                  <div className="text-xs font-bold text-slate-900 leading-tight">{user.fullName}</div>
-                  <div className="text-[10px] text-amber-700 font-mono font-semibold">{user.teamName || formatRoleType(user.roleType)}</div>
+                  <div className="text-xs font-bold text-white leading-tight">{user.fullName}</div>
+                  <div className="text-[10px] text-amber-400 font-mono font-semibold">{user.teamName || formatRoleType(user.roleType)}</div>
                 </div>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
               </button>
 
               {showUserMenu && (
-                <div className="absolute right-0 mt-2.5 w-60 rounded-3xl bg-white border border-slate-200 shadow-2xl py-2.5 z-50 backdrop-blur-2xl animate-in fade-in duration-200 text-slate-900">
-                  <div className="px-4 py-3 border-b border-slate-100">
-                    <p className="text-xs font-bold text-slate-900 truncate">{user.fullName}</p>
-                    <p className="text-[10px] text-slate-500 truncate">{user.email}</p>
-                    <span className="inline-block mt-1.5 px-2.5 py-0.5 text-[9px] font-mono rounded-full bg-amber-100 text-amber-900 border border-amber-300 font-bold uppercase">
+                <div className="absolute right-0 mt-2.5 w-60 rounded-3xl bg-slate-950 border border-slate-800 shadow-2xl py-2.5 z-50 backdrop-blur-2xl animate-in fade-in duration-200 text-slate-100">
+                  <div className="px-4 py-3 border-b border-slate-800/80">
+                    <p className="text-xs font-bold text-white truncate">{user.fullName}</p>
+                    <p className="text-[10px] text-slate-400 truncate">{user.email}</p>
+                    <span className="inline-block mt-1.5 px-2.5 py-0.5 text-[9px] font-mono rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-bold uppercase">
                       {formatRoleType(user.roleType)}
                     </span>
                   </div>
@@ -135,7 +153,7 @@ export const Navbar: React.FC = () => {
                     <Link
                       to="/player/my-hub"
                       onClick={() => setShowUserMenu(false)}
-                      className="block px-4 py-2 text-xs text-emerald-700 hover:bg-slate-50 hover:text-emerald-800 font-semibold transition"
+                      className="block px-4 py-2 text-xs text-emerald-400 hover:bg-slate-900 hover:text-emerald-300 font-semibold transition"
                     >
                       🏏 My Player Hub
                     </Link>
@@ -146,14 +164,14 @@ export const Navbar: React.FC = () => {
                       <Link
                         to="/team/dashboard"
                         onClick={() => setShowUserMenu(false)}
-                        className="block px-4 py-2 text-xs text-amber-700 hover:bg-slate-50 hover:text-amber-800 font-semibold transition"
+                        className="block px-4 py-2 text-xs text-amber-400 hover:bg-slate-900 hover:text-amber-300 font-semibold transition"
                       >
                         💼 Franchise Purse & Bids
                       </Link>
                       <Link
                         to="/team/squad"
                         onClick={() => setShowUserMenu(false)}
-                        className="block px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-slate-900 font-semibold transition"
+                        className="block px-4 py-2 text-xs text-slate-300 hover:bg-slate-900 hover:text-white font-semibold transition"
                       >
                         👥 Squad & Captaincy
                       </Link>
@@ -164,7 +182,7 @@ export const Navbar: React.FC = () => {
                     <Link
                       to="/admin/rules"
                       onClick={() => setShowUserMenu(false)}
-                      className="block px-4 py-2 text-xs text-purple-700 hover:bg-slate-50 hover:text-purple-800 font-semibold transition"
+                      className="block px-4 py-2 text-xs text-purple-400 hover:bg-slate-900 hover:text-purple-300 font-semibold transition"
                     >
                       ⚙️ Auction Rules Engine
                     </Link>
@@ -176,7 +194,7 @@ export const Navbar: React.FC = () => {
                       setShowUserMenu(false);
                       navigate('/login');
                     }}
-                    className="w-full text-left px-4 py-2.5 text-xs text-rose-600 hover:bg-rose-50 flex items-center space-x-2 border-t border-slate-100 cursor-pointer transition font-medium"
+                    className="w-full text-left px-4 py-2.5 text-xs text-rose-400 hover:bg-rose-950/30 flex items-center space-x-2 border-t border-slate-800/80 cursor-pointer transition font-medium"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     <span>Sign Out</span>
