@@ -20,6 +20,28 @@ namespace CricketHeroes.API.Data
 
             try
             {
+                // Auto-backfill IsRetired on any existing player documents in MongoDB to prevent missing property errors
+                try
+                {
+                    var mongoClient = scope.ServiceProvider.GetService<MongoDB.Driver.IMongoClient>();
+                    if (mongoClient != null)
+                    {
+                        var db = mongoClient.GetDatabase("CricketEcosystemDb");
+                        var playersCol = db.GetCollection<MongoDB.Bson.BsonDocument>("Heroes_Players");
+                        var filter = MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Filter.Exists("IsRetired", false);
+                        var update = MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Update.Set("IsRetired", false);
+                        await playersCol.UpdateManyAsync(filter, update);
+
+                        var filterNat = MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Filter.Exists("Nationality", false);
+                        var updateNat = MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Update.Set("Nationality", "Indian");
+                        await playersCol.UpdateManyAsync(filterNat, updateNat);
+                    }
+                }
+                catch (Exception mEx)
+                {
+                    logger.LogWarning(mEx, "Could not run MongoDB auto-backfill for Heroes_Players");
+                }
+
                 await context.Database.EnsureCreatedAsync();
 
                 // 1. App Settings

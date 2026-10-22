@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { storageService } from '../storage/storageService';
 import { ApiResponse } from '../../types';
 import { CONFIG } from '../../constants/config';
@@ -14,14 +15,22 @@ class ApiClient {
     return await storageService.getApiUrl();
   }
 
+  public formatUrl(baseUrl: string, endpoint: string): string {
+    const sanitizedBase = (baseUrl || '').replace(/\/+$/, '');
+    let cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+    if (!sanitizedBase.endsWith('/api') && !cleanEndpoint.startsWith('/api/') && !cleanEndpoint.startsWith('/hubs/')) {
+      cleanEndpoint = `/api${cleanEndpoint}`;
+    }
+    return `${sanitizedBase}${cleanEndpoint}`;
+  }
+
   private async request<T>(
     endpoint: string,
     options: RequestInit = {}
   ): Promise<ApiResponse<T>> {
     try {
       const baseUrl = await this.getBaseUrl();
-      const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-      const url = `${baseUrl}${cleanEndpoint}`;
+      const url = this.formatUrl(baseUrl, endpoint);
 
       const token = await storageService.getToken();
 
@@ -91,6 +100,9 @@ class ApiClient {
           message: 'Request timed out. Please check your network connection.',
         };
       }
+
+
+
       return {
         success: false,
         message: error?.message || 'Network connection failed',

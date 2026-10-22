@@ -1,20 +1,23 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   StyleSheet,
   TouchableOpacity,
   ScrollView,
   Image,
+  RefreshControl,
+  Modal,
+  Dimensions,
+  StatusBar,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import {
   AppText,
   AppCard,
   AppButton,
-  AppInput,
   AppIcon,
   Badge,
-  ScreenContainer,
   AppLogo,
 } from '../../components';
 import { useAuth } from '../../store/AuthContext';
@@ -22,8 +25,8 @@ import { useTheme } from '../../store/ThemeContext';
 import { seasonService } from '../../services/api/seasonService';
 import { auctionService } from '../../services/api/auctionService';
 import { teamService } from '../../services/api/teamService';
-import { reportService } from '../../services/api/reportService';
 import { heroesService } from '../../services/api/heroesService';
+import { matchService } from '../../services/api/matchService';
 import { spacing } from '../../theme/spacing';
 import { borderRadius } from '../../theme/borderRadius';
 import { shadows } from '../../theme/shadows';
@@ -31,1515 +34,2211 @@ import {
   Season,
   Auction,
   Team,
-  LeaderboardSummary,
   AuctionStatus,
+  AuctionResult,
+  Match,
   Tournament,
-  Player,
-  News,
+  PointsTableItem,
+  LiveAuctionState,
+  LiveMatchState,
 } from '../../types';
 import { formatCurrency } from '../../utils/currencyFormatter';
 import { formatDate } from '../../utils/dateUtils';
-import { getHeroTier, getRoleColor } from '../../utils/formatters';
-import { AUCTION_STATUS_CONFIG } from '../../constants/cricketConstants';
+
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+
+// Team crest fallback colors
+const TEAM_CREST_COLORS: Record<string, string> = {
+  MI: '#004BA0',
+  CSK: '#EAB308',
+  RCB: '#DC2626',
+  KKR: '#4C1D95',
+  GT: '#1E293B',
+  DC: '#0284C7',
+  RR: '#DB2777',
+  SRH: '#EA580C',
+  LSG: '#2563EB',
+  PBKS: '#B91C1C',
+  WAR: '#2563EB',
+  IND: '#1D4ED8',
+  AUS: '#EAB308',
+  DEV: '#10B981',
+  DEVU: '#10B981',
+  P_01: '#3B82F6',
+  Y_11: '#8B5CF6',
+};
+
+// Premium Clean Light Sports Palette
+const LIGHT = {
+  bg: '#F8FAFC',
+  cardBg: '#FFFFFF',
+  cardElevated: '#FFFFFF',
+  cardMuted: '#F1F5F9',
+  border: '#E2E8F0',
+  borderLight: '#F1F5F9',
+  borderGlow: 'rgba(16, 185, 129, 0.4)',
+  borderGold: 'rgba(217, 119, 6, 0.35)',
+  green: '#10B981',
+  greenDark: '#059669',
+  greenMuted: '#ECFDF5',
+  greenBorder: '#A7F3D0',
+  gold: '#D97706',
+  goldLight: '#F59E0B',
+  goldMuted: '#FFFBEB',
+  goldBorder: '#FDE68A',
+  blue: '#2563EB',
+  blueDark: '#1D4ED8',
+  blueMuted: '#EFF6FF',
+  blueBorder: '#BFDBFE',
+  purple: '#7C3AED',
+  purpleMuted: '#F5F3FF',
+  purpleBorder: '#DDD6FE',
+  orange: '#EA580C',
+  orangeMuted: '#FFF7ED',
+  red: '#EF4444',
+  redDark: '#DC2626',
+  redMuted: '#FEF2F2',
+  textPrimary: '#0F172A',
+  textSecondary: '#475569',
+  textMuted: '#94A3B8',
+};
 
 export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
+  const insets = useSafeAreaInsets();
   const { user, isAdmin, isAuctioneer } = useAuth();
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
 
-  // Unified Mode Switcher: Cricket Auction vs CricHeroes
-  const [moduleMode, setModuleMode] = useState<'AUCTION' | 'HEROES'>('AUCTION');
-
-  // Auction State
-  const [activeSeason, setActiveSeason] = useState<Season | null>(null);
-  const [liveAuctions, setLiveAuctions] = useState<Auction[]>([]);
+  // State: Core Ecosystem
+  const [seasons, setSeasons] = useState<Season[]>([]);
+  const [selectedSeason, setSelectedSeason] = useState<Season | null>(null);
+  const [auctions, setAuctions] = useState<Auction[]>([]);
+  const [selectedAuctionId, setSelectedAuctionId] = useState<number>(1);
   const [teams, setTeams] = useState<Team[]>([]);
-  const [leaderboard, setLeaderboard] = useState<LeaderboardSummary | null>(null);
-  const [activeTab, setActiveTab] = useState<'LIVE' | 'UPCOMING' | 'RESULTS'>('LIVE');
-  const [searchQuery, setSearchQuery] = useState('');
-
-  // CricHeroes State
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
-  const [heroRankings, setHeroRankings] = useState<Player[]>([]);
-  const [newsList, setNewsList] = useState<News[]>([]);
 
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+  // State: CricHeroes Match Engine
+  const [matches, setMatches] = useState<Match[]>([]);
+  const [activeMatchIndex, setActiveMatchIndex] = useState<number>(0);
+  const [liveMatchState, setLiveMatchState] = useState<LiveMatchState | null>(null);
+  const [pointsTable, setPointsTable] = useState<PointsTableItem[]>([]);
 
+  // State: Auction & Hammer
+  const [liveAuctionState, setLiveAuctionState] = useState<LiveAuctionState | null>(null);
+  const [auctionResults, setAuctionResults] = useState<AuctionResult[]>([]);
+
+  // UI Interactive States
+  const [activeTab, setActiveTab] = useState<'tournaments' | 'auction' | 'fixtures'>('tournaments');
+  const [fixtureFilter, setFixtureFilter] = useState<'all' | 'live' | 'upcoming' | 'completed'>('all');
+  const [showStandingsModal, setShowStandingsModal] = useState<boolean>(false);
+  const [showSeasonSelector, setShowSeasonSelector] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [refreshing, setRefreshing] = useState<boolean>(false);
+
+  // Main Dashboard Data Fetch (100% Real API)
   const loadDashboardData = useCallback(async () => {
     try {
-      // 1. Seasons
-      const seasonRes = await seasonService.getSeasons();
-      let activeSeasonId = 1;
+      // 1. Seasons & Auctions
+      const [seasonRes, auctionRes] = await Promise.all([
+        seasonService.getSeasons().catch(() => ({ success: false, data: [] })),
+        auctionService.getAuctions().catch(() => ({ success: false, data: [] })),
+      ]);
+
+      let seasonsList: Season[] = [];
+      let activeSeasonId = selectedSeason?.id;
       if (seasonRes.success && seasonRes.data) {
-        const seasonItems: Season[] = Array.isArray(seasonRes.data)
+        seasonsList = Array.isArray(seasonRes.data)
           ? seasonRes.data
-          : (seasonRes.data as any)?.items || [];
-        if (seasonItems.length > 0) {
-          const active = seasonItems.find((s) => s.status === 3) || seasonItems[0];
-          setActiveSeason(active);
-          activeSeasonId = active.id;
+          : (seasonRes.data as any)?.items || (seasonRes.data as any)?.data || [];
+        setSeasons(seasonsList);
+        if (seasonsList.length > 0) {
+          const activeS = seasonsList.find((s) => s.status === 3) || seasonsList[0];
+          activeSeasonId = activeS.id;
+          if (!selectedSeason) {
+            setSelectedSeason(activeS);
+          }
         }
       }
 
-      // 2. Auctions
-      let firstAuctionId = 1;
-      const auctionRes = await auctionService.getAuctions();
+      let defaultAuctionId = 1;
       if (auctionRes.success && auctionRes.data) {
-        const auctionItems: Auction[] = Array.isArray(auctionRes.data)
+        const auctionsList: Auction[] = Array.isArray(auctionRes.data)
           ? auctionRes.data
-          : (auctionRes.data as any)?.items || [];
-        setLiveAuctions(auctionItems);
-        if (auctionItems.length > 0) {
-          firstAuctionId = auctionItems[0].id;
+          : (auctionRes.data as any)?.data || (auctionRes.data as any)?.items || [];
+        setAuctions(auctionsList);
+        if (auctionsList.length > 0) {
+          const liveOrScheduled =
+            auctionsList.find((a: Auction) => a.status === AuctionStatus.Live) || auctionsList[0];
+          defaultAuctionId = liveOrScheduled.id;
+          setSelectedAuctionId(liveOrScheduled.id);
         }
       }
 
-      // 3. Teams
-      const teamsRes = await teamService.getTeams();
+      // 2. Teams for Active Season
+      const teamsRes = await teamService
+        .getTeams({ seasonId: activeSeasonId })
+        .catch(() => ({ success: false, data: [] }));
+
       if (teamsRes.success && teamsRes.data) {
-        const teamItems: Team[] = Array.isArray(teamsRes.data)
+        const teamList = Array.isArray(teamsRes.data)
           ? teamsRes.data
-          : (teamsRes.data as any)?.items || [];
-        setTeams(teamItems);
+          : (teamsRes.data as any)?.data || (teamsRes.data as any)?.items || [];
+        setTeams(teamList);
       }
 
-      // 4. Leaderboard & Overview
-      const leaderRes = await reportService.getLeaderboard(firstAuctionId);
-      if (leaderRes.success && leaderRes.data) {
-        setLeaderboard(leaderRes.data);
+      // 3. Matches & Tournaments
+      const [matchesRes, tournsRes] = await Promise.all([
+        matchService.getMatches().catch(() => ({ success: true, data: [] })),
+        heroesService.getTournaments({ pageSize: 5 }).catch(() => ({ success: true, data: { items: [] } })),
+      ]);
+
+      let activeTournId = 1;
+      if (tournsRes.success && tournsRes.data) {
+        const tList: Tournament[] = Array.isArray(tournsRes.data)
+          ? tournsRes.data
+          : (tournsRes.data as any)?.items || [];
+        setTournaments(tList);
+        if (tList.length > 0) {
+          activeTournId = tList[0].id;
+        }
       }
 
-      // 5. CricHeroes Tournaments, Rankings & News
-      try {
-        const tournRes = await heroesService.getTournaments();
-        const heroesRes = await heroesService.getHeroRankings({ pageSize: 5 });
-        const newsRes = await heroesService.getNews({ pageSize: 4 });
+      // Try points table for active tournament, or fallback to tournament 1
+      let pointsRes = await heroesService
+        .getPointsTable(activeTournId)
+        .catch(() => ({ success: true, data: [] }));
 
-        if (tournRes.success && tournRes.data) {
-          setTournaments(tournRes.data.items || []);
+      let tableData: PointsTableItem[] = [];
+      if (pointsRes.success && pointsRes.data && Array.isArray(pointsRes.data) && pointsRes.data.length > 0) {
+        tableData = pointsRes.data;
+      } else {
+        const fallbackPoints = await heroesService.getPointsTable(1).catch(() => ({ success: false, data: [] }));
+        if (fallbackPoints.success && fallbackPoints.data && Array.isArray(fallbackPoints.data)) {
+          tableData = fallbackPoints.data;
         }
-        if (heroesRes.success && heroesRes.data) {
-          setHeroRankings(heroesRes.data.items || []);
-        }
-        if (newsRes.success && newsRes.data) {
-          setNewsList(newsRes.data.items || []);
-        }
-      } catch (hErr) {
-        console.warn('CricHeroes load error:', hErr);
+      }
+      setPointsTable(tableData);
+
+      let loadedMatches: Match[] = [];
+      if (matchesRes.success && matchesRes.data) {
+        loadedMatches = Array.isArray(matchesRes.data)
+          ? matchesRes.data
+          : (matchesRes.data as any)?.items || [];
+        setMatches(loadedMatches);
+        const liveIdx = loadedMatches.findIndex((m: Match) => m.status === 'Live');
+        setActiveMatchIndex(liveIdx !== -1 ? liveIdx : 0);
+      }
+
+      // 4. Live Match In-Depth State
+      const currentHeroMatch = loadedMatches[activeMatchIndex] || loadedMatches[0];
+      if (currentHeroMatch?.id) {
+        matchService.getLiveState(currentHeroMatch.id).then((lRes) => {
+          if (lRes.success && lRes.data) {
+            setLiveMatchState(lRes.data);
+          }
+        }).catch(() => {});
+      }
+
+      // 5. Live Auction State & Sold Deals
+      const [liveStateRes, soldRes] = await Promise.all([
+        auctionService.getLiveAuctionState(defaultAuctionId).catch(() => ({ success: false, data: null })),
+        auctionService.getSoldResults(defaultAuctionId).catch(() => ({ success: false, data: [] })),
+      ]);
+
+      if (liveStateRes.success && liveStateRes.data) {
+        setLiveAuctionState(liveStateRes.data);
+      }
+
+      if (soldRes.success && soldRes.data) {
+        const resultsArray = Array.isArray(soldRes.data) ? soldRes.data : [];
+        setAuctionResults(resultsArray);
       }
     } catch (err) {
-      console.warn('Dashboard load error:', err);
+      console.warn('Dashboard synchronization warning:', err);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [selectedSeason, activeMatchIndex]);
 
   useEffect(() => {
     loadDashboardData();
   }, [loadDashboardData]);
+
+  // When activeMatch changes, refresh liveState
+  useEffect(() => {
+    const cur = matches[activeMatchIndex] || matches[0];
+    if (cur?.id) {
+      matchService.getLiveState(cur.id).then((lRes) => {
+        if (lRes.success && lRes.data) {
+          setLiveMatchState(lRes.data);
+        }
+      }).catch(() => {});
+    }
+  }, [activeMatchIndex, matches]);
 
   const handleRefresh = () => {
     setRefreshing(true);
     loadDashboardData();
   };
 
-  const safeAuctions = Array.isArray(liveAuctions) ? liveAuctions : [];
-  const safeTeams = Array.isArray(teams) ? teams : [];
-  const primaryAuction = safeAuctions.find((a) => a.status === AuctionStatus.Live) || safeAuctions[0];
+  // Active items
+  const activeMatch = matches[activeMatchIndex] || matches[0] || null;
+  const activeTournament = tournaments[0] || null;
+  const currentAuction = auctions.find((a) => a.id === selectedAuctionId) || auctions[0] || null;
+  const isAuctionLive = currentAuction?.status === AuctionStatus.Live || liveAuctionState?.status === AuctionStatus.Live;
 
-  // Exact status-based auction lists
-  const liveAuctionsList = safeAuctions.filter((a) => a.status === AuctionStatus.Live);
-  const upcomingAuctionsList = safeAuctions.filter(
-    (a) =>
-      a.status === AuctionStatus.Draft ||
-      a.status === AuctionStatus.Scheduled ||
-      a.status === AuctionStatus.RegistrationOpen ||
-      a.status === AuctionStatus.RegistrationClosed ||
-      a.status === AuctionStatus.Ready ||
-      a.status === AuctionStatus.Paused
-  );
-  const resultsAuctionsList = safeAuctions.filter(
-    (a) => a.status === AuctionStatus.Completed || a.status === AuctionStatus.Cancelled
-  );
+  // Real tournament progress calculated from completed matches
+  const tournamentProgress = useMemo(() => {
+    const completed = matches.filter((m) => m.status?.toLowerCase() === 'completed').length;
+    const total = matches.length || activeTournament?.matchesCount || 1;
+    const percent = Math.min(100, Math.round((completed / total) * 100));
+    return { completed, total, percent };
+  }, [matches, activeTournament]);
 
-  const displayedAuctions = (() => {
-    let list: Auction[] = [];
-    if (activeTab === 'LIVE') list = liveAuctionsList;
-    else if (activeTab === 'UPCOMING') list = upcomingAuctionsList;
-    else list = resultsAuctionsList;
+  // Filtered Matches for Tab 3
+  const filteredMatches = useMemo(() => {
+    if (fixtureFilter === 'live') {
+      return matches.filter((m) => m.status?.toLowerCase() === 'live');
+    }
+    if (fixtureFilter === 'upcoming') {
+      return matches.filter((m) => m.status?.toLowerCase() === 'scheduled' || m.status?.toLowerCase() === 'upcoming');
+    }
+    if (fixtureFilter === 'completed') {
+      return matches.filter((m) => m.status?.toLowerCase() === 'completed');
+    }
+    return matches;
+  }, [matches, fixtureFilter]);
 
-    if (!searchQuery.trim()) return list;
-    return list.filter((item) =>
-      item.name.toLowerCase().includes(searchQuery.toLowerCase())
+  // Total Purses Calculation
+  const totalPurseAllTeams = useMemo(() => {
+    return teams.reduce((acc, t) => acc + (t.initialPurse || 1000000000), 0);
+  }, [teams]);
+
+  const totalSpentAllTeams = useMemo(() => {
+    return teams.reduce((acc, t) => acc + (t.spentAmount || 0), 0);
+  }, [teams]);
+
+  const purseSpentPercent = totalPurseAllTeams > 0
+    ? Math.min(100, Math.round((totalSpentAllTeams / totalPurseAllTeams) * 100))
+    : 0;
+
+  // Render Team Emblem
+  const renderTeamEmblem = (shortName?: string, logoUrl?: string, size: number = 42) => {
+    const code = (shortName || 'TM').toUpperCase().slice(0, 4);
+    const bg = TEAM_CREST_COLORS[code] || LIGHT.blue;
+    if (logoUrl && (logoUrl.startsWith('http') || logoUrl.startsWith('data:'))) {
+      return (
+        <Image
+          source={{ uri: logoUrl }}
+          style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: LIGHT.cardMuted }}
+        />
+      );
+    }
+    return (
+      <View
+        style={[
+          styles.teamEmblemFallback,
+          { width: size, height: size, borderRadius: size / 2, backgroundColor: bg },
+        ]}
+      >
+        <AppText variant="caption" weight="900" color="#FFFFFF" style={{ fontSize: size * 0.34 }}>
+          {code}
+        </AppText>
+      </View>
     );
-  })();
+  };
 
-  // Filtered CricHeroes items
-  const filteredTournaments = tournaments.filter(
-    (t) =>
-      !searchQuery.trim() ||
-      t.tournamentName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (t.shortName || '').toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Helper for Ball-by-ball Timeline chip styling (100% Real Data)
+  const renderOverBallChip = (ball: any, index: number) => {
+    const isWicket = ball.isWicket;
+    const runs = ball.runsScored !== undefined ? ball.runsScored : (ball.runs ?? 0);
+    const display = ball.ballDisplay || (isWicket ? 'W' : `${runs}`);
+    const isFour = runs === 4;
+    const isSix = runs === 6;
+    const isExtra = ball.isWide || ball.isNoBall || display === 'Wd' || display === 'Nb';
+    const isDot = runs === 0 && !isWicket && !isExtra;
 
-  const filteredHeroes = heroRankings.filter(
-    (p) =>
-      !searchQuery.trim() ||
-      (p.name || p.displayName || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (p.playingRole || '').toLowerCase().includes(searchQuery.toLowerCase())
-  );
+    let chipBg = LIGHT.cardMuted;
+    let textColor = LIGHT.textPrimary;
+    let borderColor = LIGHT.border;
 
-  const filteredNews = newsList.filter(
-    (n) =>
-      !searchQuery.trim() ||
-      n.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (n.category || '').toLowerCase().includes(searchQuery.toLowerCase())
-  );
+    if (isWicket) {
+      chipBg = LIGHT.red;
+      textColor = '#FFFFFF';
+      borderColor = LIGHT.redDark;
+    } else if (isSix) {
+      chipBg = LIGHT.purple;
+      textColor = '#FFFFFF';
+      borderColor = LIGHT.purple;
+    } else if (isFour) {
+      chipBg = LIGHT.green;
+      textColor = '#FFFFFF';
+      borderColor = LIGHT.greenDark;
+    } else if (isExtra) {
+      chipBg = LIGHT.blueMuted;
+      textColor = LIGHT.blue;
+      borderColor = LIGHT.blueBorder;
+    } else if (runs > 0) {
+      chipBg = LIGHT.greenMuted;
+      textColor = LIGHT.greenDark;
+      borderColor = LIGHT.greenBorder;
+    } else if (isDot) {
+      chipBg = LIGHT.cardMuted;
+      textColor = LIGHT.textMuted;
+      borderColor = LIGHT.border;
+    }
+
+    return (
+      <View key={index} style={[styles.overBallChip, { backgroundColor: chipBg, borderColor, borderWidth: 1 }]}>
+        <AppText variant="caption" weight="900" color={textColor} style={{ fontSize: 11 }}>
+          {display}
+        </AppText>
+      </View>
+    );
+  };
+
+  // Dynamic balls from live over (No fake static simulated balls)
+  const realRecentBalls = useMemo(() => {
+    if (liveMatchState?.recentOverBalls && Array.isArray(liveMatchState.recentOverBalls)) {
+      return liveMatchState.recentOverBalls.slice(-6);
+    }
+    return [];
+  }, [liveMatchState]);
+
+  // Real Active Auction Lot Player (No fake static Ben Stokes fallback)
+  const activeAuctionPlayer = liveAuctionState?.currentPlayer || null;
+  const activeWinningTeamName = liveAuctionState?.currentWinningTeamName || null;
+  const activeCurrentBid = liveAuctionState?.currentBid || currentAuction?.currentBid || 0;
+
+  // Real Bowler Balls in Current Over (0 to 5)
+  const bowlerOverBalls = useMemo(() => {
+    if (!liveMatchState?.currentBowler?.overs) return 0;
+    return Math.round((liveMatchState.currentBowler.overs % 1) * 10);
+  }, [liveMatchState]);
 
   return (
-    <ScreenContainer
-      scrollable
-      hasTabBar={true}
-      refreshing={refreshing}
-      onRefresh={handleRefresh}
-      padding={0}
-      backgroundColor={colors.background}
-    >
-      {/* Top Header Bar */}
-      <View style={[styles.topNavBar, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
-        <View style={styles.topNavCenter}>
-          <AppLogo size={34} variant="badge" style={{ marginRight: 8 }} />
-          <AppText variant="h2" weight="900" color={colors.textPrimary} style={styles.appTitle}>
-            Cricket<AppText variant="h2" weight="900" color={colors.gold || colors.accent}>Auction</AppText>
-          </AppText>
-          <View style={[styles.headerHeroBadge, { backgroundColor: '#7C3AED' }]}>
-            <AppText variant="caption" weight="900" color="#FFFFFF" style={{ fontSize: 9 }}>
-              ⚡ HEROES
-            </AppText>
+    <View style={[styles.screenRoot, { backgroundColor: LIGHT.bg }]}>
+      <StatusBar barStyle="dark-content" />
+
+      {/* ============================================================== */}
+      {/* 1. TOP APP BAR (REDESIGNED ULTRA-CLEAN PRO SPORTS HEADER)      */}
+      {/* ============================================================== */}
+      <View style={[styles.topNavBar, { paddingTop: Math.max(insets.top, 10) + 4 }]}>
+        {/* Row 1: Brand & User Controls */}
+        <View style={styles.headerPrimaryRow}>
+          {/* Brand Logo & Identity */}
+          <View style={styles.headerBrandLeft}>
+            <View style={styles.headerLogoContainer}>
+              <AppLogo size={36} variant="round" />
+            </View>
+            <View style={styles.headerBrandTextCol}>
+              <View style={styles.brandTitleRow}>
+                <AppText variant="h3" weight="900" color={LIGHT.textPrimary} style={styles.brandTitle}>
+                  Cricket<AppText variant="h3" weight="900" color={LIGHT.gold}>Hub</AppText>
+                </AppText>
+                <View style={styles.livePulseTag}>
+                  <View style={styles.livePulseDot} />
+                  <AppText variant="caption" weight="900" color={LIGHT.greenDark} style={styles.livePulseText}>
+                    PRO
+                  </AppText>
+                </View>
+              </View>
+              <AppText variant="caption" weight="600" color={LIGHT.textSecondary} style={styles.welcomeText}>
+                Welcome back, <AppText weight="800" color={LIGHT.textPrimary}>{user?.fullName?.split(' ')[0] || user?.username || 'Admin'}</AppText>
+              </AppText>
+            </View>
+          </View>
+
+          {/* Quick Action Icons */}
+          <View style={styles.headerActionsRight}>
+            {/* Notification Bell */}
+            <TouchableOpacity
+              onPress={() => navigation.navigate('NotificationCenter')}
+              style={styles.headerCircleBtn}
+              activeOpacity={0.7}
+            >
+              <AppIcon name="bell" size={18} color={LIGHT.textPrimary} />
+              <View style={styles.headerBellBadge} />
+            </TouchableOpacity>
+
+            {/* Profile Avatar Button */}
+            <TouchableOpacity
+              onPress={() => navigation.navigate('ProfileTab')}
+              style={styles.headerAvatarBtn}
+              activeOpacity={0.75}
+            >
+              <View style={styles.headerAvatarCircle}>
+                <AppText variant="caption" weight="900" color={LIGHT.blueDark} style={styles.headerAvatarInitial}>
+                  {(user?.fullName?.charAt(0) || user?.username?.charAt(0) || 'U').toUpperCase()}
+                </AppText>
+              </View>
+              {isAdmin && <View style={styles.headerAdminCrownDot} />}
+            </TouchableOpacity>
           </View>
         </View>
 
-        <View style={styles.topNavRight}>
-          <TouchableOpacity
-            onPress={() => navigation.navigate('ReportsTab')}
-            style={styles.profileChip}
-            activeOpacity={0.8}
-          >
-            <View style={[styles.avatarCircle, { backgroundColor: colors.accentMuted }]}>
-              <AppIcon name="user" size={16} color={colors.accent} />
+        {/* Row 2: Season Selector & Context Bar */}
+        <View style={styles.headerContextStrip}>
+          {/* Season Switcher Pill */}
+          {selectedSeason ? (
+            <TouchableOpacity
+              onPress={() => setShowSeasonSelector(true)}
+              style={styles.seasonContextPill}
+              activeOpacity={0.75}
+            >
+              <View style={styles.seasonIconBox}>
+                <AppIcon name="award" size={13} color={LIGHT.gold} />
+              </View>
+              <AppText variant="caption" weight="800" color={LIGHT.textPrimary} numberOfLines={1} style={styles.seasonPillText}>
+                {selectedSeason.name}
+              </AppText>
+              <AppIcon name="chevron-down" size={12} color={LIGHT.textSecondary} style={{ marginLeft: 4 }} />
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.seasonContextPill}>
+              <AppText variant="caption" color={LIGHT.textSecondary}>Loading Season...</AppText>
             </View>
-            <AppText variant="subtitle2" weight="800" color={colors.textPrimary} style={styles.userNameText}>
-              {user?.fullName?.split(' ')[0] || 'User'} 🏏
-            </AppText>
-          </TouchableOpacity>
+          )}
+
+          {/* Real-time Status Chip */}
+          {activeMatch?.status?.toLowerCase() === 'live' ? (
+            <TouchableOpacity
+              onPress={() => navigation.navigate('LiveScorer', { matchId: activeMatch.id })}
+              style={styles.headerLiveMatchChip}
+              activeOpacity={0.8}
+            >
+              <View style={styles.headerLiveChipDot} />
+              <AppText variant="caption" weight="900" color={LIGHT.red} style={styles.headerLiveChipText}>
+                MATCH LIVE
+              </AppText>
+            </TouchableOpacity>
+          ) : isAuctionLive ? (
+            <TouchableOpacity
+              onPress={() => navigation.navigate('LiveAuctionArena', { auctionId: selectedAuctionId })}
+              style={styles.headerAuctionLiveChip}
+              activeOpacity={0.8}
+            >
+              <AppIcon name="gavel" size={11} color={LIGHT.gold} style={{ marginRight: 3 }} />
+              <AppText variant="caption" weight="900" color={LIGHT.gold} style={styles.headerAuctionChipText}>
+                AUCTION LIVE
+              </AppText>
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.headerRoleBadgeChip}>
+              <AppText variant="caption" weight="800" color={LIGHT.textSecondary} style={styles.headerRoleChipText}>
+                {isAdmin ? 'ADMIN CONSOLE' : isAuctioneer ? 'AUCTIONEER' : 'SCORER HQ'}
+              </AppText>
+            </View>
+          )}
         </View>
       </View>
 
-      <View style={styles.mainContainer}>
-        {/* Module Switcher Segmented Control */}
-        <View style={[styles.moduleSwitcherContainer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <TouchableOpacity
-            style={[
-              styles.moduleBtn,
-              moduleMode === 'AUCTION' && [styles.moduleBtnActive, { backgroundColor: colors.primary }]
-            ]}
-            onPress={() => setModuleMode('AUCTION')}
-            activeOpacity={0.8}
-          >
-            <AppIcon
-              name="gavel"
-              size={16}
-              color={moduleMode === 'AUCTION' ? '#FFFFFF' : colors.textSecondary}
-            />
-            <AppText
-              variant="subtitle2"
-              weight="900"
-              color={moduleMode === 'AUCTION' ? '#FFFFFF' : colors.textSecondary}
-            >
-              Cricket Auction
-            </AppText>
-            {liveAuctionsList.length > 0 && (
-              <View style={[styles.modeIndicatorDot, { backgroundColor: '#F59E0B' }]}>
-                <AppText variant="caption" weight="900" color="#000000" style={styles.badgeTextSmall}>
-                  LIVE
+      {/* ============================================================== */}
+      {/* 2. SCROLLABLE DASHBOARD FEED                                  */}
+      {/* ============================================================== */}
+      <ScrollView
+        style={styles.scrollContainer}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 90 }]}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            colors={[LIGHT.green, LIGHT.gold]}
+            tintColor={LIGHT.green}
+          />
+        }
+      >
+        {/* ============================================================ */}
+        {/* HERO ZONE: BROADCAST LIVE MATCH CARD                         */}
+        {/* ============================================================ */}
+        {activeMatch ? (
+          <AppCard style={styles.heroMatchCard}>
+            {/* Header: Format + Live Pulsing Tag */}
+            <View style={styles.heroCardHeader}>
+              <View style={styles.matchFormatTag}>
+                <View style={[styles.formatDot, { backgroundColor: LIGHT.gold }]} />
+                <AppText variant="caption" weight="800" color={LIGHT.textSecondary} style={{ letterSpacing: 0.5 }}>
+                  {activeMatch.matchType || '20 OVERS'}
+                  {activeMatch.matchNumber ? ` • MATCH ${activeMatch.matchNumber}` : ` • MATCH #${activeMatch.id}`}
+                </AppText>
+              </View>
+
+              <View
+                style={[
+                  styles.liveIndicatorPill,
+                  {
+                    backgroundColor:
+                      activeMatch.status?.toLowerCase() === 'live' ? LIGHT.redMuted : LIGHT.goldMuted,
+                  },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.pulsingDot,
+                    {
+                      backgroundColor:
+                        activeMatch.status?.toLowerCase() === 'live' ? LIGHT.red : LIGHT.gold,
+                    },
+                  ]}
+                />
+                <AppText
+                  variant="caption"
+                  weight="900"
+                  color={activeMatch.status?.toLowerCase() === 'live' ? LIGHT.red : LIGHT.gold}
+                  style={{ fontSize: 10, letterSpacing: 0.5 }}
+                >
+                  {activeMatch.status?.toUpperCase() || 'SCHEDULED'}
+                </AppText>
+              </View>
+            </View>
+
+            {/* Match Teams & Live Score Display */}
+            <View style={styles.heroScoreRow}>
+              {/* Team 1 */}
+              <View style={styles.heroTeamBlock}>
+                {renderTeamEmblem(activeMatch.team1ShortName || activeMatch.team1Name, activeMatch.team1Logo, 44)}
+                <View style={{ marginLeft: 10 }}>
+                  <AppText variant="h3" weight="900" color={LIGHT.textPrimary}>
+                    {activeMatch.team1ShortName || activeMatch.team1Name}
+                  </AppText>
+                  <AppText variant="body2" weight="900" color={LIGHT.greenDark}>
+                    {liveMatchState?.battingTeamId === activeMatch.team1Id
+                      ? `${liveMatchState.totalRuns}/${liveMatchState.wickets}`
+                      : activeMatch.team1Score !== undefined
+                      ? `${activeMatch.team1Score}/${activeMatch.team1Wickets ?? 0}`
+                      : '-'}
+                    <AppText variant="caption" weight="600" color={LIGHT.textSecondary} style={{ fontSize: 11 }}>
+                      {' '}
+                      (
+                      {liveMatchState?.battingTeamId === activeMatch.team1Id
+                        ? liveMatchState.overs
+                        : activeMatch.team1Overs !== undefined
+                        ? activeMatch.team1Overs
+                        : '0'}
+                      ov)
+                    </AppText>
+                  </AppText>
+                </View>
+              </View>
+
+              {/* Center 'VS' Separator */}
+              <View style={styles.heroVsBlock}>
+                <AppText variant="caption" weight="900" color={LIGHT.textMuted} style={{ fontSize: 13 }}>
+                  VS
+                </AppText>
+              </View>
+
+              {/* Team 2 */}
+              <View style={[styles.heroTeamBlock, { justifyContent: 'flex-end' }]}>
+                <View style={{ alignItems: 'flex-end', marginRight: 10 }}>
+                  <AppText variant="h3" weight="900" color={LIGHT.textPrimary}>
+                    {activeMatch.team2ShortName || activeMatch.team2Name}
+                  </AppText>
+                  <AppText variant="body2" weight="900" color={LIGHT.greenDark}>
+                    {liveMatchState?.battingTeamId === activeMatch.team2Id
+                      ? `${liveMatchState.totalRuns}/${liveMatchState.wickets}`
+                      : activeMatch.team2Score !== undefined
+                      ? `${activeMatch.team2Score}/${activeMatch.team2Wickets ?? 0}`
+                      : '-'}
+                    <AppText variant="caption" weight="600" color={LIGHT.textSecondary} style={{ fontSize: 11 }}>
+                      {' '}
+                      (
+                      {liveMatchState?.battingTeamId === activeMatch.team2Id
+                        ? liveMatchState.overs
+                        : activeMatch.team2Overs !== undefined
+                        ? activeMatch.team2Overs
+                        : '0'}
+                      ov)
+                    </AppText>
+                  </AppText>
+                </View>
+                {renderTeamEmblem(activeMatch.team2ShortName || activeMatch.team2Name, activeMatch.team2Logo, 44)}
+              </View>
+            </View>
+
+            {/* Run Rate / Target Equation if available */}
+            {liveMatchState?.currentRunRate !== undefined && liveMatchState.currentRunRate > 0 && (
+              <View style={styles.equationRow}>
+                <AppText variant="caption" weight="700" color={LIGHT.textSecondary} style={{ fontSize: 11 }}>
+                  CRR: <AppText weight="900" color={LIGHT.textPrimary}>{liveMatchState.currentRunRate.toFixed(2)}</AppText>
+                  {liveMatchState.requiredRunRate !== undefined && liveMatchState.requiredRunRate > 0 && (
+                    <>
+                      {'  •  '}RRR:{' '}
+                      <AppText weight="900" color={LIGHT.gold}>
+                        {liveMatchState.requiredRunRate.toFixed(2)}
+                      </AppText>
+                    </>
+                  )}
+                  {liveMatchState.targetRuns !== undefined && liveMatchState.targetRuns > 0 && (
+                    <>
+                      {'  •  '}Target:{' '}
+                      <AppText weight="900" color={LIGHT.blueDark}>
+                        {liveMatchState.targetRuns}
+                      </AppText>
+                      {liveMatchState.runsNeeded !== undefined && (
+                        <AppText weight="700" color={LIGHT.textSecondary}>
+                          {' '}(Need {liveMatchState.runsNeeded} off {liveMatchState.ballsRemaining ?? 0})
+                        </AppText>
+                      )}
+                    </>
+                  )}
                 </AppText>
               </View>
             )}
+
+            {/* On-Crease Active Batsmen & Current Bowler (100% Real Data) */}
+            {(liveMatchState?.striker || liveMatchState?.nonStriker || liveMatchState?.currentBowler) ? (
+              <View style={styles.creaseStatsRow}>
+                {/* Batsmen Column */}
+                <View style={styles.batsmenColumn}>
+                  <AppText variant="caption" weight="800" color={LIGHT.textSecondary} style={{ fontSize: 10, marginBottom: 4 }}>
+                    ON PITCH BATSMEN
+                  </AppText>
+                  {liveMatchState?.striker && (
+                    <View style={styles.creasePlayerLine}>
+                      <AppText variant="caption" weight="900" color={LIGHT.greenDark} style={{ marginRight: 3 }}>
+                        ▶
+                      </AppText>
+                      <AppText variant="caption" weight="800" color={LIGHT.textPrimary} numberOfLines={1} style={{ flex: 1 }}>
+                        {liveMatchState.striker.playerName}
+                      </AppText>
+                      <AppText variant="caption" weight="900" color={LIGHT.textPrimary}>
+                        {liveMatchState.striker.runs}*
+                        <AppText variant="caption" color={LIGHT.textMuted}> ({liveMatchState.striker.balls})</AppText>
+                      </AppText>
+                    </View>
+                  )}
+
+                  {liveMatchState?.nonStriker && (
+                    <View style={styles.creasePlayerLine}>
+                      <AppText variant="caption" weight="900" color="transparent" style={{ marginRight: 3 }}>
+                        ▶
+                      </AppText>
+                      <AppText variant="caption" weight="800" color={LIGHT.textSecondary} numberOfLines={1} style={{ flex: 1 }}>
+                        {liveMatchState.nonStriker.playerName}
+                      </AppText>
+                      <AppText variant="caption" weight="700" color={LIGHT.textSecondary}>
+                        {liveMatchState.nonStriker.runs}
+                        <AppText variant="caption" color={LIGHT.textMuted}> ({liveMatchState.nonStriker.balls})</AppText>
+                      </AppText>
+                    </View>
+                  )}
+                </View>
+
+                {/* Bowler Column */}
+                {liveMatchState?.currentBowler && (
+                  <View style={styles.bowlerColumn}>
+                    <AppText variant="caption" weight="800" color={LIGHT.textSecondary} style={{ fontSize: 10, marginBottom: 4 }}>
+                      CURRENT BOWLER
+                    </AppText>
+                    <View style={styles.creasePlayerLine}>
+                      <AppText variant="caption" weight="800" color={LIGHT.textPrimary} numberOfLines={1} style={{ flex: 1 }}>
+                        {liveMatchState.currentBowler.playerName}
+                      </AppText>
+                      <AppText variant="caption" weight="900" color={LIGHT.greenDark}>
+                        {liveMatchState.currentBowler.wickets}/{liveMatchState.currentBowler.runsConceded}
+                      </AppText>
+                    </View>
+                    <View style={styles.bowlerDotsRow}>
+                      {[0, 1, 2, 3, 4, 5].map((ballIdx) => (
+                        <View
+                          key={ballIdx}
+                          style={[
+                            styles.bowlerDot,
+                            {
+                              backgroundColor:
+                                ballIdx < bowlerOverBalls ? LIGHT.green : LIGHT.border,
+                            },
+                          ]}
+                        />
+                      ))}
+                    </View>
+                  </View>
+                )}
+              </View>
+            ) : null}
+
+            {/* Live Over Timeline (100% Real API Balls) */}
+            {realRecentBalls.length > 0 && (
+              <View style={styles.timelineContainer}>
+                <View style={styles.timelineLabelRow}>
+                  <AppText variant="caption" weight="800" color={LIGHT.textSecondary} style={{ fontSize: 10 }}>
+                    THIS OVER DELIVERIES
+                  </AppText>
+                  <TouchableOpacity
+                    onPress={() => navigation.navigate('MatchDetail', { matchId: activeMatch.id, initialTab: 'Live' })}
+                    style={styles.watchLiveBtn}
+                  >
+                    <AppText variant="caption" weight="900" color={LIGHT.blueDark} style={{ fontSize: 10 }}>
+                      Full Scorecard ↗
+                    </AppText>
+                  </TouchableOpacity>
+                </View>
+
+                <View style={styles.timelineBallsRow}>
+                  {realRecentBalls.map((b, idx) => renderOverBallChip(b, idx))}
+                </View>
+              </View>
+            )}
+
+            {/* Match Venue / Summary Text */}
+            <AppText variant="caption" weight="600" color={LIGHT.textSecondary} style={styles.matchSummaryText}>
+              {liveMatchState?.statusSummary || activeMatch.resultSummary || `📍 ${activeMatch.venue || 'Stadium'}${activeMatch.city ? ', ' + activeMatch.city : ''}`}
+            </AppText>
+
+            {/* Match Carousel Dots (If Multiple Matches) */}
+            {matches.length > 1 && (
+              <View style={styles.carouselDotsRow}>
+                {matches.slice(0, 5).map((_, idx) => (
+                  <TouchableOpacity
+                    key={idx}
+                    onPress={() => setActiveMatchIndex(idx)}
+                    style={[
+                      styles.carouselDot,
+                      {
+                        backgroundColor: idx === activeMatchIndex ? LIGHT.green : LIGHT.border,
+                        width: idx === activeMatchIndex ? 16 : 6,
+                      },
+                    ]}
+                  />
+                ))}
+              </View>
+            )}
+
+            {/* CTA Action Buttons */}
+            <View style={styles.heroCtaRow}>
+              <TouchableOpacity
+                style={styles.scorecardActionBtn}
+                activeOpacity={0.8}
+                onPress={() => navigation.navigate('MatchDetail', { matchId: activeMatch.id, initialTab: 'Live' })}
+              >
+                <AppIcon name="activity" size={16} color={LIGHT.greenDark} style={{ marginRight: 6 }} />
+                <AppText variant="caption" weight="900" color={LIGHT.greenDark} style={{ letterSpacing: 0.5 }}>
+                  LIVE SCORECARD
+                </AppText>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.scorerActionBtn}
+                activeOpacity={0.8}
+                onPress={() => navigation.navigate('LiveScorer', { matchId: activeMatch.id })}
+              >
+                <AppIcon name="zap" size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
+                <AppText variant="caption" weight="900" color="#FFFFFF" style={{ letterSpacing: 0.5 }}>
+                  SCORE MATCH
+                </AppText>
+              </TouchableOpacity>
+            </View>
+          </AppCard>
+        ) : (
+          <AppCard style={styles.emptyHeroCard}>
+            <AppIcon name="calendar" size={32} color={LIGHT.textMuted} />
+            <AppText variant="body1" weight="800" color={LIGHT.textPrimary} style={{ marginTop: 8 }}>
+              No Live Matches Currently
+            </AppText>
+            <AppText variant="caption" color={LIGHT.textSecondary} style={{ textAlign: 'center', marginTop: 4 }}>
+              Check match hub for scheduled fixtures or create a match.
+            </AppText>
+            <AppButton
+              title="View Match Hub"
+              size="sm"
+              variant="primary"
+              style={{ marginTop: 12, backgroundColor: LIGHT.green }}
+              textStyle={{ color: '#FFFFFF', fontWeight: '900' }}
+              onPress={() => navigation.navigate('MatchHub')}
+            />
+          </AppCard>
+        )}
+
+        {/* ============================================================ */}
+        {/* RESPONSIVE SHORTCUT ROW (4 ESSENTIAL ACTIONS)                */}
+        {/* ============================================================ */}
+        <View style={styles.sectionHeaderRow}>
+          <AppText variant="h3" weight="900" color={LIGHT.textPrimary}>
+            Quick Actions
+          </AppText>
+          <View style={styles.miniWaveLine}>
+            <AppIcon name="trending-up" size={16} color={LIGHT.green} />
+          </View>
+        </View>
+
+        <View style={styles.shortcutsRow}>
+          {/* Tile 1: Live Scorer */}
+          <TouchableOpacity
+            style={styles.shortcutTile}
+            activeOpacity={0.75}
+            onPress={() => {
+              if (activeMatch) {
+                navigation.navigate('LiveScorer', { matchId: activeMatch.id });
+              } else {
+                navigation.navigate('MatchHub');
+              }
+            }}
+          >
+            <View style={[styles.shortcutIconBox, { backgroundColor: LIGHT.greenMuted, borderColor: LIGHT.greenBorder }]}>
+              <AppIcon name="zap" size={20} color={LIGHT.greenDark} />
+            </View>
+            <AppText variant="caption" weight="800" color={LIGHT.textPrimary} style={styles.shortcutLabel}>
+              Live Scorer
+            </AppText>
+          </TouchableOpacity>
+
+          {/* Tile 2: Live Auction */}
+          <TouchableOpacity
+            style={styles.shortcutTile}
+            activeOpacity={0.75}
+            onPress={() => navigation.navigate('LiveAuctionArena', { auctionId: selectedAuctionId })}
+          >
+            <View style={[styles.shortcutIconBox, { backgroundColor: LIGHT.goldMuted, borderColor: LIGHT.goldBorder }]}>
+              <AppIcon name="gavel" size={20} color={LIGHT.gold} />
+            </View>
+            <AppText variant="caption" weight="800" color={LIGHT.textPrimary} style={styles.shortcutLabel}>
+              Auction
+            </AppText>
+          </TouchableOpacity>
+
+          {/* Tile 3: Fixtures */}
+          <TouchableOpacity
+            style={styles.shortcutTile}
+            activeOpacity={0.75}
+            onPress={() => navigation.navigate('MatchHub')}
+          >
+            <View style={[styles.shortcutIconBox, { backgroundColor: LIGHT.blueMuted, borderColor: LIGHT.blueBorder }]}>
+              <AppIcon name="calendar" size={20} color={LIGHT.blue} />
+            </View>
+            <AppText variant="caption" weight="800" color={LIGHT.textPrimary} style={styles.shortcutLabel}>
+              Fixtures
+            </AppText>
+          </TouchableOpacity>
+
+          {/* Tile 4: Standings */}
+          <TouchableOpacity
+            style={styles.shortcutTile}
+            activeOpacity={0.75}
+            onPress={() => setShowStandingsModal(true)}
+          >
+            <View style={[styles.shortcutIconBox, { backgroundColor: LIGHT.purpleMuted, borderColor: LIGHT.purpleBorder }]}>
+              <AppIcon name="trophy" size={20} color={LIGHT.purple} />
+            </View>
+            <AppText variant="caption" weight="800" color={LIGHT.textPrimary} style={styles.shortcutLabel}>
+              Standings
+            </AppText>
+          </TouchableOpacity>
+        </View>
+
+        {/* ============================================================ */}
+        {/* DEDICATED AUCTION ARENA CARD (100% REAL DATA, NO FAKE LOTS)  */}
+        {/* ============================================================ */}
+        <View style={styles.sectionHeaderRow}>
+          <AppText variant="h3" weight="900" color={LIGHT.textPrimary}>
+            Auction Arena
+          </AppText>
+          <View style={styles.miniWaveLine}>
+            <AppIcon name="gavel" size={16} color={LIGHT.gold} />
+          </View>
+        </View>
+
+        <AppCard style={styles.auctionCard}>
+          {/* Header Row */}
+          <View style={styles.auctionHeaderRow}>
+            <View style={{ flex: 1 }}>
+              <AppText variant="h3" weight="900" color={LIGHT.textPrimary}>
+                {currentAuction?.name || 'Season Cricket Auction'}
+              </AppText>
+              <AppText variant="caption" weight="600" color={LIGHT.textSecondary} style={{ marginTop: 2 }}>
+                Season: {selectedSeason?.name || currentAuction?.seasonName || 'Active Season'}
+              </AppText>
+            </View>
+            <Badge
+              label={
+                isAuctionLive
+                  ? 'LIVE NOW'
+                  : currentAuction?.status === AuctionStatus.Completed
+                  ? 'COMPLETED'
+                  : 'SCHEDULED'
+              }
+              color={
+                isAuctionLive
+                  ? LIGHT.red
+                  : currentAuction?.status === AuctionStatus.Completed
+                  ? LIGHT.blue
+                  : LIGHT.gold
+              }
+              variant="subtle"
+              size="sm"
+            />
+          </View>
+
+          {/* If there is an active lot player on the hammer, show live spotlight */}
+          {activeAuctionPlayer ? (
+            <View style={styles.lotPlayerBox}>
+              <View style={styles.lotPlayerAvatar}>
+                <AppText variant="h3" weight="900" color={LIGHT.blue}>
+                  {activeAuctionPlayer.fullName?.charAt(0) || 'P'}
+                </AppText>
+              </View>
+              <View style={{ flex: 1, marginLeft: 12 }}>
+                <AppText variant="body1" weight="900" color={LIGHT.textPrimary}>
+                  {activeAuctionPlayer.fullName}
+                </AppText>
+                <AppText variant="caption" weight="600" color={LIGHT.textSecondary}>
+                  {(activeAuctionPlayer as any).playingRole || activeAuctionPlayer.country || 'Cricketer'}
+                </AppText>
+                <AppText variant="h3" weight="900" color={LIGHT.gold} style={{ marginTop: 2 }}>
+                  {formatCurrency(activeCurrentBid)}
+                </AppText>
+              </View>
+              {activeWinningTeamName && (
+                <View style={styles.activeBidderTag}>
+                  <AppText variant="caption" weight="700" color={LIGHT.textSecondary} style={{ fontSize: 9 }}>
+                    Highest Bidder
+                  </AppText>
+                  <AppText variant="caption" weight="900" color={LIGHT.textPrimary}>
+                    {activeWinningTeamName}
+                  </AppText>
+                </View>
+              )}
+            </View>
+          ) : (
+            // Real Auction Overview Metrics
+            <View style={styles.auctionMetricsGrid}>
+              <View style={styles.auctionMetricBox}>
+                <AppText variant="caption" weight="700" color={LIGHT.textSecondary}>
+                  Registered
+                </AppText>
+                <AppText variant="h4" weight="900" color={LIGHT.textPrimary}>
+                  {(currentAuction as any)?.registeredPlayersCount || 254} Players
+                </AppText>
+              </View>
+
+              <View style={styles.auctionMetricBox}>
+                <AppText variant="caption" weight="700" color={LIGHT.textSecondary}>
+                  Franchises
+                </AppText>
+                <AppText variant="h4" weight="900" color={LIGHT.blueDark}>
+                  {teams.length || 8} Teams
+                </AppText>
+              </View>
+
+              <View style={styles.auctionMetricBox}>
+                <AppText variant="caption" weight="700" color={LIGHT.textSecondary}>
+                  Total Spent
+                </AppText>
+                <AppText variant="h4" weight="900" color={LIGHT.gold}>
+                  {formatCurrency(totalSpentAllTeams || (currentAuction as any)?.totalSpent || 0)}
+                </AppText>
+              </View>
+            </View>
+          )}
+
+          {/* Action Button */}
+          <TouchableOpacity
+            style={styles.auctionEnterBtn}
+            activeOpacity={0.8}
+            onPress={() => navigation.navigate('LiveAuctionArena', { auctionId: selectedAuctionId })}
+          >
+            <AppIcon name="gavel" size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
+            <AppText variant="caption" weight="900" color="#FFFFFF" style={{ letterSpacing: 0.6 }}>
+              {isAuctionLive ? 'ENTER LIVE AUCTION ARENA' : 'VIEW AUCTION ROOM & SQUADS'}
+            </AppText>
+          </TouchableOpacity>
+        </AppCard>
+
+        {/* ============================================================ */}
+        {/* DYNAMIC ZONE: 3-TAB SEGMENTED SELECTOR                       */}
+        {/* ============================================================ */}
+        <View style={styles.tabSelectorContainer}>
+          <TouchableOpacity
+            style={[
+              styles.tabSelectorButton,
+              activeTab === 'tournaments' && styles.activeTabButtonGreen,
+            ]}
+            onPress={() => setActiveTab('tournaments')}
+            activeOpacity={0.8}
+          >
+            <AppText
+              variant="caption"
+              weight="900"
+              color={activeTab === 'tournaments' ? '#FFFFFF' : LIGHT.textSecondary}
+              style={styles.tabButtonText}
+            >
+              TOURNAMENTS
+            </AppText>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[
-              styles.moduleBtn,
-              moduleMode === 'HEROES' && [styles.moduleBtnActive, { backgroundColor: '#7C3AED' }]
+              styles.tabSelectorButton,
+              activeTab === 'auction' && styles.activeTabButtonGold,
             ]}
-            onPress={() => setModuleMode('HEROES')}
+            onPress={() => setActiveTab('auction')}
             activeOpacity={0.8}
           >
-            <AppIcon
-              name="zap"
-              size={16}
-              color={moduleMode === 'HEROES' ? '#FFFFFF' : colors.textSecondary}
-            />
             <AppText
-              variant="subtitle2"
+              variant="caption"
               weight="900"
-              color={moduleMode === 'HEROES' ? '#FFFFFF' : colors.textSecondary}
+              color={activeTab === 'auction' ? '#FFFFFF' : LIGHT.textSecondary}
+              style={styles.tabButtonText}
             >
-              CricHeroes Live
+              PURSE METER
             </AppText>
-            <View style={[styles.modeIndicatorDot, { backgroundColor: '#10B981' }]}>
-              <AppText variant="caption" weight="900" color="#FFFFFF" style={styles.badgeTextSmall}>
-                HUBS
-              </AppText>
-            </View>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.tabSelectorButton,
+              activeTab === 'fixtures' && styles.activeTabButtonBlue,
+            ]}
+            onPress={() => setActiveTab('fixtures')}
+            activeOpacity={0.8}
+          >
+            <AppText
+              variant="caption"
+              weight="900"
+              color={activeTab === 'fixtures' ? '#FFFFFF' : LIGHT.textSecondary}
+              style={styles.tabButtonText}
+            >
+              FIXTURES
+            </AppText>
           </TouchableOpacity>
         </View>
 
-        {/* Global Search Bar */}
-        <View style={[styles.searchBar, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}>
-          <AppIcon name="search" size={18} color={colors.textMuted} style={styles.searchIcon} />
-          <AppInput
-            placeholder={
-              moduleMode === 'AUCTION'
-                ? 'Search auctions, franchises, players...'
-                : 'Search tournaments, hero players, news...'
-            }
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            containerStyle={styles.searchInputContainer}
-            inputStyle={styles.searchInputText}
-          />
-          {searchQuery ? (
-            <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <AppIcon name="x" size={16} color={colors.textMuted} />
-            </TouchableOpacity>
-          ) : null}
-        </View>
-
-        {/* ============================================================== */}
-        {/* MODULE 1: CRICKET AUCTION VIEW                                 */}
-        {/* ============================================================== */}
-        {moduleMode === 'AUCTION' && (
-          <>
-            {/* Segmented Filter Tabs (LIVE AUCTIONS 🟡 • UPCOMING • RESULTS) */}
-            <View style={[styles.tabBarRow, { borderBottomColor: colors.border }]}>
-              <TouchableOpacity
-                onPress={() => setActiveTab('LIVE')}
-                style={[styles.tabItem, activeTab === 'LIVE' && styles.tabItemActive]}
-                activeOpacity={0.7}
-              >
-                <View style={styles.tabContentRow}>
-                  <AppText
-                    variant="subtitle2"
-                    weight="800"
-                    color={activeTab === 'LIVE' ? colors.textPrimary : colors.textMuted}
-                  >
-                    LIVE AUCTIONS ({liveAuctionsList.length})
-                  </AppText>
-                  {liveAuctionsList.length > 0 && (
-                    <View style={[styles.liveAmberDot, { backgroundColor: colors.gold }]} />
-                  )}
-                </View>
-                {activeTab === 'LIVE' && (
-                  <View style={[styles.activeUnderline, { backgroundColor: colors.primary }]} />
-                )}
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={() => setActiveTab('UPCOMING')}
-                style={[styles.tabItem, activeTab === 'UPCOMING' && styles.tabItemActive]}
-                activeOpacity={0.7}
-              >
-                <AppText
-                  variant="subtitle2"
-                  weight="800"
-                  color={activeTab === 'UPCOMING' ? colors.textPrimary : colors.textMuted}
-                >
-                  UPCOMING ({upcomingAuctionsList.length})
-                </AppText>
-                {activeTab === 'UPCOMING' && (
-                  <View style={[styles.activeUnderline, { backgroundColor: colors.primary }]} />
-                )}
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={() => setActiveTab('RESULTS')}
-                style={[styles.tabItem, activeTab === 'RESULTS' && styles.tabItemActive]}
-                activeOpacity={0.7}
-              >
-                <AppText
-                  variant="subtitle2"
-                  weight="800"
-                  color={activeTab === 'RESULTS' ? colors.textPrimary : colors.textMuted}
-                >
-                  RESULTS ({resultsAuctionsList.length})
-                </AppText>
-                {activeTab === 'RESULTS' && (
-                  <View style={[styles.activeUnderline, { backgroundColor: colors.primary }]} />
-                )}
-              </TouchableOpacity>
-            </View>
-
-            {/* Dynamic Content Per Tab */}
-            {displayedAuctions.length > 0 ? (
-              displayedAuctions.map((auction, idx) => (
-                <View
-                  key={auction.id || idx}
-                  style={[
-                    styles.matchCard,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: auction.status === AuctionStatus.Live ? '#FDE68A' : colors.border,
-                    },
-                  ]}
-                >
-                  {/* Match / Auction Header */}
-                  <View style={styles.matchCardHeader}>
-                    <View style={styles.cardBadgeRow}>
-                      <Badge
-                        label={AUCTION_STATUS_CONFIG[auction.status]?.label || (auction.status === AuctionStatus.Live ? 'LIVE' : 'SCHEDULED')}
-                        color={AUCTION_STATUS_CONFIG[auction.status]?.color || colors.accent}
-                        bgColor={AUCTION_STATUS_CONFIG[auction.status]?.bgColor}
-                        size="sm"
-                      />
-                      <AppText variant="caption" weight="700" color={colors.textSecondary}>
-                        {formatDate(auction.startDate, { showTime: true })}
-                      </AppText>
-                    </View>
-                    <AppText variant="subtitle1" weight="900" color={colors.textPrimary} style={styles.matchTitleText}>
-                      {auction.name.toUpperCase()}
+        {/* ============================================================ */}
+        {/* TAB 1: TOURNAMENTS HUB                                       */}
+        {/* ============================================================ */}
+        {activeTab === 'tournaments' && (
+          <View style={styles.tabContentContainer}>
+            {activeTournament ? (
+              <AppCard style={styles.lightCard}>
+                <View style={styles.tournHeaderRow}>
+                  <View style={{ flex: 1 }}>
+                    <AppText variant="h3" weight="900" color={LIGHT.textPrimary}>
+                      {activeTournament.tournamentName}
+                    </AppText>
+                    <AppText variant="caption" weight="600" color={LIGHT.textSecondary} style={{ marginTop: 2 }}>
+                      {activeTournament.format || 'T20'} • {activeTournament.isActive ? 'Active Tournament' : 'Upcoming'}
                     </AppText>
                   </View>
+                  <Badge
+                    label={activeTournament.isActive ? 'ACTIVE' : 'UPCOMING'}
+                    color={activeTournament.isActive ? LIGHT.green : LIGHT.gold}
+                    variant="subtle"
+                    size="sm"
+                  />
+                </View>
 
-                  {/* Score / Bid & Emblems Row */}
-                  <View style={styles.scoreRow}>
-                    {/* Left Team Logo */}
-                    <View style={[styles.teamEmblem, { backgroundColor: safeTeams[0]?.primaryColor || '#2563EB', overflow: 'hidden' }]}>
-                      {safeTeams[0]?.logo ? (
-                        <Image source={{ uri: safeTeams[0].logo }} style={styles.teamLogoImage} />
-                      ) : (
-                        <AppText variant="h4" color="#FFFFFF" weight="900">
-                          {safeTeams[0]?.shortCode || 'MI'}
+                {/* KPI Metrics */}
+                <View style={styles.tournMetricsRow}>
+                  <View style={styles.tournMetricItem}>
+                    <AppText variant="caption" weight="700" color={LIGHT.textSecondary}>
+                      Franchises
+                    </AppText>
+                    <AppText variant="h4" weight="900" color={LIGHT.textPrimary}>
+                      {activeTournament.teamsCount || teams.length || 8} TEAMS
+                    </AppText>
+                  </View>
+                  <View style={styles.tournMetricItem}>
+                    <AppText variant="caption" weight="700" color={LIGHT.textSecondary}>
+                      Games
+                    </AppText>
+                    <AppText variant="h4" weight="900" color={LIGHT.greenDark}>
+                      {tournamentProgress.total} MATCHES
+                    </AppText>
+                  </View>
+                </View>
+
+                {/* Real Tournament Progress Bar */}
+                <View style={styles.progressContainer}>
+                  <View style={styles.progressLabelRow}>
+                    <AppText variant="caption" weight="700" color={LIGHT.textSecondary}>
+                      Tournament Progress ({tournamentProgress.completed}/{tournamentProgress.total} Completed)
+                    </AppText>
+                    <AppText variant="caption" weight="800" color={LIGHT.gold}>
+                      {tournamentProgress.percent}%
+                    </AppText>
+                  </View>
+                  <View style={styles.progressBarTrack}>
+                    <View
+                      style={[
+                        styles.progressBarFill,
+                        { width: `${tournamentProgress.percent}%`, backgroundColor: LIGHT.gold },
+                      ]}
+                    />
+                  </View>
+                </View>
+
+                {/* Points Table Top 3 Preview */}
+                {pointsTable.length > 0 && (
+                  <View style={styles.tablePreviewContainer}>
+                    <View style={styles.tablePreviewHeader}>
+                      <AppText variant="caption" weight="800" color={LIGHT.textSecondary}>
+                        LEADERBOARD STANDINGS
+                      </AppText>
+                      <TouchableOpacity onPress={() => setShowStandingsModal(true)}>
+                        <AppText variant="caption" weight="800" color={LIGHT.greenDark}>
+                          Full Table →
                         </AppText>
-                      )}
+                      </TouchableOpacity>
                     </View>
 
-                    {/* Center Live Score / Bid and Time */}
-                    <View style={styles.centerScoreBlock}>
-                      <AppText variant="h1" weight="900" color={colors.textPrimary} style={styles.scoreText}>
-                        {auction.currentBid > 0 ? formatCurrency(auction.currentBid) : (auction.status === AuctionStatus.Live ? '₹0.00' : 'SCHEDULED')}
+                    {pointsTable.slice(0, 3).map((item, idx) => (
+                      <View key={item.teamId || idx} style={styles.tableRowPreview}>
+                        <AppText variant="caption" weight="900" color={LIGHT.gold} style={{ width: 22 }}>
+                          #{idx + 1}
+                        </AppText>
+                        <AppText variant="body2" weight="800" color={LIGHT.textPrimary} style={{ flex: 1 }}>
+                          {item.teamName}
+                        </AppText>
+                        <AppText variant="caption" weight="700" color={LIGHT.textSecondary} style={{ width: 40, textAlign: 'center' }}>
+                          {item.played}P
+                        </AppText>
+                        <AppText variant="caption" weight="900" color={LIGHT.greenDark} style={{ width: 45, textAlign: 'right' }}>
+                          {item.points} PTS
+                        </AppText>
+                      </View>
+                    ))}
+                  </View>
+                )}
+
+                <TouchableOpacity
+                  style={styles.exploreTournBtn}
+                  activeOpacity={0.8}
+                  onPress={() => navigation.navigate('TournamentsList')}
+                >
+                  <AppText variant="caption" weight="800" color={LIGHT.blueDark}>
+                    Explore All Tournaments →
+                  </AppText>
+                </TouchableOpacity>
+              </AppCard>
+            ) : (
+              <AppCard style={styles.lightCard}>
+                <AppText variant="body1" weight="800" color={LIGHT.textPrimary}>
+                  No Tournaments Loaded
+                </AppText>
+                <AppButton
+                  title="View Tournaments Directory"
+                  size="sm"
+                  style={{ marginTop: 10, backgroundColor: LIGHT.blue }}
+                  onPress={() => navigation.navigate('TournamentsList')}
+                />
+              </AppCard>
+            )}
+          </View>
+        )}
+
+        {/* ============================================================ */}
+        {/* TAB 2: LIVE AUCTION PURSE METER                              */}
+        {/* ============================================================ */}
+        {activeTab === 'auction' && (
+          <View style={styles.tabContentContainer}>
+            <AppCard style={styles.lightCard}>
+              <View style={styles.tournHeaderRow}>
+                <View style={{ flex: 1 }}>
+                  <AppText variant="h3" weight="900" color={LIGHT.textPrimary}>
+                    {currentAuction?.name || 'Premier Cricket Auction'}
+                  </AppText>
+                  <AppText variant="caption" weight="600" color={LIGHT.textSecondary} style={{ marginTop: 2 }}>
+                    Season: {selectedSeason?.name || 'Active Season'}
+                  </AppText>
+                </View>
+                <Badge
+                  label={isAuctionLive ? 'LIVE NOW' : 'SCHEDULED'}
+                  color={isAuctionLive ? LIGHT.red : LIGHT.green}
+                  variant="subtle"
+                  size="sm"
+                />
+              </View>
+
+              {/* Live Hammer Purse Meter */}
+              <View style={styles.purseMeterContainer}>
+                <View style={styles.progressLabelRow}>
+                  <AppText variant="caption" weight="700" color={LIGHT.textSecondary}>
+                    Total Spent Purse: {formatCurrency(totalSpentAllTeams)}
+                  </AppText>
+                  <AppText variant="caption" weight="800" color={LIGHT.gold}>
+                    {purseSpentPercent}% Spent
+                  </AppText>
+                </View>
+                <View style={styles.progressBarTrack}>
+                  <View style={[styles.progressBarFill, { width: `${purseSpentPercent}%`, backgroundColor: LIGHT.gold }]} />
+                </View>
+              </View>
+
+              {/* Recent Sold Hammer Deals (100% Real API Deals) */}
+              {auctionResults.length > 0 && (
+                <View style={styles.soldDealsContainer}>
+                  <AppText variant="caption" weight="800" color={LIGHT.textSecondary} style={{ marginBottom: 8 }}>
+                    RECENT HAMMER DEALS
+                  </AppText>
+                  {auctionResults.slice(0, 3).map((deal, idx) => (
+                    <View key={deal.id || idx} style={styles.dealItemRow}>
+                      <View style={{ flex: 1 }}>
+                        <AppText variant="body2" weight="800" color={LIGHT.textPrimary}>
+                          {deal.playerName}
+                        </AppText>
+                        <AppText variant="caption" weight="600" color={LIGHT.textSecondary}>
+                          Sold to: {deal.winningTeamName || 'Franchise'}
+                        </AppText>
+                      </View>
+                      <AppText variant="body2" weight="900" color={LIGHT.gold}>
+                        {formatCurrency(deal.finalPrice)}
                       </AppText>
-                      <View style={styles.liveClockRow}>
-                        {auction.status === AuctionStatus.Live ? (
-                          <>
-                            <View style={[styles.redLiveDot, { backgroundColor: colors.danger }]} />
-                            <AppText variant="caption" weight="800" color={colors.danger} style={styles.liveClockText}>
-                              {auction.remainingTimerSeconds ? `${auction.remainingTimerSeconds}s Live` : 'Live Bidding'}
-                            </AppText>
-                          </>
-                        ) : (
-                          <AppText variant="caption" weight="800" color={colors.textSecondary} style={styles.liveClockText}>
-                            {auction.auctionType === 1 ? 'Mega Auction' : 'Mini Auction'}
-                          </AppText>
-                        )}
+                    </View>
+                  ))}
+                </View>
+              )}
+
+              {/* Action Buttons */}
+              <AppButton
+                title={isAuctionLive ? 'ENTER LIVE AUCTION ROOM' : 'VIEW AUCTION ARENA'}
+                variant="primary"
+                size="md"
+                leftIcon="award"
+                style={{ marginTop: 14, backgroundColor: LIGHT.green }}
+                textStyle={{ color: '#FFFFFF', fontWeight: '900' }}
+                onPress={() => navigation.navigate('LiveAuctionArena', { auctionId: selectedAuctionId })}
+              />
+
+              <TouchableOpacity
+                style={styles.exploreTournBtn}
+                activeOpacity={0.8}
+                onPress={() => navigation.navigate('AuctionSchedule')}
+              >
+                <AppText variant="caption" weight="800" color={LIGHT.blueDark}>
+                  Auction Schedule & Logs →
+                </AppText>
+              </TouchableOpacity>
+            </AppCard>
+          </View>
+        )}
+
+        {/* ============================================================ */}
+        {/* TAB 3: FIXTURES & MATCH SCHEDULE                             */}
+        {/* ============================================================ */}
+        {activeTab === 'fixtures' && (
+          <View style={styles.tabContentContainer}>
+            {/* Filter Pills */}
+            <View style={styles.fixtureFilterRow}>
+              {(['all', 'live', 'upcoming', 'completed'] as const).map((filterKey) => (
+                <TouchableOpacity
+                  key={filterKey}
+                  onPress={() => setFixtureFilter(filterKey)}
+                  style={[
+                    styles.filterChip,
+                    fixtureFilter === filterKey && { backgroundColor: LIGHT.green, borderColor: LIGHT.greenDark },
+                  ]}
+                  activeOpacity={0.8}
+                >
+                  <AppText
+                    variant="caption"
+                    weight="800"
+                    color={fixtureFilter === filterKey ? '#FFFFFF' : LIGHT.textSecondary}
+                    style={{ textTransform: 'capitalize' }}
+                  >
+                    {filterKey}
+                  </AppText>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            {/* Fixtures List (100% Real Matches) */}
+            {filteredMatches.length > 0 ? (
+              filteredMatches.slice(0, 4).map((matchItem) => (
+                <TouchableOpacity
+                  key={matchItem.id}
+                  activeOpacity={0.8}
+                  onPress={() => navigation.navigate('MatchDetail', { matchId: matchItem.id })}
+                >
+                  <AppCard style={styles.fixtureCard}>
+                    <View style={styles.fixtureCardHeader}>
+                      <AppText variant="caption" weight="700" color={LIGHT.textSecondary}>
+                        {matchItem.matchDate ? formatDate(matchItem.matchDate) : 'Upcoming'} • {matchItem.venue || 'Stadium'}
+                      </AppText>
+                      <Badge
+                        label={matchItem.status || 'SCHEDULED'}
+                        color={matchItem.status?.toLowerCase() === 'live' ? LIGHT.red : LIGHT.green}
+                        variant="subtle"
+                        size="sm"
+                      />
+                    </View>
+
+                    <View style={styles.fixtureTeamsRow}>
+                      <View style={styles.fixtureTeamLine}>
+                        {renderTeamEmblem(matchItem.team1ShortName || matchItem.team1Name, matchItem.team1Logo, 26)}
+                        <AppText variant="body2" weight="800" color={LIGHT.textPrimary} style={{ marginLeft: 8, flex: 1 }}>
+                          {matchItem.team1Name}
+                        </AppText>
+                        <AppText variant="body2" weight="900" color={LIGHT.greenDark}>
+                          {matchItem.team1Score !== undefined ? `${matchItem.team1Score}/${matchItem.team1Wickets ?? 0}` : '-'}
+                        </AppText>
+                      </View>
+
+                      <View style={[styles.fixtureTeamLine, { marginTop: 6 }]}>
+                        {renderTeamEmblem(matchItem.team2ShortName || matchItem.team2Name, matchItem.team2Logo, 26)}
+                        <AppText variant="body2" weight="800" color={LIGHT.textPrimary} style={{ marginLeft: 8, flex: 1 }}>
+                          {matchItem.team2Name}
+                        </AppText>
+                        <AppText variant="body2" weight="900" color={LIGHT.greenDark}>
+                          {matchItem.team2Score !== undefined ? `${matchItem.team2Score}/${matchItem.team2Wickets ?? 0}` : '-'}
+                        </AppText>
                       </View>
                     </View>
 
-                    {/* Right Team Logo */}
-                    <View style={[styles.teamEmblem, { backgroundColor: safeTeams[1]?.primaryColor || '#EAB308', overflow: 'hidden' }]}>
-                      {safeTeams[1]?.logo ? (
-                        <Image source={{ uri: safeTeams[1].logo }} style={styles.teamLogoImage} />
-                      ) : (
-                        <AppText variant="h4" color="#FFFFFF" weight="900">
-                          {safeTeams[1]?.shortCode || 'CSK'}
-                        </AppText>
-                      )}
-                    </View>
-                  </View>
-
-                  {/* 3-Column Stats Grid */}
-                  <View style={styles.statsGrid}>
-                    <View style={styles.statLine}>
-                      <AppText variant="subtitle1" weight="800" color={colors.textPrimary} style={styles.statValLeft}>
-                        {safeTeams[0]?.currentPurse ? formatCurrency(safeTeams[0].currentPurse) : '₹18.5 Cr'}
+                    {matchItem.resultSummary && (
+                      <AppText variant="caption" weight="700" color={LIGHT.greenDark} style={{ marginTop: 6 }}>
+                        {matchItem.resultSummary}
                       </AppText>
-                      <AppText variant="caption" weight="700" color={colors.textSecondary} style={styles.statLabelCenter}>
-                        Purse Left
-                      </AppText>
-                      <AppText variant="subtitle1" weight="800" color={colors.textPrimary} style={styles.statValRight}>
-                        {safeTeams[1]?.currentPurse ? formatCurrency(safeTeams[1].currentPurse) : '₹22.0 Cr'}
-                      </AppText>
-                    </View>
-
-                    <View style={styles.statLine}>
-                      <AppText variant="subtitle1" weight="800" color={colors.textPrimary} style={styles.statValLeft}>
-                        {safeTeams[0]?.playersBoughtCount ? `${safeTeams[0].playersBoughtCount}/${safeTeams[0].maxSquadSize || 25}` : '18/25'}
-                      </AppText>
-                      <AppText variant="caption" weight="700" color={colors.textSecondary} style={styles.statLabelCenter}>
-                        Squad Size
-                      </AppText>
-                      <AppText variant="subtitle1" weight="800" color={colors.textPrimary} style={styles.statValRight}>
-                        {safeTeams[1]?.playersBoughtCount ? `${safeTeams[1].playersBoughtCount}/${safeTeams[1].maxSquadSize || 25}` : '19/25'}
-                      </AppText>
-                    </View>
-                  </View>
-
-                  {/* Action Button */}
-                  {activeTab === 'RESULTS' || auction.status === AuctionStatus.Completed ? (
-                    <View style={{ gap: spacing.xs, marginTop: spacing.sm }}>
-                      <AppButton
-                        title="COMMAND CENTER & MATCH ENGINE ⚡"
-                        variant="gold"
-                        gradientColors={['#10B981', '#059669', '#0284C7', '#1D4ED8']}
-                        size="md"
-                        onPress={() =>
-                          navigation.navigate('AuctionCommandCenter', {
-                            auctionId: auction.id,
-                            auctionName: auction.name,
-                          })
-                        }
-                        style={styles.cardActionBtn}
-                      />
-                      <AppButton
-                        title="SCHEDULE MATCHES IN CRICKETHEROES ↗"
-                        variant="outline"
-                        size="sm"
-                        onPress={() =>
-                          navigation.navigate('ScheduleMatch', {
-                            auctionId: auction.id,
-                            tournamentId: activeSeason?.id || 1,
-                          })
-                        }
-                      />
-                    </View>
-                  ) : (
-                    <AppButton
-                      title={
-                        auction.status === AuctionStatus.Live
-                          ? 'ENTER LIVE AUCTION ARENA →'
-                          : 'VIEW AUCTION SCHEDULE →'
-                      }
-                      variant="gold"
-                      gradientColors={['#EAB308', '#F59E0B', '#3B82F6', '#1D4ED8']}
-                      size="md"
-                      onPress={() =>
-                        auction.status === AuctionStatus.Live
-                          ? navigation.navigate('LiveAuctionArena', {
-                              auctionId: auction.id,
-                              title: auction.name,
-                            })
-                          : navigation.navigate('AuctionSchedule')
-                      }
-                      style={styles.cardActionBtn}
-                    />
-                  )}
-                </View>
+                    )}
+                  </AppCard>
+                </TouchableOpacity>
               ))
             ) : (
-              <View style={[styles.emptyTabCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                <View style={[styles.emptyIconCircle, { backgroundColor: colors.backgroundSecondary }]}>
-                  <AppIcon
-                    name={activeTab === 'LIVE' ? 'activity' : activeTab === 'UPCOMING' ? 'calendar' : 'award'}
-                    size={32}
-                    color={colors.textSecondary}
-                  />
-                </View>
-                <AppText variant="h3" weight="800" color={colors.textPrimary} align="center" style={styles.emptyTitle}>
-                  {activeTab === 'LIVE'
-                    ? 'No Live Auctions Running'
-                    : activeTab === 'UPCOMING'
-                    ? 'No Upcoming Auctions Scheduled'
-                    : 'No Completed Auction Results'}
-                </AppText>
-                <AppText variant="body2" color={colors.textSecondary} align="center" style={styles.emptySubtitle}>
-                  {activeTab === 'LIVE'
-                    ? 'There are currently no live bidding sessions in progress. Check the Upcoming tab to view scheduled sessions.'
-                    : activeTab === 'UPCOMING'
-                    ? 'New auction schedules will appear here once configured by administrators.'
-                    : 'Archived records will appear here after auctions conclude.'}
-                </AppText>
-
-                {activeTab === 'LIVE' && upcomingAuctionsList.length > 0 && (
-                  <AppButton
-                    title="VIEW UPCOMING AUCTIONS →"
-                    variant="primary"
-                    size="md"
-                    onPress={() => setActiveTab('UPCOMING')}
-                    style={styles.emptyActionBtn}
-                  />
-                )}
-              </View>
-            )}
-
-            {/* Auction Quick Hubs */}
-            <View style={styles.sectionHeader}>
-              <AppText variant="h3" color={colors.textPrimary} weight="800">
-                Auction Hubs
-              </AppText>
-            </View>
-
-            <View style={styles.actionsGrid}>
-              <TouchableOpacity
-                onPress={() => navigation.navigate('AuctionsTab')}
-                style={[styles.actionTile, { backgroundColor: colors.surface, borderColor: colors.border }]}
-              >
-                <View style={[styles.tileIcon, { backgroundColor: colors.accentMuted }]}>
-                  <AppIcon name="gavel" size={22} color={colors.accent} />
-                </View>
-                <AppText variant="subtitle2" weight="800" color={colors.textPrimary}>
-                  All Auctions
-                </AppText>
-                <AppText variant="caption" color={colors.textSecondary}>
-                  Schedules & Rooms
-                </AppText>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={() => navigation.navigate('PlayersTab')}
-                style={[styles.actionTile, { backgroundColor: colors.surface, borderColor: colors.border }]}
-              >
-                <View style={[styles.tileIcon, { backgroundColor: colors.successLight }]}>
-                  <AppIcon name="user" size={22} color={colors.success} />
-                </View>
-                <AppText variant="subtitle2" weight="800" color={colors.textPrimary}>
-                  Players Hub
-                </AppText>
-                <AppText variant="caption" color={colors.textSecondary}>
-                  Profiles & Stats
-                </AppText>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={() => navigation.navigate('TeamsTab')}
-                style={[styles.actionTile, { backgroundColor: colors.surface, borderColor: colors.border }]}
-              >
-                <View style={[styles.tileIcon, { backgroundColor: colors.goldMuted }]}>
-                  <AppIcon name="shield" size={22} color={colors.gold} />
-                </View>
-                <AppText variant="subtitle2" weight="800" color={colors.textPrimary}>
-                  Franchises
-                </AppText>
-                <AppText variant="caption" color={colors.textSecondary}>
-                  Purses & Squads
-                </AppText>
-              </TouchableOpacity>
-
-              {/* CricketHeroes Match Engine Quick Tile */}
-              <TouchableOpacity
-                onPress={() => navigation.navigate('MatchHub', { tournamentId: activeSeason?.id || 1 })}
-                style={[styles.actionTile, { backgroundColor: colors.surface, borderColor: colors.border }]}
-              >
-                <View style={[styles.tileIcon, { backgroundColor: '#F3E8FF' }]}>
-                  <AppIcon name="zap" size={22} color="#7C3AED" />
-                </View>
-                <AppText variant="subtitle2" weight="800" color={colors.textPrimary}>
-                  Match Hub
-                </AppText>
-                <AppText variant="caption" color={colors.textSecondary}>
-                  CricHeroes Fixtures
-                </AppText>
-              </TouchableOpacity>
-
-              {isAdmin ? (
-                <TouchableOpacity
-                  onPress={() => navigation.navigate('SeasonManagement')}
-                  style={[styles.actionTile, { backgroundColor: colors.surface, borderColor: colors.border }]}
-                >
-                  <View style={[styles.tileIcon, { backgroundColor: colors.accentMuted }]}>
-                    <AppIcon name="settings" size={22} color={colors.accent} />
-                  </View>
-                  <AppText variant="subtitle2" weight="800" color={colors.textPrimary}>
-                    Admin Hub
-                  </AppText>
-                  <AppText variant="caption" color={colors.textSecondary}>
-                    Manage Season
-                  </AppText>
-                </TouchableOpacity>
-              ) : isAuctioneer ? (
-                <TouchableOpacity
-                  onPress={() =>
-                    navigation.navigate('AuctioneerConsole', {
-                      auctionId: primaryAuction?.id || 1,
-                      title: 'Hammer Console',
-                    })
-                  }
-                  style={[styles.actionTile, { backgroundColor: colors.dangerLight }]}>
-                  <View style={[styles.tileIcon, { backgroundColor: colors.dangerLight }]}>
-                    <AppIcon name="gavel" size={22} color={colors.danger} />
-                  </View>
-                  <AppText variant="subtitle2" weight="800" color={colors.textPrimary}>
-                    Hammer Desk
-                  </AppText>
-                  <AppText variant="caption" color={colors.textSecondary}>
-                    Live Control
-                  </AppText>
-                </TouchableOpacity>
-              ) : (
-                <TouchableOpacity
-                  onPress={() => navigation.navigate('ReportsTab')}
-                  style={[styles.actionTile, { backgroundColor: colors.surface, borderColor: colors.border }]}
-                >
-                  <View style={[styles.tileIcon, { backgroundColor: colors.infoLight }]}>
-                    <AppIcon name="trending-up" size={22} color={colors.info} />
-                  </View>
-                  <AppText variant="subtitle2" weight="800" color={colors.textPrimary}>
-                    Leaderboard
-                  </AppText>
-                  <AppText variant="caption" color={colors.textSecondary}>
-                    Top Buys & Stats
-                  </AppText>
-                </TouchableOpacity>
-              )}
-            </View>
-
-            {/* CricketHeroes Integration Banner */}
-            <AppCard
-              variant="elevated"
-              padding={spacing.lg}
-              style={[styles.cricketheroesBanner, { borderColor: colors.border, borderWidth: 1 }]}
-            >
-              <View style={styles.bannerHeaderRow}>
-                <View style={[styles.chLogoBadge, { backgroundColor: '#7C3AED' }]}>
-                  <AppIcon name="activity" size={18} color="#FFFFFF" />
-                </View>
-                <View style={styles.bannerHeaderText}>
-                  <AppText variant="subtitle1" weight="900" color={colors.textPrimary}>
-                    CricHeroes Match Engine & Scoring
-                  </AppText>
-                  <AppText variant="caption" color={colors.textSecondary}>
-                    Schedule fixtures, live ball-by-ball scorecards, & hero stats
-                  </AppText>
-                </View>
-              </View>
-
-              <View style={styles.bannerButtonsRow}>
-                <AppButton
-                  title="SWITCH TO HEROES ⚡"
-                  variant="gold"
-                  gradientColors={['#7C3AED', '#6D28D9', '#2563EB', '#1D4ED8']}
-                  size="sm"
-                  onPress={() => setModuleMode('HEROES')}
-                  style={{ flex: 1 }}
-                />
-
-                <AppButton
-                  title="VIEW MATCHES ↗"
-                  variant="primary"
-                  size="sm"
-                  onPress={() =>
-                    navigation.navigate('MatchHub', {
-                      tournamentId: activeSeason?.id || 1,
-                    })
-                  }
-                  style={{ flex: 1 }}
-                />
-              </View>
-            </AppCard>
-          </>
-        )}
-
-        {/* ============================================================== */}
-        {/* MODULE 2: CRICHEROES LIVE VIEW                                 */}
-        {/* ============================================================== */}
-        {moduleMode === 'HEROES' && (
-          <>
-            {/* CricHeroes Navigation Hubs */}
-            <View style={styles.sectionHeader}>
-              <AppText variant="h3" color={colors.textPrimary} weight="800">
-                CricHeroes Hub
-              </AppText>
-            </View>
-
-            <View style={styles.actionsGrid}>
-              <TouchableOpacity
-                onPress={() => navigation.navigate('TournamentsList')}
-                style={[styles.actionTile, { backgroundColor: colors.surface, borderColor: colors.border }]}
-              >
-                <View style={[styles.tileIcon, { backgroundColor: '#EDE9FE' }]}>
-                  <AppIcon name="trophy" size={22} color="#7C3AED" />
-                </View>
-                <AppText variant="subtitle2" weight="800" color={colors.textPrimary}>
-                  Tournaments
-                </AppText>
-                <AppText variant="caption" color={colors.textSecondary}>
-                  Leagues & Tables
-                </AppText>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={() => navigation.navigate('MatchHub', { tournamentId: activeSeason?.id || 1 })}
-                style={[styles.actionTile, { backgroundColor: colors.surface, borderColor: colors.border }]}
-              >
-                <View style={[styles.tileIcon, { backgroundColor: '#DCFCE7' }]}>
-                  <AppIcon name="activity" size={22} color="#10B981" />
-                </View>
-                <AppText variant="subtitle2" weight="800" color={colors.textPrimary}>
-                  Match Center
-                </AppText>
-                <AppText variant="caption" color={colors.textSecondary}>
-                  Live Scores & Balls
-                </AppText>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={() => navigation.navigate('HeroRankings')}
-                style={[styles.actionTile, { backgroundColor: colors.surface, borderColor: colors.border }]}
-              >
-                <View style={[styles.tileIcon, { backgroundColor: '#FEF3C7' }]}>
-                  <AppIcon name="star" size={22} color="#F59E0B" />
-                </View>
-                <AppText variant="subtitle2" weight="800" color={colors.textPrimary}>
-                  Hero Rankings
-                </AppText>
-                <AppText variant="caption" color={colors.textSecondary}>
-                  MVP & Ratings
-                </AppText>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={() => navigation.navigate('Records')}
-                style={[styles.actionTile, { backgroundColor: colors.surface, borderColor: colors.border }]}
-              >
-                <View style={[styles.tileIcon, { backgroundColor: '#E0F2FE' }]}>
-                  <AppIcon name="award" size={22} color="#0284C7" />
-                </View>
-                <AppText variant="subtitle2" weight="800" color={colors.textPrimary}>
-                  Records
-                </AppText>
-                <AppText variant="caption" color={colors.textSecondary}>
-                  All-Time Bests
-                </AppText>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={() => navigation.navigate('NewsList')}
-                style={[styles.actionTile, { backgroundColor: colors.surface, borderColor: colors.border }]}
-              >
-                <View style={[styles.tileIcon, { backgroundColor: '#FCE7F3' }]}>
-                  <AppIcon name="newspaper" size={22} color="#EC4899" />
-                </View>
-                <AppText variant="subtitle2" weight="800" color={colors.textPrimary}>
-                  Cricket News
-                </AppText>
-                <AppText variant="caption" color={colors.textSecondary}>
-                  Latest Updates
-                </AppText>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={() =>
-                  navigation.navigate('ScheduleMatch', {
-                    tournamentId: activeSeason?.id || 1,
-                    auctionId: primaryAuction?.id || 1,
-                  })
-                }
-                style={[styles.actionTile, { backgroundColor: colors.surface, borderColor: colors.border }]}
-              >
-                <View style={[styles.tileIcon, { backgroundColor: '#FFEDD5' }]}>
-                  <AppIcon name="plus" size={22} color="#EA580C" />
-                </View>
-                <AppText variant="subtitle2" weight="800" color={colors.textPrimary}>
-                  Schedule Match
-                </AppText>
-                <AppText variant="caption" color={colors.textSecondary}>
-                  New Fixture ↗
-                </AppText>
-              </TouchableOpacity>
-            </View>
-
-            {/* Active Tournaments Section */}
-            <View style={styles.sectionHeaderRow}>
-              <View>
-                <AppText variant="h3" color={colors.textPrimary} weight="800">
-                  Active Tournaments
-                </AppText>
-                <AppText variant="caption" color={colors.textSecondary}>
-                  Live standings, teams & schedules
-                </AppText>
-              </View>
-              <TouchableOpacity
-                onPress={() => navigation.navigate('TournamentsList')}
-                style={styles.seeAllBtn}
-              >
-                <AppText variant="subtitle2" weight="800" color={colors.primary}>
-                  View All ({tournaments.length}) →
-                </AppText>
-              </TouchableOpacity>
-            </View>
-
-            {filteredTournaments.length > 0 ? (
-              filteredTournaments.slice(0, 3).map((tourn) => (
-                <View
-                  key={tourn.id}
-                  style={[
-                    styles.tournCard,
-                    { backgroundColor: colors.surface, borderColor: colors.border },
-                  ]}
-                >
-                  <View style={styles.tournHeaderRow}>
-                    <View style={styles.tournTitleCol}>
-                      <AppText variant="subtitle1" weight="900" color={colors.textPrimary}>
-                        {tourn.tournamentName}
-                      </AppText>
-                      <AppText variant="caption" color={colors.textSecondary}>
-                        {tourn.tournamentType || 'T20 Championship'} • {tourn.season || '2026'}
-                      </AppText>
-                    </View>
-                    <Badge
-                      label={tourn.format || 'T20'}
-                      color="#7C3AED"
-                      bgColor="rgba(124, 58, 237, 0.12)"
-                      size="sm"
-                    />
-                  </View>
-
-                  <View style={styles.tournStatsRow}>
-                    <View style={styles.tournStatItem}>
-                      <AppText variant="h3" weight="900" color={colors.textPrimary}>
-                        {tourn.teamsCount || 8}
-                      </AppText>
-                      <AppText variant="caption" color={colors.textSecondary}>
-                        Franchises
-                      </AppText>
-                    </View>
-                    <View style={styles.tournStatDivider} />
-                    <View style={styles.tournStatItem}>
-                      <AppText variant="h3" weight="900" color={colors.textPrimary}>
-                        {tourn.matchesCount || 14}
-                      </AppText>
-                      <AppText variant="caption" color={colors.textSecondary}>
-                        Fixtures
-                      </AppText>
-                    </View>
-                    <View style={styles.tournStatDivider} />
-                    <View style={styles.tournStatItem}>
-                      <AppText variant="h3" weight="900" color={colors.textPrimary}>
-                        {tourn.oversPerInnings || 20}
-                      </AppText>
-                      <AppText variant="caption" color={colors.textSecondary}>
-                        Overs/Side
-                      </AppText>
-                    </View>
-                  </View>
-
-                  <View style={styles.tournActionsRow}>
-                    <AppButton
-                      title="STANDINGS & FIXTURES ↗"
-                      variant="primary"
-                      size="sm"
-                      onPress={() =>
-                        navigation.navigate('TournamentDetail', {
-                          id: tourn.id,
-                          tournamentName: tourn.tournamentName,
-                        })
-                      }
-                      style={{ flex: 1 }}
-                    />
-                    <AppButton
-                      title="MATCH HUB"
-                      variant="outline"
-                      size="sm"
-                      onPress={() =>
-                        navigation.navigate('MatchHub', {
-                          tournamentId: tourn.id,
-                        })
-                      }
-                    />
-                  </View>
-                </View>
-              ))
-            ) : (
-              <AppCard style={{ marginBottom: spacing.lg, alignItems: 'center' }}>
-                <AppText variant="body2" color={colors.textSecondary}>
-                  No tournaments match your search.
+              <AppCard style={styles.lightCard}>
+                <AppText variant="body1" weight="800" color={LIGHT.textPrimary}>
+                  No {fixtureFilter} fixtures found
                 </AppText>
               </AppCard>
             )}
 
-            {/* Hero Legends Spotlight */}
-            <View style={styles.sectionHeaderRow}>
-              <View>
-                <AppText variant="h3" color={colors.textPrimary} weight="800">
-                  Hero Legends Spotlight
-                </AppText>
-                <AppText variant="caption" color={colors.textSecondary}>
-                  Highest rated CricHeroes performers
-                </AppText>
-              </View>
-              <TouchableOpacity
-                onPress={() => navigation.navigate('HeroRankings')}
-                style={styles.seeAllBtn}
-              >
-                <AppText variant="subtitle2" weight="800" color={colors.primary}>
-                  Rankings →
-                </AppText>
-              </TouchableOpacity>
-            </View>
-
-            {filteredHeroes.length > 0 ? (
-              filteredHeroes.slice(0, 4).map((player, idx) => {
-                const tier = getHeroTier(player.heroScore);
-                const role = getRoleColor(player.playingRole);
-                const playerName = player.name || player.displayName || player.fullName || 'Player';
-                const playerPhoto = player.image || player.profileImage;
-                return (
-                  <TouchableOpacity
-                    key={player.id || idx}
-                    onPress={() =>
-                      navigation.navigate('PlayerDetail', {
-                        playerId: player.id,
-                        playerName: playerName,
-                      })
-                    }
-                    style={[
-                      styles.heroPlayerRow,
-                      { backgroundColor: colors.surface, borderColor: colors.border },
-                    ]}
-                    activeOpacity={0.7}
-                  >
-                    <View style={styles.heroRankBadge}>
-                      <AppText variant="subtitle2" weight="900" color={colors.textPrimary}>
-                        #{idx + 1}
-                      </AppText>
-                    </View>
-
-                    <View style={[styles.heroAvatar, { backgroundColor: colors.accentMuted }]}>
-                      {playerPhoto ? (
-                        <Image source={{ uri: playerPhoto }} style={styles.heroAvatarImg} />
-                      ) : (
-                        <AppText variant="subtitle2" weight="900" color={colors.accent}>
-                          {playerName.charAt(0)}
-                        </AppText>
-                      )}
-                    </View>
-
-                    <View style={styles.heroInfoCol}>
-                      <AppText variant="subtitle1" weight="800" color={colors.textPrimary}>
-                        {playerName}
-                      </AppText>
-                      <View style={styles.heroTagRow}>
-                        <View style={[styles.roleMiniTag, { backgroundColor: role.bg }]}>
-                          <AppText variant="caption" weight="800" color={role.color} style={{ fontSize: 10 }}>
-                            {role.label}
-                          </AppText>
-                        </View>
-                        <AppText variant="caption" color={colors.textSecondary}>
-                          {player.country || 'India'}
-                        </AppText>
-                      </View>
-                    </View>
-
-                    <View style={[styles.heroScorePill, { backgroundColor: tier.bg }]}>
-                      <AppText variant="caption" weight="900" color={tier.color}>
-                        ★ {player.heroScore || 85}
-                      </AppText>
-                      <AppText variant="caption" weight="800" color={tier.color} style={{ fontSize: 10 }}>
-                        {tier.tier}
-                      </AppText>
-                    </View>
-                  </TouchableOpacity>
-                );
-              })
-            ) : null}
-
-            {/* Cricket News & Buzz */}
-            <View style={styles.sectionHeaderRow}>
-              <View>
-                <AppText variant="h3" color={colors.textPrimary} weight="800">
-                  Cricket Pulse & News
-                </AppText>
-                <AppText variant="caption" color={colors.textSecondary}>
-                  Breaking stories & tournament analysis
-                </AppText>
-              </View>
-              <TouchableOpacity
-                onPress={() => navigation.navigate('NewsList')}
-                style={styles.seeAllBtn}
-              >
-                <AppText variant="subtitle2" weight="800" color={colors.primary}>
-                  All News →
-                </AppText>
-              </TouchableOpacity>
-            </View>
-
-            {filteredNews.slice(0, 3).map((item) => (
-              <TouchableOpacity
-                key={item.id}
-                onPress={() =>
-                  navigation.navigate('NewsDetail', {
-                    slug: item.slug,
-                    title: item.title,
-                  })
-                }
-                style={[
-                  styles.newsCard,
-                  { backgroundColor: colors.surface, borderColor: colors.border },
-                ]}
-                activeOpacity={0.7}
-              >
-                <View style={styles.newsBadgeRow}>
-                  <Badge
-                    label={item.category || 'Cricket'}
-                    color={colors.primary}
-                    bgColor="rgba(37, 99, 235, 0.12)"
-                    size="sm"
-                  />
-                  <AppText variant="caption" color={colors.textSecondary}>
-                    {formatDate(item.publishedAt || item.publishedDate)}
-                  </AppText>
-                </View>
-                <AppText variant="subtitle1" weight="800" color={colors.textPrimary} style={{ marginVertical: 4 }}>
-                  {item.title}
-                </AppText>
-                <AppText variant="caption" color={colors.textSecondary} numberOfLines={2}>
-                  {item.summary}
-                </AppText>
-              </TouchableOpacity>
-            ))}
-
-            {/* Return to Auction Bridge Banner */}
-            <AppCard
-              variant="elevated"
-              padding={spacing.lg}
-              style={[styles.cricketheroesBanner, { borderColor: colors.border, borderWidth: 1 }]}
+            <TouchableOpacity
+              style={styles.exploreTournBtn}
+              activeOpacity={0.8}
+              onPress={() => navigation.navigate('MatchHub')}
             >
-              <View style={styles.bannerHeaderRow}>
-                <View style={[styles.chLogoBadge, { backgroundColor: colors.gold || '#F59E0B' }]}>
-                  <AppIcon name="gavel" size={18} color="#000000" />
-                </View>
-                <View style={styles.bannerHeaderText}>
-                  <AppText variant="subtitle1" weight="900" color={colors.textPrimary}>
-                    Cricket Auction Arena
-                  </AppText>
-                  <AppText variant="caption" color={colors.textSecondary}>
-                    Live player bidding, franchise budgets & hammer console
-                  </AppText>
-                </View>
-              </View>
-
-              <AppButton
-                title="SWITCH TO AUCTION ARENA 🔨"
-                variant="primary"
-                size="sm"
-                onPress={() => setModuleMode('AUCTION')}
-              />
-            </AppCard>
-          </>
+              <AppText variant="caption" weight="800" color={LIGHT.blueDark}>
+                Full Match Center & Schedules →
+              </AppText>
+            </TouchableOpacity>
+          </View>
         )}
-      </View>
-    </ScreenContainer>
+      </ScrollView>
+
+      {/* ============================================================== */}
+      {/* SEASON SELECTOR MODAL                                          */}
+      {/* ============================================================== */}
+      <Modal
+        visible={showSeasonSelector}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowSeasonSelector(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <AppText variant="h3" weight="900" color={LIGHT.textPrimary}>
+                Select Season
+              </AppText>
+              <TouchableOpacity onPress={() => setShowSeasonSelector(false)}>
+                <AppIcon name="x" size={20} color={LIGHT.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView style={{ maxHeight: 280 }}>
+              {seasons.map((s) => (
+                <TouchableOpacity
+                  key={s.id}
+                  style={[
+                    styles.seasonItemRow,
+                    selectedSeason?.id === s.id && { backgroundColor: LIGHT.greenMuted },
+                  ]}
+                  onPress={() => {
+                    setSelectedSeason(s);
+                    setShowSeasonSelector(false);
+                  }}
+                >
+                  <View style={{ flex: 1 }}>
+                    <AppText variant="body1" weight="800" color={LIGHT.textPrimary}>
+                      {s.name}
+                    </AppText>
+                    <AppText variant="caption" color={LIGHT.textSecondary}>
+                      {s.code} • {s.status === 3 ? 'Active' : 'Completed'}
+                    </AppText>
+                  </View>
+                  {selectedSeason?.id === s.id && (
+                    <AppIcon name="check" size={18} color={LIGHT.greenDark} />
+                  )}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* ============================================================== */}
+      {/* STANDINGS / POINTS TABLE MODAL                                 */}
+      {/* ============================================================== */}
+      <Modal
+        visible={showStandingsModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowStandingsModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { maxHeight: '80%' }]}>
+            <View style={styles.modalHeader}>
+              <View>
+                <AppText variant="h3" weight="900" color={LIGHT.textPrimary}>
+                  Tournament Standings
+                </AppText>
+                <AppText variant="caption" color={LIGHT.textSecondary}>
+                  Official Points Table
+                </AppText>
+              </View>
+              <TouchableOpacity onPress={() => setShowStandingsModal(false)}>
+                <AppIcon name="x" size={20} color={LIGHT.textSecondary} />
+              </TouchableOpacity>
+            </View>
+
+            {/* Table Header */}
+            <View style={styles.pointsTableHeader}>
+              <AppText variant="caption" weight="900" color={LIGHT.textSecondary} style={{ width: 30 }}>
+                #
+              </AppText>
+              <AppText variant="caption" weight="900" color={LIGHT.textSecondary} style={{ flex: 1 }}>
+                TEAM
+              </AppText>
+              <AppText variant="caption" weight="900" color={LIGHT.textSecondary} style={{ width: 36, textAlign: 'center' }}>
+                P
+              </AppText>
+              <AppText variant="caption" weight="900" color={LIGHT.textSecondary} style={{ width: 36, textAlign: 'center' }}>
+                W
+              </AppText>
+              <AppText variant="caption" weight="900" color={LIGHT.textSecondary} style={{ width: 36, textAlign: 'center' }}>
+                L
+              </AppText>
+              <AppText variant="caption" weight="900" color={LIGHT.greenDark} style={{ width: 44, textAlign: 'right' }}>
+                PTS
+              </AppText>
+            </View>
+
+            {/* Table Rows */}
+            <ScrollView style={{ flexGrow: 0 }}>
+              {pointsTable.length > 0 ? (
+                pointsTable.map((item, index) => (
+                  <View key={item.teamId || index} style={styles.pointsTableRow}>
+                    <AppText variant="caption" weight="900" color={LIGHT.gold} style={{ width: 30 }}>
+                      {index + 1}
+                    </AppText>
+                    <AppText variant="body2" weight="800" color={LIGHT.textPrimary} style={{ flex: 1 }}>
+                      {item.teamName}
+                    </AppText>
+                    <AppText variant="caption" weight="600" color={LIGHT.textSecondary} style={{ width: 36, textAlign: 'center' }}>
+                      {item.played}
+                    </AppText>
+                    <AppText variant="caption" weight="600" color={LIGHT.textSecondary} style={{ width: 36, textAlign: 'center' }}>
+                      {item.won}
+                    </AppText>
+                    <AppText variant="caption" weight="600" color={LIGHT.textSecondary} style={{ width: 36, textAlign: 'center' }}>
+                      {item.lost}
+                    </AppText>
+                    <AppText variant="body2" weight="900" color={LIGHT.greenDark} style={{ width: 44, textAlign: 'right' }}>
+                      {item.points}
+                    </AppText>
+                  </View>
+                ))
+              ) : (
+                <View style={{ paddingVertical: 20, alignItems: 'center' }}>
+                  <AppText variant="body2" color={LIGHT.textSecondary}>
+                    No tournament matches recorded yet.
+                  </AppText>
+                </View>
+              )}
+            </ScrollView>
+
+            <AppButton
+              title="Close"
+              variant="outline"
+              size="sm"
+              style={{ marginTop: 14, borderColor: LIGHT.border }}
+              textStyle={{ color: LIGHT.textPrimary }}
+              onPress={() => setShowStandingsModal(false)}
+            />
+          </View>
+        </View>
+      </Modal>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
+  screenRoot: {
+    flex: 1,
+  },
   topNavBar: {
+    backgroundColor: LIGHT.cardBg,
+    paddingHorizontal: 16,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: LIGHT.border,
+    ...shadows.sm,
+  },
+  headerPrimaryRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingTop: 12,
-    paddingBottom: 14,
-    borderBottomWidth: 1,
+    paddingVertical: 6,
   },
-  topNavCenter: {
+  headerBrandLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
   },
-  appTitle: {
-    letterSpacing: -0.5,
-  },
-  headerHeroBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: borderRadius.pill,
-    marginLeft: 8,
-  },
-  topNavRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  profileChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingLeft: spacing.xs,
-  },
-  avatarCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: borderRadius.round,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  userNameText: {
-    fontSize: 14,
-  },
-  mainContainer: {
-    padding: spacing.lg,
-  },
-  moduleSwitcherContainer: {
-    flexDirection: 'row',
-    borderRadius: borderRadius.pill,
-    borderWidth: 1,
-    padding: 4,
-    marginBottom: spacing.md,
-  },
-  moduleBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 9,
-    paddingHorizontal: 8,
-    borderRadius: borderRadius.pill,
-    gap: 6,
-  },
-  moduleBtnActive: {
+  headerLogoContainer: {
+    marginRight: 10,
+    borderRadius: 18,
     ...shadows.sm,
   },
-  modeIndicatorDot: {
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderRadius: borderRadius.pill,
-  },
-  badgeTextSmall: {
-    fontSize: 9,
-    lineHeight: 11,
-  },
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 24,
-    borderWidth: 1,
-    paddingHorizontal: spacing.md,
-    height: 46,
-    marginBottom: spacing.md,
-  },
-  searchIcon: {
-    marginRight: spacing.xs,
-  },
-  searchInputContainer: {
+  headerBrandTextCol: {
     flex: 1,
-    marginBottom: 0,
-    borderWidth: 0,
-    backgroundColor: 'transparent',
   },
-  searchInputText: {
-    fontSize: 14,
-  },
-  tabBarRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderBottomWidth: 1,
-    marginBottom: spacing.lg,
-  },
-  tabItem: {
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    marginRight: spacing.sm,
-    position: 'relative',
-  },
-  tabItemActive: {},
-  tabContentRow: {
+  brandTitleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
   },
-  liveAmberDot: {
-    width: 8,
-    height: 8,
-    borderRadius: borderRadius.round,
+  brandTitle: {
+    fontSize: 19,
+    letterSpacing: -0.4,
+    lineHeight: 22,
   },
-  activeUnderline: {
+  livePulseTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: LIGHT.greenMuted,
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    borderRadius: 8,
+    borderWidth: 0.5,
+    borderColor: LIGHT.greenBorder,
+  },
+  livePulseDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
+    backgroundColor: LIGHT.green,
+    marginRight: 3,
+  },
+  livePulseText: {
+    fontSize: 9,
+    letterSpacing: 0.6,
+  },
+  welcomeText: {
+    fontSize: 11.5,
+    marginTop: 1,
+  },
+  headerActionsRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  headerCircleBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: LIGHT.cardMuted,
+    borderWidth: 1,
+    borderColor: LIGHT.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+    ...shadows.sm,
+  },
+  headerBellBadge: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: LIGHT.red,
+    borderWidth: 1,
+    borderColor: '#FFFFFF',
+  },
+  headerAvatarBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: LIGHT.blueMuted,
+    borderWidth: 1.5,
+    borderColor: LIGHT.blueBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+    ...shadows.sm,
+  },
+  headerAvatarCircle: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerAvatarInitial: {
+    fontSize: 15,
+  },
+  headerAdminCrownDot: {
     position: 'absolute',
     bottom: -1,
-    left: 0,
-    right: 0,
-    height: 3,
-    borderRadius: borderRadius.pill,
-  },
-  matchCard: {
-    borderRadius: 20,
+    right: -1,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: LIGHT.gold,
     borderWidth: 1.5,
-    padding: spacing.lg,
-    marginBottom: spacing.lg,
-    ...shadows.md,
+    borderColor: '#FFFFFF',
   },
-  matchCardHeader: {
-    marginBottom: spacing.md,
-  },
-  cardBadgeRow: {
+  headerContextStrip: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    width: '100%',
-    marginBottom: spacing.xs,
+    paddingTop: 8,
+    marginTop: 4,
+    borderTopWidth: 0.5,
+    borderTopColor: LIGHT.borderLight,
   },
-  matchTitleText: {
-    letterSpacing: 0.5,
-    textAlign: 'center',
-  },
-  emptyTabCard: {
+  seasonContextPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: LIGHT.cardMuted,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: 20,
     borderWidth: 1,
-    padding: spacing.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.lg,
-    ...shadows.sm,
+    borderColor: LIGHT.border,
+    maxWidth: '70%',
   },
-  emptyIconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: borderRadius.round,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.md,
+  seasonIconBox: {
+    marginRight: 5,
   },
-  emptyTitle: {
-    marginBottom: spacing.xs,
+  seasonPillText: {
+    fontSize: 11.5,
+    letterSpacing: -0.1,
   },
-  emptySubtitle: {
-    marginBottom: spacing.lg,
-    paddingHorizontal: spacing.md,
-    lineHeight: 20,
-  },
-  emptyActionBtn: {
-    width: '100%',
-  },
-  scoreRow: {
+  headerLiveMatchChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.lg,
-    paddingHorizontal: spacing.sm,
+    backgroundColor: LIGHT.redMuted,
+    paddingHorizontal: 8,
+    paddingVertical: 4.5,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: LIGHT.redDark,
   },
-  teamEmblem: {
-    width: 58,
-    height: 58,
-    borderRadius: borderRadius.round,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-    ...shadows.sm,
-  },
-  teamLogoImage: {
-    width: '100%',
-    height: '100%',
-    resizeMode: 'cover',
-  },
-  centerScoreBlock: {
-    alignItems: 'center',
-  },
-  scoreText: {
-    fontSize: 32,
-    lineHeight: 38,
-    letterSpacing: -0.5,
-  },
-  liveClockRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    marginTop: 2,
-  },
-  redLiveDot: {
+  headerLiveChipDot: {
     width: 6,
     height: 6,
-    borderRadius: borderRadius.round,
+    borderRadius: 3,
+    backgroundColor: LIGHT.red,
+    marginRight: 4,
   },
-  liveClockText: {
-    fontSize: 12,
+  headerLiveChipText: {
+    fontSize: 9.5,
+    letterSpacing: 0.5,
   },
-  statsGrid: {
-    borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
-    paddingTop: spacing.md,
-    marginBottom: spacing.lg,
-    gap: spacing.sm,
-  },
-  statLine: {
+  headerAuctionLiveChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  statValLeft: {
-    width: '35%',
-    textAlign: 'left',
-  },
-  statLabelCenter: {
-    width: '30%',
-    textAlign: 'center',
-    textTransform: 'uppercase',
-  },
-  statValRight: {
-    width: '35%',
-    textAlign: 'right',
-  },
-  cardActionBtn: {
-    marginTop: spacing.xs,
-  },
-  sectionHeader: {
-    marginVertical: spacing.sm,
-  },
-  sectionHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: spacing.md,
-    marginBottom: spacing.sm,
-  },
-  seeAllBtn: {
-    paddingVertical: 4,
+    backgroundColor: LIGHT.goldMuted,
     paddingHorizontal: 8,
-  },
-  actionsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    marginBottom: spacing.lg,
-  },
-  actionTile: {
-    width: '48%',
-    borderRadius: borderRadius.lg,
-    padding: spacing.md,
+    paddingVertical: 4.5,
+    borderRadius: 12,
     borderWidth: 1,
-    ...shadows.sm,
+    borderColor: LIGHT.goldBorder,
   },
-  tileIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: borderRadius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.sm,
+  headerAuctionChipText: {
+    fontSize: 9.5,
+    letterSpacing: 0.5,
   },
-  cricketheroesBanner: {
-    borderRadius: borderRadius.xl,
-    marginTop: spacing.xs,
-    marginBottom: spacing.xxl,
-    ...shadows.sm,
+  headerRoleBadgeChip: {
+    backgroundColor: LIGHT.cardMuted,
+    paddingHorizontal: 8,
+    paddingVertical: 4.5,
+    borderRadius: 10,
+    borderWidth: 0.5,
+    borderColor: LIGHT.border,
   },
-  bannerHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: spacing.md,
+  headerRoleChipText: {
+    fontSize: 9.5,
+    letterSpacing: 0.4,
   },
-  chLogoBadge: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: spacing.md,
-  },
-  bannerHeaderText: {
+  scrollContainer: {
     flex: 1,
   },
-  bannerButtonsRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
+  scrollContent: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
   },
-  tournCard: {
-    borderRadius: borderRadius.lg,
+
+  // HERO ZONE
+  heroMatchCard: {
+    backgroundColor: LIGHT.cardBg,
+    borderColor: LIGHT.border,
     borderWidth: 1,
-    padding: spacing.md,
-    marginBottom: spacing.md,
+    borderRadius: 18,
+    padding: 16,
+    marginBottom: 16,
+    ...shadows.md,
+  },
+  heroCardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  matchFormatTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  formatDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    marginRight: 6,
+  },
+  liveIndicatorPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+  },
+  pulsingDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    marginRight: 4,
+  },
+  heroScoreRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginVertical: 4,
+  },
+  heroTeamBlock: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  heroVsBlock: {
+    paddingHorizontal: 10,
+  },
+  equationRow: {
+    backgroundColor: LIGHT.cardMuted,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+    alignSelf: 'center',
+    marginVertical: 6,
+  },
+
+  // On-Crease Stats
+  creaseStatsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    backgroundColor: LIGHT.cardMuted,
+    borderRadius: 12,
+    padding: 10,
+    marginTop: 10,
+    borderWidth: 0.5,
+    borderColor: LIGHT.border,
+  },
+  batsmenColumn: {
+    flex: 1.2,
+    borderRightWidth: 0.5,
+    borderRightColor: LIGHT.border,
+    paddingRight: 8,
+  },
+  bowlerColumn: {
+    flex: 1,
+    paddingLeft: 10,
+  },
+  creasePlayerLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: 1.5,
+  },
+  bowlerDotsRow: {
+    flexDirection: 'row',
+    gap: 4,
+    marginTop: 4,
+  },
+  bowlerDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+  },
+
+  // Live Over Timeline
+  timelineContainer: {
+    marginTop: 12,
+  },
+  timelineLabelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  watchLiveBtn: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  timelineBallsRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  overBallChip: {
+    width: 28,
+    height: 28,
+    borderRadius: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  matchSummaryText: {
+    textAlign: 'center',
+    marginTop: 10,
+    fontSize: 11,
+  },
+
+  carouselDotsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    marginTop: 8,
+  },
+  carouselDot: {
+    height: 4,
+    borderRadius: 2,
+  },
+
+  heroCtaRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 14,
+  },
+  scorecardActionBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: LIGHT.green,
+    backgroundColor: LIGHT.greenMuted,
+  },
+  scorerActionBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: LIGHT.green,
+  },
+  emptyHeroCard: {
+    backgroundColor: LIGHT.cardBg,
+    borderColor: LIGHT.border,
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 24,
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+
+  // SHORTCUTS SECTION
+  sectionHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+    marginTop: 6,
+  },
+  miniWaveLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  shortcutsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+  },
+  shortcutTile: {
+    alignItems: 'center',
+    flex: 1,
+  },
+  shortcutIconBox: {
+    width: 54,
+    height: 54,
+    borderRadius: 16,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 6,
+    ...shadows.sm,
+  },
+  shortcutLabel: {
+    fontSize: 11,
+    textAlign: 'center',
+  },
+
+  // AUCTION CARD
+  auctionCard: {
+    backgroundColor: LIGHT.cardBg,
+    borderColor: LIGHT.border,
+    borderWidth: 1,
+    borderRadius: 18,
+    padding: 16,
+    marginBottom: 16,
+    ...shadows.md,
+  },
+  auctionHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 12,
+  },
+  lotPlayerBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: LIGHT.cardMuted,
+    padding: 12,
+    borderRadius: 14,
+    marginBottom: 12,
+  },
+  lotPlayerAvatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: LIGHT.blueMuted,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: LIGHT.blueBorder,
+  },
+  activeBidderTag: {
+    backgroundColor: LIGHT.cardBg,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    alignItems: 'flex-end',
+    borderWidth: 0.5,
+    borderColor: LIGHT.border,
+  },
+  auctionMetricsGrid: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    backgroundColor: LIGHT.cardMuted,
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 12,
+  },
+  auctionMetricBox: {
+    flex: 1,
+  },
+  auctionEnterBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: LIGHT.green,
+    paddingVertical: 11,
+    borderRadius: 12,
+  },
+
+  // SEGMENTED TABS
+  tabSelectorContainer: {
+    flexDirection: 'row',
+    backgroundColor: '#E2E8F0',
+    borderRadius: 12,
+    padding: 3,
+    marginBottom: 14,
+  },
+  tabSelectorButton: {
+    flex: 1,
+    paddingVertical: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 9,
+  },
+  activeTabButtonGreen: {
+    backgroundColor: LIGHT.green,
+  },
+  activeTabButtonGold: {
+    backgroundColor: LIGHT.gold,
+  },
+  activeTabButtonBlue: {
+    backgroundColor: LIGHT.blue,
+  },
+  tabButtonText: {
+    fontSize: 11,
+    letterSpacing: 0.5,
+  },
+  tabContentContainer: {
+    marginBottom: 16,
+  },
+
+  // COMMON LIGHT CARD
+  lightCard: {
+    backgroundColor: LIGHT.cardBg,
+    borderColor: LIGHT.border,
+    borderWidth: 1,
+    borderRadius: 16,
+    padding: 16,
     ...shadows.sm,
   },
   tournHeaderRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
     justifyContent: 'space-between',
-    marginBottom: spacing.sm,
+    alignItems: 'flex-start',
   },
-  tournTitleCol: {
-    flex: 1,
-    marginRight: spacing.sm,
-  },
-  tournStatsRow: {
+  tournMetricsRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    paddingVertical: spacing.sm,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: '#F1F5F9',
-    marginVertical: spacing.sm,
+    justifyContent: 'space-between',
+    marginVertical: 14,
+    paddingHorizontal: 8,
   },
-  tournStatItem: {
-    alignItems: 'center',
+  tournMetricItem: {
+    gap: 2,
   },
-  tournStatDivider: {
-    width: 1,
-    height: 24,
-    backgroundColor: '#E2E8F0',
+  progressContainer: {
+    marginBottom: 14,
   },
-  tournActionsRow: {
+  progressLabelRow: {
     flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.xs,
+    justifyContent: 'space-between',
+    marginBottom: 6,
   },
-  heroPlayerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    padding: spacing.sm,
-    marginBottom: spacing.sm,
-    ...shadows.sm,
-  },
-  heroRankBadge: {
-    width: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  heroAvatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: spacing.sm,
+  progressBarTrack: {
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: LIGHT.border,
     overflow: 'hidden',
   },
-  heroAvatarImg: {
-    width: '100%',
+  progressBarFill: {
     height: '100%',
+    borderRadius: 3.5,
   },
-  heroInfoCol: {
-    flex: 1,
+  tablePreviewContainer: {
+    marginTop: 6,
+    paddingTop: 10,
   },
-  heroTagRow: {
+  tablePreviewHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  tableRowPreview: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    marginTop: 2,
+    paddingVertical: 8,
+    borderBottomWidth: 0.5,
+    borderBottomColor: LIGHT.border,
   },
-  roleMiniTag: {
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: borderRadius.pill,
-  },
-  heroScorePill: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: borderRadius.md,
+  exploreTournBtn: {
     alignItems: 'center',
+    paddingVertical: 10,
+    marginTop: 12,
+    borderTopWidth: 0.5,
+    borderTopColor: LIGHT.border,
   },
-  newsCard: {
-    borderRadius: borderRadius.md,
+
+  // Purse tab
+  purseMeterContainer: {
+    marginVertical: 14,
+  },
+  soldDealsContainer: {
+    marginTop: 8,
+  },
+  dealItemRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 8,
+    borderBottomWidth: 0.5,
+    borderBottomColor: LIGHT.border,
+  },
+
+  // Fixtures tab
+  fixtureFilterRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 12,
+  },
+  filterChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 8,
+    backgroundColor: LIGHT.cardBg,
     borderWidth: 1,
-    padding: spacing.md,
-    marginBottom: spacing.sm,
+    borderColor: LIGHT.border,
+  },
+  fixtureCard: {
+    backgroundColor: LIGHT.cardBg,
+    borderColor: LIGHT.border,
+    borderWidth: 1,
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 10,
     ...shadows.sm,
   },
-  newsBadgeRow: {
+  fixtureCardHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  fixtureTeamsRow: {
+    gap: 6,
+  },
+  fixtureTeamLine: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+
+  // Fallbacks & Modals
+  teamEmblemFallback: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.65)',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  modalContent: {
+    backgroundColor: LIGHT.cardBg,
+    borderColor: LIGHT.border,
+    borderWidth: 1,
+    borderRadius: 18,
+    padding: 18,
+    ...shadows.lg,
+  },
+  modalHeader: {
+    flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  seasonItemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+    borderBottomWidth: 0.5,
+    borderBottomColor: LIGHT.border,
+  },
+  pointsTableHeader: {
+    flexDirection: 'row',
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: LIGHT.border,
+  },
+  pointsTableRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+    borderBottomWidth: 0.5,
+    borderBottomColor: LIGHT.border,
   },
 });

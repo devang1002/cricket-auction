@@ -22,15 +22,21 @@ import {
   Settings,
   Flame,
   ShieldCheck,
-  User as UserIcon
+  User as UserIcon,
+  LogIn,
+  X
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAuctionStatus } from '../../hooks/useAuctionStatus';
 import { useScorerAccess } from '../../hooks/useScorerAccess';
 import { formatRoleType } from '../../utils/formatters';
 
-export const Sidebar: React.FC = () => {
-  const { user, isSuperAdmin, isAdmin, isAuctioneer, isTeamManager, isViewer, isMatchOrganizer, canOrganizeMatches } = useAuth();
+interface SidebarProps {
+  onCloseMobile?: () => void;
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
+  const { user, isSuperAdmin, isAdmin, isAuctioneer, isTeamManager, isViewer, canOrganizeMatches } = useAuth();
   const { isLive, activeAuctionId } = useAuctionStatus();
   const { canAccessScorerMenu, createdMatches } = useScorerAccess();
   const hasAdmin = isSuperAdmin || isAdmin;
@@ -39,33 +45,112 @@ export const Sidebar: React.FC = () => {
   const [isAuctionOpen, setIsAuctionOpen] = useState(true);
   const [isHeroesOpen, setIsHeroesOpen] = useState(true);
 
-  const auctionItemClass = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center space-x-3 px-3.5 py-2.5 rounded-full text-xs font-bold transition-all duration-200 ${
-      isActive
-        ? 'bg-amber-500 text-slate-950 font-black shadow-md shadow-amber-500/25 scale-[1.02]'
-        : 'text-slate-600 hover:text-slate-950 hover:bg-slate-100/90'
-    }`;
+  // Helper for Cricket Auction module nav items
+  const renderAuctionItem = (
+    to: string, 
+    label: string, 
+    Icon: React.ElementType, 
+    end: boolean = false,
+    badge?: React.ReactNode,
+    iconColorClass: string = 'text-amber-400'
+  ) => (
+    <NavLink
+      to={to}
+      end={end}
+      onClick={onCloseMobile}
+      className={({ isActive }) =>
+        `group flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all duration-200 cursor-pointer ${
+          isActive
+            ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-bold shadow-md shadow-amber-500/25 scale-[1.01]'
+            : 'text-slate-300 hover:text-white hover:bg-slate-800/80 active:bg-slate-800'
+        }`
+      }
+    >
+      {({ isActive }) => (
+        <>
+          <div className="flex items-center space-x-2.5 truncate">
+            <Icon className={`w-3.5 h-3.5 shrink-0 transition-colors ${
+              isActive ? 'text-slate-950' : `${iconColorClass} group-hover:brightness-110`
+            }`} />
+            <span className="truncate">{label}</span>
+          </div>
+          {badge}
+        </>
+      )}
+    </NavLink>
+  );
 
-  const heroesItemClass = ({ isActive }: { isActive: boolean }) =>
-    `flex items-center space-x-3 px-3.5 py-2.5 rounded-full text-xs font-bold transition-all duration-200 ${
-      isActive
-        ? 'bg-emerald-600 text-white font-black shadow-md shadow-emerald-600/25 scale-[1.02]'
-        : 'text-slate-600 hover:text-slate-950 hover:bg-slate-100/90'
-    }`;
+  // Helper for CricHeroes module nav items
+  const renderHeroesItem = (
+    to: string, 
+    label: string, 
+    Icon: React.ElementType, 
+    end: boolean = false,
+    badge?: React.ReactNode,
+    iconColorClass: string = 'text-emerald-400'
+  ) => (
+    <NavLink
+      to={to}
+      end={end}
+      onClick={onCloseMobile}
+      className={({ isActive }) =>
+        `group flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all duration-200 cursor-pointer ${
+          isActive
+            ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-slate-950 font-bold shadow-md shadow-emerald-500/25 scale-[1.01]'
+            : 'text-slate-300 hover:text-white hover:bg-slate-800/80 active:bg-slate-800'
+        }`
+      }
+    >
+      {({ isActive }) => (
+        <>
+          <div className="flex items-center space-x-2.5 truncate">
+            <Icon className={`w-3.5 h-3.5 shrink-0 transition-colors ${
+              isActive ? 'text-slate-950' : `${iconColorClass} group-hover:brightness-110`
+            }`} />
+            <span className="truncate">{label}</span>
+          </div>
+          {badge}
+        </>
+      )}
+    </NavLink>
+  );
 
   return (
-    <aside className="w-64 h-full border-r border-slate-200/90 bg-white/95 backdrop-blur-2xl p-3 flex flex-col justify-between shrink-0 overflow-y-auto select-none custom-scrollbar shadow-xs">
+    <aside 
+      className="stadium-dark-sidebar w-full h-full p-3 flex flex-col justify-between shrink-0 overflow-y-auto select-none custom-scrollbar shadow-2xl text-slate-200"
+      style={{ backgroundColor: '#080c14', borderRight: '1px solid rgba(51, 65, 85, 0.6)' }}
+    >
       <div className="space-y-3">
 
-        {/* Current Active Persona Context Card */}
-        {user && (
-          <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/90 flex items-center justify-between shadow-xs">
+        {/* Mobile Header with Close Button */}
+        {onCloseMobile && (
+          <div className="flex items-center justify-between pb-2 border-b border-slate-800 lg:hidden">
+            <span className="text-[11px] font-mono font-bold tracking-wider text-slate-400 uppercase">
+              Stadium Navigation
+            </span>
+            <button
+              type="button"
+              onClick={onCloseMobile}
+              className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+              aria-label="Close Sidebar"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        {/* Current Active Persona Context Card (Dark Stadium Noir) */}
+        {user ? (
+          <div 
+            className="sidebar-card p-3 rounded-2xl flex items-center justify-between shadow-md backdrop-blur-xl"
+            style={{ backgroundColor: 'rgba(15, 23, 42, 0.88)', border: '1px solid rgba(51, 65, 85, 0.6)' }}
+          >
             <div className="flex items-center space-x-2.5 truncate">
-              <div className={`w-8 h-8 rounded-full flex items-center justify-center font-black text-xs shadow-inner ${
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center font-black text-xs shadow-inner ring-1 ring-white/10 ${
                 hasAdmin 
-                  ? 'bg-gradient-to-tr from-amber-500 to-yellow-300 text-slate-950' 
+                  ? 'bg-gradient-to-tr from-amber-400 to-yellow-300 text-slate-950' 
                   : isTeamManager
-                  ? 'bg-gradient-to-tr from-blue-500 to-cyan-300 text-white'
+                  ? 'bg-gradient-to-tr from-amber-500 to-yellow-400 text-slate-950'
                   : isAuctioneer
                   ? 'bg-gradient-to-tr from-red-600 to-rose-400 text-white'
                   : 'bg-gradient-to-tr from-emerald-500 to-teal-300 text-slate-950'
@@ -73,90 +158,114 @@ export const Sidebar: React.FC = () => {
                 {hasAdmin ? '👑' : isTeamManager ? '🏏' : isAuctioneer ? '🔨' : '👤'}
               </div>
               <div className="truncate">
-                <div className="text-xs font-bold text-slate-900 truncate">{user.fullName || user.username}</div>
-                <div className="text-[10px] text-amber-700 font-mono font-semibold truncate">
+                <div className="text-xs font-bold text-white truncate">{user.fullName || user.username}</div>
+                <div className="text-[10px] text-amber-400 font-mono font-semibold truncate">
                   {user.teamName ? user.teamName : formatRoleType(user.roleType)}
                 </div>
               </div>
             </div>
-            <span className={`text-[9px] font-mono px-2 py-0.5 rounded-full font-black uppercase tracking-wider ${
+            <span className={`text-[9px] font-mono px-2 py-0.5 rounded-full font-black uppercase tracking-wider shrink-0 ${
               isViewer 
-                ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
                 : isTeamManager 
-                ? 'bg-yellow-100 text-yellow-800 border border-yellow-300'
-                : 'bg-amber-100 text-amber-800 border border-amber-300'
+                ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                : isAuctioneer
+                ? 'bg-rose-500/15 text-rose-300 border border-rose-500/30'
+                : 'bg-purple-500/15 text-purple-300 border border-purple-500/30'
             }`}>
               {isViewer ? 'PLAYER' : isTeamManager ? 'FRANCHISE' : isAuctioneer ? 'GAVEL' : 'ADMIN'}
             </span>
+          </div>
+        ) : (
+          <div 
+            className="sidebar-card p-3 rounded-2xl flex items-center justify-between shadow-md backdrop-blur-xl"
+            style={{ backgroundColor: 'rgba(15, 23, 42, 0.88)', border: '1px solid rgba(51, 65, 85, 0.6)' }}
+          >
+            <div className="flex items-center space-x-2.5 truncate">
+              <div className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700/80 flex items-center justify-center text-slate-400 font-bold text-xs">
+                <UserIcon className="w-4 h-4" />
+              </div>
+              <div className="truncate">
+                <div className="text-xs font-bold text-slate-200 truncate">Guest Spectator</div>
+                <div className="text-[10px] text-slate-400 font-mono truncate">Live Public Arena</div>
+              </div>
+            </div>
+            <NavLink 
+              to="/login"
+              onClick={onCloseMobile}
+              className="px-2.5 py-1 text-[10px] font-bold rounded-full bg-amber-500 text-slate-950 hover:bg-amber-400 transition shadow-xs font-mono flex items-center space-x-1"
+            >
+              <LogIn className="w-3 h-3" />
+              <span>Sign In</span>
+            </NavLink>
           </div>
         )}
 
         {/* ========================================================= */}
         {/* SECTION 1: CRICKET AUCTION MODULE                         */}
         {/* ========================================================= */}
-        <div className="rounded-3xl border border-slate-200/90 bg-slate-50/70 p-2.5 shadow-xs transition-all">
+        <div 
+          className="sidebar-card rounded-2xl p-2.5 shadow-md backdrop-blur-xl transition-all"
+          style={{ backgroundColor: 'rgba(15, 23, 42, 0.88)', border: '1px solid rgba(51, 65, 85, 0.6)' }}
+        >
           {/* Section Header with Accordion Toggle */}
           <button
             type="button"
             onClick={() => setIsAuctionOpen(!isAuctionOpen)}
-            className="w-full flex items-center justify-between px-2.5 py-2 rounded-2xl hover:bg-slate-100/80 transition group text-left cursor-pointer"
+            className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-slate-800/60 active:bg-slate-800/80 transition group text-left cursor-pointer"
           >
             <div className="flex items-center space-x-2">
-              <div className="w-6 h-6 rounded-lg bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-600 group-hover:scale-105 transition-transform">
+              <div className="w-6 h-6 rounded-lg bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400 group-hover:scale-105 transition-transform shadow-xs">
                 <Gavel className="w-3.5 h-3.5" />
               </div>
-              <span className="text-xs font-black text-amber-800 tracking-wide font-display">
+              <span className="text-xs font-black text-amber-300 tracking-wide font-display">
                 CRICKET AUCTION
               </span>
             </div>
             <div className="flex items-center space-x-1.5">
-              <span className="px-2 py-0.5 text-[9px] font-mono font-black uppercase rounded-full bg-amber-100 text-amber-900 border border-amber-300">
+              <span className="px-2 py-0.5 text-[9px] font-mono font-black uppercase rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
                 AUCTION
               </span>
               {isAuctionOpen ? (
-                <ChevronDown className="w-3.5 h-3.5 text-amber-700" />
+                <ChevronDown className="w-3.5 h-3.5 text-amber-400 transition-transform" />
               ) : (
-                <ChevronRight className="w-3.5 h-3.5 text-amber-700" />
+                <ChevronRight className="w-3.5 h-3.5 text-amber-400 transition-transform" />
               )}
             </div>
           </button>
 
           {/* Collapsible Submenus for Cricket Auction */}
           {isAuctionOpen && (
-            <div className="mt-2 space-y-1 pl-1 border-l border-amber-400/30 ml-2">
-              <NavLink to="/" className={auctionItemClass}>
-                <LayoutDashboard className="w-3.5 h-3.5 text-amber-600" />
-                <span>Overview</span>
-              </NavLink>
+            <div className="mt-2 space-y-1 pl-1 border-l border-amber-500/25 ml-2">
+              {/* Overview with end prop to prevent matching every subroute */}
+              {renderAuctionItem('/', 'Overview', LayoutDashboard, true, undefined, 'text-amber-400')}
 
               {/* Auction Floor - Live Bidding for franchise/admin, Broadcast for Player */}
-              <NavLink to={`/auction/${activeAuctionId}`} className={auctionItemClass}>
-                <Gavel className={`w-3.5 h-3.5 ${isLive ? 'text-red-500' : 'text-amber-600'}`} />
-                <div className="flex items-center justify-between flex-1">
-                  <span>
-                    {isViewer 
-                      ? (isLive ? 'Live Floor (Spectator)' : 'Auction Floor')
-                      : (isLive ? 'Live Auction Floor' : 'Auction Floor')}
+              {renderAuctionItem(
+                `/auction/${activeAuctionId}`,
+                isViewer 
+                  ? (isLive ? 'Live Floor (Spectator)' : 'Auction Floor')
+                  : (isLive ? 'Live Auction Floor' : 'Auction Floor'),
+                Gavel,
+                false,
+                isLive ? (
+                  <span className="flex items-center space-x-1">
+                    <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.8)]" />
+                    <span className="text-[9px] font-mono font-black text-red-400">LIVE</span>
                   </span>
-                  {isLive && <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />}
-                </div>
-              </NavLink>
+                ) : undefined,
+                isLive ? 'text-red-400' : 'text-amber-400'
+              )}
 
               {/* FRANCHISE CONSOLE: Exclusively for Franchise Managers (or Admins) */}
               {(isTeamManager || hasAdmin) && (
                 <div className="pt-2">
                   <div className="px-2 text-[10px] font-bold text-amber-400 uppercase tracking-wider mb-1 font-mono flex items-center justify-between">
                     <span>Franchise Console</span>
-                    <span className="text-[9px] bg-amber-500/20 px-1 py-0.2 rounded text-amber-300">TEAM</span>
+                    <span className="text-[9px] bg-amber-500/20 px-1.5 py-0.2 rounded text-amber-300 border border-amber-500/30 font-bold">TEAM</span>
                   </div>
-                  <NavLink to="/team/dashboard" className={auctionItemClass}>
-                    <Coins className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Purse & Bids</span>
-                  </NavLink>
-                  <NavLink to="/team/squad" className={auctionItemClass}>
-                    <Users className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Squad & Captaincy</span>
-                  </NavLink>
+                  {renderAuctionItem('/team/dashboard', 'Purse & Bids', Coins, false, undefined, 'text-amber-400')}
+                  {renderAuctionItem('/team/squad', 'Squad & Captaincy', Users, false, undefined, 'text-emerald-400')}
                 </div>
               )}
 
@@ -165,82 +274,38 @@ export const Sidebar: React.FC = () => {
                 <div className="pt-2">
                   <div className="px-2 text-[10px] font-bold text-emerald-400 uppercase tracking-wider mb-1 font-mono flex items-center justify-between">
                     <span>Player Portal</span>
-                    <span className="text-[9px] bg-emerald-500/20 px-1 py-0.2 rounded text-emerald-300">PLAYER</span>
+                    <span className="text-[9px] bg-emerald-500/20 px-1.5 py-0.2 rounded text-emerald-300 border border-emerald-500/30 font-bold">PLAYER</span>
                   </div>
-                  <NavLink to="/player/my-hub" className={auctionItemClass}>
-                    <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>My Profile & Hub</span>
-                  </NavLink>
-                  <NavLink to="/league-register" className={auctionItemClass}>
-                    <Trophy className="w-3.5 h-3.5 text-amber-400" />
-                    <span>League Registration</span>
-                  </NavLink>
+                  {renderAuctionItem('/player/my-hub', 'My Profile & Hub', Sparkles, false, undefined, 'text-emerald-400')}
+                  {renderAuctionItem('/league-register', 'League Registration', Trophy, false, undefined, 'text-amber-400')}
                 </div>
               )}
 
               {/* General Shared Views */}
               <div className="pt-2">
-                <div className="px-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 font-mono">
+                <div className="px-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 font-mono">
                   Market & Stats
                 </div>
-                <NavLink to="/gallery/players" className={auctionItemClass}>
-                  <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Player Pool</span>
-                </NavLink>
-
-                <NavLink to="/gallery/teams" className={auctionItemClass}>
-                  <Users className="w-3.5 h-3.5 text-blue-400" />
-                  <span>Franchises</span>
-                </NavLink>
-
-                <NavLink to="/leaderboard" className={auctionItemClass}>
-                  <Trophy className="w-3.5 h-3.5 text-yellow-400" />
-                  <span>Leaderboard</span>
-                </NavLink>
-
-                <NavLink to="/analytics" className={auctionItemClass}>
-                  <BarChart3 className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>Analytics & Reports</span>
-                </NavLink>
+                {renderAuctionItem('/gallery/players', 'Player Pool', UserCheck, false, undefined, 'text-emerald-400')}
+                {renderAuctionItem('/gallery/teams', 'Franchises', Users, false, undefined, 'text-sky-400')}
+                {renderAuctionItem('/leaderboard', 'Leaderboard', Trophy, false, undefined, 'text-yellow-400')}
+                {renderAuctionItem('/analytics', 'Analytics & Reports', BarChart3, false, undefined, 'text-cyan-400')}
               </div>
 
               {/* AUCTION ADMIN SUBMENU: ONLY SuperAdmin & Admin */}
               {hasAdmin && (
                 <div className="pt-2">
-                  <div className="px-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 font-mono flex items-center justify-between">
+                  <div className="px-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 font-mono flex items-center justify-between">
                     <span>Auction Admin</span>
-                    <span className="text-[9px] bg-purple-500/20 px-1 py-0.2 rounded text-purple-300">ADMIN</span>
+                    <span className="text-[9px] bg-purple-500/20 px-1.5 py-0.2 rounded text-purple-300 border border-purple-500/30 font-bold">ADMIN</span>
                   </div>
-                  <NavLink to="/admin/seasons" className={auctionItemClass}>
-                    <Calendar className="w-3.5 h-3.5 text-blue-400" />
-                    <span>Seasons & Leagues</span>
-                  </NavLink>
-                  <NavLink to="/admin/auctions" className={auctionItemClass}>
-                    <Layers className="w-3.5 h-3.5 text-purple-400" />
-                    <span>Auctions & Queues</span>
-                  </NavLink>
-                  <NavLink to="/admin/players" className={auctionItemClass}>
-                    <UserCheck className="w-3.5 h-3.5 text-cyan-400" />
-                    <span>Auction Players</span>
-                  </NavLink>
-                  <NavLink to="/admin/registrations" className={auctionItemClass}>
-                    <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Player Approvals</span>
-                  </NavLink>
-                  <NavLink to="/admin/retentions" className={auctionItemClass}>
-                    <UserMinus className="w-3.5 h-3.5 text-rose-400" />
-                    <span>Retentions & Releases</span>
-                  </NavLink>
-                  <NavLink to="/admin/rules" className={auctionItemClass}>
-                    <Sliders className="w-3.5 h-3.5 text-orange-400" />
-                    <span>Auction Rules Engine</span>
-                  </NavLink>
-                  {isSuperAdmin && (
-                    <NavLink to="/admin/audit-logs" className={auctionItemClass}>
-                      <ShieldAlert className="w-3.5 h-3.5 text-red-400" />
-                      <span>Audit Logs</span>
-                    </NavLink>
-                  )}
+                  {renderAuctionItem('/admin/seasons', 'Seasons & Leagues', Calendar, false, undefined, 'text-sky-400')}
+                  {renderAuctionItem('/admin/auctions', 'Auctions & Queues', Layers, false, undefined, 'text-purple-400')}
+                  {renderAuctionItem('/admin/players', 'Auction Players', UserCheck, false, undefined, 'text-cyan-400')}
+                  {renderAuctionItem('/admin/registrations', 'Player Approvals', ShieldCheck, false, undefined, 'text-emerald-400')}
+                  {renderAuctionItem('/admin/retentions', 'Retentions & Releases', UserMinus, false, undefined, 'text-rose-400')}
+                  {renderAuctionItem('/admin/rules', 'Auction Rules Engine', Sliders, false, undefined, 'text-amber-400')}
+                  {isSuperAdmin && renderAuctionItem('/admin/audit-logs', 'Audit Logs', ShieldAlert, false, undefined, 'text-red-400')}
                 </div>
               )}
             </div>
@@ -250,109 +315,92 @@ export const Sidebar: React.FC = () => {
         {/* ========================================================= */}
         {/* SECTION 2: CRICHEROES MODULE                              */}
         {/* ========================================================= */}
-        {/* ========================================================= */}
-        {/* SECTION 2: CRICHEROES MODULE                              */}
-        {/* ========================================================= */}
-        <div className="rounded-3xl border border-slate-200/90 bg-slate-50/70 p-2.5 shadow-xs transition-all">
+        <div 
+          className="sidebar-card rounded-2xl p-2.5 shadow-md backdrop-blur-xl transition-all"
+          style={{ backgroundColor: 'rgba(15, 23, 42, 0.88)', border: '1px solid rgba(51, 65, 85, 0.6)' }}
+        >
           {/* Section Header with Accordion Toggle */}
           <button
             type="button"
             onClick={() => setIsHeroesOpen(!isHeroesOpen)}
-            className="w-full flex items-center justify-between px-2.5 py-2 rounded-2xl hover:bg-slate-100/80 transition group text-left cursor-pointer"
+            className="w-full flex items-center justify-between px-2.5 py-2 rounded-xl hover:bg-slate-800/60 active:bg-slate-800/80 transition group text-left cursor-pointer"
           >
             <div className="flex items-center space-x-2">
-              <div className="w-6 h-6 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-600 group-hover:scale-105 transition-transform">
+              <div className="w-6 h-6 rounded-lg bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 group-hover:scale-105 transition-transform shadow-xs">
                 <Flame className="w-3.5 h-3.5" />
               </div>
-              <span className="text-xs font-black text-emerald-800 tracking-wide font-display">
+              <span className="text-xs font-black text-emerald-300 tracking-wide font-display">
                 CRICHEROES
               </span>
             </div>
             <div className="flex items-center space-x-1.5">
-              <span className="px-2 py-0.5 text-[9px] font-mono font-black uppercase rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">
+              <span className="px-2 py-0.5 text-[9px] font-mono font-black uppercase rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                 HEROES
               </span>
               {isHeroesOpen ? (
-                <ChevronDown className="w-3.5 h-3.5 text-emerald-700" />
+                <ChevronDown className="w-3.5 h-3.5 text-emerald-400 transition-transform" />
               ) : (
-                <ChevronRight className="w-3.5 h-3.5 text-emerald-700" />
+                <ChevronRight className="w-3.5 h-3.5 text-emerald-400 transition-transform" />
               )}
             </div>
           </button>
 
           {/* Collapsible Submenus for CricHeroes */}
           {isHeroesOpen && (
-            <div className="mt-2 space-y-1 pl-1 border-l border-emerald-400/30 ml-2">
+            <div className="mt-2 space-y-1 pl-1 border-l border-emerald-500/25 ml-2">
               
-              {/* MATCH SCORING & CREATION: Available to ALL ROLES (Organizer, Franchise, Player, Spectator) */}
+              {/* MATCH SCORING & CREATION: Available to ALL ROLES */}
               <div className="pt-1 pb-2 border-b border-emerald-500/15 mb-2">
-                <div className="px-2 text-[10px] font-bold text-emerald-700 uppercase tracking-wider mb-1 font-mono flex items-center justify-between">
+                <div className="px-2 text-[10px] font-bold text-emerald-400 uppercase tracking-wider mb-1 font-mono flex items-center justify-between">
                   <span>Match Engine</span>
-                  <span className="text-[9px] bg-emerald-100 px-1 py-0.2 rounded text-emerald-900 font-bold">ALL ROLES</span>
+                  <span className="text-[9px] bg-emerald-500/20 px-1.5 py-0.2 rounded text-emerald-300 font-bold border border-emerald-500/30">ALL ROLES</span>
                 </div>
 
-                {canAccessScorerMenu && (
-                  <NavLink to="/heroes/admin/scorer" className={heroesItemClass}>
-                    <Radio className="w-3.5 h-3.5 text-red-500 animate-pulse" />
-                    <div className="flex items-center justify-between flex-1">
-                      <span className="font-bold text-emerald-700">Live Match Scorer</span>
-                      <span className="px-1.5 py-0.2 text-[8px] bg-red-100 text-red-700 rounded font-mono">
-                        {createdMatches.length > 0 ? `${createdMatches.length} ACTIVE` : 'SCORER'}
-                      </span>
-                    </div>
-                  </NavLink>
+                {canAccessScorerMenu && renderHeroesItem(
+                  '/heroes/admin/scorer',
+                  'Live Match Scorer',
+                  Radio,
+                  false,
+                  <span className="px-1.5 py-0.2 text-[8px] bg-red-500/20 text-red-300 rounded font-mono border border-red-500/30">
+                    {createdMatches.length > 0 ? `${createdMatches.length} ACTIVE` : 'SCORER'}
+                  </span>,
+                  'text-red-400 animate-pulse'
                 )}
 
-                <NavLink to="/heroes/admin/matches" className={heroesItemClass}>
-                  <Swords className="w-3.5 h-3.5 text-blue-600" />
-                  <div className="flex items-center justify-between flex-1">
-                    <span className="font-bold text-blue-700">Create & Schedule Matches</span>
-                    <span className="px-1.5 py-0.2 text-[8px] bg-blue-100 text-blue-700 rounded font-mono">CREATE</span>
-                  </div>
-                </NavLink>
+                {renderHeroesItem(
+                  '/heroes/admin/matches',
+                  'Create & Schedule',
+                  Swords,
+                  false,
+                  <span className="px-1.5 py-0.2 text-[8px] bg-blue-500/20 text-blue-300 rounded font-mono border border-blue-500/30">
+                    CREATE
+                  </span>,
+                  'text-blue-400'
+                )}
 
                 {canOrganizeMatches && (
                   <>
-                    <NavLink to="/heroes/admin/tournaments" className={heroesItemClass}>
-                      <Trophy className="w-3.5 h-3.5 text-amber-600" />
-                      <span>Tournaments & Leagues</span>
-                    </NavLink>
-
-                    <NavLink to="/heroes/admin/teams" className={heroesItemClass}>
-                      <Users className="w-3.5 h-3.5 text-cyan-600" />
-                      <span>Squads & Rosters</span>
-                    </NavLink>
+                    {renderHeroesItem('/heroes/admin/tournaments', 'Tournaments & Leagues', Trophy, false, undefined, 'text-amber-400')}
+                    {renderHeroesItem('/heroes/admin/teams', 'Squads & Rosters', Users, false, undefined, 'text-cyan-400')}
                   </>
                 )}
               </div>
 
               {/* Public CricHeroes features: Available to ALL (Players, Franchises, Public) */}
-              <NavLink to="/heroes/matches" className={heroesItemClass}>
-                <Swords className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Matches & Fixtures</span>
-              </NavLink>
-
-              <NavLink to="/heroes/players" className={heroesItemClass}>
-                <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Players Directory</span>
-              </NavLink>
-
-              <NavLink to="/heroes/compare" className={heroesItemClass}>
-                <GitCompare className="w-3.5 h-3.5 text-rose-500" />
-                <span>Compare Players</span>
-              </NavLink>
+              {renderHeroesItem('/heroes/matches', 'Matches & Fixtures', Swords, false, undefined, 'text-emerald-400')}
+              {renderHeroesItem('/heroes/players', 'Players Directory', UserCheck, false, undefined, 'text-emerald-400')}
+              {renderHeroesItem('/heroes/compare', 'Compare Players', GitCompare, false, undefined, 'text-rose-400')}
+              {renderHeroesItem('/heroes/tournaments', 'Browse Tournaments', Trophy, false, undefined, 'text-yellow-400')}
 
               {/* CRICHEROES ADMIN SUBMENU: ONLY SuperAdmin & Admin */}
               {hasAdmin && (
                 <div className="pt-2">
-                  <div className="px-2 text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 font-mono flex items-center justify-between">
+                  <div className="px-2 text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 font-mono flex items-center justify-between">
                     <span>Heroes Admin</span>
-                    <span className="text-[9px] bg-purple-100 px-1 py-0.2 rounded text-purple-900 font-bold">ADMIN</span>
+                    <span className="text-[9px] bg-purple-500/20 px-1.5 py-0.2 rounded text-purple-300 font-bold border border-purple-500/30">ADMIN</span>
                   </div>
-                  <NavLink to="/heroes/admin/settings" className={heroesItemClass}>
-                    <Settings className="w-3.5 h-3.5 text-slate-500" />
-                    <span>Heroes Settings</span>
-                  </NavLink>
+                  {renderHeroesItem('/heroes/admin/dashboard', 'Heroes Dashboard', LayoutDashboard, false, undefined, 'text-purple-400')}
+                  {renderHeroesItem('/heroes/admin/settings', 'Heroes Settings', Settings, false, undefined, 'text-slate-400')}
                 </div>
               )}
             </div>
@@ -362,16 +410,26 @@ export const Sidebar: React.FC = () => {
       </div>
 
       {/* System Footer Badge with active role indicator */}
-      <div className="pt-3 border-t border-slate-200 text-[11px] text-slate-500 flex items-center justify-between">
+      <div 
+        className="pt-3 text-[11px] text-slate-400 flex items-center justify-between mt-3"
+        style={{ borderTop: '1px solid rgba(51, 65, 85, 0.6)' }}
+      >
         <div className="flex flex-col">
-          <span className="font-mono text-[10px] text-slate-600 font-semibold">CRICKET AUCTION</span>
-          <span className="text-[9px] text-slate-500 font-mono">
-            {isViewer ? 'Mode: Player Hub' : isTeamManager ? 'Mode: Franchise' : isAuctioneer ? 'Mode: Auctioneer' : 'Mode: Full Admin'}
+          <span className="font-mono text-[10px] text-slate-200 font-semibold tracking-wider">CRICKET ARENA</span>
+          <span className="text-[9px] text-slate-400 font-mono">
+            {isViewer ? 'Mode: Player Hub' : isTeamManager ? 'Mode: Franchise' : isAuctioneer ? 'Mode: Auctioneer' : hasAdmin ? 'Mode: Full Admin' : 'Mode: Spectator'}
           </span>
         </div>
-        <span className={`w-2.5 h-2.5 rounded-full ${
-          isViewer ? 'bg-emerald-500 shadow-emerald-500/50' : isTeamManager ? 'bg-yellow-500 shadow-yellow-500/50' : 'bg-amber-500 shadow-amber-500/50'
-        } shadow-sm`} title="Role Guard Active" />
+        <div className="flex items-center gap-1.5" title="SignalR Live Engine">
+          <span className="relative flex h-2.5 w-2.5">
+            <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
+              isLive ? 'bg-red-400' : 'bg-emerald-400'
+            }`} />
+            <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
+              isLive ? 'bg-red-500' : 'bg-emerald-500'
+            }`} />
+          </span>
+        </div>
       </div>
     </aside>
   );

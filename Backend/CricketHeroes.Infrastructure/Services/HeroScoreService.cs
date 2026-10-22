@@ -47,13 +47,16 @@ namespace CricketHeroes.Infrastructure.Services
                 query = query.Where(p => p.CountryId == countryId.Value);
             }
 
-            query = query.OrderByDescending(p => p.HeroScore != null ? p.HeroScore.TotalScore : 0);
+            query = query.OrderByDescending(p => p.Id);
 
-            var totalCount = await query.CountAsync(ct);
-            var players = await query
+            var allMatching = await query.ToListAsync(ct);
+            var totalCount = allMatching.Count;
+
+            var players = allMatching
+                .OrderByDescending(p => p.HeroScore?.TotalScore ?? 0)
                 .Skip((pagination.PageNumber - 1) * pagination.PageSize)
                 .Take(pagination.PageSize)
-                .ToListAsync(ct);
+                .ToList();
 
             var dtos = players.Select(p => new PlayerDto
             {

@@ -38,19 +38,41 @@ export const playerService = {
     return apiClient.get<PlayerRegistration[]>('/api/players/registrations/pending', { auctionId });
   },
 
-  async getRegistrations(auctionId?: number, params?: { status?: number; categoryId?: number }): Promise<ApiResponse<PlayerRegistration[]>> {
-    return apiClient.get<PlayerRegistration[]>('/api/players/registrations', { auctionId, ...params });
+  async getRegistrations(auctionId?: number, params?: { status?: number; categoryId?: number; pageSize?: number }): Promise<ApiResponse<PlayerRegistration[]>> {
+    return apiClient.get<PlayerRegistration[]>('/api/players/registrations', { auctionId, pageSize: 300, ...params });
   },
 
-  async approveRegistration(registrationId: number, categoryId: number, basePrice: number): Promise<ApiResponse<any>> {
-    return apiClient.post(`/api/players/registrations/${registrationId}/approve`, {
+  async approveRegistration(
+    registrationId: number,
+    categoryId?: number,
+    basePrice?: number,
+    setNumber?: number
+  ): Promise<ApiResponse<any>> {
+    return apiClient.post('/api/players/registrations/approve', {
+      registrationId,
+      isApproved: true,
       categoryId,
       basePrice,
+      finalBasePrice: basePrice,
+      setNumber,
     });
   },
 
   async rejectRegistration(registrationId: number, reason?: string): Promise<ApiResponse<any>> {
-    return apiClient.post(`/api/players/registrations/${registrationId}/reject`, { reason });
+    return apiClient.post('/api/players/registrations/approve', {
+      registrationId,
+      isApproved: false,
+      reason,
+    });
+  },
+
+  async bulkUpdateRegistrations(data: {
+    registrationIds: number[];
+    isApproved?: boolean;
+    categoryId?: number;
+    basePrice?: number;
+  }): Promise<ApiResponse<any>> {
+    return apiClient.post('/api/players/registrations/bulk-update', data);
   },
 
   async bulkRegisterPlayers(auctionId: number, playerIds: number[], categoryId: number, basePrice: number, setNumber: number = 1): Promise<ApiResponse<any>> {

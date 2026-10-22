@@ -48,9 +48,15 @@ export const MatchHubScreen: React.FC = () => {
         tournamentId,
       });
 
-      if (res.success && res.data) {
-        const list = Array.isArray(res.data) ? res.data : [];
-        setMatches(list);
+      if (res.success && res.data && res.data.length > 0) {
+        setMatches(res.data);
+      } else {
+        const allRes = await matchService.getMatches({});
+        if (allRes.success && allRes.data) {
+          setMatches(allRes.data);
+        } else {
+          setMatches([]);
+        }
       }
     } catch (err) {
       console.warn('Error loading matches:', err);
@@ -85,14 +91,11 @@ export const MatchHubScreen: React.FC = () => {
     }
   };
 
-  const handleLaunchScorer = async (match: MatchFixture) => {
-    const success = await matchService.launchScorer(match.id);
-    if (!success) {
-      navigation.navigate('MatchDetail', {
-        matchId: match.id,
-        title: `${match.team1Name} vs ${match.team2Name}`,
-      });
-    }
+  const handleLaunchScorer = (match: MatchFixture) => {
+    navigation.navigate('LiveScorer', {
+      matchId: match.id,
+      tournamentId,
+    });
   };
 
   // Filter matches into buckets
@@ -142,10 +145,10 @@ export const MatchHubScreen: React.FC = () => {
             </TouchableOpacity>
 
             <TouchableOpacity
-              onPress={() => matchService.launchCricketHeroes('/matches')}
+              onPress={() => matchService.launchScorer(navigation, undefined, tournamentId)}
               style={[styles.headerIconBtn, { backgroundColor: colors.accentMuted, borderColor: colors.primary }]}
             >
-              <AppIcon name="external-link" size={16} color={colors.primary} />
+              <AppIcon name="play" size={16} color={colors.primary} />
             </TouchableOpacity>
           </View>
         }
@@ -166,13 +169,13 @@ export const MatchHubScreen: React.FC = () => {
           </TouchableOpacity>
 
           <TouchableOpacity
-            onPress={() => matchService.launchCricketHeroes('/admin/matches')}
-            style={[styles.scorerActionPill, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}
+            onPress={() => navigation.navigate('LiveScorer', { tournamentId })}
+            style={[styles.scorerActionPill, { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' }]}
             activeOpacity={0.8}
           >
-            <AppIcon name="zap" size={14} color={colors.gold} style={{ marginRight: 6 }} />
-            <AppText variant="caption" weight="800" color={colors.textPrimary}>
-              CRICKETHEROES SCORER
+            <AppIcon name="zap" size={14} color="#1D4ED8" style={{ marginRight: 6 }} />
+            <AppText variant="caption" weight="800" color="#1D4ED8">
+              LIVE SCORER 🔴
             </AppText>
           </TouchableOpacity>
         </View>
@@ -358,27 +361,33 @@ export const MatchHubScreen: React.FC = () => {
                   </View>
                 ) : null}
 
-                {/* Card Action Button (Launches CricketHeroes Scorer) */}
-                <AppButton
-                  title={
-                    isLive
-                      ? 'LAUNCH CRICKETHEROES SCORER 🔴'
-                      : isCompleted
-                      ? 'VIEW SCORECARD 📊'
-                      : 'START SCORING IN CRICKETHEROES ⚡'
-                  }
-                  variant={isLive ? 'primary' : 'gold'}
-                  gradientColors={
-                    isLive
-                      ? ['#EF4444', '#DC2626', '#991B1B']
-                      : ['#EAB308', '#F59E0B', '#3B82F6', '#1D4ED8']
-                  }
-                  size="md"
-                  leftIcon={isLive ? 'activity' : 'zap'}
-                  rightIcon="external-link"
-                  onPress={() => handleLaunchScorer(item)}
-                  style={styles.cardActionBtn}
-                />
+                {/* Card Action Buttons (Match Detail Arena & Scorer) */}
+                <View style={styles.cardActionsRow}>
+                  <TouchableOpacity
+                    onPress={() => navigation.navigate('MatchDetail', { matchId: item.id, match: item })}
+                    style={[styles.scorecardActionBtn, { backgroundColor: '#EEF2FF', borderColor: '#C7D2FE' }]}
+                    activeOpacity={0.8}
+                  >
+                    <AppIcon name="activity" size={14} color="#4F46E5" style={{ marginRight: 6 }} />
+                    <AppText variant="caption" weight="800" color="#4F46E5">
+                      MATCH CENTER 🏟️
+                    </AppText>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    onPress={() => handleLaunchScorer(item)}
+                    style={[
+                      styles.scorerCardBtn,
+                      { backgroundColor: isLive ? '#EF4444' : colors.primary },
+                    ]}
+                    activeOpacity={0.8}
+                  >
+                    <AppIcon name={isLive ? 'zap' : 'play'} size={14} color="#FFFFFF" style={{ marginRight: 6 }} />
+                    <AppText variant="caption" weight="800" color="#FFFFFF">
+                      {isLive ? 'SCORER 🔴' : 'START SCORING ⚡'}
+                    </AppText>
+                  </TouchableOpacity>
+                </View>
               </AppCard>
             );
           }}
@@ -558,6 +567,31 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     borderRadius: borderRadius.md,
     marginBottom: spacing.md,
+  },
+  cardActionsRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  scorecardActionBtn: {
+    flex: 1.1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    borderRadius: borderRadius.lg,
+    borderWidth: 1.5,
+  },
+  scorerCardBtn: {
+    flex: 0.9,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    borderRadius: borderRadius.lg,
+    ...shadows.sm,
   },
   cardActionBtn: {
     ...shadows.sm,

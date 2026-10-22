@@ -102,8 +102,8 @@ export const ScreenContainer: React.FC<ScreenContainerProps> = ({
             styles.flexOne,
             {
               paddingHorizontal: padding,
-              paddingTop: spacing.md,
-              paddingBottom: hasTabBar ? 90 + insets.bottom : insets.bottom,
+              paddingTop: padding === 0 ? 0 : spacing.md,
+              paddingBottom: padding === 0 ? 0 : (hasTabBar ? 90 + insets.bottom : insets.bottom),
             },
             contentContainerStyle,
           ]}

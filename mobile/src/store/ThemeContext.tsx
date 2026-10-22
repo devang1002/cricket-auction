@@ -55,16 +55,9 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     await setThemeMode(newMode);
   };
 
-  const isDark = useMemo(() => {
-    if (mode === 'system') {
-      return systemColorScheme === 'dark';
-    }
-    return mode === 'dark';
-  }, [mode, systemColorScheme]);
-
-  const activeColors = useMemo(() => {
-    return isDark ? darkColors : lightColors;
-  }, [isDark]);
+  // User mandate: "not use dark mode colure only use light mode colure remove dark mode"
+  const isDark = false;
+  const activeColors = lightColors;
 
   const value = useMemo(
     () => ({

@@ -470,6 +470,7 @@ namespace CricketHeroes.API.Controllers
         public async Task<IActionResult> UpdateLiveBall([FromBody] UpdateLiveScoreDto request, CancellationToken ct)
         {
             var (userId, _) = User.GetUserInfo();
+            if (!userId.HasValue && request.ScorerUserId.HasValue) userId = request.ScorerUserId;
             var res = await _liveMatchService.UpdateLiveBallAsync(request, userId, ct);
             return res.Success ? Ok(res) : BadRequest(res);
         }
@@ -478,6 +479,7 @@ namespace CricketHeroes.API.Controllers
         public async Task<IActionResult> ChangeBowler([FromBody] ChangeBowlerDto request, CancellationToken ct)
         {
             var (userId, _) = User.GetUserInfo();
+            if (!userId.HasValue && request.ScorerUserId.HasValue) userId = request.ScorerUserId;
             var res = await _liveMatchService.ChangeBowlerAsync(request, userId, ct);
             return res.Success ? Ok(res) : BadRequest(res);
         }
@@ -486,6 +488,7 @@ namespace CricketHeroes.API.Controllers
         public async Task<IActionResult> ChangeBatsman([FromBody] ChangeBatsmanDto request, CancellationToken ct)
         {
             var (userId, _) = User.GetUserInfo();
+            if (!userId.HasValue && request.ScorerUserId.HasValue) userId = request.ScorerUserId;
             var res = await _liveMatchService.ChangeBatsmanAsync(request, userId, ct);
             return res.Success ? Ok(res) : BadRequest(res);
         }
@@ -518,6 +521,7 @@ namespace CricketHeroes.API.Controllers
         public async Task<IActionResult> EndInnings([FromBody] EndInningsDto request, CancellationToken ct)
         {
             var (userId, _) = User.GetUserInfo();
+            if (!userId.HasValue && request.ScorerUserId.HasValue) userId = request.ScorerUserId;
             var res = await _liveMatchService.EndInningsAsync(request, userId, ct);
             return res.Success ? Ok(res) : BadRequest(res);
         }
@@ -526,6 +530,7 @@ namespace CricketHeroes.API.Controllers
         public async Task<IActionResult> CompleteMatch([FromBody] CompleteMatchDto request, CancellationToken ct)
         {
             var (userId, _) = User.GetUserInfo();
+            if (!userId.HasValue && request.ScorerUserId.HasValue) userId = request.ScorerUserId;
             var res = await _liveMatchService.CompleteMatchAsync(request, userId, ct);
             return res.Success ? Ok(res) : BadRequest(res);
         }

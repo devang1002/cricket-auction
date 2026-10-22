@@ -151,18 +151,18 @@ export const BallDirectionWheel: React.FC<BallDirectionWheelProps> = ({
   const arrowLength = 95;
 
   return (
-    <div className="glass-panel bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-3.5 shadow-lg">
+    <div className="glass-panel bg-white/95 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3.5 shadow-lg">
       {/* Header & Controls */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-teal-500/10 text-teal-400 border border-teal-500/20">
+          <div className="p-1.5 rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20">
             <Compass className="w-4 h-4" />
           </div>
           <div>
-            <span className="text-xs font-black text-white uppercase tracking-wider block font-mono">
+            <span className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider block font-mono">
               Ball Direction & Wagon Wheel Sector:
             </span>
-            <span className="text-[10px] text-slate-400 font-mono">
+            <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
               Select moving ball direction (8 main sectors)
             </span>
           </div>
@@ -172,7 +172,7 @@ export const BallDirectionWheel: React.FC<BallDirectionWheelProps> = ({
           <button
             type="button"
             onClick={() => setShowGroundGraphic(!showGroundGraphic)}
-            className="px-2.5 py-1 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-[11px] font-mono font-bold text-slate-300 transition flex items-center gap-1 cursor-pointer"
+            className="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-950 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-800 text-[11px] font-mono font-bold text-slate-700 dark:text-slate-300 transition flex items-center gap-1 cursor-pointer"
           >
             <Eye className="w-3 h-3" />
             <span>{showGroundGraphic ? 'Hide Field' : 'Show Field'}</span>
@@ -183,7 +183,7 @@ export const BallDirectionWheel: React.FC<BallDirectionWheelProps> = ({
               type="button"
               disabled={disabled}
               onClick={() => onSelectDirection(null)}
-              className="px-2.5 py-1 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 text-[11px] font-mono font-bold transition flex items-center gap-1 cursor-pointer"
+              className="px-2.5 py-1 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-[11px] font-mono font-bold transition flex items-center gap-1 cursor-pointer"
               title="Clear selection"
             >
               <X className="w-3 h-3" />
@@ -201,10 +201,10 @@ export const BallDirectionWheel: React.FC<BallDirectionWheelProps> = ({
           <div className="flex items-center gap-2.5">
             <span className="text-lg">{selectedDirection.arrowSymbol}</span>
             <div>
-              <span className="text-xs font-black text-white font-mono">
+              <span className="text-xs font-black text-slate-900 dark:text-white font-mono">
                 Shot Towards: <span className={selectedDirection.textClass}>{selectedDirection.label}</span>
               </span>
-              <span className="text-[10px] text-slate-400 ml-2 font-mono">
+              <span className="text-[10px] text-slate-500 dark:text-slate-400 ml-2 font-mono">
                 ({selectedDirection.angle}° Angle Sector)
               </span>
             </div>
@@ -214,7 +214,7 @@ export const BallDirectionWheel: React.FC<BallDirectionWheelProps> = ({
           </span>
         </div>
       ) : (
-        <div className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] text-slate-400 font-mono flex items-center justify-between">
+        <div className="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-400 font-mono flex items-center justify-between">
           <span>Optional: Tap a direction below to attach shot sector to the ball.</span>
           <span className="text-[10px] font-mono text-slate-500">8 Sectors Available</span>
         </div>
@@ -222,7 +222,7 @@ export const BallDirectionWheel: React.FC<BallDirectionWheelProps> = ({
 
       {/* Interactive Cricket Ground SVG Visual (Exact match of the user's diagram) */}
       {showGroundGraphic && (
-        <div className="relative flex items-center justify-center p-2 bg-gradient-to-b from-teal-950/20 via-slate-950/50 to-teal-950/20 rounded-2xl border border-slate-800 overflow-hidden">
+        <div className="relative flex items-center justify-center p-2 bg-slate-100/70 dark:bg-gradient-to-b dark:from-teal-950/20 dark:via-slate-950/50 dark:to-teal-950/20 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
           <svg
             viewBox="0 0 320 320"
             className="w-64 h-64 sm:w-72 sm:h-72 max-w-full drop-shadow-2xl select-none"
@@ -415,8 +415,8 @@ export const BallDirectionWheel: React.FC<BallDirectionWheelProps> = ({
               onClick={() => onSelectDirection(isSelected ? null : dir)}
               className={`p-2.5 rounded-xl font-mono font-bold text-xs flex items-center justify-between transition-all active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer border ${
                 isSelected
-                  ? `${dir.bgClass} text-slate-950 border-white shadow-lg scale-[1.02] font-black`
-                  : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-teal-500/50 hover:bg-slate-900'
+                  ? `${dir.bgClass} text-slate-950 border-teal-500 shadow-lg scale-[1.02] font-black`
+                  : 'bg-white hover:bg-slate-50 dark:bg-slate-950 dark:hover:bg-slate-900 text-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-teal-500/50 shadow-xs'
               }`}
             >
               <div className="flex items-center gap-1.5 truncate">
@@ -431,7 +431,7 @@ export const BallDirectionWheel: React.FC<BallDirectionWheelProps> = ({
                   className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono ${
                     isSelected
                       ? 'bg-black/20 text-slate-950 font-black'
-                      : 'bg-slate-900 text-slate-400'
+                      : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400'
                   }`}
                 >
                   {dir.angle}°

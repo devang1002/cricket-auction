@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { User, UserRoleType, AuthResponse, ApiResponse } from '../types';
 import { authService, LoginDto, SignupDto } from '../services/api/authService';
 import { storageService } from '../services/storage/storageService';
@@ -48,7 +48,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const login = async (credentials: LoginDto): Promise<ApiResponse<AuthResponse>> => {
+  const login = useCallback(async (credentials: LoginDto): Promise<ApiResponse<AuthResponse>> => {
     try {
       const res = await authService.login(credentials);
       if (res.success && res.data) {
@@ -62,9 +62,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         message: err?.message || 'Login failed',
       };
     }
-  };
+  }, []);
 
-  const signup = async (data: SignupDto): Promise<ApiResponse<AuthResponse>> => {
+  const signup = useCallback(async (data: SignupDto): Promise<ApiResponse<AuthResponse>> => {
     try {
       const res = await authService.signup(data);
       if (res.success && res.data) {
@@ -78,15 +78,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         message: err?.message || 'Signup failed',
       };
     }
-  };
+  }, []);
 
-  const logout = async () => {
+  const logout = useCallback(async () => {
     await authService.logout();
     setToken(null);
     setUser(null);
-  };
+  }, []);
 
-  const refreshUser = async () => {
+  const refreshUser = useCallback(async () => {
     try {
       const res = await authService.getCurrentUser();
       if (res.success && res.data) {
@@ -96,7 +96,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } catch (err) {
       console.warn('Failed to refresh user:', err);
     }
-  };
+  }, []);
 
   const userRole = user?.roleType ?? UserRoleType.Viewer;
   const isSuperAdmin = userRole === UserRoleType.SuperAdmin;
@@ -105,25 +105,42 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const isTeamManager = userRole === UserRoleType.TeamManager;
   const isViewer = userRole === UserRoleType.Viewer;
 
+  const contextValue = useMemo(
+    () => ({
+      user,
+      token,
+      isAuthenticated: !!token && !!user,
+      isLoading,
+      userRole,
+      isAdmin,
+      isSuperAdmin,
+      isAuctioneer,
+      isTeamManager,
+      isViewer,
+      login,
+      signup,
+      logout,
+      refreshUser,
+    }),
+    [
+      user,
+      token,
+      isLoading,
+      userRole,
+      isAdmin,
+      isSuperAdmin,
+      isAuctioneer,
+      isTeamManager,
+      isViewer,
+      login,
+      signup,
+      logout,
+      refreshUser,
+    ]
+  );
+
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        token,
-        isAuthenticated: !!token && !!user,
-        isLoading,
-        userRole,
-        isAdmin,
-        isSuperAdmin,
-        isAuctioneer,
-        isTeamManager,
-        isViewer,
-        login,
-        signup,
-        logout,
-        refreshUser,
-      }}
-    >
+    <AuthContext.Provider value={contextValue}>
       {children}
     </AuthContext.Provider>
   );

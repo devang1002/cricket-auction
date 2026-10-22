@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   StyleSheet,
@@ -25,18 +25,21 @@ import {
 import { seasonService } from '../../services/api/seasonService';
 import { teamService } from '../../services/api/teamService';
 import { playerService } from '../../services/api/playerService';
+import { auctionService } from '../../services/api/auctionService';
 import { useTheme } from '../../store/ThemeContext';
 import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { borderRadius } from '../../theme/borderRadius';
 import { shadows } from '../../theme/shadows';
-import { Season, SeasonStatus, Team, PlayerRegistration } from '../../types';
+import { Season, SeasonStatus, Team, PlayerRegistration, Auction } from '../../types';
 import { formatCurrency } from '../../utils/currencyFormatter';
 import { formatDate } from '../../utils/dateUtils';
 
 interface SeasonExtended extends Season {
   teamsCount?: number;
+  pendingTeamsCount?: number;
   playersCount?: number;
+  auctionId?: number;
 }
 
 export const SeasonManagementScreen: React.FC = () => {
@@ -46,6 +49,10 @@ export const SeasonManagementScreen: React.FC = () => {
   const [seasons, setSeasons] = useState<SeasonExtended[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+
+  // Search & Status Filter
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'UPCOMING' | 'DRAFT' | 'COMPLETED'>('ALL');
 
   // Season Modal State
   const [modalVisible, setModalVisible] = useState(false);
@@ -67,32 +74,54 @@ export const SeasonManagementScreen: React.FC = () => {
 
   const loadSeasonsData = useCallback(async () => {
     try {
-      const [seasonRes, teamsRes, playersRes] = await Promise.all([
+      const [seasonRes, teamsRes, auctionsRes, playersRes] = await Promise.all([
         seasonService.getSeasons(),
-        teamService.getTeams(),
-        playerService.getRegistrations(),
+        teamService.getTeams({ pageSize: 100 }),
+        auctionService.getAuctions(),
+        playerService.getRegistrations(undefined, { pageSize: 300 }),
       ]);
 
       let seasonList: Season[] = [];
       if (seasonRes.success && seasonRes.data) {
         seasonList = Array.isArray(seasonRes.data)
           ? seasonRes.data
-          : (seasonRes.data as any)?.items || [];
+          : (seasonRes.data as any)?.items || (seasonRes.data as any)?.data || [];
       }
 
       const allTeams: Team[] = (teamsRes.success && teamsRes.data)
-        ? (Array.isArray(teamsRes.data) ? teamsRes.data : (teamsRes.data as any)?.items || [])
+        ? (Array.isArray(teamsRes.data) ? teamsRes.data : (teamsRes.data as any)?.items || (teamsRes.data as any)?.data || [])
+        : [];
+
+      const allAuctions: Auction[] = (auctionsRes.success && auctionsRes.data)
+        ? (Array.isArray(auctionsRes.data) ? auctionsRes.data : (auctionsRes.data as any)?.items || (auctionsRes.data as any)?.data || [])
         : [];
 
       const allRegistrations: PlayerRegistration[] = (playersRes.success && playersRes.data)
-        ? (Array.isArray(playersRes.data) ? playersRes.data : (playersRes.data as any)?.items || [])
+        ? (Array.isArray(playersRes.data) ? playersRes.data : (playersRes.data as any)?.items || (playersRes.data as any)?.data || [])
         : [];
 
-      const enriched: SeasonExtended[] = seasonList.map((s) => ({
-        ...s,
-        teamsCount: allTeams.filter((t) => t.seasonId === s.id).length,
-        playersCount: allRegistrations.length, // or season-filtered registrations
-      }));
+      const enriched: SeasonExtended[] = seasonList.map((s) => {
+        const seasonTeams = allTeams.filter((t) => t.seasonId === s.id);
+        const pendingCount = seasonTeams.filter((t) => !t.status).length;
+        const matchedAuction = allAuctions.find((a) => a.seasonId === s.id);
+
+        let playerCount = 0;
+        if (matchedAuction && matchedAuction.registeredPlayersCount !== undefined && matchedAuction.registeredPlayersCount !== null) {
+          playerCount = matchedAuction.registeredPlayersCount;
+        } else if (matchedAuction) {
+          playerCount = allRegistrations.filter((r) => r.auctionId === matchedAuction.id).length;
+        } else {
+          playerCount = (s as any).playersCount || 0;
+        }
+
+        return {
+          ...s,
+          teamsCount: seasonTeams.length > 0 ? seasonTeams.length : (s.teamsCount || 0),
+          pendingTeamsCount: pendingCount,
+          playersCount: playerCount,
+          auctionId: matchedAuction?.id,
+        };
+      });
 
       setSeasons(enriched);
     } catch (err) {
@@ -116,8 +145,8 @@ export const SeasonManagementScreen: React.FC = () => {
     setEndDate(new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0]);
     setRegStartDate(new Date().toISOString().split('T')[0]);
     setRegEndDate(new Date(Date.now() + 15 * 86400000).toISOString().split('T')[0]);
-    setEntryFee('2000');
-    setDefaultPurse('100000000');
+    setEntryFee('0');
+    setDefaultPurse('1000000000');
     setStatus(SeasonStatus.Active);
     setFormErrors({});
     setModalVisible(true);
@@ -125,15 +154,15 @@ export const SeasonManagementScreen: React.FC = () => {
 
   const handleOpenEditModal = (season: Season) => {
     setEditingSeason(season);
-    setName(season.name);
-    setCode(season.code);
+    setName(season.name || '');
+    setCode(season.code || '');
     setDescription(season.description || '');
     setStartDate(season.startDate ? season.startDate.split('T')[0] : '');
     setEndDate(season.endDate ? season.endDate.split('T')[0] : '');
     setRegStartDate(season.registrationStartDate ? season.registrationStartDate.split('T')[0] : '');
     setRegEndDate(season.registrationEndDate ? season.registrationEndDate.split('T')[0] : '');
-    setEntryFee(season.franchiseRegistrationFee ? season.franchiseRegistrationFee.toString() : '0');
-    setDefaultPurse(season.franchiseDefaultPurse ? season.franchiseDefaultPurse.toString() : '100000000');
+    setEntryFee(season.franchiseRegistrationFee !== undefined ? season.franchiseRegistrationFee.toString() : '0');
+    setDefaultPurse(season.franchiseDefaultPurse ? season.franchiseDefaultPurse.toString() : '1000000000');
     setStatus(season.status);
     setFormErrors({});
     setModalVisible(true);
@@ -143,8 +172,8 @@ export const SeasonManagementScreen: React.FC = () => {
     const errors: Record<string, string> = {};
     if (!name.trim()) errors.name = 'Season name is required';
     if (!code.trim()) errors.code = 'Tournament code is required';
-    if (!startDate.trim()) errors.startDate = 'Start date is required';
-    if (!endDate.trim()) errors.endDate = 'End date is required';
+    if (!startDate.trim()) errors.startDate = 'Start date is required (YYYY-MM-DD)';
+    if (!endDate.trim()) errors.endDate = 'End date is required (YYYY-MM-DD)';
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -156,14 +185,14 @@ export const SeasonManagementScreen: React.FC = () => {
     try {
       const payload = {
         name: name.trim(),
-        code: code.trim(),
+        code: code.trim().toUpperCase(),
         description: description.trim(),
         startDate: new Date(startDate).toISOString(),
         endDate: new Date(endDate).toISOString(),
         registrationStartDate: regStartDate ? new Date(regStartDate).toISOString() : undefined,
         registrationEndDate: regEndDate ? new Date(regEndDate).toISOString() : undefined,
         franchiseRegistrationFee: parseFloat(entryFee) || 0,
-        franchiseDefaultPurse: parseFloat(defaultPurse) || 100000000,
+        franchiseDefaultPurse: parseFloat(defaultPurse) || 1000000000,
         status,
       };
 
@@ -223,20 +252,51 @@ export const SeasonManagementScreen: React.FC = () => {
   const getStatusBadge = (st: SeasonStatus) => {
     switch (st) {
       case SeasonStatus.Active:
-        return { label: 'ACTIVE', color: colors.success, bgColor: colors.successLight };
+        return { label: 'ACTIVE', color: '#059669', bgColor: '#ECFDF5' };
       case SeasonStatus.Upcoming:
-        return { label: 'UPCOMING', color: colors.info, bgColor: colors.infoLight };
+        return { label: 'UPCOMING', color: '#2563EB', bgColor: '#EFF6FF' };
       case SeasonStatus.Completed:
-        return { label: 'COMPLETED', color: colors.textSecondary, bgColor: colors.backgroundSecondary };
+        return { label: 'COMPLETED', color: '#64748B', bgColor: '#F1F5F9' };
       default:
-        return { label: 'DRAFT', color: colors.warning, bgColor: colors.warningLight };
+        return { label: 'DRAFT', color: '#D97706', bgColor: '#FFFBEB' };
     }
   };
 
-  const isRegOpen = (season: Season) => {
-    if (!season.registrationStartDate || !season.registrationEndDate) return false;
+  const getRegistrationStatus = (regStart?: string, regEnd?: string) => {
+    if (!regStart || !regEnd) {
+      return {
+        label: 'REGISTRATION NOT SET',
+        color: '#64748B',
+        bgColor: '#F1F5F9',
+        isOpen: false,
+      };
+    }
     const now = new Date();
-    return now >= new Date(season.registrationStartDate) && now <= new Date(season.registrationEndDate);
+    const start = new Date(regStart);
+    const end = new Date(regEnd);
+
+    if (now < start) {
+      return {
+        label: '⏳ REGISTRATION UPCOMING',
+        color: '#2563EB',
+        bgColor: '#EFF6FF',
+        isOpen: false,
+      };
+    } else if (now >= start && now <= end) {
+      return {
+        label: '🟢 REGISTRATION OPEN',
+        color: '#059669',
+        bgColor: '#ECFDF5',
+        isOpen: true,
+      };
+    } else {
+      return {
+        label: '🔴 REGISTRATION CLOSED',
+        color: '#DC2626',
+        bgColor: '#FEF2F2',
+        isOpen: false,
+      };
+    }
   };
 
   const seasonStatusOptions = [
@@ -245,6 +305,29 @@ export const SeasonManagementScreen: React.FC = () => {
     { label: 'Draft', value: SeasonStatus.Draft },
     { label: 'Completed', value: SeasonStatus.Completed },
   ];
+
+  // Filtering
+  const filteredSeasons = useMemo(() => {
+    return seasons.filter((s) => {
+      const q = searchQuery.toLowerCase().trim();
+      if (q) {
+        const matchName = s.name.toLowerCase().includes(q);
+        const matchCode = s.code && s.code.toLowerCase().includes(q);
+        const matchDesc = s.description && s.description.toLowerCase().includes(q);
+        if (!matchName && !matchCode && !matchDesc) return false;
+      }
+      if (statusFilter === 'ACTIVE') return s.status === SeasonStatus.Active;
+      if (statusFilter === 'UPCOMING') return s.status === SeasonStatus.Upcoming;
+      if (statusFilter === 'DRAFT') return s.status === SeasonStatus.Draft;
+      if (statusFilter === 'COMPLETED') return s.status === SeasonStatus.Completed;
+      return true;
+    });
+  }, [seasons, searchQuery, statusFilter]);
+
+  const activeCount = useMemo(() => seasons.filter((s) => s.status === SeasonStatus.Active).length, [seasons]);
+  const upcomingCount = useMemo(() => seasons.filter((s) => s.status === SeasonStatus.Upcoming).length, [seasons]);
+  const draftCount = useMemo(() => seasons.filter((s) => s.status === SeasonStatus.Draft).length, [seasons]);
+  const completedCount = useMemo(() => seasons.filter((s) => s.status === SeasonStatus.Completed).length, [seasons]);
 
   return (
     <ScreenContainer scrollable={false} padding={0} backgroundColor={colors.background}>
@@ -263,27 +346,114 @@ export const SeasonManagementScreen: React.FC = () => {
       <View style={styles.topActionBar}>
         <View style={styles.totalBadge}>
           <AppIcon name="trophy" size={16} color={colors.accent} />
-          <AppText variant="caption" weight="700" color={colors.accent} style={styles.totalText}>
+          <AppText variant="caption" weight="800" color={colors.accent} style={styles.totalText}>
             {seasons.length} TOURNAMENTS
           </AppText>
         </View>
 
-        <AppButton
-          title="+ Create New Season"
-          variant="gold"
-          size="sm"
+        <TouchableOpacity
+          style={styles.createSeasonBtn}
           onPress={handleOpenCreateModal}
-          leftIcon="plus"
-          fullWidth={false}
-          style={styles.createBtn}
+          activeOpacity={0.8}
+        >
+          <AppIcon name="plus" size={16} color="#000000" />
+          <AppText variant="caption" weight="800" color="#000000">
+            Create Season
+          </AppText>
+        </TouchableOpacity>
+      </View>
+
+      {/* Search Bar */}
+      <View style={styles.searchContainer}>
+        <AppInput
+          placeholder="Search tournaments by name or code..."
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          leftIcon="search"
+          clearable
+          containerStyle={styles.searchBar}
         />
+      </View>
+
+      {/* Filter Pills */}
+      <View style={styles.filterSection}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterPillsContainer}
+        >
+          <TouchableOpacity
+            style={[styles.filterChip, statusFilter === 'ALL' && styles.filterChipActive]}
+            onPress={() => setStatusFilter('ALL')}
+          >
+            <AppText
+              variant="caption"
+              weight="700"
+              color={statusFilter === 'ALL' ? colors.accent : colors.textSecondary}
+            >
+              ALL ({seasons.length})
+            </AppText>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.filterChip, statusFilter === 'ACTIVE' && styles.filterChipActive]}
+            onPress={() => setStatusFilter('ACTIVE')}
+          >
+            <AppText
+              variant="caption"
+              weight="700"
+              color={statusFilter === 'ACTIVE' ? '#059669' : colors.textSecondary}
+            >
+              ACTIVE ({activeCount})
+            </AppText>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.filterChip, statusFilter === 'UPCOMING' && styles.filterChipActive]}
+            onPress={() => setStatusFilter('UPCOMING')}
+          >
+            <AppText
+              variant="caption"
+              weight="700"
+              color={statusFilter === 'UPCOMING' ? '#2563EB' : colors.textSecondary}
+            >
+              UPCOMING ({upcomingCount})
+            </AppText>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.filterChip, statusFilter === 'DRAFT' && styles.filterChipActive]}
+            onPress={() => setStatusFilter('DRAFT')}
+          >
+            <AppText
+              variant="caption"
+              weight="700"
+              color={statusFilter === 'DRAFT' ? '#D97706' : colors.textSecondary}
+            >
+              DRAFT ({draftCount})
+            </AppText>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.filterChip, statusFilter === 'COMPLETED' && styles.filterChipActive]}
+            onPress={() => setStatusFilter('COMPLETED')}
+          >
+            <AppText
+              variant="caption"
+              weight="700"
+              color={statusFilter === 'COMPLETED' ? '#64748B' : colors.textSecondary}
+            >
+              COMPLETED ({completedCount})
+            </AppText>
+          </TouchableOpacity>
+        </ScrollView>
       </View>
 
       {loading ? (
         <AppLoader message="Loading tournament operations..." />
       ) : (
         <FlatList
-          data={seasons}
+          data={filteredSeasons}
           keyExtractor={(item) => item.id.toString()}
           contentContainerStyle={[styles.listContent, { paddingBottom: 60 }]}
           refreshing={refreshing}
@@ -293,7 +463,8 @@ export const SeasonManagementScreen: React.FC = () => {
           }}
           renderItem={({ item }) => {
             const statusBadge = getStatusBadge(item.status);
-            const regActive = isRegOpen(item);
+            const regStatus = getRegistrationStatus(item.registrationStartDate, item.registrationEndDate);
+            const hasPendingTeams = (item.pendingTeamsCount || 0) > 0;
 
             return (
               <AppCard variant="elevated" padding={spacing.lg} style={styles.seasonCard}>
@@ -313,7 +484,7 @@ export const SeasonManagementScreen: React.FC = () => {
                   />
                 </View>
 
-                {/* Season Title */}
+                {/* Season Title & Description */}
                 <AppText variant="h2" color={colors.textPrimary} weight="800" style={styles.seasonTitle}>
                   {item.name}
                 </AppText>
@@ -324,30 +495,59 @@ export const SeasonManagementScreen: React.FC = () => {
                   </AppText>
                 ) : null}
 
-                {/* Tournament Financials Box */}
-                <View style={styles.metricsBox}>
-                  <View style={styles.metricItem}>
-                    <AppText variant="caption" color={colors.textSecondary}>
-                      Franchise Entry Fee:
+                {/* 2x2 Financials & Capacity Grid */}
+                <View style={styles.metricsGrid}>
+                  <View style={styles.metricCard}>
+                    <AppText variant="caption" color={colors.textMuted} weight="700" style={styles.metricLabel}>
+                      FRANCHISE ENTRY FEE
                     </AppText>
-                    <AppText variant="subtitle2" weight="800" color={colors.goldDark}>
-                      {formatCurrency(item.franchiseRegistrationFee || 0)}
+                    <AppText variant="subtitle1" weight="800" color={colors.goldDark}>
+                      {item.franchiseRegistrationFee !== undefined && Number(item.franchiseRegistrationFee) > 0
+                        ? formatCurrency(Number(item.franchiseRegistrationFee))
+                        : 'Free Entry (₹0)'}
                     </AppText>
                   </View>
 
-                  <View style={styles.metricItem}>
-                    <AppText variant="caption" color={colors.textSecondary}>
-                      Default Franchise Purse:
+                  <View style={styles.metricCard}>
+                    <AppText variant="caption" color={colors.textMuted} weight="700" style={styles.metricLabel}>
+                      DEFAULT PURSE
                     </AppText>
-                    <AppText variant="subtitle2" weight="800" color={colors.successDark}>
-                      {formatCurrency(item.franchiseDefaultPurse || 100000000)}
+                    <AppText variant="subtitle1" weight="800" color="#059669">
+                      {formatCurrency(item.franchiseDefaultPurse || 1000000000)}
+                    </AppText>
+                  </View>
+
+                  <View style={styles.metricCard}>
+                    <AppText variant="caption" color={colors.textMuted} weight="700" style={styles.metricLabel}>
+                      FRANCHISES
+                    </AppText>
+                    <View style={styles.metricValueWithBadge}>
+                      <AppText variant="subtitle1" weight="800" color={colors.textPrimary}>
+                        {item.teamsCount || 0} Teams
+                      </AppText>
+                      {hasPendingTeams && (
+                        <View style={styles.pendingMiniBadge}>
+                          <AppText variant="caption" weight="800" color="#D97706" style={{ fontSize: 9 }}>
+                            {item.pendingTeamsCount} PENDING
+                          </AppText>
+                        </View>
+                      )}
+                    </View>
+                  </View>
+
+                  <View style={styles.metricCard}>
+                    <AppText variant="caption" color={colors.textMuted} weight="700" style={styles.metricLabel}>
+                      AUCTION POOL
+                    </AppText>
+                    <AppText variant="subtitle1" weight="800" color={colors.textPrimary}>
+                      {item.playersCount || 0} Players
                     </AppText>
                   </View>
                 </View>
 
                 {/* Tournament Dates */}
                 <View style={styles.datesRow}>
-                  <AppIcon name="calendar" size={14} color={colors.textSecondary} />
+                  <AppIcon name="calendar" size={14} color={colors.accent} />
                   <AppText variant="caption" color={colors.textSecondary} style={styles.datesLabel}>
                     Tournament Dates:
                   </AppText>
@@ -359,31 +559,34 @@ export const SeasonManagementScreen: React.FC = () => {
                 {/* Registration Window Box */}
                 <View style={styles.regWindowBox}>
                   <View style={styles.regTopRow}>
-                    <AppText variant="caption" weight="700" color={colors.textMuted}>
-                      REGISTRATION WINDOW
-                    </AppText>
+                    <View style={styles.regTitleGroup}>
+                      <AppIcon name="clock" size={13} color={colors.textMuted} />
+                      <AppText variant="caption" weight="800" color={colors.textMuted} style={styles.regWindowHeader}>
+                        REGISTRATION WINDOW
+                      </AppText>
+                    </View>
                     <Badge
-                      label={regActive ? 'REGISTRATION OPEN' : 'REGISTRATION CLOSED'}
-                      color={regActive ? colors.success : colors.danger}
-                      bgColor={regActive ? colors.successLight : colors.dangerLight}
+                      label={regStatus.label}
+                      color={regStatus.color}
+                      bgColor={regStatus.bgColor}
                       size="sm"
                     />
                   </View>
 
                   <View style={styles.regDatesRow}>
-                    <AppText variant="caption" weight="600" color={colors.textPrimary}>
-                      {item.registrationStartDate ? formatDate(item.registrationStartDate) : 'Not set'}
+                    <AppText variant="caption" weight="700" color={colors.textPrimary}>
+                      {item.registrationStartDate ? formatDate(item.registrationStartDate) : 'Not Set'}
                     </AppText>
                     <AppText variant="caption" color={colors.textMuted} style={styles.toText}>
                       to
                     </AppText>
-                    <AppText variant="caption" weight="600" color={colors.textPrimary}>
-                      {item.registrationEndDate ? formatDate(item.registrationEndDate) : 'Not set'}
+                    <AppText variant="caption" weight="700" color={colors.textPrimary}>
+                      {item.registrationEndDate ? formatDate(item.registrationEndDate) : 'Not Set'}
                     </AppText>
                   </View>
                 </View>
 
-                {/* Franchises & Players Quick Jump Chips */}
+                {/* In-Place Operations Hub Jump Tiles */}
                 <View style={styles.chipsRow}>
                   <TouchableOpacity
                     onPress={() =>
@@ -393,15 +596,28 @@ export const SeasonManagementScreen: React.FC = () => {
                         initialTab: 'franchises',
                       })
                     }
-                    style={styles.entityChip}
+                    style={[
+                      styles.entityChip,
+                      hasPendingTeams && styles.entityChipPending,
+                    ]}
+                    activeOpacity={0.7}
                   >
                     <View style={styles.entityIconBox}>
-                      <AppIcon name="shield" size={14} color={colors.accent} />
+                      <AppIcon name="shield" size={16} color={hasPendingTeams ? '#D97706' : colors.accent} />
                     </View>
                     <View style={styles.entityInfo}>
-                      <AppText variant="caption" color={colors.textMuted} weight="700">
-                        FRANCHISES
-                      </AppText>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <AppText variant="caption" color={colors.textMuted} weight="800" style={{ fontSize: 10 }}>
+                          FRANCHISES
+                        </AppText>
+                        {hasPendingTeams && (
+                          <View style={styles.pendingBadgePill}>
+                            <AppText variant="caption" weight="800" color="#D97706" style={{ fontSize: 9 }}>
+                              {item.pendingTeamsCount} NEW
+                            </AppText>
+                          </View>
+                        )}
+                      </View>
                       <AppText variant="subtitle2" weight="800" color={colors.textPrimary}>
                         {item.teamsCount || 0} Teams
                       </AppText>
@@ -418,41 +634,45 @@ export const SeasonManagementScreen: React.FC = () => {
                       })
                     }
                     style={styles.entityChip}
+                    activeOpacity={0.7}
                   >
-                    <View style={[styles.entityIconBox, { backgroundColor: colors.successLight }]}>
-                      <AppIcon name="users" size={14} color={colors.success} />
+                    <View style={[styles.entityIconBox, { backgroundColor: '#ECFDF5' }]}>
+                      <AppIcon name="users" size={16} color="#059669" />
                     </View>
                     <View style={styles.entityInfo}>
-                      <AppText variant="caption" color={colors.textMuted} weight="700">
+                      <AppText variant="caption" color={colors.textMuted} weight="800" style={{ fontSize: 10 }}>
                         PLAYERS POOL
                       </AppText>
                       <AppText variant="subtitle2" weight="800" color={colors.textPrimary}>
                         {item.playersCount || 0} Players
                       </AppText>
                     </View>
-                    <AppIcon name="arrow-right" size={14} color={colors.success} />
+                    <AppIcon name="arrow-right" size={14} color="#059669" />
                   </TouchableOpacity>
                 </View>
 
-                {/* Bottom Card Actions */}
+                {/* Bottom Card Actions Row */}
                 <View style={styles.cardActionsRow}>
-                  <AppButton
-                    title="Manage Season Hub"
-                    variant="primary"
-                    size="sm"
+                  <TouchableOpacity
+                    style={styles.hubActionBtn}
                     onPress={() =>
                       navigation.navigate('SeasonHub', {
                         seasonId: item.id,
                         seasonName: item.name,
                       })
                     }
-                    leftIcon="eye"
-                    style={styles.hubBtn}
-                  />
+                    activeOpacity={0.8}
+                  >
+                    <AppIcon name="eye" size={16} color="#FFFFFF" />
+                    <AppText variant="subtitle2" weight="800" color="#FFFFFF">
+                      Manage Season Hub
+                    </AppText>
+                  </TouchableOpacity>
 
                   <TouchableOpacity
                     onPress={() => handleOpenEditModal(item)}
                     style={styles.iconActionBtn}
+                    accessibilityLabel="Edit Season"
                   >
                     <AppIcon name="edit" size={18} color={colors.textSecondary} />
                   </TouchableOpacity>
@@ -460,8 +680,9 @@ export const SeasonManagementScreen: React.FC = () => {
                   <TouchableOpacity
                     onPress={() => handleDeleteSeason(item)}
                     style={[styles.iconActionBtn, styles.deleteActionBtn]}
+                    accessibilityLabel="Delete Season"
                   >
-                    <AppIcon name="trash-2" size={18} color={colors.danger} />
+                    <AppIcon name="trash-2" size={18} color="#DC2626" />
                   </TouchableOpacity>
                 </View>
               </AppCard>
@@ -472,7 +693,7 @@ export const SeasonManagementScreen: React.FC = () => {
               icon="trophy"
               title="No Seasons Found"
               description="Create your first tournament season to configure purse budgets, teams and auctions."
-              actionTitle="+ Create Season"
+              actionTitle="Create Season"
               onActionPress={handleOpenCreateModal}
             />
           }
@@ -508,7 +729,7 @@ export const SeasonManagementScreen: React.FC = () => {
       >
         <AppInput
           label="Season / Tournament Name"
-          placeholder="e.g. KPL_DIWALI_2026"
+          placeholder="e.g. Premier Cricket League 2027"
           value={name}
           onChangeText={setName}
           error={formErrors.name}
@@ -517,7 +738,7 @@ export const SeasonManagementScreen: React.FC = () => {
 
         <AppInput
           label="Season Code"
-          placeholder="e.g. D_2026"
+          placeholder="e.g. PCL-2027"
           value={code}
           onChangeText={setCode}
           error={formErrors.code}
@@ -537,7 +758,7 @@ export const SeasonManagementScreen: React.FC = () => {
           <View style={styles.flexHalf}>
             <AppInput
               label="Start Date (YYYY-MM-DD)"
-              placeholder="2026-11-07"
+              placeholder="2027-03-15"
               value={startDate}
               onChangeText={setStartDate}
               error={formErrors.startDate}
@@ -548,7 +769,7 @@ export const SeasonManagementScreen: React.FC = () => {
           <View style={styles.flexHalf}>
             <AppInput
               label="End Date (YYYY-MM-DD)"
-              placeholder="2027-11-14"
+              placeholder="2027-05-30"
               value={endDate}
               onChangeText={setEndDate}
               error={formErrors.endDate}
@@ -562,7 +783,7 @@ export const SeasonManagementScreen: React.FC = () => {
           <View style={styles.flexHalf}>
             <AppInput
               label="Reg. Open Date"
-              placeholder="2026-10-05"
+              placeholder="2027-02-13"
               value={regStartDate}
               onChangeText={setRegStartDate}
               leftIcon="clock"
@@ -571,7 +792,7 @@ export const SeasonManagementScreen: React.FC = () => {
           <View style={styles.flexHalf}>
             <AppInput
               label="Reg. Close Date"
-              placeholder="2026-10-07"
+              placeholder="2027-03-13"
               value={regEndDate}
               onChangeText={setRegEndDate}
               leftIcon="clock"
@@ -583,7 +804,7 @@ export const SeasonManagementScreen: React.FC = () => {
           <View style={styles.flexHalf}>
             <AppInput
               label="Franchise Entry Fee (₹)"
-              placeholder="2000"
+              placeholder="0 for Free"
               value={entryFee}
               onChangeText={setEntryFee}
               leftIcon="dollar-sign"
@@ -593,7 +814,7 @@ export const SeasonManagementScreen: React.FC = () => {
           <View style={styles.flexHalf}>
             <AppInput
               label="Default Purse (₹)"
-              placeholder="1000000"
+              placeholder="1000000000"
               value={defaultPurse}
               onChangeText={setDefaultPurse}
               leftIcon="dollar-sign"
@@ -620,31 +841,73 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    backgroundColor: colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.borderLight,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xs,
+    backgroundColor: '#FFFFFF',
   },
   totalBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
+    gap: 6,
+    backgroundColor: '#EEF2FF',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 5,
+    borderRadius: borderRadius.sm,
   },
   totalText: {
     letterSpacing: 0.5,
   },
-  createBtn: {
+  createSeasonBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F59E0B',
     paddingHorizontal: spacing.md,
+    paddingVertical: 8,
+    borderRadius: borderRadius.md,
+    gap: 6,
+    ...shadows.sm,
+  },
+  searchContainer: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xs,
+    backgroundColor: '#FFFFFF',
+  },
+  searchBar: {
+    marginBottom: 0,
+  },
+  filterSection: {
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+    paddingBottom: spacing.xs,
+  },
+  filterPillsContainer: {
+    flexDirection: 'row',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.xs,
+    gap: spacing.xs,
+  },
+  filterChip: {
+    paddingVertical: 5,
+    paddingHorizontal: spacing.sm,
+    borderRadius: borderRadius.pill,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  filterChipActive: {
+    backgroundColor: '#EEF2FF',
+    borderColor: '#4F46E5',
   },
   listContent: {
     padding: spacing.lg,
   },
   seasonCard: {
     marginBottom: spacing.lg,
-    backgroundColor: colors.surface,
-    borderRadius: borderRadius.lg,
+    backgroundColor: '#FFFFFF',
+    borderRadius: borderRadius.xl,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: '#E2E8F0',
     ...shadows.md,
   },
   cardHeader: {
@@ -654,50 +917,87 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   codeBadge: {
-    backgroundColor: colors.goldLight,
+    backgroundColor: '#FEF3C7',
     paddingHorizontal: spacing.sm,
     paddingVertical: 3,
     borderRadius: borderRadius.sm,
+    borderWidth: 1,
+    borderColor: '#FDE68A',
   },
   seasonTitle: {
-    marginVertical: spacing.xs,
+    marginTop: spacing.xs,
+    marginBottom: 2,
+    letterSpacing: -0.3,
   },
   descText: {
     marginBottom: spacing.sm,
-    lineHeight: 20,
+    lineHeight: 19,
   },
-  metricsBox: {
-    backgroundColor: colors.backgroundSecondary,
-    borderRadius: borderRadius.md,
-    padding: spacing.md,
-    marginVertical: spacing.sm,
+  metricsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.xs,
+    marginVertical: spacing.sm,
   },
-  metricItem: {
+  metricCard: {
+    flex: 1,
+    minWidth: '47%',
+    backgroundColor: '#F8FAFC',
+    borderRadius: borderRadius.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  metricLabel: {
+    fontSize: 10,
+    letterSpacing: 0.4,
+    marginBottom: 3,
+  },
+  metricValueWithBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 6,
+  },
+  pendingMiniBadge: {
+    backgroundColor: '#FFFBEB',
+    paddingHorizontal: 5,
+    paddingVertical: 2,
+    borderRadius: borderRadius.xs,
+    borderWidth: 1,
+    borderColor: '#FDE68A',
   },
   datesRow: {
     flexDirection: 'row',
     alignItems: 'center',
     marginVertical: spacing.xs,
-    gap: 4,
+    gap: 6,
   },
   datesLabel: {
-    marginRight: 4,
+    marginRight: 2,
   },
   regWindowBox: {
-    backgroundColor: '#0F172A',
+    backgroundColor: '#F8FAFC',
     borderRadius: borderRadius.md,
     padding: spacing.md,
-    marginVertical: spacing.sm,
+    marginVertical: spacing.xs,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
   },
   regTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: spacing.xs,
+  },
+  regTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  regWindowHeader: {
+    fontSize: 10,
+    letterSpacing: 0.5,
   },
   regDatesRow: {
     flexDirection: 'row',
@@ -710,23 +1010,28 @@ const styles = StyleSheet.create({
   chipsRow: {
     flexDirection: 'row',
     gap: spacing.sm,
-    marginVertical: spacing.sm,
+    marginTop: spacing.sm,
+    marginBottom: spacing.xs,
   },
   entityChip: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.backgroundSecondary,
+    backgroundColor: '#FFFFFF',
     borderRadius: borderRadius.md,
     padding: spacing.sm,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: '#E2E8F0',
+  },
+  entityChipPending: {
+    backgroundColor: '#FFFBEB',
+    borderColor: '#FDE68A',
   },
   entityIconBox: {
-    width: 28,
-    height: 28,
+    width: 32,
+    height: 32,
     borderRadius: borderRadius.round,
-    backgroundColor: colors.accentMuted,
+    backgroundColor: '#EEF2FF',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: spacing.xs,
@@ -734,31 +1039,45 @@ const styles = StyleSheet.create({
   entityInfo: {
     flex: 1,
   },
+  pendingBadgePill: {
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 4,
+    paddingVertical: 1,
+    borderRadius: borderRadius.xs,
+  },
   cardActionsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
     marginTop: spacing.md,
     borderTopWidth: 1,
-    borderTopColor: colors.borderLight,
+    borderTopColor: '#E2E8F0',
     paddingTop: spacing.md,
   },
-  hubBtn: {
+  hubActionBtn: {
     flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#2563EB',
+    paddingVertical: 11,
+    borderRadius: borderRadius.md,
+    gap: 8,
+    ...shadows.sm,
   },
   iconActionBtn: {
-    width: 40,
-    height: 40,
+    width: 42,
+    height: 42,
     borderRadius: borderRadius.md,
-    backgroundColor: colors.backgroundSecondary,
+    backgroundColor: '#F8FAFC',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: '#CBD5E1',
   },
   deleteActionBtn: {
-    backgroundColor: colors.dangerLight,
-    borderColor: '#FCA5A5',
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FECACA',
   },
   modalFooter: {
     flexDirection: 'row',

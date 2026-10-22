@@ -70,6 +70,8 @@ export interface Season {
   franchiseRegistrationFee?: number;
   franchiseDefaultPurse?: number;
   status: SeasonStatus;
+  teamsCount?: number;
+  auctionsCount?: number;
   createdAt: string;
 }
 
@@ -109,6 +111,10 @@ export interface Auction {
   bidTimerSeconds: number;
   remainingTimerSeconds: number;
   isTimerPaused: boolean;
+  registeredPlayersCount?: number;
+  soldPlayersCount?: number;
+  unsoldPlayersCount?: number;
+  totalSpent?: number;
   createdAt: string;
 }
 
@@ -585,7 +591,12 @@ export interface CreateMatchDto {
   matchType: string;
   totalOvers: number;
   venue: string;
+  city?: string;
   matchDate: string;
+  startTime?: string;
+  status?: string;
+  tossWinnerId?: number;
+  tossDecision?: string;
 }
 
 // ==========================================

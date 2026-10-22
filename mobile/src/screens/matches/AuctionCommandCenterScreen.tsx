@@ -114,12 +114,9 @@ export const AuctionCommandCenterScreen: React.FC = () => {
     }
   };
 
-  // Launch CricketHeroes web / external match scorer
-  const handleLaunchMatchScorer = async () => {
-    const success = await matchService.launchCricketHeroes('/admin/matches');
-    if (!success) {
-      navigation.navigate('MatchHub', { auctionId });
-    }
+  // Launch Match Live Scorer
+  const handleLaunchMatchScorer = () => {
+    navigation.navigate('LiveScorer', { tournamentId: auctionId });
   };
 
   // Calculate totals
@@ -134,7 +131,7 @@ export const AuctionCommandCenterScreen: React.FC = () => {
   const auctionTitle = auction?.name || initialAuctionName;
 
   return (
-    <ScreenContainer scrollable padding={0} backgroundColor={colors.background}>
+    <ScreenContainer scrollable={false} padding={0} backgroundColor={colors.background}>
       {/* Top Header */}
       <AppHeader
         title="Command Center"
@@ -275,12 +272,12 @@ export const AuctionCommandCenterScreen: React.FC = () => {
           {/* Launch Match Scorer Button */}
           <TouchableOpacity
             onPress={handleLaunchMatchScorer}
-            style={[styles.launchScorerBtn, { borderColor: colors.success, backgroundColor: colors.surface }]}
+            style={[styles.launchScorerBtn, { borderColor: '#059669', backgroundColor: '#ECFDF5' }]}
             activeOpacity={0.8}
           >
-            <AppIcon name="activity" size={18} color={colors.success} style={{ marginRight: 8 }} />
-            <AppText variant="subtitle2" weight="800" color={colors.success}>
-              Launch CricketHeroes Match Scorer ↗
+            <AppIcon name="activity" size={18} color="#059669" style={{ marginRight: 8 }} />
+            <AppText variant="subtitle2" weight="800" color="#059669">
+              Launch Live Match Scorer 🚀
             </AppText>
           </TouchableOpacity>
         </AppCard>
@@ -366,14 +363,14 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   heroMainTitle: {
-    fontSize: 34,
-    lineHeight: 40,
-    letterSpacing: -0.5,
+    fontSize: 22,
+    lineHeight: 28,
+    letterSpacing: -0.4,
   },
   heroSubTitle: {
-    fontSize: 34,
-    lineHeight: 40,
-    letterSpacing: -0.5,
+    fontSize: 22,
+    lineHeight: 28,
+    letterSpacing: -0.4,
     marginBottom: spacing.sm,
   },
   heroDescription: {

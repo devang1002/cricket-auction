@@ -84,7 +84,7 @@ export const NewsDetailScreen: React.FC<Props> = ({ route, navigation }) => {
   }
 
   return (
-    <ScreenContainer>
+    <ScreenContainer scrollable={false} padding={0}>
       <AppHeader
         title="Article"
         showBack

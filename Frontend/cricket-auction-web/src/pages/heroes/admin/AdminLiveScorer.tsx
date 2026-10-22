@@ -842,48 +842,48 @@ export default function AdminLiveScorer() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* LEFT COLUMN: LIVE SCORECARD DISPLAY (STADIUM ELECTRONIC SCOREBOARD) */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="relative rounded-3xl overflow-hidden bg-slate-950 border-2 border-slate-800 p-6 shadow-2xl space-y-5 text-white">
+          <div className="relative rounded-3xl overflow-hidden bg-white dark:bg-slate-950 border-2 border-slate-200 dark:border-slate-800 p-6 shadow-xl space-y-5 text-slate-900 dark:text-white">
             {/* Status Header */}
             <div className="flex items-center justify-between">
-              <span className="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-xs">
-                <Radio className="w-3 h-3 animate-pulse text-emerald-400" /> {selectedMatch?.status || 'Live'}
+              <span className="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-600 dark:text-emerald-400 text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-xs">
+                <Radio className="w-3 h-3 animate-pulse text-emerald-500 dark:text-emerald-400" /> {selectedMatch?.status || 'Live'}
               </span>
-              <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                 Innings {liveState?.currentInningsNumber || 1}
               </span>
             </div>
 
             {/* Big Score Display */}
             <div className="text-center space-y-1.5 py-1">
-              <div className="text-xs font-bold text-emerald-400 uppercase tracking-widest">
+              <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">
                 {liveState?.battingTeamName || selectedMatch?.team1Name || 'Batting Team'}
               </div>
-              <div className="text-5xl sm:text-6xl font-black text-white tracking-tight font-mono">
+              <div className="text-5xl sm:text-6xl font-black text-slate-950 dark:text-white tracking-tight font-mono">
                 {liveState?.totalRuns ?? 0}
-                <span className="text-emerald-400">/{liveState?.wickets ?? 0}</span>
+                <span className="text-emerald-500 dark:text-emerald-400">/{liveState?.wickets ?? 0}</span>
               </div>
-              <div className="text-xs font-semibold text-slate-400">
-                ({liveState?.overs.toFixed(1) ?? '0.0'} Overs) • CRR: <strong className="text-slate-200">{liveState?.currentRunRate.toFixed(2) ?? '0.00'}</strong>
-                {liveState?.requiredRunRate ? <span className="text-amber-400"> • RRR: <strong>{liveState.requiredRunRate.toFixed(2)}</strong></span> : ''}
+              <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                ({liveState?.overs.toFixed(1) ?? '0.0'} Overs) • CRR: <strong className="text-slate-900 dark:text-slate-200">{liveState?.currentRunRate.toFixed(2) ?? '0.00'}</strong>
+                {liveState?.requiredRunRate ? <span className="text-amber-500 dark:text-amber-400"> • RRR: <strong>{liveState.requiredRunRate.toFixed(2)}</strong></span> : ''}
               </div>
             </div>
 
             {/* Status & Target Summary */}
-            <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800 text-center text-xs font-bold text-emerald-400 shadow-inner">
+            <div className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center text-xs font-bold text-emerald-700 dark:text-emerald-400 shadow-inner">
               {liveState?.statusSummary || 'First innings in progress'}
             </div>
 
             {/* Batsmen Pair on Pitch */}
             <div className="space-y-2.5 pt-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Batsmen on Pitch</span>
+                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Batsmen on Pitch</span>
                 <div className="flex items-center gap-2">
                   {liveState && liveState.overs === 0 && liveState.totalRuns === 0 && liveState.wickets === 0 && (!liveState.recentOverBalls || liveState.recentOverBalls.length === 0) && (liveState.striker || liveState.nonStriker || liveState.currentBowler) && (
                     <button
                       type="button"
                       disabled={!canScore}
                       onClick={handleResetOpeners}
-                      className="text-[11px] font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 transition active:scale-95 shadow-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      className="text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 transition active:scale-95 shadow-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       title={canScore ? "Clear batsmen and bowler to re-select from scratch" : "Only match creator can edit pitch"}
                     >
                       <RotateCcw className="w-3.5 h-3.5" /> Clear Pitch
@@ -893,7 +893,7 @@ export default function AdminLiveScorer() {
                     type="button"
                     disabled={!canScore}
                     onClick={handleSwapStrike}
-                    className="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 transition active:scale-95 shadow-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 transition active:scale-95 shadow-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                     title={canScore ? "Swap Striker & Non-Striker" : "Only match creator can swap strike"}
                   >
                     <ArrowLeftRight className="w-3.5 h-3.5" /> Swap Strike
@@ -904,10 +904,10 @@ export default function AdminLiveScorer() {
               <div className="grid grid-cols-2 gap-2.5 text-xs">
                 {/* Striker Card */}
                 {liveState?.striker ? (
-                  <div className="p-3.5 rounded-2xl bg-slate-900 border-2 border-emerald-500/60 space-y-2 relative shadow-md">
+                  <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-emerald-500/60 space-y-2 relative shadow-md">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-white flex items-center gap-1.5 truncate">
-                        <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400 animate-pulse" />
+                      <span className="font-bold text-slate-950 dark:text-white flex items-center gap-1.5 truncate">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 dark:bg-emerald-400 shadow-sm shadow-emerald-400 animate-pulse" />
                         <span className="truncate">{liveState.striker.playerName} *</span>
                       </span>
                       <button
@@ -917,17 +917,17 @@ export default function AdminLiveScorer() {
                           setBatsmanReplacingPosition('Striker');
                           setShowChangeBatsmanModal(true);
                         }}
-                        className="text-[10px] font-bold text-slate-300 hover:text-white px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="text-[10px] font-bold text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         Change
                       </button>
                     </div>
-                    <div className="text-slate-400 font-mono text-[11px] flex items-center justify-between">
+                    <div className="text-slate-500 dark:text-slate-400 font-mono text-[11px] flex items-center justify-between">
                       <div className="flex items-center gap-1">
-                        <span className="text-emerald-400 font-black text-base">{liveState.striker.runs ?? 0}</span>
+                        <span className="text-emerald-600 dark:text-emerald-400 font-black text-base">{liveState.striker.runs ?? 0}</span>
                         <span className="text-xs">({liveState.striker.balls ?? 0}b)</span>
                       </div>
-                      <span className="text-[10px] text-slate-400">4s:{liveState.striker.fours ?? 0} 6s:{liveState.striker.sixes ?? 0}</span>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400">4s:{liveState.striker.fours ?? 0} 6s:{liveState.striker.sixes ?? 0}</span>
                     </div>
                   </div>
                 ) : (
@@ -938,7 +938,7 @@ export default function AdminLiveScorer() {
                       setBatsmanReplacingPosition('Striker');
                       setShowChangeBatsmanModal(true);
                     }}
-                    className="p-3.5 rounded-2xl bg-slate-900/80 border-2 border-dashed border-emerald-500/50 hover:bg-slate-800 text-emerald-400 text-center font-bold flex flex-col items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border-2 border-dashed border-emerald-500/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-emerald-600 dark:text-emerald-400 text-center font-bold flex flex-col items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <PlusCircle className="w-4 h-4" />
                     <span>+ Select Striker</span>
@@ -947,9 +947,9 @@ export default function AdminLiveScorer() {
 
                 {/* Non-Striker Card */}
                 {liveState?.nonStriker ? (
-                  <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2 relative shadow-md">
+                  <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 relative shadow-md">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-200 truncate">
+                      <span className="font-bold text-slate-950 dark:text-slate-200 truncate">
                         {liveState.nonStriker.playerName}
                       </span>
                       <button
@@ -959,17 +959,17 @@ export default function AdminLiveScorer() {
                           setBatsmanReplacingPosition('NonStriker');
                           setShowChangeBatsmanModal(true);
                         }}
-                        className="text-[10px] font-bold text-slate-300 hover:text-white px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="text-[10px] font-bold text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         Change
                       </button>
                     </div>
-                    <div className="text-slate-400 font-mono text-[11px] flex items-center justify-between">
+                    <div className="text-slate-500 dark:text-slate-400 font-mono text-[11px] flex items-center justify-between">
                       <div className="flex items-center gap-1">
-                        <span className="text-slate-200 font-black text-base">{liveState.nonStriker.runs ?? 0}</span>
+                        <span className="text-slate-950 dark:text-slate-200 font-black text-base">{liveState.nonStriker.runs ?? 0}</span>
                         <span className="text-xs">({liveState.nonStriker.balls ?? 0}b)</span>
                       </div>
-                      <span className="text-[10px] text-slate-400">4s:{liveState.nonStriker.fours ?? 0} 6s:{liveState.nonStriker.sixes ?? 0}</span>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400">4s:{liveState.nonStriker.fours ?? 0} 6s:{liveState.nonStriker.sixes ?? 0}</span>
                     </div>
                   </div>
                 ) : (
@@ -980,9 +980,9 @@ export default function AdminLiveScorer() {
                       setBatsmanReplacingPosition('NonStriker');
                       setShowChangeBatsmanModal(true);
                     }}
-                    className="p-3.5 rounded-2xl bg-slate-900/80 border-2 border-dashed border-slate-700 hover:bg-slate-800 text-slate-300 text-center font-bold flex flex-col items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-center font-bold flex flex-col items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   >
-                    <PlusCircle className="w-4 h-4 text-emerald-400" />
+                    <PlusCircle className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
                     <span>+ Select Non-Striker</span>
                   </button>
                 )}
@@ -990,26 +990,26 @@ export default function AdminLiveScorer() {
 
               {/* Bowler Figures Card */}
               {liveState?.currentBowler ? (
-                <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between text-xs shadow-md">
+                <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs shadow-md">
                   <div className="flex items-center gap-2.5">
-                    <Activity className="w-4 h-4 text-teal-400 shrink-0" />
+                    <Activity className="w-4 h-4 text-teal-600 dark:text-teal-400 shrink-0" />
                     <div>
-                      <span className="font-bold text-white block">
+                      <span className="font-bold text-slate-950 dark:text-white block">
                         {liveState.currentBowler.playerName}
                       </span>
-                      <span className="text-[10px] text-slate-400">Bowling figures</span>
+                      <span className="text-[10px] text-slate-500 dark:text-slate-400">Bowling figures</span>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="font-mono text-emerald-400 font-black text-base">
+                    <span className="font-mono text-emerald-600 dark:text-emerald-400 font-black text-base">
                       {liveState.currentBowler.wickets ?? 0}-{liveState.currentBowler.runsConceded ?? 0}
-                      <span className="text-xs text-slate-400 font-normal"> ({liveState.currentBowler.overs.toFixed(1) ?? '0.0'})</span>
+                      <span className="text-xs text-slate-500 dark:text-slate-400 font-normal"> ({liveState.currentBowler.overs.toFixed(1) ?? '0.0'})</span>
                     </span>
                     <button
                       type="button"
                       disabled={!canScore}
                       onClick={() => setShowChangeBowlerModal(true)}
-                      className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-[10px] font-bold disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
                     >
                       Change
                     </button>
@@ -1020,7 +1020,7 @@ export default function AdminLiveScorer() {
                   type="button"
                   disabled={!canScore}
                   onClick={() => setShowChangeBowlerModal(true)}
-                  className="p-3.5 rounded-2xl bg-slate-900/80 border-2 border-dashed border-teal-500/50 hover:bg-slate-800 text-teal-400 text-center font-bold flex items-center justify-center gap-2 transition cursor-pointer w-full shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border-2 border-dashed border-teal-500/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-teal-600 dark:text-teal-400 text-center font-bold flex items-center justify-center gap-2 transition cursor-pointer w-full shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <PlusCircle className="w-4 h-4" />
                   <span>+ Select Bowler</span>
@@ -1183,11 +1183,11 @@ export default function AdminLiveScorer() {
             {/* Standard Runs Scoring Buttons */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <div className="text-xs font-bold text-slate-300 uppercase tracking-wider font-mono">
+                <div className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider font-mono">
                   Run Scoring Buttons:
                 </div>
                 {selectedBallDirection && (
-                  <span className="text-[11px] font-bold text-teal-400 animate-pulse font-mono">
+                  <span className="text-[11px] font-bold text-teal-600 dark:text-teal-400 animate-pulse font-mono">
                     ⚡ Scoring with shot towards: {selectedBallDirection.label} {selectedBallDirection.arrow}
                   </span>
                 )}
@@ -1204,7 +1204,7 @@ export default function AdminLiveScorer() {
                         ? 'bg-gradient-to-br from-indigo-500 to-blue-600 hover:from-indigo-600 hover:to-blue-700 text-white shadow-md shadow-indigo-500/25'
                         : num === 6
                         ? 'bg-gradient-to-br from-teal-500 to-emerald-600 hover:from-teal-600 hover:to-emerald-700 text-white shadow-md shadow-teal-500/25 font-extrabold'
-                        : 'bg-slate-950 hover:bg-slate-800 text-white border border-slate-800 hover:border-teal-500'
+                        : 'bg-white hover:bg-slate-100 text-slate-900 border-slate-300 dark:bg-slate-950 dark:hover:bg-slate-800 dark:text-white dark:border-slate-800 hover:border-teal-500'
                     }`}
                   >
                     <span>{num}</span>
@@ -1219,8 +1219,8 @@ export default function AdminLiveScorer() {
             {/* Extras & Wicket Triggers */}
             <div className="space-y-3 pt-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-300 uppercase tracking-wider font-mono">Extras & Event Triggers:</span>
-                <span className="text-[11px] text-amber-400 font-bold font-mono">Tap to select runs (e.g. 1 Wide + 4 Runs)</span>
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider font-mono">Extras & Event Triggers:</span>
+                <span className="text-[11px] text-amber-600 dark:text-amber-400 font-bold font-mono">Tap to select runs (e.g. 1 Wide + 4 Runs)</span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                 <button
@@ -1230,7 +1230,7 @@ export default function AdminLiveScorer() {
                     setExtrasModalType('WIDE');
                     setShowExtrasModal(true);
                   }}
-                  className="p-3.5 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold text-xs flex flex-col items-center justify-center gap-1 active:scale-95 transition disabled:opacity-30 disabled:cursor-not-allowed shadow-xs cursor-pointer font-mono"
+                  className="p-3.5 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/40 text-amber-700 dark:text-amber-300 font-bold text-xs flex flex-col items-center justify-center gap-1 active:scale-95 transition disabled:opacity-30 disabled:cursor-not-allowed shadow-xs cursor-pointer font-mono"
                 >
                   <span className="text-base font-black">WD</span>
                   <span>Wide Ball ▾</span>
@@ -1243,7 +1243,7 @@ export default function AdminLiveScorer() {
                     setExtrasModalType('NOBALL');
                     setShowExtrasModal(true);
                   }}
-                  className="p-3.5 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold text-xs flex flex-col items-center justify-center gap-1 active:scale-95 transition disabled:opacity-30 disabled:cursor-not-allowed shadow-xs cursor-pointer font-mono"
+                  className="p-3.5 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/40 text-amber-700 dark:text-amber-300 font-bold text-xs flex flex-col items-center justify-center gap-1 active:scale-95 transition disabled:opacity-30 disabled:cursor-not-allowed shadow-xs cursor-pointer font-mono"
                 >
                   <span className="text-base font-black">NB</span>
                   <span>No Ball ▾</span>
@@ -1256,7 +1256,7 @@ export default function AdminLiveScorer() {
                     setExtrasModalType('LEGBYE');
                     setShowExtrasModal(true);
                   }}
-                  className="p-3.5 rounded-2xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 font-bold text-xs flex flex-col items-center justify-center gap-1 active:scale-95 transition disabled:opacity-30 disabled:cursor-not-allowed shadow-xs cursor-pointer font-mono"
+                  className="p-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800 dark:bg-slate-950 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-200 font-bold text-xs flex flex-col items-center justify-center gap-1 active:scale-95 transition disabled:opacity-30 disabled:cursor-not-allowed shadow-xs cursor-pointer font-mono border"
                 >
                   <span className="text-base font-black">LB</span>
                   <span>Leg Bye ▾</span>
@@ -1269,7 +1269,7 @@ export default function AdminLiveScorer() {
                     setExtrasModalType('BYE');
                     setShowExtrasModal(true);
                   }}
-                  className="p-3.5 rounded-2xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 font-bold text-xs flex flex-col items-center justify-center gap-1 active:scale-95 transition disabled:opacity-30 disabled:cursor-not-allowed shadow-xs cursor-pointer font-mono"
+                  className="p-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800 dark:bg-slate-950 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-200 font-bold text-xs flex flex-col items-center justify-center gap-1 active:scale-95 transition disabled:opacity-30 disabled:cursor-not-allowed shadow-xs cursor-pointer font-mono border"
                 >
                   <span className="text-base font-black">BYE</span>
                   <span>Bye ▾</span>
@@ -1288,12 +1288,12 @@ export default function AdminLiveScorer() {
 
               {/* Quick 1-Touch Boundary Extras Combos */}
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span className="text-[11px] font-bold text-slate-400 font-mono">Quick Combos:</span>
+                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 font-mono">Quick Combos:</span>
                 <button
                   type="button"
                   disabled={!canScore || submitting}
                   onClick={() => handleScoreBall(0, 'WIDE', false, 5)}
-                  className="px-3.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-black text-xs flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer font-mono disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="px-3.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-700 dark:text-amber-300 font-black text-xs flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer font-mono disabled:opacity-30 disabled:cursor-not-allowed"
                 >
                   <span>⚡ 1 WD + 4 (5 Wides)</span>
                 </button>
@@ -1301,7 +1301,7 @@ export default function AdminLiveScorer() {
                   type="button"
                   disabled={!canScore || submitting}
                   onClick={() => handleScoreBall(4, 'NOBALL', false, 1)}
-                  className="px-3.5 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-indigo-300 font-black text-xs flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer font-mono disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="px-3.5 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/40 text-indigo-700 dark:text-indigo-300 font-black text-xs flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer font-mono disabled:opacity-30 disabled:cursor-not-allowed"
                 >
                   <span>⚡ NB + 4 (5 Runs)</span>
                 </button>
@@ -1309,7 +1309,7 @@ export default function AdminLiveScorer() {
                   type="button"
                   disabled={!canScore || submitting}
                   onClick={() => handleScoreBall(0, 'LEGBYE', false, 4)}
-                  className="px-3.5 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 font-bold text-xs flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer font-mono disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800 dark:bg-slate-950 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer font-mono disabled:opacity-30 disabled:cursor-not-allowed border"
                 >
                   <span>4 Leg Byes</span>
                 </button>
@@ -1317,7 +1317,7 @@ export default function AdminLiveScorer() {
                   type="button"
                   disabled={!canScore || submitting}
                   onClick={() => handleScoreBall(0, 'BYE', false, 4)}
-                  className="px-3.5 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 font-bold text-xs flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer font-mono disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800 dark:bg-slate-950 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer font-mono disabled:opacity-30 disabled:cursor-not-allowed border"
                 >
                   <span>4 Byes</span>
                 </button>
@@ -1325,9 +1325,9 @@ export default function AdminLiveScorer() {
             </div>
 
             {/* Custom Ball Commentary Field */}
-            <div className="space-y-2 pt-3 border-t border-slate-800">
-              <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5 font-mono">
-                <Volume2 className="w-4 h-4 text-teal-400" /> Optional Custom Commentary:
+            <div className="space-y-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+              <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 font-mono">
+                <Volume2 className="w-4 h-4 text-teal-500 dark:text-teal-400" /> Optional Custom Commentary:
               </label>
               <div className="flex gap-2">
                 <input
@@ -1336,7 +1336,7 @@ export default function AdminLiveScorer() {
                   placeholder="e.g. In the air and taken brilliantly at deep mid-wicket!"
                   value={commentary}
                   onChange={(e) => setCommentary(e.target.value)}
-                  className="flex-1 px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-xs font-medium text-white placeholder-slate-500 focus:border-teal-500 outline-none shadow-xs font-mono disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="flex-1 px-4 py-3 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-xs font-medium text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:border-teal-500 outline-none shadow-xs font-mono disabled:opacity-40 disabled:cursor-not-allowed"
                 />
               </div>
             </div>
@@ -1358,29 +1358,29 @@ export default function AdminLiveScorer() {
 
       {/* MODAL 2: CHANGE / ASSIGN BATSMAN MODAL */}
       {showChangeBatsmanModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-fadeIn">
-          <div className="w-full max-w-lg glass-panel bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 space-y-4 text-white">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 dark:bg-slate-950/85 backdrop-blur-md animate-fadeIn">
+          <div className="w-full max-w-lg glass-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-6 space-y-4 text-slate-900 dark:text-white">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <div>
-                <h3 className="text-sm font-black text-teal-400 uppercase tracking-wider flex items-center gap-2 font-display">
+                <h3 className="text-sm font-black text-teal-600 dark:text-teal-400 uppercase tracking-wider flex items-center gap-2 font-display">
                   <span>🏏 Select / Change {batsmanReplacingPosition}</span>
                 </h3>
-                <p className="text-[11px] text-slate-400 font-mono">
-                  Batting Team: <strong className="text-white">{liveState?.battingTeamName || 'Batting Team'}</strong>
+                <p className="text-[11px] text-slate-600 dark:text-slate-400 font-mono">
+                  Batting Team: <strong className="text-slate-900 dark:text-white">{liveState?.battingTeamName || 'Batting Team'}</strong>
                 </p>
               </div>
-              <button type="button" onClick={() => setShowChangeBatsmanModal(false)} className="text-slate-400 hover:text-white cursor-pointer">
+              <button type="button" onClick={() => setShowChangeBatsmanModal(false)} className="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Position Selector */}
-            <div className="flex gap-2 p-1.5 bg-slate-950 rounded-xl border border-slate-800">
+            <div className="flex gap-2 p-1.5 bg-slate-100 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setBatsmanReplacingPosition('Striker')}
                 className={`flex-1 py-2 text-xs font-black rounded-lg transition cursor-pointer font-mono ${
-                  batsmanReplacingPosition === 'Striker' ? 'bg-teal-500 text-slate-950 shadow-sm' : 'text-slate-400 hover:text-white'
+                  batsmanReplacingPosition === 'Striker' ? 'bg-teal-500 text-slate-950 shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Striker
@@ -1389,7 +1389,7 @@ export default function AdminLiveScorer() {
                 type="button"
                 onClick={() => setBatsmanReplacingPosition('NonStriker')}
                 className={`flex-1 py-2 text-xs font-black rounded-lg transition cursor-pointer font-mono ${
-                  batsmanReplacingPosition === 'NonStriker' ? 'bg-teal-500 text-slate-950 shadow-sm' : 'text-slate-400 hover:text-white'
+                  batsmanReplacingPosition === 'NonStriker' ? 'bg-teal-500 text-slate-950 shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 Non-Striker
@@ -1403,8 +1403,8 @@ export default function AdminLiveScorer() {
                 onClick={() => setBatsmanTeamFilter('Batting')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer font-mono ${
                   batsmanTeamFilter === 'Batting'
-                    ? 'bg-teal-500/20 text-teal-300 border border-teal-500/40'
-                    : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                    ? 'bg-teal-500/20 text-teal-700 dark:text-teal-300 border border-teal-500/40'
+                    : 'bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800'
                 }`}
               >
                 <Shield className="w-3.5 h-3.5" />
@@ -1415,8 +1415,8 @@ export default function AdminLiveScorer() {
                 onClick={() => setBatsmanTeamFilter('All')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer font-mono ${
                   batsmanTeamFilter === 'All'
-                    ? 'bg-teal-500/20 text-teal-300 border border-teal-500/40'
-                    : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                    ? 'bg-teal-500/20 text-teal-700 dark:text-teal-300 border border-teal-500/40'
+                    : 'bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800'
                 }`}
               >
                 👥 All Players
@@ -1424,13 +1424,13 @@ export default function AdminLiveScorer() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5 font-mono">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 font-mono">
                 Choose Batsman
               </label>
               <select
                 value={selectedNewBatsmanId || ''}
                 onChange={(e) => setSelectedNewBatsmanId(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs outline-none font-mono focus:border-teal-500"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-slate-900 dark:text-white text-xs outline-none font-mono focus:border-teal-500"
               >
                 <option value="">-- Select Batsman --</option>
                 {(batsmanTeamFilter === 'Batting' 
@@ -1449,7 +1449,7 @@ export default function AdminLiveScorer() {
 
             {/* Visual Quick-Select Squad Cards */}
             <div className="space-y-1.5">
-              <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider font-mono">
+              <div className="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider font-mono">
                 Quick Squad Pick ({batsmanTeamFilter === 'Batting' ? liveState?.battingTeamName : 'All Players'}):
               </div>
               <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
@@ -1460,12 +1460,12 @@ export default function AdminLiveScorer() {
 
                   if (playersToShow.length === 0) {
                     return (
-                      <div className="p-4 text-center rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400 font-mono">
+                      <div className="p-4 text-center rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 font-mono">
                         No players found for {liveState?.battingTeamName || 'this squad'}.{' '}
                         <button
                           type="button"
                           onClick={() => setBatsmanTeamFilter('All')}
-                          className="text-teal-400 font-bold underline hover:text-teal-300 ml-1 cursor-pointer font-mono"
+                          className="text-teal-600 dark:text-teal-400 font-bold underline hover:text-teal-500 ml-1 cursor-pointer font-mono"
                         >
                           Switch to All Players
                         </button>
@@ -1484,36 +1484,36 @@ export default function AdminLiveScorer() {
                         }}
                         className={`p-2.5 rounded-xl border flex items-center justify-between text-xs transition cursor-pointer ${
                           status.isOut
-                            ? 'bg-rose-950/20 border-rose-900/40 opacity-60 cursor-not-allowed'
+                            ? 'bg-rose-50 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900/40 opacity-60 cursor-not-allowed'
                             : status.status === 'STRIKER' || status.status === 'NON_STRIKER'
-                            ? 'bg-amber-950/20 border-amber-900/40 opacity-70 cursor-not-allowed'
+                            ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-900/40 opacity-90 cursor-not-allowed'
                             : isSelected
-                            ? 'bg-teal-500/20 border-teal-500 text-white shadow-md'
-                            : 'bg-slate-950 border-slate-800 hover:border-teal-500 text-slate-200'
+                            ? 'bg-teal-500/20 border-teal-500 text-slate-950 dark:text-white shadow-md'
+                            : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-teal-500 text-slate-900 dark:text-slate-200'
                         }`}
                       >
                         <div className="flex items-center gap-2">
-                          <div className="w-7 h-7 rounded-full bg-slate-800 flex items-center justify-center font-bold text-[10px] text-white font-mono">
+                          <div className="w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center font-bold text-[10px] text-slate-800 dark:text-white font-mono">
                             {p.displayName.charAt(0)}
                           </div>
                           <div>
-                            <span className="font-bold text-white block">{p.displayName}</span>
-                            <span className="text-[10px] text-slate-400 font-mono">{p.playingRole} • {p.battingStyle || 'Right Hand'}</span>
+                            <span className="font-bold text-slate-950 dark:text-white block">{p.displayName}</span>
+                            <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">{p.playingRole} • {p.battingStyle || 'Right Hand'}</span>
                           </div>
                         </div>
 
                         <div>
                           {status.isOut ? (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-400 border border-rose-500/30 font-mono">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-700 dark:text-rose-400 border border-rose-500/30 font-mono">
                               🔴 OUT / WICKET
                             </span>
                           ) : status.status === 'STRIKER' || status.status === 'NON_STRIKER' ? (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 font-mono">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-800 dark:text-amber-400 border border-amber-500/30 font-mono">
                               🟢 ON PITCH ({status.status === 'STRIKER' ? 'Striker' : 'Non-Striker'})
                             </span>
                           ) : (
                             <span className={`px-2 py-0.5 rounded text-[10px] font-bold font-mono ${
-                              isSelected ? 'bg-teal-500 text-slate-950 font-black' : 'bg-teal-500/10 text-teal-400 border border-teal-500/20'
+                              isSelected ? 'bg-teal-500 text-slate-950 font-black' : 'bg-teal-500/10 text-teal-700 dark:text-teal-400 border border-teal-500/20'
                             }`}>
                               {isSelected ? '✓ Selected' : '🏏 Yet to Bat'}
                             </span>
@@ -1540,29 +1540,29 @@ export default function AdminLiveScorer() {
 
       {/* MODAL 2: DISMISSAL / WICKET MODAL */}
       {showWicketModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-fadeIn">
-          <div className="w-full max-w-lg glass-panel bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 space-y-4 text-white">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 dark:bg-slate-950/85 backdrop-blur-md animate-fadeIn">
+          <div className="w-full max-w-lg glass-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-6 space-y-4 text-slate-900 dark:text-white">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <div>
-                <h3 className="text-sm font-black text-rose-400 uppercase tracking-wider flex items-center gap-2 font-display">
+                <h3 className="text-sm font-black text-rose-600 dark:text-rose-400 uppercase tracking-wider flex items-center gap-2 font-display">
                   <span>🏏 Dismissal Details</span>
                 </h3>
-                <p className="text-[11px] text-slate-400 font-mono">
-                  Dismissed Batsman: <strong className="text-white">{liveState?.striker?.playerName || 'Striker'}</strong>
+                <p className="text-[11px] text-slate-600 dark:text-slate-400 font-mono">
+                  Dismissed Batsman: <strong className="text-slate-900 dark:text-white">{liveState?.striker?.playerName || 'Striker'}</strong>
                 </p>
               </div>
-              <button type="button" onClick={() => setShowWicketModal(false)} className="text-slate-400 hover:text-white cursor-pointer">
+              <button type="button" onClick={() => setShowWicketModal(false)} className="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5 font-mono">Dismissal Type</label>
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 font-mono">Dismissal Type</label>
                 <select
                   value={wicketType}
                   onChange={(e) => setWicketType(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs outline-none font-mono focus:border-rose-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-slate-900 dark:text-white text-xs outline-none font-mono focus:border-rose-500"
                 >
                   <option value="Bowled">Bowled</option>
                   <option value="Caught">Caught</option>
@@ -1575,13 +1575,13 @@ export default function AdminLiveScorer() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5 font-mono">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 font-mono">
                   Fielder ({liveState?.bowlingTeamName || 'Fielding Team'})
                 </label>
                 <select
                   value={wicketFielderId || ''}
                   onChange={(e) => setWicketFielderId(e.target.value ? Number(e.target.value) : null)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs outline-none font-mono focus:border-rose-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-slate-900 dark:text-white text-xs outline-none font-mono focus:border-rose-500"
                 >
                   <option value="">None / Keeper / Direct Hit</option>
                   {filterPlayersByTeam(liveState?.bowlingTeamId, liveState?.bowlingTeamName).map((p) => (
@@ -1592,9 +1592,9 @@ export default function AdminLiveScorer() {
             </div>
 
             {/* Next Incoming Batsman Selector */}
-            <div className="space-y-2 pt-2 border-t border-slate-800">
+            <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
               <div className="flex items-center justify-between">
-                <label className="block text-xs font-bold text-teal-400 uppercase tracking-wider font-mono">
+                <label className="block text-xs font-bold text-teal-600 dark:text-teal-400 uppercase tracking-wider font-mono">
                   Next Incoming Batsman ({liveState?.battingTeamName || 'Batting Team'})
                 </label>
                 <div className="flex gap-1.5 font-mono">
@@ -1602,7 +1602,7 @@ export default function AdminLiveScorer() {
                     type="button"
                     onClick={() => setWicketBatsmanTeamFilter('Batting')}
                     className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
-                      wicketBatsmanTeamFilter === 'Batting' ? 'bg-teal-500/20 text-teal-300 border border-teal-500/40' : 'text-slate-400'
+                      wicketBatsmanTeamFilter === 'Batting' ? 'bg-teal-500/20 text-teal-700 dark:text-teal-300 border border-teal-500/40' : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     Batting Squad
@@ -1611,7 +1611,7 @@ export default function AdminLiveScorer() {
                     type="button"
                     onClick={() => setWicketBatsmanTeamFilter('All')}
                     className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
-                      wicketBatsmanTeamFilter === 'All' ? 'bg-teal-500/20 text-teal-300 border border-teal-500/40' : 'text-slate-400'
+                      wicketBatsmanTeamFilter === 'All' ? 'bg-teal-500/20 text-teal-700 dark:text-teal-300 border border-teal-500/40' : 'text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     All
@@ -1622,7 +1622,7 @@ export default function AdminLiveScorer() {
               <select
                 value={newBatsmanId || ''}
                 onChange={(e) => setNewBatsmanId(e.target.value ? Number(e.target.value) : null)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs outline-none font-mono focus:border-teal-500"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-slate-900 dark:text-white text-xs outline-none font-mono focus:border-teal-500"
               >
                 <option value="">-- Select Next Incoming Batsman --</option>
                 {(wicketBatsmanTeamFilter === 'Batting'
@@ -1640,8 +1640,8 @@ export default function AdminLiveScorer() {
             </div>
 
             {/* Who takes Strike for the next ball? */}
-            <div className="space-y-2 pt-3 border-t border-slate-800">
-              <label className="block text-xs font-bold text-slate-300 font-mono">
+            <div className="space-y-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 font-mono">
                 Who takes Strike for the next ball?
               </label>
               <div className="grid grid-cols-2 gap-2.5 font-mono">
@@ -1651,7 +1651,7 @@ export default function AdminLiveScorer() {
                   className={`py-3 px-3 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer border ${
                     nextStrikePosition === 'Incoming'
                       ? 'bg-teal-500 text-slate-950 border-teal-400 shadow-md font-black'
-                      : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
+                      : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300 dark:bg-slate-950 dark:text-slate-300 dark:border-slate-800 dark:hover:bg-slate-800'
                   }`}
                 >
                   <span className="text-sm">🏏</span>
@@ -1663,7 +1663,7 @@ export default function AdminLiveScorer() {
                   className={`py-3 px-3 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer border ${
                     nextStrikePosition === 'NonStriker'
                       ? 'bg-teal-500 text-slate-950 border-teal-400 shadow-md font-black'
-                      : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
+                      : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300 dark:bg-slate-950 dark:text-slate-300 dark:border-slate-800 dark:hover:bg-slate-800'
                   }`}
                 >
                   <span>Non-Striker Partner</span>
@@ -1685,24 +1685,24 @@ export default function AdminLiveScorer() {
 
       {/* MODAL 3: CHANGE BOWLER MODAL */}
       {showChangeBowlerModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-fadeIn">
-          <div className="w-full max-w-md glass-panel bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 space-y-4 text-white">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 dark:bg-slate-950/85 backdrop-blur-md animate-fadeIn">
+          <div className="w-full max-w-md glass-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-6 space-y-4 text-slate-900 dark:text-white">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <div>
-                <h3 className="text-sm font-black text-teal-400 uppercase tracking-wider font-display">
+                <h3 className="text-sm font-black text-teal-600 dark:text-teal-400 uppercase tracking-wider font-display">
                   Select Bowler for Next Over
                 </h3>
-                <p className="text-[11px] text-slate-400 font-mono">
-                  Bowling Team: <strong className="text-white">{liveState?.bowlingTeamName || 'Bowling Team'}</strong>
+                <p className="text-[11px] text-slate-600 dark:text-slate-400 font-mono">
+                  Bowling Team: <strong className="text-slate-900 dark:text-white">{liveState?.bowlingTeamName || 'Bowling Team'}</strong>
                 </p>
               </div>
-              <button type="button" onClick={() => setShowChangeBowlerModal(false)} className="text-slate-400 hover:text-white cursor-pointer">
+              <button type="button" onClick={() => setShowChangeBowlerModal(false)} className="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Cricket Rules Note Banner */}
-            <div className="p-2.5 rounded-xl bg-teal-500/10 border border-teal-500/20 text-[11px] text-teal-300 leading-relaxed font-mono">
+            <div className="p-2.5 rounded-xl bg-teal-500/10 border border-teal-500/20 text-[11px] text-teal-800 dark:text-teal-300 leading-relaxed font-mono">
               💡 <strong>Cricket Rule:</strong> Players who bowled earlier can bowl their <strong>2nd or 3rd over</strong>. The bowler who bowled the immediate previous over cannot bowl back-to-back overs.
             </div>
 
@@ -1713,8 +1713,8 @@ export default function AdminLiveScorer() {
                 onClick={() => setBowlerTeamFilter('Bowling')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer font-mono ${
                   bowlerTeamFilter === 'Bowling'
-                    ? 'bg-teal-500/20 text-teal-300 border border-teal-500/40'
-                    : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                    ? 'bg-teal-500/20 text-teal-700 dark:text-teal-300 border border-teal-500/40'
+                    : 'bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800'
                 }`}
               >
                 <Shield className="w-3.5 h-3.5" />
@@ -1725,8 +1725,8 @@ export default function AdminLiveScorer() {
                 onClick={() => setBowlerTeamFilter('All')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer font-mono ${
                   bowlerTeamFilter === 'All'
-                    ? 'bg-teal-500/20 text-teal-300 border border-teal-500/40'
-                    : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                    ? 'bg-teal-500/20 text-teal-700 dark:text-teal-300 border border-teal-500/40'
+                    : 'bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800'
                 }`}
               >
                 👥 All Players
@@ -1734,11 +1734,11 @@ export default function AdminLiveScorer() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5 font-mono">Choose Bowler</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 font-mono">Choose Bowler</label>
               <select
                 value={selectedNewBowlerId || ''}
                 onChange={(e) => setSelectedNewBowlerId(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs outline-none font-mono focus:border-teal-500"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-slate-900 dark:text-white text-xs outline-none font-mono focus:border-teal-500"
               >
                 <option value="">Select Bowler from Squad</option>
                 {(bowlerTeamFilter === 'Bowling'
@@ -1760,7 +1760,7 @@ export default function AdminLiveScorer() {
 
             {/* Visual Quick-Select Bowler Squad Cards */}
             <div className="space-y-1.5">
-              <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider font-mono">
+              <div className="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider font-mono">
                 Quick Bowler Pick ({bowlerTeamFilter === 'Bowling' ? liveState?.bowlingTeamName : 'All Players'}):
               </div>
               <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
@@ -1771,12 +1771,12 @@ export default function AdminLiveScorer() {
 
                   if (bowlersToShow.length === 0) {
                     return (
-                      <div className="p-4 text-center rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400 font-mono">
+                      <div className="p-4 text-center rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 font-mono">
                         No bowlers found for {liveState?.bowlingTeamName || 'this squad'}.{' '}
                         <button
                           type="button"
                           onClick={() => setBowlerTeamFilter('All')}
-                          className="text-teal-400 font-bold underline hover:text-teal-300 ml-1 cursor-pointer font-mono"
+                          className="text-teal-600 dark:text-teal-400 font-bold underline hover:text-teal-500 ml-1 cursor-pointer font-mono"
                         >
                           Switch to All Players
                         </button>
@@ -1794,34 +1794,34 @@ export default function AdminLiveScorer() {
                         onClick={() => setSelectedNewBowlerId(p.id)}
                         className={`p-2.5 rounded-xl border flex items-center justify-between text-xs transition cursor-pointer ${
                           isSelected
-                            ? 'bg-teal-500/20 border-teal-500 text-white shadow-md'
+                            ? 'bg-teal-500/20 border-teal-500 text-slate-950 dark:text-white shadow-md'
                             : isCurrentBowler
-                            ? 'bg-amber-950/20 border-amber-900/40 text-amber-200'
-                            : 'bg-slate-950 border-slate-800 hover:border-teal-500 text-slate-200'
+                            ? 'bg-amber-50 dark:bg-amber-950/20 border-amber-300 dark:border-amber-900/40 text-amber-800 dark:text-amber-200'
+                            : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-teal-500 text-slate-900 dark:text-slate-200'
                         }`}
                       >
                         <div className="flex items-center gap-2">
-                          <div className="w-7 h-7 rounded-full bg-slate-800 flex items-center justify-center font-bold text-[10px] text-white font-mono">
+                          <div className="w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center font-bold text-[10px] text-slate-800 dark:text-white font-mono">
                             {p.displayName.charAt(0)}
                           </div>
                           <div>
-                            <span className="font-bold text-white block">{p.displayName}</span>
-                            <span className="text-[10px] text-slate-400 font-mono">{p.bowlingStyle || p.playingRole}</span>
+                            <span className="font-bold text-slate-950 dark:text-white block">{p.displayName}</span>
+                            <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">{p.bowlingStyle || p.playingRole}</span>
                           </div>
                         </div>
 
                         <div>
                           {isCurrentBowler ? (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 font-mono">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-800 dark:text-amber-400 border border-amber-500/30 font-mono">
                               ⚡ Bowled Last Over
                             </span>
                           ) : bowlerStats ? (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-teal-500/20 text-teal-300 border border-teal-500/30 font-mono">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-teal-500/20 text-teal-700 dark:text-teal-300 border border-teal-500/30 font-mono">
                               {bowlerStats.wickets}w / {bowlerStats.runsConceded}r ({bowlerStats.overs} ov)
                             </span>
                           ) : (
                             <span className={`px-2 py-0.5 rounded text-[10px] font-bold font-mono ${
-                              isSelected ? 'bg-teal-500 text-slate-950 font-black' : 'bg-slate-800 text-slate-300'
+                              isSelected ? 'bg-teal-500 text-slate-950 font-black' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                             }`}>
                               {isSelected ? '✓ Selected' : 'Ready'}
                             </span>
@@ -1848,36 +1848,36 @@ export default function AdminLiveScorer() {
 
       {/* MODAL 4: END INNINGS MODAL */}
       {showEndInningsModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-fadeIn">
-          <div className="w-full max-w-md glass-panel bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 space-y-4 text-white">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 dark:bg-slate-950/85 backdrop-blur-md animate-fadeIn">
+          <div className="w-full max-w-md glass-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-6 space-y-4 text-slate-900 dark:text-white">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <div>
-                <h3 className="text-sm font-black text-teal-400 uppercase tracking-wider font-display">
+                <h3 className="text-sm font-black text-teal-600 dark:text-teal-400 uppercase tracking-wider font-display">
                   Switch Innings & Set Target
                 </h3>
-                <p className="text-[11px] text-slate-400 font-mono">
-                  2nd Innings Batting: <strong className="text-white">{liveState?.bowlingTeamName || 'Team 2'}</strong>
+                <p className="text-[11px] text-slate-600 dark:text-slate-400 font-mono">
+                  2nd Innings Batting: <strong className="text-slate-900 dark:text-white">{liveState?.bowlingTeamName || 'Team 2'}</strong>
                 </p>
               </div>
-              <button type="button" onClick={() => setShowEndInningsModal(false)} className="text-slate-400 hover:text-white cursor-pointer">
+              <button type="button" onClick={() => setShowEndInningsModal(false)} className="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <p className="text-xs text-slate-300 font-mono">
-              1st Innings Total: <strong className="text-white">{liveState?.totalRuns} runs</strong>. Target for 2nd Innings:{' '}
-              <strong className="text-teal-400">{(liveState?.totalRuns ?? 0) + 1} runs</strong>.
+            <p className="text-xs text-slate-700 dark:text-slate-300 font-mono">
+              1st Innings Total: <strong className="text-slate-900 dark:text-white">{liveState?.totalRuns} runs</strong>. Target for 2nd Innings:{' '}
+              <strong className="text-teal-600 dark:text-teal-400">{(liveState?.totalRuns ?? 0) + 1} runs</strong>.
             </p>
 
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1 font-mono">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1 font-mono">
                   2nd Innings Striker ({liveState?.bowlingTeamName || 'Batting Team'})
                 </label>
                 <select
                   value={inn2StrikerId || ''}
                   onChange={(e) => setInn2StrikerId(Number(e.target.value))}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs outline-none font-mono focus:border-teal-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-slate-900 dark:text-white text-xs outline-none font-mono focus:border-teal-500"
                 >
                   <option value="">Select Striker</option>
                   {filterPlayersByTeam(liveState?.bowlingTeamId, liveState?.bowlingTeamName).map((p) => (
@@ -1887,13 +1887,13 @@ export default function AdminLiveScorer() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1 font-mono">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1 font-mono">
                   2nd Innings Non-Striker ({liveState?.bowlingTeamName || 'Batting Team'})
                 </label>
                 <select
                   value={inn2NonStrikerId || ''}
                   onChange={(e) => setInn2NonStrikerId(Number(e.target.value))}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs outline-none font-mono focus:border-teal-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-slate-900 dark:text-white text-xs outline-none font-mono focus:border-teal-500"
                 >
                   <option value="">Select Non-Striker</option>
                   {filterPlayersByTeam(liveState?.bowlingTeamId, liveState?.bowlingTeamName).map((p) => (
@@ -1903,13 +1903,13 @@ export default function AdminLiveScorer() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1 font-mono">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1 font-mono">
                   2nd Innings Opening Bowler ({liveState?.battingTeamName || 'Bowling Team'})
                 </label>
                 <select
                   value={inn2BowlerId || ''}
                   onChange={(e) => setInn2BowlerId(Number(e.target.value))}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs outline-none font-mono focus:border-teal-500"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-slate-900 dark:text-white text-xs outline-none font-mono focus:border-teal-500"
                 >
                   <option value="">Select Opening Bowler</option>
                   {filterPlayersByTeam(liveState?.battingTeamId, liveState?.battingTeamName).map((p) => (
@@ -1932,19 +1932,19 @@ export default function AdminLiveScorer() {
 
       {/* MODAL 5: COMPLETE MATCH MODAL */}
       {showCompleteMatchModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-fadeIn">
-          <div className="w-full max-w-md glass-panel bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 space-y-4 text-white">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="text-sm font-black text-amber-400 uppercase tracking-wider font-display">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 dark:bg-slate-950/85 backdrop-blur-md animate-fadeIn">
+          <div className="w-full max-w-md glass-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-6 space-y-4 text-slate-900 dark:text-white">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+              <h3 className="text-sm font-black text-amber-600 dark:text-amber-400 uppercase tracking-wider font-display">
                 Finalize Match & Declare Winner
               </h3>
-              <button type="button" onClick={() => setShowCompleteMatchModal(false)} className="text-slate-400 hover:text-white cursor-pointer">
+              <button type="button" onClick={() => setShowCompleteMatchModal(false)} className="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5 font-mono">Winner Team</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 font-mono">Winner Team</label>
               <select
                 value={winnerTeamId || ''}
                 onChange={(e) => {
@@ -1957,7 +1957,7 @@ export default function AdminLiveScorer() {
                     }
                   }
                 }}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs outline-none font-mono focus:border-amber-500"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-slate-900 dark:text-white text-xs outline-none font-mono focus:border-amber-500"
               >
                 <option value="">Select Winner Team</option>
                 {selectedMatch && (
@@ -1970,22 +1970,22 @@ export default function AdminLiveScorer() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5 font-mono">Result Summary</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 font-mono">Result Summary</label>
               <input
                 type="text"
                 placeholder="e.g. Royal Strikers won by 18 runs"
                 value={resultSummary}
                 onChange={(e) => setResultSummary(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs outline-none font-mono focus:border-amber-500"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-slate-900 dark:text-white text-xs outline-none font-mono focus:border-amber-500"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5 font-mono">Player of the Match</label>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 font-mono">Player of the Match</label>
               <select
                 value={playerOfMatchId || ''}
                 onChange={(e) => setPlayerOfMatchId(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white text-xs outline-none font-mono focus:border-amber-500"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-slate-900 dark:text-white text-xs outline-none font-mono focus:border-amber-500"
               >
                 <option value="">Select Player of the Match</option>
                 {allPlayers.map((p) => (
@@ -2007,21 +2007,21 @@ export default function AdminLiveScorer() {
 
       {/* MODAL 6: EXTRAS & COMBOS MODAL */}
       {showExtrasModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-fadeIn">
-          <div className="w-full max-w-md glass-panel bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 space-y-5 text-white">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 dark:bg-slate-950/85 backdrop-blur-md animate-fadeIn">
+          <div className="w-full max-w-md glass-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-6 space-y-5 text-slate-900 dark:text-white">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <div className="flex items-center gap-2.5">
-                <span className="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400 font-black text-sm shadow-xs font-mono">
+                <span className="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-600 dark:text-amber-400 font-black text-sm shadow-xs font-mono">
                   {extrasModalType === 'WIDE' ? 'WD' : extrasModalType === 'NOBALL' ? 'NB' : extrasModalType === 'LEGBYE' ? 'LB' : 'BYE'}
                 </span>
                 <div>
-                  <h3 className="text-base font-black text-white font-display">
+                  <h3 className="text-base font-black text-slate-900 dark:text-white font-display">
                     {extrasModalType === 'WIDE' && 'Wide Ball Delivery (+1 Penalty)'}
                     {extrasModalType === 'NOBALL' && 'No Ball Delivery (+1 Penalty)'}
                     {extrasModalType === 'LEGBYE' && 'Leg Bye Delivery'}
                     {extrasModalType === 'BYE' && 'Bye Delivery'}
                   </h3>
-                  <p className="text-[11px] text-slate-400 font-mono">
+                  <p className="text-[11px] text-slate-600 dark:text-slate-400 font-mono">
                     {extrasModalType === 'WIDE' && 'Select additional runs scored on wide:'}
                     {extrasModalType === 'NOBALL' && 'Select runs scored on this No Ball:'}
                     {(extrasModalType === 'LEGBYE' || extrasModalType === 'BYE') && 'Select number of runs taken:'}
@@ -2031,7 +2031,7 @@ export default function AdminLiveScorer() {
               <button
                 type="button"
                 onClick={() => setShowExtrasModal(false)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition cursor-pointer"
+                className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -2045,52 +2045,52 @@ export default function AdminLiveScorer() {
                     type="button"
                     disabled={submitting}
                     onClick={() => handleScoreBall(0, 'WIDE', false, 1)}
-                    className="p-3.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-amber-500 text-left transition flex items-center justify-between group active:scale-95 shadow-xs cursor-pointer"
+                    className="p-3.5 rounded-xl bg-white hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 hover:border-amber-500 text-left transition flex items-center justify-between group active:scale-95 shadow-xs cursor-pointer"
                   >
                     <div>
-                      <div className="text-sm font-bold text-white group-hover:text-amber-400">1 Wide (WD)</div>
-                      <div className="text-[11px] text-slate-400">Standard wide (+1 extra)</div>
+                      <div className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400">1 Wide (WD)</div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">Standard wide (+1 extra)</div>
                     </div>
-                    <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 text-xs font-black font-mono">+1</span>
+                    <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-400 text-xs font-black font-mono">+1</span>
                   </button>
 
                   <button
                     type="button"
                     disabled={submitting}
                     onClick={() => handleScoreBall(0, 'WIDE', false, 2)}
-                    className="p-3.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-amber-500 text-left transition flex items-center justify-between group active:scale-95 shadow-xs cursor-pointer"
+                    className="p-3.5 rounded-xl bg-white hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 hover:border-amber-500 text-left transition flex items-center justify-between group active:scale-95 shadow-xs cursor-pointer"
                   >
                     <div>
-                      <div className="text-sm font-bold text-white group-hover:text-amber-400">Wide + 1 Run</div>
-                      <div className="text-[11px] text-slate-400">1 wide + 1 bye taken</div>
+                      <div className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400">Wide + 1 Run</div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">1 wide + 1 bye taken</div>
                     </div>
-                    <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 text-xs font-black font-mono">+2</span>
+                    <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-400 text-xs font-black font-mono">+2</span>
                   </button>
 
                   <button
                     type="button"
                     disabled={submitting}
                     onClick={() => handleScoreBall(0, 'WIDE', false, 3)}
-                    className="p-3.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-amber-500 text-left transition flex items-center justify-between group active:scale-95 shadow-xs cursor-pointer"
+                    className="p-3.5 rounded-xl bg-white hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 hover:border-amber-500 text-left transition flex items-center justify-between group active:scale-95 shadow-xs cursor-pointer"
                   >
                     <div>
-                      <div className="text-sm font-bold text-white group-hover:text-amber-400">Wide + 2 Runs</div>
-                      <div className="text-[11px] text-slate-400">1 wide + 2 byes taken</div>
+                      <div className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400">Wide + 2 Runs</div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">1 wide + 2 byes taken</div>
                     </div>
-                    <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 text-xs font-black font-mono">+3</span>
+                    <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-400 text-xs font-black font-mono">+3</span>
                   </button>
 
                   <button
                     type="button"
                     disabled={submitting}
                     onClick={() => handleScoreBall(0, 'WIDE', false, 4)}
-                    className="p-3.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-amber-500 text-left transition flex items-center justify-between group active:scale-95 shadow-xs cursor-pointer"
+                    className="p-3.5 rounded-xl bg-white hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 hover:border-amber-500 text-left transition flex items-center justify-between group active:scale-95 shadow-xs cursor-pointer"
                   >
                     <div>
-                      <div className="text-sm font-bold text-white group-hover:text-amber-400">Wide + 3 Runs</div>
-                      <div className="text-[11px] text-slate-400">1 wide + 3 byes taken</div>
+                      <div className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400">Wide + 3 Runs</div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400">1 wide + 3 byes taken</div>
                     </div>
-                    <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 text-xs font-black font-mono">+4</span>
+                    <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-400 text-xs font-black font-mono">+4</span>
                   </button>
 
                   {/* Highlighted Wide + 4 Boundary */}
@@ -2101,11 +2101,11 @@ export default function AdminLiveScorer() {
                     className="p-4 rounded-xl bg-gradient-to-r from-amber-500/15 to-emerald-500/15 hover:from-amber-500/25 hover:to-emerald-500/25 border border-amber-500/60 text-left transition flex items-center justify-between group sm:col-span-2 shadow-md active:scale-95 cursor-pointer"
                   >
                     <div>
-                      <div className="text-base font-black text-amber-300 group-hover:text-amber-200 flex items-center gap-2 font-display">
+                      <div className="text-base font-black text-amber-700 dark:text-amber-300 group-hover:text-amber-600 dark:group-hover:text-amber-200 flex items-center gap-2 font-display">
                         <span>⚡ 1 Wide + 4 Runs (5 Wides)</span>
-                        <span className="px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-300 text-[10px] font-black uppercase font-mono">Boundary</span>
+                        <span className="px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-700 dark:text-teal-300 text-[10px] font-black uppercase font-mono">Boundary</span>
                       </div>
-                      <div className="text-xs text-slate-300 mt-0.5 font-mono">Wide ball beat keeper and went to boundary for FOUR (5 runs total)</div>
+                      <div className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 font-mono">Wide ball beat keeper and went to boundary for FOUR (5 runs total)</div>
                     </div>
                     <span className="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-black text-sm font-mono shadow-xs">5 WD</span>
                   </button>
@@ -2116,61 +2116,61 @@ export default function AdminLiveScorer() {
             {/* Options for NOBALL */}
             {extrasModalType === 'NOBALL' && (
               <div className="space-y-3 font-mono">
-                <div className="text-xs font-bold text-slate-300 uppercase tracking-wider">Runs Scored off Bat (+1 NB penalty):</div>
+                <div className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">Runs Scored off Bat (+1 NB penalty):</div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                   <button
                     type="button"
                     disabled={submitting}
                     onClick={() => handleScoreBall(0, 'NOBALL', false, 1)}
-                    className="p-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-center transition group active:scale-95 shadow-xs cursor-pointer"
+                    className="p-3 rounded-xl bg-white hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-center transition group active:scale-95 shadow-xs cursor-pointer"
                   >
-                    <div className="text-sm font-bold text-white group-hover:text-amber-400">NB + 0</div>
-                    <div className="text-[10px] text-slate-400">Total: 1 run</div>
+                    <div className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400">NB + 0</div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400">Total: 1 run</div>
                   </button>
                   <button
                     type="button"
                     disabled={submitting}
                     onClick={() => handleScoreBall(1, 'NOBALL', false, 1)}
-                    className="p-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-center transition group active:scale-95 shadow-xs cursor-pointer"
+                    className="p-3 rounded-xl bg-white hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-center transition group active:scale-95 shadow-xs cursor-pointer"
                   >
-                    <div className="text-sm font-bold text-white group-hover:text-amber-400">NB + 1 Run</div>
-                    <div className="text-[10px] text-slate-400">Total: 2 runs</div>
+                    <div className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400">NB + 1 Run</div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400">Total: 2 runs</div>
                   </button>
                   <button
                     type="button"
                     disabled={submitting}
                     onClick={() => handleScoreBall(2, 'NOBALL', false, 1)}
-                    className="p-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-center transition group active:scale-95 shadow-xs cursor-pointer"
+                    className="p-3 rounded-xl bg-white hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-center transition group active:scale-95 shadow-xs cursor-pointer"
                   >
-                    <div className="text-sm font-bold text-white group-hover:text-amber-400">NB + 2 Runs</div>
-                    <div className="text-[10px] text-slate-400">Total: 3 runs</div>
+                    <div className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400">NB + 2 Runs</div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400">Total: 3 runs</div>
                   </button>
                   <button
                     type="button"
                     disabled={submitting}
                     onClick={() => handleScoreBall(3, 'NOBALL', false, 1)}
-                    className="p-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-center transition group active:scale-95 shadow-xs cursor-pointer"
+                    className="p-3 rounded-xl bg-white hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-center transition group active:scale-95 shadow-xs cursor-pointer"
                   >
-                    <div className="text-sm font-bold text-white group-hover:text-amber-400">NB + 3 Runs</div>
-                    <div className="text-[10px] text-slate-400">Total: 4 runs</div>
+                    <div className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400">NB + 3 Runs</div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400">Total: 4 runs</div>
                   </button>
                   <button
                     type="button"
                     disabled={submitting}
                     onClick={() => handleScoreBall(4, 'NOBALL', false, 1)}
-                    className="p-3 rounded-xl bg-indigo-950/40 hover:bg-indigo-900/60 border border-indigo-500/40 text-center transition group shadow-xs active:scale-95 cursor-pointer"
+                    className="p-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/40 dark:hover:bg-indigo-900/60 border border-indigo-200 dark:border-indigo-500/40 text-center transition group shadow-xs active:scale-95 cursor-pointer"
                   >
-                    <div className="text-sm font-black text-indigo-300 group-hover:text-white">NB + 4 (Four!)</div>
-                    <div className="text-[10px] text-slate-400">Total: 5 runs</div>
+                    <div className="text-sm font-black text-indigo-700 dark:text-indigo-300 group-hover:text-indigo-900 dark:group-hover:text-white">NB + 4 (Four!)</div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400">Total: 5 runs</div>
                   </button>
                   <button
                     type="button"
                     disabled={submitting}
                     onClick={() => handleScoreBall(6, 'NOBALL', false, 1)}
-                    className="p-3 rounded-xl bg-teal-950/40 hover:bg-teal-900/60 border border-teal-500/40 text-center transition group shadow-xs active:scale-95 cursor-pointer"
+                    className="p-3 rounded-xl bg-teal-50 hover:bg-teal-100 dark:bg-teal-950/40 dark:hover:bg-teal-900/60 border border-teal-200 dark:border-teal-500/40 text-center transition group shadow-xs active:scale-95 cursor-pointer"
                   >
-                    <div className="text-sm font-black text-teal-300 group-hover:text-white">NB + 6 (Sixer!)</div>
-                    <div className="text-[10px] text-slate-400">Total: 7 runs</div>
+                    <div className="text-sm font-black text-teal-700 dark:text-teal-300 group-hover:text-teal-900 dark:group-hover:text-white">NB + 6 (Sixer!)</div>
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400">Total: 7 runs</div>
                   </button>
                 </div>
               </div>
@@ -2188,11 +2188,11 @@ export default function AdminLiveScorer() {
                     className={`p-3.5 rounded-xl text-center font-bold text-sm border transition active:scale-95 cursor-pointer shadow-xs ${
                       r === 4
                         ? 'bg-gradient-to-br from-indigo-500 to-blue-600 hover:from-indigo-600 hover:to-blue-700 border-indigo-500 text-white font-black shadow-md'
-                        : 'bg-slate-950 hover:bg-slate-800 border-slate-800 text-white'
+                        : 'bg-white hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white'
                     }`}
                   >
                     <div className="text-base font-black">+{r}</div>
-                    <div className="text-[10px] text-slate-400 font-semibold opacity-90">
+                    <div className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold opacity-90">
                       {r === 4 ? 'Boundary' : `${r} ${extrasModalType === 'LEGBYE' ? 'Leg Bye' : 'Bye'}`}
                     </div>
                   </button>

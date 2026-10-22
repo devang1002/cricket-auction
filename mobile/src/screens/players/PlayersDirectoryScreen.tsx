@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, FlatList, TouchableOpacity, Image } from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import { View, StyleSheet, FlatList, TouchableOpacity, Image, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import {
   AppText,
@@ -27,30 +27,81 @@ export const PlayersDirectoryScreen: React.FC = () => {
   const [selectedRole, setSelectedRole] = useState<number | 'ALL'>('ALL');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [page, setPage] = useState(1);
+  const [totalRecords, setTotalRecords] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
 
-  const loadPlayers = async () => {
-    try {
-      const res = await playerService.getPlayers({ search: searchQuery });
-      if (res.success && res.data) {
-        const items = Array.isArray(res.data) ? res.data : res.data.items || [];
-        setPlayers(items);
+  const loadPlayers = useCallback(
+    async (pageToLoad: number = 1, isRefresh: boolean = false) => {
+      try {
+        if (pageToLoad === 1) {
+          if (!isRefresh) setLoading(true);
+        } else {
+          setLoadingMore(true);
+        }
+
+        const roleParam = selectedRole === 'ALL' ? undefined : selectedRole;
+        const res = await playerService.getPlayers({
+          search: searchQuery.trim() || undefined,
+          playerType: roleParam,
+          pageNumber: pageToLoad,
+          pageSize: 40,
+        });
+
+        if (res.success && res.data) {
+          const pagedData = res.data as any;
+          const items: Player[] = Array.isArray(pagedData) ? pagedData : pagedData.items || [];
+          const total = pagedData.totalRecords ?? items.length;
+          setTotalRecords(total);
+
+          if (pageToLoad === 1) {
+            setPlayers(items);
+          } else {
+            setPlayers((prev) => {
+              const existingIds = new Set(prev.map((p) => p.id));
+              const newItems = items.filter((p) => !existingIds.has(p.id));
+              return [...prev, ...newItems];
+            });
+          }
+
+          setPage(pageToLoad);
+          setHasMore(items.length === 40 && pageToLoad * 40 < total);
+        } else {
+          if (pageToLoad === 1) {
+            setPlayers([]);
+            setTotalRecords(0);
+          }
+          setHasMore(false);
+        }
+      } catch (err) {
+        console.warn('Error loading players:', err);
+      } finally {
+        setLoading(false);
+        setRefreshing(false);
+        setLoadingMore(false);
       }
-    } catch {
-      // Fallback
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  };
+    },
+    [searchQuery, selectedRole]
+  );
 
   useEffect(() => {
-    loadPlayers();
-  }, [searchQuery]);
+    const timer = setTimeout(() => {
+      loadPlayers(1);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [loadPlayers]);
 
-  const filteredPlayers = players.filter((p) => {
-    if (selectedRole !== 'ALL' && p.playerType !== selectedRole) return false;
-    return true;
-  });
+  const onRefresh = () => {
+    setRefreshing(true);
+    loadPlayers(1, true);
+  };
+
+  const handleLoadMore = () => {
+    if (!loading && !loadingMore && hasMore) {
+      loadPlayers(page + 1);
+    }
+  };
 
   const roleFilters: { label: string; value: number | 'ALL' }[] = [
     { label: 'ALL', value: 'ALL' },
@@ -61,10 +112,10 @@ export const PlayersDirectoryScreen: React.FC = () => {
   ];
 
   return (
-    <ScreenContainer scrollable={false} hasTabBar={true} padding={0} backgroundColor={colors.background}>
+    <ScreenContainer scrollable={false} hasTabBar={false} padding={0} backgroundColor={colors.background}>
       <AppHeader
         title="Players Hub"
-        subtitle="Catalog, Statistics & Profiles"
+        subtitle={totalRecords > 0 ? `${totalRecords} Players Found` : 'Catalog, Statistics & Profiles'}
         rightIcon="plus"
         onRightPress={() => navigation.navigate('PlayerRegistration')}
       />
@@ -105,14 +156,25 @@ export const PlayersDirectoryScreen: React.FC = () => {
         <AppLoader message="Loading players catalog..." />
       ) : (
         <FlatList
-          data={filteredPlayers}
+          style={styles.flexOne}
+          data={players}
           keyExtractor={(item) => item.id.toString()}
-          contentContainerStyle={[styles.listContent, { paddingBottom: 110 }]}
+          contentContainerStyle={[styles.listContent, { paddingBottom: 85 }]}
           refreshing={refreshing}
-          onRefresh={() => {
-            setRefreshing(true);
-            loadPlayers();
-          }}
+          onRefresh={onRefresh}
+          onEndReached={handleLoadMore}
+          onEndReachedThreshold={0.5}
+          keyboardShouldPersistTaps="handled"
+          ListFooterComponent={
+            loadingMore ? (
+              <View style={styles.footerLoader}>
+                <ActivityIndicator size="small" color={colors.gold} />
+                <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 6 }}>
+                  Loading more players...
+                </AppText>
+              </View>
+            ) : undefined
+          }
           renderItem={({ item }) => {
             const roleConfig = PLAYER_TYPE_CONFIG[item.playerType] || PLAYER_TYPE_CONFIG[1];
 
@@ -193,8 +255,18 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.pill,
     borderWidth: 1,
   },
+  flexOne: {
+    flex: 1,
+  },
   listContent: {
-    padding: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    flexGrow: 1,
+  },
+  footerLoader: {
+    paddingVertical: spacing.md,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   playerCard: {
     marginBottom: spacing.sm,

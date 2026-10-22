@@ -58,9 +58,11 @@ export const storageService = {
   async getApiUrl(): Promise<string> {
     try {
       const url = await AsyncStorage.getItem(CONFIG.STORAGE_KEYS.API_URL);
-      if (url && !url.includes('10.0.2.2')) {
+      if (url && !url.includes('skysixapi.skyttus.in')) {
         return url;
       }
+      // Stale or empty: reset to local default (http://localhost:5000)
+      await AsyncStorage.setItem(CONFIG.STORAGE_KEYS.API_URL, CONFIG.DEFAULT_API_URL);
       return CONFIG.DEFAULT_API_URL;
     } catch {
       return CONFIG.DEFAULT_API_URL;

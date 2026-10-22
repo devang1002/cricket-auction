@@ -109,6 +109,7 @@ namespace CricketHeroes.Infrastructure.Data
                       .HasForeignKey(p => p.CountryId)
                       .OnDelete(DeleteBehavior.SetNull);
 
+
                 entity.HasOne(p => p.CurrentTeam)
                       .WithMany()
                       .HasForeignKey(p => p.CurrentTeamId)

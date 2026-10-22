@@ -41,23 +41,41 @@ const DEFAULT_SETTINGS_MAP: Record<string, string> = {
   PrimaryColor: '#10b981',
   SecondaryColor: '#064e3b',
   DefaultPageSize: '20',
+  ThemeMode: 'dark',
 };
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
 
 export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [theme, setThemeState] = useState<ThemeMode>('light');
+  const [theme, setThemeState] = useState<ThemeMode>(() => {
+    try {
+      const saved = localStorage.getItem('cricket_heroes_theme');
+      if (saved === 'dark' || saved === 'light') return saved;
+    } catch {
+      // fallback
+    }
+    return 'dark';
+  });
 
   const [settingsMap, setSettingsMap] = useState<Record<string, string>>(DEFAULT_SETTINGS_MAP);
   const [allSettings, setAllSettings] = useState<AppSettingItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
-  // Apply theme class to document root - always light mode as requested
+  // Apply theme class to document root in real time
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.remove('dark');
-    root.classList.add('light');
-    localStorage.setItem('cricket_heroes_theme', 'light');
+    if (theme === 'dark') {
+      root.classList.add('dark');
+      root.classList.remove('light');
+    } else {
+      root.classList.remove('dark');
+      root.classList.add('light');
+    }
+    try {
+      localStorage.setItem('cricket_heroes_theme', theme);
+    } catch {
+      // ignore
+    }
   }, [theme]);
 
   // Apply custom brand primary colors if provided
@@ -94,6 +112,13 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
         setSettingsMap(newMap);
         setAllSettings(parsedList);
+
+        if (newMap.ThemeMode === 'dark' || newMap.ThemeMode === 'light') {
+          const localTheme = localStorage.getItem('cricket_heroes_theme');
+          if (!localTheme) {
+            setThemeState('dark');
+          }
+        }
       }
     } catch (err) {
       console.warn('Could not fetch app settings from backend, using defaults:', err);
@@ -106,16 +131,22 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     refreshSettings();
   }, []);
 
-  const setTheme = (_mode: ThemeMode) => {
-    setThemeState('light');
+  const setTheme = (mode: ThemeMode) => {
+    setThemeState(mode);
+    updateSetting('ThemeMode', mode);
   };
 
   const toggleTheme = () => {
-    setThemeState('light');
+    const next: ThemeMode = theme === 'dark' ? 'light' : 'dark';
+    setThemeState(next);
+    updateSetting('ThemeMode', next);
   };
 
   const updateSetting = async (key: string, value: string): Promise<boolean> => {
     try {
+      if (key === 'ThemeMode' && (value === 'dark' || value === 'light')) {
+        setThemeState(value as ThemeMode);
+      }
       setSettingsMap((prev) => ({ ...prev, [key]: value }));
       setAllSettings((prev) =>
         prev.map((item) => (item.settingKey === key ? { ...item, settingValue: value } : item))
@@ -185,7 +216,7 @@ export const useSettings = (): SettingsContextType => {
   const ctx = useContext(SettingsContext);
   if (!ctx) {
     return {
-      theme: 'light',
+      theme: 'dark',
       setTheme: () => {},
       toggleTheme: () => {},
       appName: 'CRICKET HEROES',

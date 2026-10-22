@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
   LiveAuctionState,
   BidHistory,
@@ -44,26 +44,23 @@ export const AuctionProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [soldResult, setSoldResult] = useState<AuctionResult | null>(null);
   const [unsoldResult, setUnsoldResult] = useState<AuctionResult | null>(null);
 
-  const timerIntervalRef = useRef<any>(null);
-
-  // Local tick countdown for smooth UI
+  // Local tick countdown for smooth UI without thrashing intervals
   useEffect(() => {
+    let interval: any = null;
     if (remainingSeconds > 0 && liveState && !liveState.isTimerPaused) {
-      timerIntervalRef.current = setInterval(() => {
+      interval = setInterval(() => {
         setRemainingSeconds((prev) => (prev > 0 ? prev - 1 : 0));
       }, 1000);
-    } else {
-      if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
     }
     return () => {
-      if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
+      if (interval) clearInterval(interval);
     };
-  }, [remainingSeconds, liveState?.isTimerPaused]);
+  }, [liveState?.isTimerPaused, liveState !== null, remainingSeconds > 0]);
 
-  const clearResults = () => {
+  const clearResults = useCallback(() => {
     setSoldResult(null);
     setUnsoldResult(null);
-  };
+  }, []);
 
   const joinAuctionRoom = useCallback(async (auctionId: number) => {
     setIsLoading(true);
@@ -126,12 +123,12 @@ export const AuctionProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, []);
 
   // Bidding Actions
-  const placeBid = async (auctionId: number, teamId: number, amount: number): Promise<boolean> => {
+  const placeBid = useCallback(async (auctionId: number, teamId: number, amount: number): Promise<boolean> => {
     const res = await auctionService.placeBid({ auctionId, teamId, bidAmount: amount });
     return res.success;
-  };
+  }, []);
 
-  const placeQuickBid = async (
+  const placeQuickBid = useCallback(async (
     auctionId: number,
     teamId: number,
     increment?: number
@@ -142,69 +139,93 @@ export const AuctionProvider: React.FC<{ children: React.ReactNode }> = ({ child
       incrementAmount: increment,
     });
     return res.success;
-  };
+  }, []);
 
   // Auctioneer Hammer Controls
-  const startAuction = async (auctionId: number): Promise<boolean> => {
+  const startAuction = useCallback(async (auctionId: number): Promise<boolean> => {
     const res = await auctionService.startAuction(auctionId);
     return res.success;
-  };
+  }, []);
 
-  const pauseAuction = async (auctionId: number): Promise<boolean> => {
+  const pauseAuction = useCallback(async (auctionId: number): Promise<boolean> => {
     const res = await auctionService.pauseAuction(auctionId);
     return res.success;
-  };
+  }, []);
 
-  const resumeAuction = async (auctionId: number): Promise<boolean> => {
+  const resumeAuction = useCallback(async (auctionId: number): Promise<boolean> => {
     const res = await auctionService.resumeAuction(auctionId);
     return res.success;
-  };
+  }, []);
 
-  const hammerSold = async (auctionId: number): Promise<boolean> => {
+  const hammerSold = useCallback(async (auctionId: number): Promise<boolean> => {
     const res = await auctionService.hammerSold(auctionId);
     return res.success;
-  };
+  }, []);
 
-  const hammerUnsold = async (auctionId: number): Promise<boolean> => {
+  const hammerUnsold = useCallback(async (auctionId: number): Promise<boolean> => {
     const res = await auctionService.hammerUnsold(auctionId);
     return res.success;
-  };
+  }, []);
 
-  const nextPlayer = async (auctionId: number): Promise<boolean> => {
+  const nextPlayer = useCallback(async (auctionId: number): Promise<boolean> => {
     const res = await auctionService.nextPlayer(auctionId);
     return res.success;
-  };
+  }, []);
 
-  const resetTimer = async (auctionId: number, seconds?: number): Promise<boolean> => {
+  const resetTimer = useCallback(async (auctionId: number, seconds?: number): Promise<boolean> => {
     const res = await auctionService.resetTimer(auctionId, seconds);
     return res.success;
-  };
+  }, []);
+
+  const contextValue = useMemo(
+    () => ({
+      liveState,
+      isConnected,
+      isLoading,
+      remainingSeconds,
+      recentBids,
+      upcomingQueue,
+      soldResult,
+      unsoldResult,
+      clearResults,
+      joinAuctionRoom,
+      leaveAuctionRoom,
+      placeBid,
+      placeQuickBid,
+      startAuction,
+      pauseAuction,
+      resumeAuction,
+      hammerSold,
+      hammerUnsold,
+      nextPlayer,
+      resetTimer,
+    }),
+    [
+      liveState,
+      isConnected,
+      isLoading,
+      remainingSeconds,
+      recentBids,
+      upcomingQueue,
+      soldResult,
+      unsoldResult,
+      clearResults,
+      joinAuctionRoom,
+      leaveAuctionRoom,
+      placeBid,
+      placeQuickBid,
+      startAuction,
+      pauseAuction,
+      resumeAuction,
+      hammerSold,
+      hammerUnsold,
+      nextPlayer,
+      resetTimer,
+    ]
+  );
 
   return (
-    <AuctionContext.Provider
-      value={{
-        liveState,
-        isConnected,
-        isLoading,
-        remainingSeconds,
-        recentBids,
-        upcomingQueue,
-        soldResult,
-        unsoldResult,
-        clearResults,
-        joinAuctionRoom,
-        leaveAuctionRoom,
-        placeBid,
-        placeQuickBid,
-        startAuction,
-        pauseAuction,
-        resumeAuction,
-        hammerSold,
-        hammerUnsold,
-        nextPlayer,
-        resetTimer,
-      }}
-    >
+    <AuctionContext.Provider value={contextValue}>
       {children}
     </AuctionContext.Provider>
   );

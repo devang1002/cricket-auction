@@ -99,12 +99,21 @@ const SETTING_METADATA: Record<string, SettingMeta> = {
     type: 'number',
     icon: <Layers className="w-4 h-4 text-cyan-400" />,
     hint: 'Recommended: 12, 20, or 24'
+  },
+  ThemeMode: {
+    title: 'Visual Theme Mode (Dark / Light)',
+    description: 'Toggle the entire application appearance between High-Tech Stadium Dark Mode and Clean Daylight Mode in real-time.',
+    category: 'Theme & UI',
+    type: 'text',
+    icon: <Sun className="w-4 h-4 text-amber-400" />,
+    hint: 'dark or light'
   }
 };
 
 const DEFAULT_SETTINGS_ITEMS: AppSettingItem[] = [
   { settingKey: 'AppName', settingValue: 'CRICKET HEROES', description: 'Platform application title', groupName: 'General' },
   { settingKey: 'Tagline', settingValue: 'Discover. Compare. Celebrate Cricket Heroes.', description: 'Homepage banner tagline', groupName: 'General' },
+  { settingKey: 'ThemeMode', settingValue: 'light', description: 'Visual appearance mode (dark or light)', groupName: 'Theme & UI' },
   { settingKey: 'LivePollingIntervalSec', settingValue: '5', description: 'Live match polling interval in seconds', groupName: 'Live Operations' },
   { settingKey: 'HeroScoreAutoRecalc', settingValue: 'True', description: 'Auto-recalculate hero scores on match finalization', groupName: 'Hero Algorithm' },
   { settingKey: 'AllowPublicRegistration', settingValue: 'True', description: 'Allow new user registration', groupName: 'General' },
@@ -135,9 +144,14 @@ export default function AdminSettings() {
           merged.push(s);
         }
       });
+      // Synchronize ThemeMode with active theme
+      const tIdx = merged.findIndex((m) => m.settingKey === 'ThemeMode');
+      if (tIdx >= 0) {
+        merged[tIdx].settingValue = theme;
+      }
       setLocalSettings(merged);
     }
-  }, [allSettings]);
+  }, [allSettings, theme]);
 
   const handleChange = (key: string, val: string) => {
     setLocalSettings((prev) =>
@@ -185,6 +199,7 @@ export default function AdminSettings() {
   const categories = ['ALL', 'General', 'Live Operations', 'Hero Algorithm', 'Theme & UI'];
 
   const filteredSettings = localSettings.filter((s) => {
+    if (s.settingKey === 'ThemeMode') return false; // Handled in dedicated interactive card
     if (activeCategory === 'ALL') return true;
     const meta = SETTING_METADATA[s.settingKey];
     return meta?.category === activeCategory || s.groupName === activeCategory;
@@ -193,32 +208,34 @@ export default function AdminSettings() {
   return (
     <div className="w-full space-y-8 animate-fadeIn">
       {/* Header Banner */}
-      <div className="relative rounded-3xl overflow-hidden glass-panel bg-slate-900/80 border border-slate-800 p-6 sm:p-8 shadow-2xl">
+      <div className="relative rounded-3xl overflow-hidden glass-panel bg-white/95 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-xl">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/10 border border-teal-500/20 text-teal-400 text-xs font-bold uppercase tracking-wider font-mono">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/10 border border-teal-500/20 text-teal-600 dark:text-teal-400 text-xs font-bold uppercase tracking-wider font-mono">
               <Settings className="w-3.5 h-3.5" />
               Global Application Config
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight font-display">Platform System Settings</h1>
-            <p className="text-slate-400 text-xs sm:text-sm max-w-2xl font-mono">
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight font-display">Platform System Settings</h1>
+            <p className="text-slate-600 dark:text-slate-400 text-xs sm:text-sm max-w-2xl font-mono">
               Control global configuration flags, live match polling refresh rates, platform branding titles, and the Light/Dark theme parameters in real-time.
             </p>
           </div>
 
-          <div className="flex items-center gap-3 self-start md:self-auto">
+          <div className="flex items-center gap-3 shrink-0">
             <button
+              type="button"
               onClick={() => refreshSettings()}
-              className="p-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300 text-xs flex items-center gap-1.5 transition cursor-pointer shadow-sm"
-              title="Reload from server"
+              className="p-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 transition cursor-pointer shadow-xs"
+              title="Reload settings from backend"
             >
-              <RefreshCw className="w-4 h-4 text-teal-400" />
+              <RefreshCw className="w-4 h-4 text-teal-500" />
             </button>
 
             <button
+              type="button"
               onClick={handleSaveAll}
               disabled={savingAll}
-              className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-teal-500/20 transition-all disabled:opacity-50 cursor-pointer"
+              className="px-6 py-3 rounded-2xl bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg shadow-teal-500/25 active:scale-95 transition disabled:opacity-50 cursor-pointer flex items-center gap-2 font-mono"
             >
               <Save className={`w-4 h-4 ${savingAll ? 'animate-spin' : ''}`} />
               {savingAll ? 'Saving All Settings...' : 'Save All Changes'}
@@ -228,11 +245,11 @@ export default function AdminSettings() {
       </div>
 
       {/* Info Card Explaining Real-Time Effect */}
-      <div className="p-4 rounded-2xl bg-indigo-950/30 border border-indigo-500/30 flex items-start gap-3.5 text-xs text-slate-300">
-        <HelpCircle className="w-5 h-5 text-indigo-400 shrink-0 mt-0.5" />
+      <div className="p-4 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-500/30 flex items-start gap-3.5 text-xs text-slate-700 dark:text-slate-300">
+        <HelpCircle className="w-5 h-5 text-indigo-500 dark:text-indigo-400 shrink-0 mt-0.5" />
         <div className="space-y-1">
-          <strong className="text-indigo-300 font-bold block">Live Synchronized Settings</strong>
-          <p className="text-slate-400 leading-relaxed font-mono text-[11px]">
+          <strong className="text-indigo-900 dark:text-indigo-300 font-bold block">Live Synchronized Settings</strong>
+          <p className="text-slate-600 dark:text-slate-400 leading-relaxed font-mono text-[11px]">
             Changes saved here are stored in the database and immediately apply to all connected fans, navbar titles, match polling intervals, algorithms, and directory views.
           </p>
         </div>
@@ -243,22 +260,22 @@ export default function AdminSettings() {
         <div
           className={`p-4 rounded-2xl text-xs font-bold flex items-center justify-between gap-2 shadow-lg animate-fadeIn ${
             message.type === 'success'
-              ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-400'
-              : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'
+              ? 'bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-300 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-400'
+              : 'bg-rose-50 dark:bg-rose-500/10 border border-rose-300 dark:border-rose-500/30 text-rose-800 dark:text-rose-400'
           }`}
         >
           <div className="flex items-center gap-2 font-mono">
-            {message.type === 'success' ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
-            {message.text}
+            {message.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <AlertTriangle className="w-4 h-4 text-rose-500" />}
+            <span>{message.text}</span>
           </div>
-          <button onClick={() => setMessage(null)} className="text-slate-400 hover:text-white cursor-pointer">
+          <button onClick={() => setMessage(null)} className="text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer">
             ✕
           </button>
         </div>
       )}
 
       {/* Category Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-800">
+      <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-200 dark:border-slate-800">
         {categories.map((cat) => (
           <button
             key={cat}
@@ -266,37 +283,37 @@ export default function AdminSettings() {
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer font-mono ${
               activeCategory === cat
                 ? 'bg-teal-500 text-slate-950 font-black shadow-md shadow-teal-500/20'
-                : 'glass-panel bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800'
+                : 'glass-panel bg-white dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800'
             }`}
           >
-            {cat === 'ALL' ? `All Settings (${localSettings.length + 1})` : cat}
+            {cat === 'ALL' ? `All Settings (${localSettings.length})` : cat}
           </button>
         ))}
       </div>
 
       {/* Interactive Theme Switcher Card (Inside Theme & UI or ALL) */}
       {(activeCategory === 'ALL' || activeCategory === 'Theme & UI') && (
-        <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
+        <div className="p-5 rounded-2xl glass-panel bg-white/95 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-xl bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center shrink-0">
                 {isDark ? <Moon className="w-4 h-4 text-indigo-400" /> : <Sun className="w-4 h-4 text-amber-500" />}
               </div>
               <div>
-                <h3 className="font-black text-white text-sm leading-tight">Visual Theme Mode (Dark / Light)</h3>
-                <span className="text-[10px] text-indigo-400 font-mono font-bold">ThemeMode</span>
+                <h3 className="font-black text-slate-900 dark:text-white text-sm leading-tight">Visual Theme Mode (Dark / Light)</h3>
+                <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-mono font-bold">ThemeMode</span>
               </div>
             </div>
-            <span className="px-2.5 py-0.5 rounded-full bg-slate-950 border border-slate-800 text-[10px] text-slate-400 font-bold uppercase font-mono">
+            <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[10px] text-slate-600 dark:text-slate-400 font-bold uppercase font-mono">
               Theme & UI
             </span>
           </div>
 
-          <p className="text-xs text-slate-400 leading-relaxed font-mono text-[11px]">
+          <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-mono text-[11px]">
             Toggle the entire application appearance between High-Tech Stadium Dark Mode and Clean Daylight Mode in real-time.
           </p>
 
-          <div className="pt-2 border-t border-slate-800 flex items-center justify-between gap-3">
+          <div className="pt-2 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -304,7 +321,7 @@ export default function AdminSettings() {
                 className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer font-mono ${
                   theme === 'dark'
                     ? 'bg-teal-500 text-slate-950 shadow-lg shadow-teal-500/30 border border-teal-400 font-black'
-                    : 'bg-slate-950 text-slate-400 border border-slate-800 hover:text-white'
+                    : 'bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-400 border border-slate-300 dark:border-slate-800 hover:text-slate-950 dark:hover:text-white'
                 }`}
               >
                 <Moon className="w-3.5 h-3.5" />
@@ -317,7 +334,7 @@ export default function AdminSettings() {
                 className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer font-mono ${
                   theme === 'light'
                     ? 'bg-amber-400 text-slate-950 shadow-lg shadow-amber-400/30 border border-amber-300 font-black'
-                    : 'bg-slate-950 text-slate-400 border border-slate-800 hover:text-white'
+                    : 'bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-400 border border-slate-300 dark:border-slate-800 hover:text-slate-950 dark:hover:text-white'
                 }`}
               >
                 <Sun className="w-3.5 h-3.5 text-amber-500" />
@@ -325,8 +342,8 @@ export default function AdminSettings() {
               </button>
             </div>
 
-            <span className="text-xs font-mono font-bold text-slate-400">
-              Current: <strong className="text-teal-400 uppercase">{theme}</strong>
+            <span className="text-xs font-mono font-bold text-slate-600 dark:text-slate-400">
+              Current: <strong className="text-teal-600 dark:text-teal-400 uppercase">{theme}</strong>
             </span>
           </div>
         </div>
@@ -350,30 +367,30 @@ export default function AdminSettings() {
           return (
             <div
               key={item.settingKey}
-              className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition-all flex flex-col justify-between space-y-4 shadow-xl group"
+              className="p-5 rounded-2xl glass-panel bg-white/95 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 transition-all flex flex-col justify-between space-y-4 shadow-xl group"
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-center shrink-0">
                       {meta.icon}
                     </div>
                     <div>
-                      <h3 className="font-black text-white text-sm leading-tight">{meta.title}</h3>
-                      <span className="text-[10px] text-teal-400 font-mono font-bold">{item.settingKey}</span>
+                      <h3 className="font-black text-slate-900 dark:text-white text-sm leading-tight">{meta.title}</h3>
+                      <span className="text-[10px] text-teal-600 dark:text-teal-400 font-mono font-bold">{item.settingKey}</span>
                     </div>
                   </div>
 
-                  <span className="px-2.5 py-0.5 rounded-full bg-slate-950 border border-slate-800 text-[10px] text-slate-400 font-bold uppercase font-mono">
+                  <span className="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[10px] text-slate-600 dark:text-slate-400 font-bold uppercase font-mono">
                     {meta.category}
                   </span>
                 </div>
 
-                <p className="text-xs text-slate-400 leading-relaxed font-mono text-[11px]">{meta.description}</p>
+                <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed font-mono text-[11px]">{meta.description}</p>
               </div>
 
               {/* Input Controls */}
-              <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between gap-3">
+              <div className="pt-2 border-t border-slate-200 dark:border-slate-800/80 flex items-center justify-between gap-3">
                 {isBoolean ? (
                   <div className="flex items-center gap-3">
                     <button
@@ -385,7 +402,7 @@ export default function AdminSettings() {
                         )
                       }
                       className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                        item.settingValue.toLowerCase() === 'true' ? 'bg-teal-500' : 'bg-slate-800'
+                        item.settingValue.toLowerCase() === 'true' ? 'bg-teal-500' : 'bg-slate-300 dark:bg-slate-800'
                       }`}
                     >
                       <span
@@ -394,9 +411,9 @@ export default function AdminSettings() {
                         }`}
                       />
                     </button>
-                    <span className="text-xs font-bold text-slate-300 font-mono">
+                    <span className="text-xs font-bold font-mono">
                       {item.settingValue.toLowerCase() === 'true' ? (
-                        <span className="text-teal-400">Enabled (True)</span>
+                        <span className="text-teal-600 dark:text-teal-400">Enabled (True)</span>
                       ) : (
                         <span className="text-slate-500">Disabled (False)</span>
                       )}
@@ -408,14 +425,14 @@ export default function AdminSettings() {
                       type="color"
                       value={item.settingValue || '#10b981'}
                       onChange={(e) => handleChange(item.settingKey, e.target.value)}
-                      className="w-9 h-9 rounded-xl border border-slate-800 bg-slate-950 cursor-pointer p-0.5"
+                      className="w-9 h-9 rounded-xl border border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-950 cursor-pointer p-0.5"
                     />
                     <input
                       type="text"
                       value={item.settingValue}
                       onChange={(e) => handleChange(item.settingKey, e.target.value)}
                       placeholder="#10b981"
-                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono focus:outline-none focus:border-teal-500 transition-colors"
+                      className="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-xs text-slate-900 dark:text-white font-mono focus:outline-none focus:border-teal-500 transition-colors"
                     />
                   </div>
                 ) : (
@@ -425,7 +442,7 @@ export default function AdminSettings() {
                       value={item.settingValue}
                       onChange={(e) => handleChange(item.settingKey, e.target.value)}
                       placeholder={meta.hint}
-                      className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-500 font-medium transition-colors font-mono"
+                      className="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-teal-500 font-medium transition-colors font-mono"
                     />
                   </div>
                 )}
@@ -434,7 +451,7 @@ export default function AdminSettings() {
                   type="button"
                   onClick={() => handleSaveSingle(item.settingKey)}
                   disabled={isSaving}
-                  className="px-4 py-2 rounded-xl bg-slate-950 hover:bg-teal-500 hover:text-slate-950 text-slate-300 border border-slate-800 text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 disabled:opacity-50 cursor-pointer shadow-sm font-mono"
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-teal-500 hover:text-slate-950 dark:bg-slate-950 dark:hover:bg-teal-500 dark:hover:text-slate-950 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-800 text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 disabled:opacity-50 cursor-pointer shadow-xs font-mono"
                 >
                   <Save className={`w-3.5 h-3.5 ${isSaving ? 'animate-spin' : ''}`} />
                   {isSaving ? 'Saving...' : 'Save'}
