@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Radio, Calendar, Trophy, ArrowLeft, RefreshCw, Activity, Shield, Zap, Sparkles, Award, Lock } from 'lucide-react';
 import { cricketApi } from '@/services/cricketHeroesApi';
@@ -18,6 +18,41 @@ export const MatchDetailPage: React.FC = () => {
   const [showReportModal, setShowReportModal] = useState<boolean>(false);
   const [loadingReport, setLoadingReport] = useState<boolean>(false);
   const [shotCelebration, setShotCelebration] = useState<ScoreSideShotEvent | null>(null);
+  const lastKnownBallIdRef = useRef<number | null>(null);
+
+  // Auto-watch deliveries for live broadcast celebration (FOUR, SIX, WICKET)
+  useEffect(() => {
+    if (!liveState?.recentOverBalls || liveState.recentOverBalls.length === 0) return;
+    const sorted = [...liveState.recentOverBalls].sort((a, b) => a.id - b.id);
+    const latest = sorted[sorted.length - 1];
+
+    if (lastKnownBallIdRef.current !== null && latest.id !== lastKnownBallIdRef.current) {
+      if (latest.isWicket) {
+        setShotCelebration({
+          type: 'WICKET',
+          batsmanName: latest.batsmanName || liveState.striker?.playerName || 'Batsman',
+          bowlerName: latest.bowlerName || liveState.currentBowler?.playerName,
+          id: latest.id
+        });
+      } else if (latest.runsScored === 4) {
+        setShotCelebration({
+          type: 'FOUR',
+          batsmanName: latest.batsmanName || liveState.striker?.playerName || 'Striker',
+          bowlerName: latest.bowlerName || liveState.currentBowler?.playerName,
+          id: latest.id
+        });
+      } else if (latest.runsScored === 6) {
+        setShotCelebration({
+          type: 'SIX',
+          batsmanName: latest.batsmanName || liveState.striker?.playerName || 'Striker',
+          bowlerName: latest.bowlerName || liveState.currentBowler?.playerName,
+          id: latest.id,
+          distanceMeters: Math.floor(Math.random() * 25) + 88
+        });
+      }
+    }
+    lastKnownBallIdRef.current = latest.id;
+  }, [liveState?.recentOverBalls]);
 
   const fetchMatchReport = async () => {
     if (!id) return;
@@ -122,7 +157,9 @@ export const MatchDetailPage: React.FC = () => {
 
       {/* 1. Grand Live Scorecard Header Banner */}
       <section className={`relative p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-[#0e172e] via-[#0b1120] to-[#070b14] border shadow-2xl space-y-6 transition-all duration-500 overflow-hidden ${
-        shotCelebration?.type === 'SIX'
+        shotCelebration?.type === 'WICKET'
+          ? 'border-2 border-rose-500 ring-2 ring-rose-500/80 shadow-[0_0_40px_rgba(244,63,94,0.6)]'
+          : shotCelebration?.type === 'SIX'
           ? 'border-2 border-cyan-400 ring-2 ring-cyan-400/80 shadow-[0_0_40px_rgba(6,182,212,0.6)]'
           : shotCelebration?.type === 'FOUR'
           ? 'border-2 border-emerald-400 ring-2 ring-emerald-400/80 shadow-[0_0_40px_rgba(16,185,129,0.6)]'
@@ -131,6 +168,7 @@ export const MatchDetailPage: React.FC = () => {
         {shotCelebration && (
           <ScoreSideShotAnimation
             event={shotCelebration}
+            autoCloseMs={2300}
             onClose={() => setShotCelebration(null)}
           />
         )}
@@ -272,7 +310,14 @@ export const MatchDetailPage: React.FC = () => {
                   <div
                     key={b.id}
                     onClick={() => {
-                      if (b.ballDisplay === '4' || b.ballDisplay.includes('4')) {
+                      if (b.ballDisplay === 'W' || b.isWicket) {
+                        setShotCelebration({
+                          type: 'WICKET',
+                          batsmanName: liveState.striker?.playerName,
+                          bowlerName: liveState.currentBowler?.playerName,
+                          id: b.id || Date.now()
+                        });
+                      } else if (b.ballDisplay === '4' || b.ballDisplay.includes('4')) {
                         setShotCelebration({
                           type: 'FOUR',
                           batsmanName: liveState.striker?.playerName,
@@ -288,13 +333,15 @@ export const MatchDetailPage: React.FC = () => {
                       }
                     }}
                     className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition-transform hover:scale-125 ${getBallBadgeStyle(b.ballDisplay)} ${
-                      b.ballDisplay === '4'
+                      b.ballDisplay === 'W' || b.isWicket
+                        ? 'cursor-pointer active:scale-90 ring-2 ring-rose-400 animate-pulse'
+                        : b.ballDisplay === '4'
                         ? 'cursor-pointer active:scale-90 ring-2 ring-emerald-300 animate-badge-four'
                         : b.ballDisplay === '6'
                         ? 'cursor-pointer active:scale-90 ring-2 ring-amber-300 animate-badge-six'
                         : ''
                     }`}
-                    title={b.commentary || `${b.ballDisplay} runs${b.ballDisplay === '4' || b.ballDisplay === '6' ? ' (Click to replay cricket animation)' : ''}`}
+                    title={b.commentary || `${b.ballDisplay} runs${b.ballDisplay === '4' || b.ballDisplay === '6' || b.ballDisplay === 'W' ? ' (Click to replay cricket animation)' : ''}`}
                   >
                     {b.ballDisplay}
                   </div>
@@ -440,7 +487,24 @@ export const MatchDetailPage: React.FC = () => {
                       <td className="p-3 text-right">{bowl.overs}</td>
                       <td className="p-3 text-right">{bowl.maidens}</td>
                       <td className="p-3 text-right">{bowl.runsConceded}</td>
-                      <td className="p-3 text-right font-black text-blue-400 text-sm">{bowl.wickets}</td>
+                      <td className="p-3 text-right">
+                        {bowl.wickets > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => setShotCelebration({
+                              type: 'WICKET',
+                              bowlerName: bowl.playerName,
+                              id: Date.now()
+                            })}
+                            className="px-2 py-0.5 rounded-md bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 font-black hover:scale-110 active:scale-95 transition cursor-pointer border border-rose-500/30"
+                            title={`Replay ${bowl.playerName}'s WICKET celebration`}
+                          >
+                            {bowl.wickets}
+                          </button>
+                        ) : (
+                          <span className="font-black text-blue-400 text-sm">{bowl.wickets}</span>
+                        )}
+                      </td>
                       <td className="p-3 text-right font-bold text-emerald-400">{bowl.economyRate.toFixed(2)}</td>
                       <td className="p-3 text-right text-slate-400">{bowl.wides}</td>
                       <td className="p-3 text-right text-slate-400">{bowl.noBalls}</td>

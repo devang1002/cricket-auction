@@ -528,7 +528,15 @@ export default function AdminLiveScorer() {
         setShowWicketModal(false);
         setNewBatsmanId(null);
         setWicketFielderId(null);
-        setCommentary('');
+        // Trigger WICKET Broadcast Celebration (auto-closes in 2 to 3 seconds)
+        setCelebrationEvent({
+          type: 'WICKET',
+          batsmanName: liveState.striker?.playerName || 'Batsman',
+          bowlerName: liveState.currentBowler?.playerName,
+          wicketType: wicketType,
+          id: Date.now()
+        });
+
         if (autoResetDirection) {
           setSelectedBallDirection(null);
         }
@@ -949,7 +957,9 @@ export default function AdminLiveScorer() {
         {/* LEFT COLUMN: LIVE SCORECARD DISPLAY (STADIUM ELECTRONIC SCOREBOARD) */}
         <div className="lg:col-span-5 space-y-6">
           <div className={`relative rounded-3xl overflow-hidden bg-white dark:bg-slate-950 border-2 p-6 shadow-xl space-y-5 text-slate-900 dark:text-white transition-all duration-500 ${
-            celebrationEvent?.type === 'SIX'
+            celebrationEvent?.type === 'WICKET'
+              ? 'border-rose-500 ring-2 ring-rose-500/80 shadow-[0_0_40px_rgba(244,63,94,0.6)]'
+              : celebrationEvent?.type === 'SIX'
               ? 'border-cyan-400 ring-2 ring-cyan-400/80 shadow-[0_0_40px_rgba(6,182,212,0.6)]'
               : celebrationEvent?.type === 'FOUR'
               ? 'border-emerald-400 ring-2 ring-emerald-400/80 shadow-[0_0_40px_rgba(16,185,129,0.6)]'
@@ -958,6 +968,7 @@ export default function AdminLiveScorer() {
             {celebrationEvent && (
               <ScoreSideShotAnimation
                 event={celebrationEvent}
+                autoCloseMs={2300}
                 onClose={() => setCelebrationEvent(null)}
               />
             )}
@@ -1229,7 +1240,14 @@ export default function AdminLiveScorer() {
                             <span
                               key={b.id || bIdx}
                               onClick={() => {
-                                if (b.runsScored === 4) {
+                                if (b.isWicket) {
+                                  setCelebrationEvent({
+                                    type: 'WICKET',
+                                    batsmanName: b.batsmanName || liveState?.striker?.playerName || 'Batsman',
+                                    bowlerName: b.bowlerName || over.bowlerName,
+                                    id: b.id || Date.now()
+                                  });
+                                } else if (b.runsScored === 4) {
                                   setCelebrationEvent({
                                     type: 'FOUR',
                                     batsmanName: b.batsmanName || liveState?.striker?.playerName || 'Striker',
@@ -1246,9 +1264,9 @@ export default function AdminLiveScorer() {
                                   });
                                 }
                               }}
-                              title={`Ball ${b.ballNumber}: ${b.runsScored} runs${b.extraType ? ` (${b.extraType})` : ''}${b.isWicket ? ' • WICKET' : ''}${b.runsScored === 4 || b.runsScored === 6 ? ' (Click to replay cricket animation)' : ''}`}
+                              title={`Ball ${b.ballNumber}: ${b.runsScored} runs${b.extraType ? ` (${b.extraType})` : ''}${b.isWicket ? ' • WICKET (Click to replay animation)' : ''}${b.runsScored === 4 || b.runsScored === 6 ? ' (Click to replay cricket animation)' : ''}`}
                               className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-black shrink-0 transition-transform hover:scale-125 shadow-sm ${
-                                b.runsScored === 4 || b.runsScored === 6 ? 'cursor-pointer active:scale-90' : 'cursor-default'
+                                b.runsScored === 4 || b.runsScored === 6 || b.isWicket ? 'cursor-pointer active:scale-90' : 'cursor-default'
                               } ${
                                 b.isWicket
                                   ? 'bg-rose-500 text-white shadow-rose-500/40 ring-1 ring-rose-400'

@@ -70,34 +70,55 @@ namespace CricketHeroes.Infrastructure.Services
                 query = query.Where(p => p.IsRetired == isRetired.Value);
             }
 
-            // Query MongoDB with clean Id ordering
-            query = query.OrderByDescending(p => p.Id);
+            var pageSize = pagination.PageSize <= 0 ? 20 : Math.Min(pagination.PageSize, 300);
+            var pageNumber = pagination.PageNumber <= 0 ? 1 : pagination.PageNumber;
+            var sortBy = pagination.SortBy?.ToLower();
 
-            var allItems = await query.ToListAsync(ct);
+            List<Player> players;
+            int totalCount;
 
-            // Apply specific sorting in memory
-            allItems = (pagination.SortBy?.ToLower()) switch
+            if (string.IsNullOrEmpty(sortBy) || sortBy == "name" || sortBy == "id")
             {
-                "runs" => pagination.SortDirection == "asc" 
-                    ? allItems.OrderBy(p => p.CareerStats.Sum(s => s.Runs)).ToList()
-                    : allItems.OrderByDescending(p => p.CareerStats.Sum(s => s.Runs)).ToList(),
-                "wickets" => pagination.SortDirection == "asc" 
-                    ? allItems.OrderBy(p => p.CareerStats.Sum(s => s.Wickets)).ToList()
-                    : allItems.OrderByDescending(p => p.CareerStats.Sum(s => s.Wickets)).ToList(),
-                "heroscore" => pagination.SortDirection == "asc" 
-                    ? allItems.OrderBy(p => p.HeroScore?.TotalScore ?? 0).ToList()
-                    : allItems.OrderByDescending(p => p.HeroScore?.TotalScore ?? 0).ToList(),
-                "name" => pagination.SortDirection == "desc" 
-                    ? allItems.OrderByDescending(p => p.FullName).ToList()
-                    : allItems.OrderBy(p => p.FullName).ToList(),
-                _ => allItems.OrderByDescending(p => p.HeroScore?.TotalScore ?? 0).ToList()
-            };
+                if (sortBy == "name")
+                {
+                    query = pagination.SortDirection == "desc"
+                        ? query.OrderByDescending(p => p.FullName)
+                        : query.OrderBy(p => p.FullName);
+                }
+                else
+                {
+                    query = query.OrderByDescending(p => p.Id);
+                }
 
-            var totalCount = allItems.Count;
-            var players = allItems
-                .Skip((pagination.PageNumber - 1) * pagination.PageSize)
-                .Take(pagination.PageSize)
-                .ToList();
+                totalCount = await query.CountAsync(ct);
+                players = await query
+                    .Skip((pageNumber - 1) * pageSize)
+                    .Take(pageSize)
+                    .ToListAsync(ct);
+            }
+            else
+            {
+                var allItems = await query.ToListAsync(ct);
+                allItems = sortBy switch
+                {
+                    "runs" => pagination.SortDirection == "asc" 
+                        ? allItems.OrderBy(p => p.CareerStats.Sum(s => s.Runs)).ToList()
+                        : allItems.OrderByDescending(p => p.CareerStats.Sum(s => s.Runs)).ToList(),
+                    "wickets" => pagination.SortDirection == "asc" 
+                        ? allItems.OrderBy(p => p.CareerStats.Sum(s => s.Wickets)).ToList()
+                        : allItems.OrderByDescending(p => p.CareerStats.Sum(s => s.Wickets)).ToList(),
+                    "heroscore" => pagination.SortDirection == "asc" 
+                        ? allItems.OrderBy(p => p.HeroScore?.TotalScore ?? 0).ToList()
+                        : allItems.OrderByDescending(p => p.HeroScore?.TotalScore ?? 0).ToList(),
+                    _ => allItems.OrderByDescending(p => p.Id).ToList()
+                };
+
+                totalCount = allItems.Count;
+                players = allItems
+                    .Skip((pageNumber - 1) * pageSize)
+                    .Take(pageSize)
+                    .ToList();
+            }
 
             List<int> userFavs = new();
             List<int> userFollows = new();

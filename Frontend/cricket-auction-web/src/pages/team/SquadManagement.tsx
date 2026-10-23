@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Modal } from '../../components/common/Modal';
@@ -50,6 +50,17 @@ export const SquadManagement: React.FC = () => {
   const [isSubmittingDirectAdd, setIsSubmittingDirectAdd] = useState(false);
   const [directAddError, setDirectAddError] = useState<string | null>(null);
   const [directAddSuccess, setDirectAddSuccess] = useState<string | null>(null);
+
+  const filteredAvailablePlayers = useMemo(() => {
+    if (!searchPlayerQuery.trim()) return availablePlayers;
+    const q = searchPlayerQuery.toLowerCase();
+    return availablePlayers.filter((p: any) =>
+      (p.displayName && p.displayName.toLowerCase().includes(q)) ||
+      (p.firstName && p.firstName.toLowerCase().includes(q)) ||
+      (p.lastName && p.lastName.toLowerCase().includes(q)) ||
+      (p.country && p.country.toLowerCase().includes(q))
+    );
+  }, [availablePlayers, searchPlayerQuery]);
 
   // Sync with searchParams (Admins only, Franchise Manager is locked strictly to their own team)
   useEffect(() => {
@@ -452,10 +463,7 @@ export const SquadManagement: React.FC = () => {
                 type="text"
                 placeholder="Search by player name or country..."
                 value={searchPlayerQuery}
-                onChange={(e) => {
-                  setSearchPlayerQuery(e.target.value);
-                  loadAvailablePlayers(e.target.value);
-                }}
+                onChange={(e) => setSearchPlayerQuery(e.target.value)}
                 className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
               />
             </div>
@@ -471,12 +479,12 @@ export const SquadManagement: React.FC = () => {
                 <Loader2 className="w-4 h-4 animate-spin text-emerald-400" />
                 <span>Checking available players...</span>
               </div>
-            ) : availablePlayers.length === 0 ? (
+            ) : filteredAvailablePlayers.length === 0 ? (
               <div className="text-center py-6 text-slate-500 text-xs">
                 No eligible unassigned players found matching your query.
               </div>
             ) : (
-              availablePlayers.map((p) => {
+              filteredAvailablePlayers.map((p) => {
                 const isSelected = selectedPlayerForDirectAdd?.id === p.id;
                 return (
                   <div

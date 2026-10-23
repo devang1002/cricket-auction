@@ -240,6 +240,9 @@ export const OverviewDashboard: React.FC = () => {
     fetchDashboardData();
   }, [selectedAuctionId, selectedSeasonId, selectedTournamentId]);
 
+  const isFetchingMatchDataRef = useRef<boolean>(false);
+  const isRefreshingMatchesRef = useRef<boolean>(false);
+
   // 3. Fetch detailed scorecard & live state for the featured match
   const activeMatch = matches[activeMatchIndex] || null;
   useEffect(() => {
@@ -249,52 +252,57 @@ export const OverviewDashboard: React.FC = () => {
       return;
     }
 
-    const fetchMatchData = () => {
-      // Fetch full scorecard
-      cricketApi.getMatchScorecard(activeMatch.id)
-        .then((res) => {
-          if (res.data?.success && res.data?.data) {
-            setFeaturedScorecard(res.data.data);
-          }
-        })
-        .catch(() => {});
+    const fetchMatchData = async () => {
+      if (isFetchingMatchDataRef.current) return;
+      isFetchingMatchDataRef.current = true;
+      try {
+        // Fetch full scorecard
+        const scRes = await cricketApi.getMatchScorecard(activeMatch.id).catch(() => null);
+        if (scRes?.data?.success && scRes.data?.data) {
+          setFeaturedScorecard(scRes.data.data);
+        }
 
-      // If match is Live, fetch live match state
-      if (activeMatch.status === 'Live') {
-        cricketApi.getLiveState(activeMatch.id)
-          .then((res) => {
-            if (res.data?.success && res.data?.data) {
-              setFeaturedLiveState(res.data.data);
-            }
-          })
-          .catch(() => {});
-      } else {
-        setFeaturedLiveState(null);
+        // Only fetch live match telemetry if the match is currently Live
+        if (activeMatch.status === 'Live') {
+          const liveRes = await cricketApi.getLiveState(activeMatch.id).catch(() => null);
+          if (liveRes?.data?.success && liveRes.data?.data) {
+            setFeaturedLiveState(liveRes.data.data);
+          }
+        } else {
+          setFeaturedLiveState(null);
+        }
+      } finally {
+        isFetchingMatchDataRef.current = false;
       }
     };
 
     fetchMatchData();
 
-    // Auto-refresh match card data every 5 seconds (5s interval)
-    const pollTimer = setInterval(fetchMatchData, 5000);
-    return () => clearInterval(pollTimer);
+    // Auto-refresh ONLY if the active match is Live
+    if (activeMatch.status === 'Live') {
+      const pollTimer = setInterval(fetchMatchData, 5000);
+      return () => clearInterval(pollTimer);
+    }
   }, [activeMatch?.id, activeMatch?.status]);
 
-  // Auto-refresh tournament matches list every 5 seconds
+  // Auto-refresh tournament matches list every 10 seconds (only if tab visible)
   useEffect(() => {
     if (!selectedTournamentId) return;
 
-    const refreshMatches = () => {
-      cricketApi.getMatches({ tournamentId: selectedTournamentId, pageSize: 10 })
-        .then((res) => {
-          if (res?.data?.success && res.data.data?.items) {
-            setMatches(res.data.data.items);
-          }
-        })
-        .catch(() => {});
+    const refreshMatches = async () => {
+      if (document.hidden || isRefreshingMatchesRef.current) return;
+      isRefreshingMatchesRef.current = true;
+      try {
+        const res = await cricketApi.getMatches({ tournamentId: selectedTournamentId, pageSize: 10 }).catch(() => null);
+        if (res?.data?.success && res.data.data?.items) {
+          setMatches(res.data.data.items);
+        }
+      } finally {
+        isRefreshingMatchesRef.current = false;
+      }
     };
 
-    const matchInterval = setInterval(refreshMatches, 5000);
+    const matchInterval = setInterval(refreshMatches, 10000);
     return () => clearInterval(matchInterval);
   }, [selectedTournamentId]);
 
@@ -305,7 +313,14 @@ export const OverviewDashboard: React.FC = () => {
     const latest = sorted[sorted.length - 1];
 
     if (lastKnownBallIdRef.current !== null && latest.id !== lastKnownBallIdRef.current) {
-      if (latest.runsScored === 4) {
+      if (latest.isWicket) {
+        setShotCelebration({
+          type: 'WICKET',
+          batsmanName: latest.batsmanName || featuredLiveState.striker?.playerName || 'Batsman',
+          bowlerName: latest.bowlerName || featuredLiveState.currentBowler?.playerName,
+          id: latest.id
+        });
+      } else if (latest.runsScored === 4) {
         setShotCelebration({
           type: 'FOUR',
           batsmanName: latest.batsmanName || featuredLiveState.striker?.playerName || 'Striker',
@@ -616,7 +631,9 @@ export const OverviewDashboard: React.FC = () => {
 
       {/* 2. PREMIER LIVE MATCH CENTER & BROADCAST SCORECARD (Matches Approved Image) */}
       <div className={`relative rounded-[28px] p-6 sm:p-7 overflow-hidden glass-panel border bg-gradient-to-br from-[#0c1626]/95 via-[#08111e]/95 to-[#050b14]/95 shadow-2xl space-y-6 transition-all duration-500 ${
-        shotCelebration?.type === 'SIX'
+        shotCelebration?.type === 'WICKET'
+          ? 'border-2 border-rose-500 ring-1 ring-rose-400 shadow-[0_0_35px_rgba(244,63,94,0.7),inset_0_0_20px_rgba(244,63,94,0.15)]'
+          : shotCelebration?.type === 'SIX'
           ? 'border-2 border-cyan-400 ring-1 ring-cyan-300 shadow-[0_0_35px_rgba(6,182,212,0.7),inset_0_0_20px_rgba(6,182,212,0.15)]'
           : shotCelebration?.type === 'FOUR'
           ? 'border-2 border-emerald-400 ring-1 ring-emerald-300 shadow-[0_0_35px_rgba(16,185,129,0.7),inset_0_0_20px_rgba(16,185,129,0.15)]'
