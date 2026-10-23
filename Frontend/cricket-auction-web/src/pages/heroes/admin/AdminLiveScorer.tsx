@@ -30,6 +30,7 @@ import {
 import { StartMatchModal } from '@/components/heroes/StartMatchModal';
 import { MatchReportModal } from '@/components/heroes/MatchReportModal';
 import { BallDirectionWheel, BallDirection } from '@/components/heroes/BallDirectionWheel';
+import { ScoreSideShotAnimation, ScoreSideShotEvent } from '@/components/heroes/ScoreSideShotAnimation';
 import { useCricketHeroesAuth } from '@/contexts/CricketHeroesAuthContext';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -78,6 +79,9 @@ export default function AdminLiveScorer() {
   const [matchReport, setMatchReport] = useState<MatchReport | null>(null);
   const [showReportModal, setShowReportModal] = useState(false);
   const [loadingReport, setLoadingReport] = useState(false);
+
+  // Cricket 4 & 6 Celebration Animation State
+  const [celebrationEvent, setCelebrationEvent] = useState<ScoreSideShotEvent | null>(null);
 
   // Wicket Form
   const [wicketType, setWicketType] = useState<string>('Caught');
@@ -446,6 +450,24 @@ export default function AdminLiveScorer() {
         const totalThisBall = runsScored + extrasVal;
         setCommentary('');
         setShowExtrasModal(false);
+
+        // Trigger Cricket Broadcast Animation on Boundary (4) or Maximum (6)
+        if (runsScored === 4) {
+          setCelebrationEvent({
+            type: 'FOUR',
+            batsmanName: liveState.striker?.playerName,
+            bowlerName: liveState.currentBowler?.playerName,
+            id: Date.now()
+          });
+        } else if (runsScored === 6) {
+          setCelebrationEvent({
+            type: 'SIX',
+            batsmanName: liveState.striker?.playerName,
+            bowlerName: liveState.currentBowler?.playerName,
+            id: Date.now(),
+            distanceMeters: Math.floor(Math.random() * 25) + 88
+          });
+        }
 
         const dirText = selectedBallDirection ? ` [${selectedBallDirection.label} ${selectedBallDirection.arrow}]` : '';
         if (autoResetDirection) {
@@ -926,7 +948,19 @@ export default function AdminLiveScorer() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* LEFT COLUMN: LIVE SCORECARD DISPLAY (STADIUM ELECTRONIC SCOREBOARD) */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="relative rounded-3xl overflow-hidden bg-white dark:bg-slate-950 border-2 border-slate-200 dark:border-slate-800 p-6 shadow-xl space-y-5 text-slate-900 dark:text-white">
+          <div className={`relative rounded-3xl overflow-hidden bg-white dark:bg-slate-950 border-2 p-6 shadow-xl space-y-5 text-slate-900 dark:text-white transition-all duration-500 ${
+            celebrationEvent?.type === 'SIX'
+              ? 'border-cyan-400 ring-2 ring-cyan-400/80 shadow-[0_0_40px_rgba(6,182,212,0.6)]'
+              : celebrationEvent?.type === 'FOUR'
+              ? 'border-emerald-400 ring-2 ring-emerald-400/80 shadow-[0_0_40px_rgba(16,185,129,0.6)]'
+              : 'border-slate-200 dark:border-slate-800'
+          }`}>
+            {celebrationEvent && (
+              <ScoreSideShotAnimation
+                event={celebrationEvent}
+                onClose={() => setCelebrationEvent(null)}
+              />
+            )}
             {/* Status Header */}
             <div className="flex items-center justify-between">
               <span className="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-600 dark:text-emerald-400 text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-xs">
@@ -1194,14 +1228,34 @@ export default function AdminLiveScorer() {
                           {over.balls.map((b, bIdx) => (
                             <span
                               key={b.id || bIdx}
-                              title={`Ball ${b.ballNumber}: ${b.runsScored} runs${b.extraType ? ` (${b.extraType})` : ''}${b.isWicket ? ' • WICKET' : ''}`}
-                              className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-black shrink-0 transition-transform hover:scale-110 shadow-sm cursor-default ${
+                              onClick={() => {
+                                if (b.runsScored === 4) {
+                                  setCelebrationEvent({
+                                    type: 'FOUR',
+                                    batsmanName: b.batsmanName || liveState?.striker?.playerName || 'Striker',
+                                    bowlerName: b.bowlerName || over.bowlerName,
+                                    id: b.id || Date.now()
+                                  });
+                                } else if (b.runsScored === 6) {
+                                  setCelebrationEvent({
+                                    type: 'SIX',
+                                    batsmanName: b.batsmanName || liveState?.striker?.playerName || 'Striker',
+                                    bowlerName: b.bowlerName || over.bowlerName,
+                                    id: b.id || Date.now(),
+                                    distanceMeters: Math.floor(Math.random() * 25) + 88
+                                  });
+                                }
+                              }}
+                              title={`Ball ${b.ballNumber}: ${b.runsScored} runs${b.extraType ? ` (${b.extraType})` : ''}${b.isWicket ? ' • WICKET' : ''}${b.runsScored === 4 || b.runsScored === 6 ? ' (Click to replay cricket animation)' : ''}`}
+                              className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-black shrink-0 transition-transform hover:scale-125 shadow-sm ${
+                                b.runsScored === 4 || b.runsScored === 6 ? 'cursor-pointer active:scale-90' : 'cursor-default'
+                              } ${
                                 b.isWicket
                                   ? 'bg-rose-500 text-white shadow-rose-500/40 ring-1 ring-rose-400'
                                   : b.runsScored === 4
-                                  ? 'bg-indigo-600 text-white shadow-indigo-600/40 ring-1 ring-indigo-400'
+                                  ? 'bg-gradient-to-tr from-emerald-400 to-teal-500 text-slate-950 font-black shadow-emerald-500/40 ring-2 ring-emerald-300 animate-badge-four'
                                   : b.runsScored === 6
-                                  ? 'bg-emerald-500 text-slate-950 font-black shadow-emerald-500/40 ring-1 ring-emerald-300'
+                                  ? 'bg-gradient-to-tr from-amber-400 to-orange-500 text-slate-950 font-black shadow-amber-500/40 ring-2 ring-amber-300 animate-badge-six'
                                   : b.extras > 0
                                   ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50'
                                   : 'bg-slate-800 text-slate-200 border border-slate-700/60'
@@ -1388,17 +1442,17 @@ export default function AdminLiveScorer() {
                     key={num}
                     disabled={!canScore || submitting}
                     onClick={() => handleScoreBall(num)}
-                    className={`h-16 rounded-2xl font-black text-xl transition-all flex flex-col items-center justify-center shadow-xs active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer ${
+                    className={`h-16 rounded-2xl font-black text-xl transition-all flex flex-col items-center justify-center shadow-md active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer ${
                       num === 4
-                        ? 'bg-gradient-to-br from-indigo-500 to-blue-600 hover:from-indigo-600 hover:to-blue-700 text-white shadow-md shadow-indigo-500/25'
+                        ? 'bg-gradient-to-br from-emerald-400 via-teal-500 to-emerald-600 hover:from-emerald-300 hover:to-teal-500 text-slate-950 ring-2 ring-emerald-300/80 shadow-emerald-500/35 hover:scale-105'
                         : num === 6
-                        ? 'bg-gradient-to-br from-teal-500 to-emerald-600 hover:from-teal-600 hover:to-emerald-700 text-white shadow-md shadow-teal-500/25 font-extrabold'
+                        ? 'bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 hover:from-amber-300 hover:to-orange-500 text-slate-950 ring-2 ring-amber-300/80 shadow-amber-500/35 font-extrabold hover:scale-105'
                         : 'bg-white hover:bg-slate-100 text-slate-900 border-slate-300 dark:bg-slate-950 dark:hover:bg-slate-800 dark:text-white dark:border-slate-800 hover:border-teal-500'
                     }`}
                   >
                     <span>{num}</span>
-                    <span className="text-[10px] font-semibold opacity-75 font-mono">
-                      {num === 0 ? 'Dot' : num === 4 ? 'Boundary' : num === 6 ? 'Sixer' : 'Runs'}
+                    <span className="text-[10px] font-semibold opacity-90 font-mono">
+                      {num === 0 ? 'Dot' : num === 4 ? '⚡ Boundary' : num === 6 ? '🔥 Maximum' : 'Runs'}
                     </span>
                   </button>
                 ))}

@@ -24,6 +24,24 @@ interface SettingsContextType {
   primaryColor: string;
   secondaryColor: string;
   defaultPageSize: number;
+  defaultMatchOvers: number;
+  maxOversPerBowler: number;
+  wideBallRule: string;
+  noBallFreeHit: boolean;
+  tieBreakerRule: string;
+  autoCommentary: boolean;
+  pointsForWin: number;
+  pointsForTie: number;
+  pointsForLoss: number;
+  playoffCutoff: number;
+  nrrDecimals: number;
+  defaultInitialPurse: number;
+  minSquadSize: number;
+  maxSquadSize: number;
+  maxOverseasPlayers: number;
+  bidCountdownSeconds: number;
+  goingTwiceGraceSeconds: number;
+  maintenanceMode: boolean;
   allSettings: AppSettingItem[];
   loading: boolean;
   updateSetting: (key: string, value: string) => Promise<boolean>;
@@ -32,8 +50,8 @@ interface SettingsContextType {
 }
 
 const DEFAULT_SETTINGS_MAP: Record<string, string> = {
-  AppName: 'CRICKET HEROES',
-  Tagline: 'Discover. Compare. Celebrate Cricket Heroes.',
+  AppName: 'CRICHEROES ARENA',
+  Tagline: 'Premier Cricket Auction & Match Scoring Platform',
   LivePollingIntervalSec: '5',
   HeroScoreAutoRecalc: 'True',
   AllowPublicRegistration: 'True',
@@ -42,6 +60,24 @@ const DEFAULT_SETTINGS_MAP: Record<string, string> = {
   SecondaryColor: '#064e3b',
   DefaultPageSize: '20',
   ThemeMode: 'dark',
+  DefaultMatchOvers: '20',
+  MaxOversPerBowler: '4',
+  WideBallRule: '1_run_rebowl',
+  NoBallFreeHit: 'True',
+  TieBreakerRule: 'super_over',
+  AutoCommentary: 'True',
+  PointsForWin: '2',
+  PointsForTie: '1',
+  PointsForLoss: '0',
+  PlayoffCutoff: '4',
+  NRRDecimals: '3',
+  DefaultInitialPurse: '1000000000',
+  MinSquadSize: '15',
+  MaxSquadSize: '25',
+  MaxOverseasPlayers: '8',
+  BidCountdownSeconds: '15',
+  GoingTwiceGraceSeconds: '5',
+  MaintenanceMode: 'False',
 };
 
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
@@ -175,8 +211,8 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
-  const appName = settingsMap.AppName || 'CRICKET HEROES';
-  const tagline = settingsMap.Tagline || 'Discover. Compare. Celebrate Cricket Heroes.';
+  const appName = settingsMap.AppName || 'CRICHEROES ARENA';
+  const tagline = settingsMap.Tagline || 'Premier Cricket Auction & Match Scoring Platform';
   const livePollingIntervalSec = parseInt(settingsMap.LivePollingIntervalSec || '5', 10) || 5;
   const allowPublicRegistration = settingsMap.AllowPublicRegistration?.toLowerCase() === 'true';
   const heroScoreAutoRecalc = settingsMap.HeroScoreAutoRecalc?.toLowerCase() !== 'false';
@@ -184,6 +220,25 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const primaryColor = settingsMap.PrimaryColor || '#10b981';
   const secondaryColor = settingsMap.SecondaryColor || '#064e3b';
   const defaultPageSize = parseInt(settingsMap.DefaultPageSize || '20', 10) || 20;
+
+  const defaultMatchOvers = parseInt(settingsMap.DefaultMatchOvers || '20', 10) || 20;
+  const maxOversPerBowler = parseInt(settingsMap.MaxOversPerBowler || '4', 10) || 4;
+  const wideBallRule = settingsMap.WideBallRule || '1_run_rebowl';
+  const noBallFreeHit = settingsMap.NoBallFreeHit?.toLowerCase() !== 'false';
+  const tieBreakerRule = settingsMap.TieBreakerRule || 'super_over';
+  const autoCommentary = settingsMap.AutoCommentary?.toLowerCase() !== 'false';
+  const pointsForWin = parseInt(settingsMap.PointsForWin || '2', 10) ?? 2;
+  const pointsForTie = parseInt(settingsMap.PointsForTie || '1', 10) ?? 1;
+  const pointsForLoss = parseInt(settingsMap.PointsForLoss || '0', 10) ?? 0;
+  const playoffCutoff = parseInt(settingsMap.PlayoffCutoff || '4', 10) || 4;
+  const nrrDecimals = parseInt(settingsMap.NRRDecimals || '3', 10) || 3;
+  const defaultInitialPurse = parseInt(settingsMap.DefaultInitialPurse || '1000000000', 10) || 1000000000;
+  const minSquadSize = parseInt(settingsMap.MinSquadSize || '15', 10) || 15;
+  const maxSquadSize = parseInt(settingsMap.MaxSquadSize || '25', 10) || 25;
+  const maxOverseasPlayers = parseInt(settingsMap.MaxOverseasPlayers || '8', 10) || 8;
+  const bidCountdownSeconds = parseInt(settingsMap.BidCountdownSeconds || '15', 10) || 15;
+  const goingTwiceGraceSeconds = parseInt(settingsMap.GoingTwiceGraceSeconds || '5', 10) || 5;
+  const maintenanceMode = settingsMap.MaintenanceMode?.toLowerCase() === 'true';
 
   return (
     <SettingsContext.Provider
@@ -200,6 +255,24 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         primaryColor,
         secondaryColor,
         defaultPageSize,
+        defaultMatchOvers,
+        maxOversPerBowler,
+        wideBallRule,
+        noBallFreeHit,
+        tieBreakerRule,
+        autoCommentary,
+        pointsForWin,
+        pointsForTie,
+        pointsForLoss,
+        playoffCutoff,
+        nrrDecimals,
+        defaultInitialPurse,
+        minSquadSize,
+        maxSquadSize,
+        maxOverseasPlayers,
+        bidCountdownSeconds,
+        goingTwiceGraceSeconds,
+        maintenanceMode,
         allSettings,
         loading,
         updateSetting,
@@ -219,8 +292,8 @@ export const useSettings = (): SettingsContextType => {
       theme: 'dark',
       setTheme: () => {},
       toggleTheme: () => {},
-      appName: 'CRICKET HEROES',
-      tagline: 'Discover. Compare. Celebrate Cricket Heroes.',
+      appName: 'CRICHEROES ARENA',
+      tagline: 'Premier Cricket Auction & Match Scoring Platform',
       livePollingIntervalSec: 5,
       allowPublicRegistration: true,
       heroScoreAutoRecalc: true,
@@ -228,6 +301,24 @@ export const useSettings = (): SettingsContextType => {
       primaryColor: '#10b981',
       secondaryColor: '#064e3b',
       defaultPageSize: 20,
+      defaultMatchOvers: 20,
+      maxOversPerBowler: 4,
+      wideBallRule: '1_run_rebowl',
+      noBallFreeHit: true,
+      tieBreakerRule: 'super_over',
+      autoCommentary: true,
+      pointsForWin: 2,
+      pointsForTie: 1,
+      pointsForLoss: 0,
+      playoffCutoff: 4,
+      nrrDecimals: 3,
+      defaultInitialPurse: 1000000000,
+      minSquadSize: 15,
+      maxSquadSize: 25,
+      maxOverseasPlayers: 8,
+      bidCountdownSeconds: 15,
+      goingTwiceGraceSeconds: 5,
+      maintenanceMode: false,
       allSettings: [],
       loading: false,
       updateSetting: async () => true,

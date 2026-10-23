@@ -4,6 +4,7 @@ import { Radio, Calendar, Trophy, ArrowLeft, RefreshCw, Activity, Shield, Zap, S
 import { cricketApi } from '@/services/cricketHeroesApi';
 import { ScorecardDetail, LiveMatchState, MatchReport } from '@/types/cricketHeroes';
 import { MatchReportModal } from '@/components/heroes/MatchReportModal';
+import { ScoreSideShotAnimation, ScoreSideShotEvent } from '@/components/heroes/ScoreSideShotAnimation';
 import { useAuth } from '@/contexts/AuthContext';
 
 export const MatchDetailPage: React.FC = () => {
@@ -16,6 +17,7 @@ export const MatchDetailPage: React.FC = () => {
   const [matchReport, setMatchReport] = useState<MatchReport | null>(null);
   const [showReportModal, setShowReportModal] = useState<boolean>(false);
   const [loadingReport, setLoadingReport] = useState<boolean>(false);
+  const [shotCelebration, setShotCelebration] = useState<ScoreSideShotEvent | null>(null);
 
   const fetchMatchReport = async () => {
     if (!id) return;
@@ -119,7 +121,19 @@ export const MatchDetailPage: React.FC = () => {
       </div>
 
       {/* 1. Grand Live Scorecard Header Banner */}
-      <section className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-[#0e172e] via-[#0b1120] to-[#070b14] border border-slate-800 shadow-2xl space-y-6">
+      <section className={`relative p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-[#0e172e] via-[#0b1120] to-[#070b14] border shadow-2xl space-y-6 transition-all duration-500 overflow-hidden ${
+        shotCelebration?.type === 'SIX'
+          ? 'border-2 border-cyan-400 ring-2 ring-cyan-400/80 shadow-[0_0_40px_rgba(6,182,212,0.6)]'
+          : shotCelebration?.type === 'FOUR'
+          ? 'border-2 border-emerald-400 ring-2 ring-emerald-400/80 shadow-[0_0_40px_rgba(16,185,129,0.6)]'
+          : 'border-slate-800'
+      }`}>
+        {shotCelebration && (
+          <ScoreSideShotAnimation
+            event={shotCelebration}
+            onClose={() => setShotCelebration(null)}
+          />
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold text-white uppercase tracking-wider">{match.tournamentName || 'Bilateral Series'}</span>
@@ -257,8 +271,30 @@ export const MatchDetailPage: React.FC = () => {
                 {liveState.recentOverBalls.slice(0, 12).map((b) => (
                   <div
                     key={b.id}
-                    className={`w-9 h-9 rounded-full flex items-center justify-center text-xs ${getBallBadgeStyle(b.ballDisplay)}`}
-                    title={b.commentary}
+                    onClick={() => {
+                      if (b.ballDisplay === '4' || b.ballDisplay.includes('4')) {
+                        setShotCelebration({
+                          type: 'FOUR',
+                          batsmanName: liveState.striker?.playerName,
+                          id: b.id || Date.now()
+                        });
+                      } else if (b.ballDisplay === '6' || b.ballDisplay.includes('6')) {
+                        setShotCelebration({
+                          type: 'SIX',
+                          batsmanName: liveState.striker?.playerName,
+                          id: b.id || Date.now(),
+                          distanceMeters: Math.floor(Math.random() * 25) + 88
+                        });
+                      }
+                    }}
+                    className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold transition-transform hover:scale-125 ${getBallBadgeStyle(b.ballDisplay)} ${
+                      b.ballDisplay === '4'
+                        ? 'cursor-pointer active:scale-90 ring-2 ring-emerald-300 animate-badge-four'
+                        : b.ballDisplay === '6'
+                        ? 'cursor-pointer active:scale-90 ring-2 ring-amber-300 animate-badge-six'
+                        : ''
+                    }`}
+                    title={b.commentary || `${b.ballDisplay} runs${b.ballDisplay === '4' || b.ballDisplay === '6' ? ' (Click to replay cricket animation)' : ''}`}
                   >
                     {b.ballDisplay}
                   </div>
@@ -319,8 +355,43 @@ export const MatchDetailPage: React.FC = () => {
                       </td>
                       <td className="p-3 text-right font-black text-white text-sm">{b.runs}</td>
                       <td className="p-3 text-right text-slate-400">{b.balls}</td>
-                      <td className="p-3 text-right">{b.fours}</td>
-                      <td className="p-3 text-right text-blue-400 font-bold">{b.sixes}</td>
+                      <td className="p-3 text-right">
+                        {b.fours > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => setShotCelebration({
+                              type: 'FOUR',
+                              batsmanName: b.playerName,
+                              id: Date.now()
+                            })}
+                            className="px-2 py-0.5 rounded-md bg-emerald-500/20 hover:bg-emerald-500/40 text-emerald-300 font-bold hover:scale-110 active:scale-95 transition cursor-pointer border border-emerald-500/30"
+                            title={`Replay ${b.playerName}'s FOUR celebration`}
+                          >
+                            {b.fours}
+                          </button>
+                        ) : (
+                          b.fours
+                        )}
+                      </td>
+                      <td className="p-3 text-right">
+                        {b.sixes > 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => setShotCelebration({
+                              type: 'SIX',
+                              batsmanName: b.playerName,
+                              id: Date.now(),
+                              distanceMeters: Math.floor(Math.random() * 25) + 88
+                            })}
+                            className="px-2 py-0.5 rounded-md bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 font-black hover:scale-110 active:scale-95 transition cursor-pointer border border-amber-500/30"
+                            title={`Replay ${b.playerName}'s SIX celebration`}
+                          >
+                            {b.sixes}
+                          </button>
+                        ) : (
+                          <span className="text-slate-400">{b.sixes}</span>
+                        )}
+                      </td>
                       <td className="p-3 text-right font-bold text-emerald-400">{b.strikeRate.toFixed(1)}</td>
                     </tr>
                   ))}
