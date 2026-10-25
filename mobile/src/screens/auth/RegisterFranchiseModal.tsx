@@ -26,7 +26,7 @@ export const RegisterFranchiseModal: React.FC = () => {
   const { colors, isDark } = useTheme();
 
   const [seasons, setSeasons] = useState<Season[]>([]);
-  const [selectedSeasonId, setSelectedSeasonId] = useState<number>(route.params?.seasonId || 1);
+  const [selectedSeasonId, setSelectedSeasonId] = useState<number>(route.params?.seasonId || 0);
   const [teamName, setTeamName] = useState('');
   const [shortCode, setShortCode] = useState('');
   const [logo, setLogo] = useState('');
@@ -49,12 +49,10 @@ export const RegisterFranchiseModal: React.FC = () => {
       const res = await seasonService.getSeasons();
       if (res.success && res.data && res.data.length > 0) {
         setSeasons(res.data);
-        if (!selectedSeasonId) {
-          setSelectedSeasonId(res.data[0].id);
-        }
+        setSelectedSeasonId((prev) => (prev ? prev : res.data[0].id));
       }
     } catch {
-      // Fallback
+      // Handled cleanly
     }
   };
 
@@ -148,7 +146,7 @@ export const RegisterFranchiseModal: React.FC = () => {
 
               <AppInput
                 label="Franchise / Team Name"
-                placeholder="e.g. Chennai Super Kings"
+                placeholder="Enter team name"
                 value={teamName}
                 onChangeText={setTeamName}
                 error={errors.teamName}
@@ -158,7 +156,7 @@ export const RegisterFranchiseModal: React.FC = () => {
 
               <AppInput
                 label="Team Short Code (2-4 chars)"
-                placeholder="e.g. CSK"
+                placeholder="Enter short code"
                 value={shortCode}
                 onChangeText={(text) => setShortCode(text.toUpperCase())}
                 error={errors.shortCode}
@@ -170,7 +168,7 @@ export const RegisterFranchiseModal: React.FC = () => {
               {/* Franchise Logo Picker & Preview */}
               <View style={styles.logoSection}>
                 <AppText variant="caption" weight="800" color={colors.textSecondary} style={{ marginBottom: spacing.xs }}>
-                  FRANCHISE TEAM LOGO (IMAGE / PRESET)
+                  FRANCHISE TEAM LOGO (IMAGE URL)
                 </AppText>
 
                 <View style={styles.logoPreviewRow}>
@@ -190,7 +188,7 @@ export const RegisterFranchiseModal: React.FC = () => {
 
                   <View style={{ flex: 1 }}>
                     <AppInput
-                      placeholder="Paste Logo Image URL or Pick Preset"
+                      placeholder="Paste logo image URL"
                       value={logo}
                       onChangeText={setLogo}
                       containerStyle={{ marginBottom: 4 }}
@@ -208,7 +206,7 @@ export const RegisterFranchiseModal: React.FC = () => {
 
               <AppInput
                 label="Owner / Managing Director Name"
-                placeholder="e.g. N. Srinivasan"
+                placeholder="Enter owner name"
                 value={ownerName}
                 onChangeText={setOwnerName}
                 error={errors.ownerName}
@@ -218,7 +216,7 @@ export const RegisterFranchiseModal: React.FC = () => {
 
               <AppInput
                 label="Official Contact Email"
-                placeholder="e.g. owner@franchise.com"
+                placeholder="Enter official email"
                 value={ownerEmail}
                 onChangeText={setOwnerEmail}
                 error={errors.ownerEmail}
@@ -230,7 +228,7 @@ export const RegisterFranchiseModal: React.FC = () => {
 
               <AppInput
                 label="Contact Phone Number"
-                placeholder="+91 98765 43210"
+                placeholder="Enter phone number"
                 value={ownerPhone}
                 onChangeText={setOwnerPhone}
                 leftIcon="phone"
@@ -239,7 +237,7 @@ export const RegisterFranchiseModal: React.FC = () => {
 
               <AppInput
                 label="Home City / Stadium Base"
-                placeholder="e.g. Chennai / M.A. Chidambaram"
+                placeholder="Enter home city or home ground"
                 value={homeCity}
                 onChangeText={setHomeCity}
                 error={errors.homeCity}
@@ -353,24 +351,5 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
     resizeMode: 'cover',
-  },
-  presetsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-    marginTop: 4,
-  },
-  presetBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: borderRadius.pill,
-    borderWidth: 1,
-  },
-  presetThumb: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
   },
 });
