@@ -20,20 +20,13 @@ import { borderRadius } from '../../theme/borderRadius';
 import { Season } from '../../types';
 import { isValidEmail } from '../../utils/validation';
 
-const LOGO_PRESETS = [
-  { label: 'Royal Lion', url: 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=150' },
-  { label: 'Golden Falcon', url: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?w=150' },
-  { label: 'Blue Shield', url: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=150' },
-  { label: 'Fire Tiger', url: 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=150' },
-];
-
 export const RegisterFranchiseModal: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { colors, isDark } = useTheme();
 
   const [seasons, setSeasons] = useState<Season[]>([]);
-  const [selectedSeasonId, setSelectedSeasonId] = useState<number>(route.params?.seasonId || 1);
+  const [selectedSeasonId, setSelectedSeasonId] = useState<number>(route.params?.seasonId || 0);
   const [teamName, setTeamName] = useState('');
   const [shortCode, setShortCode] = useState('');
   const [logo, setLogo] = useState('');
@@ -56,12 +49,10 @@ export const RegisterFranchiseModal: React.FC = () => {
       const res = await seasonService.getSeasons();
       if (res.success && res.data && res.data.length > 0) {
         setSeasons(res.data);
-        if (!selectedSeasonId) {
-          setSelectedSeasonId(res.data[0].id);
-        }
+        setSelectedSeasonId((prev) => (prev ? prev : res.data[0].id));
       }
     } catch {
-      // Fallback
+      // Handled cleanly
     }
   };
 
@@ -155,7 +146,7 @@ export const RegisterFranchiseModal: React.FC = () => {
 
               <AppInput
                 label="Franchise / Team Name"
-                placeholder="e.g. Chennai Super Kings"
+                placeholder="Enter team name"
                 value={teamName}
                 onChangeText={setTeamName}
                 error={errors.teamName}
@@ -165,7 +156,7 @@ export const RegisterFranchiseModal: React.FC = () => {
 
               <AppInput
                 label="Team Short Code (2-4 chars)"
-                placeholder="e.g. CSK"
+                placeholder="Enter short code"
                 value={shortCode}
                 onChangeText={(text) => setShortCode(text.toUpperCase())}
                 error={errors.shortCode}
@@ -177,7 +168,7 @@ export const RegisterFranchiseModal: React.FC = () => {
               {/* Franchise Logo Picker & Preview */}
               <View style={styles.logoSection}>
                 <AppText variant="caption" weight="800" color={colors.textSecondary} style={{ marginBottom: spacing.xs }}>
-                  FRANCHISE TEAM LOGO (IMAGE / PRESET)
+                  FRANCHISE TEAM LOGO (IMAGE URL)
                 </AppText>
 
                 <View style={styles.logoPreviewRow}>
@@ -197,7 +188,7 @@ export const RegisterFranchiseModal: React.FC = () => {
 
                   <View style={{ flex: 1 }}>
                     <AppInput
-                      placeholder="Paste Logo Image URL or Pick Preset"
+                      placeholder="Paste logo image URL"
                       value={logo}
                       onChangeText={setLogo}
                       containerStyle={{ marginBottom: 4 }}
@@ -211,33 +202,11 @@ export const RegisterFranchiseModal: React.FC = () => {
                     ) : null}
                   </View>
                 </View>
-
-                {/* Preset Logo Badges */}
-                <View style={styles.presetsRow}>
-                  {LOGO_PRESETS.map((preset) => (
-                    <TouchableOpacity
-                      key={preset.label}
-                      onPress={() => setLogo(preset.url)}
-                      style={[
-                        styles.presetBadge,
-                        {
-                          backgroundColor: logo === preset.url ? colors.goldMuted : colors.backgroundSecondary,
-                          borderColor: logo === preset.url ? colors.gold : colors.border,
-                        },
-                      ]}
-                    >
-                      <Image source={{ uri: preset.url }} style={styles.presetThumb} />
-                      <AppText variant="caption" weight="800" color={colors.textPrimary} style={{ marginLeft: 4 }}>
-                        {preset.label}
-                      </AppText>
-                    </TouchableOpacity>
-                  ))}
-                </View>
               </View>
 
               <AppInput
                 label="Owner / Managing Director Name"
-                placeholder="e.g. N. Srinivasan"
+                placeholder="Enter owner name"
                 value={ownerName}
                 onChangeText={setOwnerName}
                 error={errors.ownerName}
@@ -247,7 +216,7 @@ export const RegisterFranchiseModal: React.FC = () => {
 
               <AppInput
                 label="Official Contact Email"
-                placeholder="e.g. owner@franchise.com"
+                placeholder="Enter official email"
                 value={ownerEmail}
                 onChangeText={setOwnerEmail}
                 error={errors.ownerEmail}
@@ -259,7 +228,7 @@ export const RegisterFranchiseModal: React.FC = () => {
 
               <AppInput
                 label="Contact Phone Number"
-                placeholder="+91 98765 43210"
+                placeholder="Enter phone number"
                 value={ownerPhone}
                 onChangeText={setOwnerPhone}
                 leftIcon="phone"
@@ -268,7 +237,7 @@ export const RegisterFranchiseModal: React.FC = () => {
 
               <AppInput
                 label="Home City / Stadium Base"
-                placeholder="e.g. Chennai / M.A. Chidambaram"
+                placeholder="Enter home city or home ground"
                 value={homeCity}
                 onChangeText={setHomeCity}
                 error={errors.homeCity}
@@ -382,24 +351,5 @@ const styles = StyleSheet.create({
     width: '100%',
     height: '100%',
     resizeMode: 'cover',
-  },
-  presetsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-    marginTop: 4,
-  },
-  presetBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: borderRadius.pill,
-    borderWidth: 1,
-  },
-  presetThumb: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
   },
 });

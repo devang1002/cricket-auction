@@ -123,7 +123,7 @@ export const AuctionManagement: React.FC = () => {
     try {
       const [data, playersRes] = await Promise.all([
         auctionApi.getAuctionQueue(auction.id),
-        playerApi.getPlayers({ pageSize: 200 })
+        playerApi.getPlayers({ pageSize: 1000 })
       ]);
       setQueue(data);
       const players = playersRes.items || [];
@@ -181,7 +181,7 @@ export const AuctionManagement: React.FC = () => {
     try {
       const [cats, playersRes] = await Promise.all([
         playerApi.getCategories(),
-        playerApi.getPlayers({ pageSize: 200 })
+        playerApi.getPlayers({ pageSize: 1000 })
       ]);
       const defaultCat = cats[0]?.id || 1;
       const defaultBase = cats[0]?.defaultBasePrice || 5000000;

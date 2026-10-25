@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useState, useCallback, useRef, useMemo } from 'react';
 import { CheckCircle2, AlertCircle, Info, AlertTriangle, X } from 'lucide-react';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -37,21 +37,30 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const addToast = useCallback(
     (type: ToastType, title: string, message?: string, duration = 4000) => {
-      const id = `toast-${++counterRef.current}-${Date.now()}`;
-      setToasts((prev) => [...prev.slice(-4), { id, type, title, message, duration }]);
-      if (duration > 0) {
-        setTimeout(() => dismiss(id), duration);
-      }
+      setToasts((prev) => {
+        // Prevent duplicate toasts stacking on screen
+        if (prev.some((t) => t.title === title && t.message === message)) {
+          return prev;
+        }
+        const id = `toast-${++counterRef.current}-${Date.now()}`;
+        if (duration > 0) {
+          setTimeout(() => dismiss(id), duration);
+        }
+        return [...prev.slice(-4), { id, type, title, message, duration }];
+      });
     },
     [dismiss]
   );
 
-  const toast = {
-    success: (t: string, m?: string, d?: number) => addToast('success', t, m, d),
-    error:   (t: string, m?: string, d?: number) => addToast('error', t, m, d ?? 6000),
-    warning: (t: string, m?: string, d?: number) => addToast('warning', t, m, d),
-    info:    (t: string, m?: string, d?: number) => addToast('info', t, m, d),
-  };
+  const toast = useMemo(
+    () => ({
+      success: (t: string, m?: string, d?: number) => addToast('success', t, m, d),
+      error:   (t: string, m?: string, d?: number) => addToast('error', t, m, d ?? 6000),
+      warning: (t: string, m?: string, d?: number) => addToast('warning', t, m, d),
+      info:    (t: string, m?: string, d?: number) => addToast('info', t, m, d),
+    }),
+    [addToast]
+  );
 
   return (
     <ToastContext.Provider value={{ toasts, toast, dismiss }}>
