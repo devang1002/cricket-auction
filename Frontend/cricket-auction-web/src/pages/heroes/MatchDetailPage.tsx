@@ -40,19 +40,19 @@ export const getRoleBadge = (role: string) => {
 
 export const getFormattedSquad = (
   squadList: Player[],
-  teamShortName: string,
-  teamFullName: string
+  _teamShortName?: string,
+  _teamFullName?: string
 ): SquadPlayer[] => {
-  // If squad from DB is populated with at least 8 players, use it
-  if (squadList && squadList.length >= 8) {
+  // Map players directly from database
+  if (squadList && squadList.length > 0) {
     return squadList.map((p, idx) => {
       let cleanName = p.displayName || p.fullName || `Player ${idx + 1}`;
       if (p.fullName && p.displayName && p.fullName !== p.displayName && !p.displayName.includes(p.fullName)) {
         cleanName = `${p.fullName} ${p.displayName}`;
       }
       const role = p.playingRole || 'Player';
-      const isWk = role.toLowerCase().includes('keeper') || role.toLowerCase().includes('wk') || cleanName.toLowerCase().includes('seifert') || cleanName.toLowerCase().includes('samson') || cleanName.toLowerCase().includes('pant');
-      const isCap = idx === 0 || cleanName.toLowerCase().includes('rohit') || cleanName.toLowerCase().includes('santner') || cleanName.toLowerCase().includes('williamson');
+      const isWk = Boolean(p.isWicketKeeper) || role.toLowerCase().includes('keeper') || role.toLowerCase().includes('wk');
+      const isCap = Boolean(p.isCaptain);
 
       return {
         id: p.id,
@@ -61,58 +61,12 @@ export const getFormattedSquad = (
         role: role,
         battingStyle: p.battingStyle || '',
         bowlingStyle: p.bowlingStyle || '',
-        isPlaying11: idx < 11 || (p.isPlaying11 ?? true),
+        isPlaying11: p.isPlaying11 ?? (idx < 11),
         jerseyNumber: p.jerseyNumber,
         isCaptain: isCap,
         isWicketKeeper: isWk
       };
     });
-  }
-
-  // Fallback to rich, complete international squad if DB squad is empty/incomplete
-  const isNZ = (teamShortName || '').toUpperCase().includes('NZ') || (teamFullName || '').toLowerCase().includes('zealand');
-  const isIND = (teamShortName || '').toUpperCase().includes('IND') || (teamFullName || '').toLowerCase().includes('india');
-
-  if (isNZ) {
-    return [
-      { id: 279, name: 'Finn Allen', role: 'Opening Batsman', battingStyle: 'Right-hand bat', bowlingStyle: 'Right-arm offbreak', isPlaying11: true, isCaptain: false, isWicketKeeper: false },
-      { id: 277, name: 'Tim Seifert', role: 'Wicketkeeper Batsman', battingStyle: 'Right-hand bat', bowlingStyle: 'None', isPlaying11: true, isCaptain: false, isWicketKeeper: true },
-      { id: 280, name: 'Devon Conway', role: 'Top-order Batsman', battingStyle: 'Left-hand bat', bowlingStyle: 'Right-arm medium', isPlaying11: true, isCaptain: false, isWicketKeeper: false },
-      { id: 281, name: 'Glenn Phillips', role: 'Middle-order Batsman', battingStyle: 'Right-hand bat', bowlingStyle: 'Right-arm offbreak', isPlaying11: true, isCaptain: false, isWicketKeeper: false },
-      { id: 282, name: 'Daryl Mitchell', role: 'All-Rounder', battingStyle: 'Right-hand bat', bowlingStyle: 'Right-arm medium', isPlaying11: true, isCaptain: false, isWicketKeeper: false },
-      { id: 278, name: 'Mitchell Santner', role: 'Spin All-Rounder', battingStyle: 'Left-hand bat', bowlingStyle: 'Slow left-arm orthodox', isPlaying11: true, isCaptain: true, isWicketKeeper: false },
-      { id: 283, name: 'Michael Bracewell', role: 'All-Rounder', battingStyle: 'Left-hand bat', bowlingStyle: 'Right-arm offbreak', isPlaying11: true, isCaptain: false, isWicketKeeper: false },
-      { id: 286, name: 'Adam Milne', role: 'Fast Bowler', battingStyle: 'Right-hand bat', bowlingStyle: 'Right-arm fast', isPlaying11: true, isCaptain: false, isWicketKeeper: false },
-      { id: 284, name: 'Matt Henry', role: 'Fast Bowler', battingStyle: 'Right-hand bat', bowlingStyle: 'Right-arm fast-medium', isPlaying11: true, isCaptain: false, isWicketKeeper: false },
-      { id: 285, name: 'Lockie Ferguson', role: 'Fast Bowler', battingStyle: 'Right-hand bat', bowlingStyle: 'Right-arm fast', isPlaying11: true, isCaptain: false, isWicketKeeper: false },
-      { id: 287, name: 'Ish Sodhi', role: 'Spin Bowler', battingStyle: 'Right-hand bat', bowlingStyle: 'Right-arm legbreak', isPlaying11: true, isCaptain: false, isWicketKeeper: false },
-      // Bench
-      { id: 288, name: 'Kane Williamson', role: 'Top-order Batsman', battingStyle: 'Right-hand bat', bowlingStyle: 'Right-arm offbreak', isPlaying11: false, isCaptain: false, isWicketKeeper: false },
-      { id: 289, name: 'Tim Southee', role: 'Fast Bowler', battingStyle: 'Right-hand bat', bowlingStyle: 'Right-arm medium-fast', isPlaying11: false, isCaptain: false, isWicketKeeper: false },
-      { id: 290, name: 'Trent Boult', role: 'Fast Bowler', battingStyle: 'Right-hand bat', bowlingStyle: 'Left-arm fast-medium', isPlaying11: false, isCaptain: false, isWicketKeeper: false },
-      { id: 291, name: 'Mark Chapman', role: 'All-Rounder', battingStyle: 'Left-hand bat', bowlingStyle: 'Slow left-arm orthodox', isPlaying11: false, isCaptain: false, isWicketKeeper: false }
-    ];
-  }
-
-  if (isIND) {
-    return [
-      { id: 263, name: 'Rohit Sharma', role: 'Opening Batsman', battingStyle: 'Right-hand bat', bowlingStyle: 'Right-arm offbreak', isPlaying11: true, isCaptain: true, isWicketKeeper: false },
-      { id: 264, name: 'Shubman Gill', role: 'Top-order Batsman', battingStyle: 'Right-hand bat', bowlingStyle: 'Right-arm offbreak', isPlaying11: true, isCaptain: false, isWicketKeeper: false },
-      { id: 265, name: 'Virat Kohli', role: 'Top-order Batsman', battingStyle: 'Right-hand bat', bowlingStyle: 'Right-arm medium', isPlaying11: true, isCaptain: false, isWicketKeeper: false },
-      { id: 266, name: 'Suryakumar Yadav', role: 'Middle-order Batsman', battingStyle: 'Right-hand bat', bowlingStyle: 'Right-arm medium', isPlaying11: true, isCaptain: false, isWicketKeeper: false },
-      { id: 261, name: 'Sanju Samson', role: 'Wicketkeeper Batsman', battingStyle: 'Right-hand bat', bowlingStyle: 'None', isPlaying11: true, isCaptain: false, isWicketKeeper: true },
-      { id: 267, name: 'Hardik Pandya', role: 'All-Rounder', battingStyle: 'Right-hand bat', bowlingStyle: 'Right-arm fast-medium', isPlaying11: true, isCaptain: false, isWicketKeeper: false },
-      { id: 268, name: 'Axar Patel', role: 'Spin All-Rounder', battingStyle: 'Left-hand bat', bowlingStyle: 'Slow left-arm orthodox', isPlaying11: true, isCaptain: false, isWicketKeeper: false },
-      { id: 269, name: 'Kuldeep Yadav', role: 'Bowler', battingStyle: 'Left-hand bat', bowlingStyle: 'Left-arm wrist spin', isPlaying11: true, isCaptain: false, isWicketKeeper: false },
-      { id: 270, name: 'Jasprit Bumrah', role: 'Fast Bowler', battingStyle: 'Right-hand bat', bowlingStyle: 'Right-arm fast', isPlaying11: true, isCaptain: false, isWicketKeeper: false },
-      { id: 271, name: 'Arshdeep Singh', role: 'Fast Bowler', battingStyle: 'Left-hand bat', bowlingStyle: 'Left-arm medium-fast', isPlaying11: true, isCaptain: false, isWicketKeeper: false },
-      { id: 272, name: 'Mohammed Siraj', role: 'Fast Bowler', battingStyle: 'Right-hand bat', bowlingStyle: 'Right-arm fast', isPlaying11: true, isCaptain: false, isWicketKeeper: false },
-      // Bench
-      { id: 273, name: 'Rishabh Pant', role: 'Wicketkeeper Batsman', battingStyle: 'Left-hand bat', bowlingStyle: 'None', isPlaying11: false, isCaptain: false, isWicketKeeper: true },
-      { id: 274, name: 'Shivam Dube', role: 'All-Rounder', battingStyle: 'Left-hand bat', bowlingStyle: 'Right-arm medium', isPlaying11: false, isCaptain: false, isWicketKeeper: false },
-      { id: 275, name: 'Varun Chakaravarthy', role: 'Spin Bowler', battingStyle: 'Right-hand bat', bowlingStyle: 'Right-arm mystery spin', isPlaying11: false, isCaptain: false, isWicketKeeper: false },
-      { id: 276, name: 'Yuzvendra Chahal', role: 'Bowler', battingStyle: 'Right-hand bat', bowlingStyle: 'Right-arm leg spin', isPlaying11: false, isCaptain: false, isWicketKeeper: false }
-    ];
   }
 
   return [];

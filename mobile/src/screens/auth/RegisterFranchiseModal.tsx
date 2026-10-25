@@ -20,13 +20,6 @@ import { borderRadius } from '../../theme/borderRadius';
 import { Season } from '../../types';
 import { isValidEmail } from '../../utils/validation';
 
-const LOGO_PRESETS = [
-  { label: 'Royal Lion', url: 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=150' },
-  { label: 'Golden Falcon', url: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?w=150' },
-  { label: 'Blue Shield', url: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=150' },
-  { label: 'Fire Tiger', url: 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=150' },
-];
-
 export const RegisterFranchiseModal: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
@@ -210,28 +203,6 @@ export const RegisterFranchiseModal: React.FC = () => {
                       </TouchableOpacity>
                     ) : null}
                   </View>
-                </View>
-
-                {/* Preset Logo Badges */}
-                <View style={styles.presetsRow}>
-                  {LOGO_PRESETS.map((preset) => (
-                    <TouchableOpacity
-                      key={preset.label}
-                      onPress={() => setLogo(preset.url)}
-                      style={[
-                        styles.presetBadge,
-                        {
-                          backgroundColor: logo === preset.url ? colors.goldMuted : colors.backgroundSecondary,
-                          borderColor: logo === preset.url ? colors.gold : colors.border,
-                        },
-                      ]}
-                    >
-                      <Image source={{ uri: preset.url }} style={styles.presetThumb} />
-                      <AppText variant="caption" weight="800" color={colors.textPrimary} style={{ marginLeft: 4 }}>
-                        {preset.label}
-                      </AppText>
-                    </TouchableOpacity>
-                  ))}
                 </View>
               </View>
 

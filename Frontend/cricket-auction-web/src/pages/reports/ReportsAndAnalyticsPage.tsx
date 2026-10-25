@@ -88,23 +88,18 @@ export const ReportsAndAnalyticsPage: React.FC = () => {
   const roleDistributionData = (analytics?.roleBreakdown && analytics.roleBreakdown.length > 0)
     ? analytics.roleBreakdown.map((r: any, idx: number) => ({
         name: formatPlayerType(r.playerType),
-        value: r.totalPlayers || r.soldCount || 1,
+        value: r.totalPlayers || r.soldCount || 0,
         color: ['#38bdf8', '#c084fc', '#f59e0b', '#10b981', '#f43f5e'][idx % 5]
-      }))
-    : [
-        { name: 'Batsmen', value: 4, color: '#38bdf8' },
-        { name: 'Bowlers', value: 2, color: '#c084fc' },
-        { name: 'All-Rounders', value: 2, color: '#f59e0b' },
-        { name: 'Wicket-Keepers', value: 2, color: '#10b981' }
-      ];
+      })).filter((item: any) => item.value > 0)
+    : [];
 
-  const totalDomestic = (analytics?.teamSpendings || []).reduce((sum: number, t: any) => sum + (t.domesticBought || 0), 0) || 2;
-  const totalOverseas = (analytics?.teamSpendings || []).reduce((sum: number, t: any) => sum + (t.overseasBought || 0), 0) || 0;
+  const totalDomestic = (analytics?.teamSpendings || []).reduce((sum: number, t: any) => sum + (t.domesticBought || 0), 0);
+  const totalOverseas = (analytics?.teamSpendings || []).reduce((sum: number, t: any) => sum + (t.overseasBought || 0), 0);
 
   const regionDistributionData = [
     { name: 'Domestic Players', value: totalDomestic, color: '#0ea5e9' },
     { name: 'Overseas Players', value: totalOverseas, color: '#f59e0b' }
-  ];
+  ].filter(item => item.value > 0);
 
   return (
     <div className="space-y-8 animate-in fade-in">
