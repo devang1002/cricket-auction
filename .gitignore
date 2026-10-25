@@ -32,6 +32,11 @@
 # .NET User Secrets & Local AppSettings (keep template appsettings.json tracked)
 appsettings.*.local.json
 appsettings.Secrets.json
+# ⚠️ SECURITY: Never commit environment-specific secrets
+appsettings.Development.json
+appsettings.Production.json
+appsettings.Staging.json
+
 
 
 # ==========================================

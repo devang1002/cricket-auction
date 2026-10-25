@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useLiveAuction } from '../../contexts/LiveAuctionContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -9,13 +9,19 @@ import { PurseTicker } from '../../components/auction/PurseTicker';
 import { UpcomingQueue } from '../../components/auction/UpcomingQueue';
 import { AuctioneerControlBar } from '../../components/auction/AuctioneerControlBar';
 import { SoldCelebrationModal } from '../../components/auction/SoldCelebrationModal';
-import { Gavel, Radio, AlertCircle, RefreshCw } from 'lucide-react';
+import { Gavel, Radio, AlertCircle, RefreshCw, Wifi, WifiOff } from 'lucide-react';
 import { auctionApi } from '../../api/auctionApi';
+import { auctionSignalR } from '../../services/auctionSignalR';
+import { useToast } from '../../components/common/ToastProvider';
+import { AuctionSpotlightSkeleton } from '../../components/common/Skeletons';
+import { SectionErrorBoundary } from '../../components/common/ErrorBoundary';
 
 export const LiveAuctionRoom: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const auctionId = parseInt(id || '1', 10);
   const { isAuctioneer, isSuperAdmin, isAdmin } = useAuth();
+  const { toast } = useToast();
+  const [signalRStatus, setSignalRStatus] = useState<'connected' | 'reconnecting' | 'disconnected'>('connected');
   const {
     state,
     isLoading,
@@ -29,19 +35,27 @@ export const LiveAuctionRoom: React.FC = () => {
     isTimerPaused
   } = useLiveAuction();
 
+  // SignalR connection status monitoring
+  useEffect(() => {
+    const unsub = auctionSignalR.onStatusChange((status) => {
+      setSignalRStatus(status);
+      if (status === 'reconnecting') {
+        toast.warning('Connection Lost', 'Reconnecting to live auction floor...', 0);
+      } else if (status === 'connected') {
+        toast.success('Reconnected', 'Live auction floor connection restored.');
+      } else if (status === 'disconnected') {
+        toast.error('Disconnected', 'Lost connection to live floor. Please refresh.', 0);
+      }
+    });
+    return unsub;
+  }, [toast]);
+
   useEffect(() => {
     loadAuction(auctionId);
   }, [auctionId, loadAuction]);
 
   if (isLoading && !state) {
-    return (
-      <div className="h-[70vh] flex flex-col items-center justify-center space-y-4">
-        <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-500/40 animate-spin flex items-center justify-center text-amber-400">
-          <Gavel className="w-6 h-6" />
-        </div>
-        <p className="text-sm font-semibold text-slate-400 font-mono">Connecting to Live Auction Floor...</p>
-      </div>
-    );
+    return <AuctionSpotlightSkeleton />;
   }
 
   if (error && !state) {
@@ -117,12 +131,26 @@ export const LiveAuctionRoom: React.FC = () => {
             <span>Match Hub ↗</span>
           </a>
 
-          <div className="hidden sm:flex items-center space-x-2 text-slate-400">
-            <span>SignalR: </span>
-            <span className="text-emerald-400 font-bold flex items-center space-x-1">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
-              <span>SYNCED</span>
-            </span>
+          <div className="hidden sm:flex items-center space-x-2 text-xs font-mono">
+            <span className="text-slate-400">SignalR:</span>
+            {signalRStatus === 'connected' && (
+              <span className="text-emerald-400 font-bold flex items-center space-x-1">
+                <Wifi className="w-3.5 h-3.5" />
+                <span>LIVE</span>
+              </span>
+            )}
+            {signalRStatus === 'reconnecting' && (
+              <span className="text-amber-400 font-bold flex items-center space-x-1 animate-pulse">
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                <span>RECONNECTING</span>
+              </span>
+            )}
+            {signalRStatus === 'disconnected' && (
+              <span className="text-red-400 font-bold flex items-center space-x-1">
+                <WifiOff className="w-3.5 h-3.5" />
+                <span>OFFLINE</span>
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -138,35 +166,37 @@ export const LiveAuctionRoom: React.FC = () => {
 
       {/* Main Live Stage Layout: Player Spotlight Card + Live Bidding Panel */}
       {state && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Left / Center Spotlight Player */}
-          <div className="lg:col-span-7">
-            {state.currentPlayer ? (
-              <SpotlightPlayerCard
-                player={state.currentPlayer}
-                registration={state.currentRegistration || state.currentPlayerRegistration}
-              />
-            ) : (
-              <div className="glass-panel rounded-3xl p-12 text-center border border-slate-800 bg-slate-900/60 h-full flex flex-col items-center justify-center">
-                <Gavel className="w-16 h-16 text-slate-700 mb-4 animate-bounce" />
-                <h3 className="text-xl font-bold text-white font-display">Auction Floor Standing By</h3>
-                <p className="text-xs text-slate-400 max-w-sm mt-1">
-                  The auctioneer will bring the next queued player to the spotlight shortly.
-                </p>
-              </div>
-            )}
-          </div>
+        <SectionErrorBoundary label="Player Spotlight">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* Left / Center Spotlight Player */}
+            <div className="lg:col-span-7">
+              {state.currentPlayer ? (
+                <SpotlightPlayerCard
+                  player={state.currentPlayer}
+                  registration={state.currentRegistration || state.currentPlayerRegistration}
+                />
+              ) : (
+                <div className="glass-panel rounded-3xl p-12 text-center border border-slate-800 bg-slate-900/60 h-full flex flex-col items-center justify-center">
+                  <Gavel className="w-16 h-16 text-slate-700 mb-4 animate-bounce" />
+                  <h3 className="text-xl font-bold text-white font-display">Auction Floor Standing By</h3>
+                  <p className="text-xs text-slate-400 max-w-sm mt-1">
+                    The auctioneer will bring the next queued player to the spotlight shortly.
+                  </p>
+                </div>
+              )}
+            </div>
 
-          {/* Right Live Bidding Panel & Real-time Bid Feed */}
-          <div className="lg:col-span-5 flex flex-col space-y-6">
-            <LiveBidPanel
-              state={state}
-              onPlaceBid={placeBid}
-              timerSeconds={timerSeconds}
-              isTimerPaused={isTimerPaused}
-            />
+            {/* Right Live Bidding Panel & Real-time Bid Feed */}
+            <div className="lg:col-span-5 flex flex-col space-y-6">
+              <LiveBidPanel
+                state={state}
+                onPlaceBid={placeBid}
+                timerSeconds={timerSeconds}
+                isTimerPaused={isTimerPaused}
+              />
+            </div>
           </div>
-        </div>
+        </SectionErrorBoundary>
       )}
 
       {/* Real-time Bid Feed & Upcoming Queue */}

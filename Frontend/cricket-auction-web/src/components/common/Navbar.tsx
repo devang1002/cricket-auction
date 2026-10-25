@@ -107,20 +107,6 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
             </Link>
           ) : null}
 
-          {/* Theme Toggle Button */}
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className={`p-2 rounded-full border transition-all shadow-xs cursor-pointer shrink-0 ${
-              isDark 
-                ? 'bg-slate-900 border-slate-700 text-indigo-400 hover:bg-slate-800' 
-                : 'bg-slate-900 border-slate-700 text-amber-400 hover:bg-slate-800'
-            }`}
-            title={isDark ? "Switch Theme" : "Switch Theme"}
-          >
-            {isDark ? <Moon className="w-4 h-4 text-indigo-400" /> : <Sun className="w-4 h-4 text-amber-500" />}
-          </button>
-
           {/* User Profile Pill Capsule (Dark Mode) */}
           {user ? (
             <div className="relative">
@@ -128,8 +114,12 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
                 onClick={() => setShowUserMenu(!showUserMenu)}
                 className="flex items-center space-x-2.5 p-1.5 pr-3 rounded-full bg-slate-900/90 hover:bg-slate-800 border border-slate-800 shadow-md backdrop-blur-md transition cursor-pointer text-slate-100"
               >
-                <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-amber-400 to-yellow-300 flex items-center justify-center font-black text-xs text-slate-950 shadow-inner">
-                  {user.fullName ? user.fullName.charAt(0) : 'U'}
+                <div className="w-7 h-7 rounded-full overflow-hidden bg-gradient-to-tr from-amber-400 to-yellow-300 flex items-center justify-center font-black text-xs text-slate-950 shadow-inner shrink-0">
+                  {user.avatarUrl ? (
+                    <img src={user.avatarUrl} alt={user.fullName} className="w-full h-full object-cover" />
+                  ) : (
+                    <span>{user.fullName ? user.fullName.charAt(0) : 'U'}</span>
+                  )}
                 </div>
                 <div className="hidden md:block text-left pr-1">
                   <div className="text-xs font-bold text-white leading-tight">{user.fullName}</div>
@@ -162,9 +152,16 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
                   {(isTeamManager || hasAdmin) && (
                     <>
                       <Link
-                        to="/register-franchise"
+                        to="/admin/teams"
                         onClick={() => setShowUserMenu(false)}
                         className="block px-4 py-2 text-xs text-amber-400 hover:bg-slate-900 hover:text-amber-300 font-semibold transition"
+                      >
+                        🛡️ My Franchise & Logo
+                      </Link>
+                      <Link
+                        to="/register-franchise"
+                        onClick={() => setShowUserMenu(false)}
+                        className="block px-4 py-2 text-xs text-slate-300 hover:bg-slate-900 hover:text-white font-semibold transition"
                       >
                         🏆 Tournaments & Entry
                       </Link>
@@ -179,13 +176,22 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
                   )}
 
                   {hasAdmin && (
-                    <Link
-                      to="/admin/rules"
-                      onClick={() => setShowUserMenu(false)}
-                      className="block px-4 py-2 text-xs text-purple-400 hover:bg-slate-900 hover:text-purple-300 font-semibold transition"
-                    >
-                      ⚙️ Auction Rules Engine
-                    </Link>
+                    <>
+                      <Link
+                        to="/admin/roles-permissions"
+                        onClick={() => setShowUserMenu(false)}
+                        className="block px-4 py-2 text-xs text-rose-400 hover:bg-slate-900 hover:text-rose-300 font-semibold transition"
+                      >
+                        👑 Roles & Permissions
+                      </Link>
+                      <Link
+                        to="/admin/rules"
+                        onClick={() => setShowUserMenu(false)}
+                        className="block px-4 py-2 text-xs text-purple-400 hover:bg-slate-900 hover:text-purple-300 font-semibold transition"
+                      >
+                        ⚙️ Auction Rules Engine
+                      </Link>
+                    </>
                   )}
 
                   <button
