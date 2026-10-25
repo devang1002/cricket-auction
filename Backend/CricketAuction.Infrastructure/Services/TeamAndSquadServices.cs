@@ -41,12 +41,33 @@ namespace CricketAuction.Infrastructure.Services
                 orderBy: q => q.OrderBy(t => t.TeamName),
                 includes: new List<System.Linq.Expressions.Expression<Func<Team, object>>>
                 {
-                    t => t.Season,
-                    t => t.SquadMembers
+                    t => t.Season
                 }
             );
 
+            var teamIds = paged.Items.Select(t => t.Id).ToList();
+            var squads = teamIds.Count > 0
+                ? await _unitOfWork.TeamSquads.GetAsync(ts => teamIds.Contains(ts.TeamId))
+                : new List<TeamSquad>();
+
             var dtos = _mapper.Map<List<TeamDto>>(paged.Items);
+            var squadGroup = squads.GroupBy(s => s.TeamId).ToDictionary(g => g.Key, g => g.ToList());
+
+            foreach (var dto in dtos)
+            {
+                if (squadGroup.TryGetValue(dto.Id, out var members))
+                {
+                    dto.TotalSquadCount = members.Count;
+                    dto.RetainedCount = members.Count(m => m.IsRetained);
+                    if (members.Count > 0)
+                    {
+                        dto.AveragePlayerCost = members.Average(m => m.BoughtPrice);
+                        dto.HighestPurchase = members.Max(m => m.BoughtPrice);
+                        dto.LowestPurchase = members.Min(m => m.BoughtPrice);
+                    }
+                }
+            }
+
             return ApiResponse<PagedResponse<TeamDto>>.Ok(new PagedResponse<TeamDto>(dtos, paged.TotalRecords, pagination.PageNumber, pagination.PageSize));
         }
 

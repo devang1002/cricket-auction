@@ -160,23 +160,34 @@ export const SeasonManagement: React.FC = () => {
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
+  const ensureMasterPlayersLoaded = async () => {
+    if (allMasterPlayers.length > 0) return allMasterPlayers;
+    try {
+      const playersData = await playerApi.getPlayers({ pageSize: 100 });
+      const items = Array.isArray(playersData?.items) ? playersData.items : [];
+      setAllMasterPlayers(items);
+      return items;
+    } catch (e) {
+      console.error('Failed to load master players:', e);
+      return [];
+    }
+  };
+
   const fetchAllData = async () => {
     try {
       setLoading(true);
-      const [seasonsData, teamsData, auctionsData, leaguesData, catsData, playersData] = await Promise.all([
+      const [seasonsData, teamsData, auctionsData, leaguesData, catsData] = await Promise.all([
         auctionApi.getSeasons(),
         teamApi.getTeams(),
         auctionApi.getAuctions(),
         playerApi.getActiveLeagues(),
-        playerApi.getCategories(),
-        playerApi.getPlayers({ pageSize: 300 })
+        playerApi.getCategories()
       ]);
       setSeasons(Array.isArray(seasonsData) ? seasonsData : []);
       setTeams(Array.isArray(teamsData) ? teamsData : []);
       setAuctions(Array.isArray(auctionsData) ? auctionsData : []);
       setActiveLeagues(Array.isArray(leaguesData) ? leaguesData : []);
       setCategories(Array.isArray(catsData) ? catsData : []);
-      setAllMasterPlayers(Array.isArray(playersData?.items) ? playersData.items : []);
     } catch (e) {
       console.error(e);
       setSeasons([]);
@@ -385,10 +396,11 @@ export const SeasonManagement: React.FC = () => {
   // ==========================================
   // Player Management Handlers in Hub
   // ==========================================
-  const handleOpenRegisterPlayerModal = () => {
-    if (allMasterPlayers.length > 0) {
+  const handleOpenRegisterPlayerModal = async () => {
+    const players = await ensureMasterPlayersLoaded();
+    if (players.length > 0) {
       setPlayerRegisterData({
-        playerId: allMasterPlayers[0].id,
+        playerId: players[0].id,
         categoryId: categories[0]?.id || 1,
         basePrice: categories[0]?.defaultBasePrice || 5000000,
         jerseyNumber: ''
@@ -642,12 +654,15 @@ export const SeasonManagement: React.FC = () => {
     }
   };
 
-  const handleOpenBulkRegisterModal = () => {
+  const handleOpenBulkRegisterModal = async () => {
+    const players = await ensureMasterPlayersLoaded();
     if (categories.length > 0) {
       setBulkCategoryId(categories[0].id);
       setBulkBasePrice(categories[0].defaultBasePrice || 5000000);
     }
-    setBulkSelectedPlayerIds(unregisteredMasterPlayers.map(p => p.id));
+    const registeredPlayerIdSet = new Set(hubRegistrations.map(r => r.playerId));
+    const unregistered = players.filter(p => !registeredPlayerIdSet.has(p.id));
+    setBulkSelectedPlayerIds(unregistered.map(p => p.id));
     setBulkSearchTerm('');
     setIsBulkRegisterModalOpen(true);
   };

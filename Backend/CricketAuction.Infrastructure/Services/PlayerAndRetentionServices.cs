@@ -49,9 +49,7 @@ namespace CricketAuction.Infrastructure.Services
                 orderBy: q => q.OrderBy(p => p.DisplayName),
                 includes: new List<System.Linq.Expressions.Expression<Func<Player, object>>>
                 {
-                    p => p.CareerStats!,
-                    p => p.AuctionResults,
-                    p => p.SquadHistories
+                    p => p.CareerStats!
                 }
             );
 
