@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Modal } from '../../components/common/Modal';
 import { DateInput } from '../../components/common/DateInput';
@@ -123,6 +123,23 @@ export const SeasonManagement: React.FC = () => {
     basePrice: 5000000,
     jerseyNumber: ''
   });
+  const [singlePlayerSearchTerm, setSinglePlayerSearchTerm] = useState('');
+
+  const filteredMasterPlayers = useMemo(() => {
+    if (!singlePlayerSearchTerm.trim()) return allMasterPlayers;
+    const term = singlePlayerSearchTerm.trim().toLowerCase();
+    return allMasterPlayers.filter(p =>
+      (p.displayName || `${p.firstName} ${p.lastName}`).toLowerCase().includes(term) ||
+      p.country?.toLowerCase().includes(term) ||
+      formatPlayerType(p.playerType).toLowerCase().includes(term)
+    );
+  }, [allMasterPlayers, singlePlayerSearchTerm]);
+
+  useEffect(() => {
+    if (filteredMasterPlayers.length > 0 && !filteredMasterPlayers.some(p => p.id === playerRegisterData.playerId)) {
+      setPlayerRegisterData(prev => ({ ...prev, playerId: filteredMasterPlayers[0].id }));
+    }
+  }, [filteredMasterPlayers]);
 
   // Edit Player Registration State (Change Base Price, Tier, Set Number)
   const [isEditRegModalOpen, setIsEditRegModalOpen] = useState(false);
@@ -163,7 +180,7 @@ export const SeasonManagement: React.FC = () => {
   const ensureMasterPlayersLoaded = async () => {
     if (allMasterPlayers.length > 0) return allMasterPlayers;
     try {
-      const playersData = await playerApi.getPlayers({ pageSize: 100 });
+      const playersData = await playerApi.getPlayers({ pageSize: 1000 });
       const items = Array.isArray(playersData?.items) ? playersData.items : [];
       setAllMasterPlayers(items);
       return items;
@@ -398,6 +415,7 @@ export const SeasonManagement: React.FC = () => {
   // ==========================================
   const handleOpenRegisterPlayerModal = async () => {
     const players = await ensureMasterPlayersLoaded();
+    setSinglePlayerSearchTerm('');
     if (players.length > 0) {
       setPlayerRegisterData({
         playerId: players[0].id,
@@ -2145,13 +2163,26 @@ export const SeasonManagement: React.FC = () => {
       >
         <form onSubmit={handleRegisterPlayerInHub} className="space-y-4 text-xs">
           <div>
-            <label className="block text-slate-300 font-semibold mb-1">Select Player from Master Pool *</label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-slate-300 font-semibold">Select Player from Master Pool *</label>
+              <span className="text-[10px] text-slate-400 font-mono">{filteredMasterPlayers.length} available</span>
+            </div>
+            <div className="relative mb-2">
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+              <input
+                type="text"
+                placeholder="Search player name, country or role (e.g. devang)..."
+                value={singlePlayerSearchTerm}
+                onChange={(e) => setSinglePlayerSearchTerm(e.target.value)}
+                className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs placeholder:text-slate-500 focus:outline-none focus:border-emerald-500"
+              />
+            </div>
             <select
               value={playerRegisterData.playerId}
               onChange={(e) => setPlayerRegisterData({ ...playerRegisterData, playerId: Number(e.target.value) })}
               className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500"
             >
-              {allMasterPlayers.map((p) => (
+              {filteredMasterPlayers.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.displayName || `${p.firstName} ${p.lastName}`} ({p.country} • {formatPlayerType(p.playerType)})
                 </option>
