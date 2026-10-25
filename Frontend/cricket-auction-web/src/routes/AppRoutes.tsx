@@ -16,6 +16,7 @@ import { TeamManagement } from '../pages/admin/TeamManagement';
 import { PlayerManagement } from '../pages/admin/PlayerManagement';
 import { PlayerRegistrationApproval } from '../pages/admin/PlayerRegistrationApproval';
 import { AuctionRulesConfig } from '../pages/admin/AuctionRulesConfig';
+import { RolePermissionManagement } from '../pages/admin/RolePermissionManagement';
 import { TeamsGallery } from '../pages/viewer/TeamsGallery';
 import { PlayersGallery } from '../pages/viewer/PlayersGallery';
 import { RegisterFranchisePage } from '../pages/public/RegisterFranchisePage';
@@ -122,7 +123,7 @@ export const AppRoutes: React.FC = () => {
         <Route 
           path="/admin/teams" 
           element={
-            <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin, UserRoleType.MatchOrganizer]}>
+            <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin, UserRoleType.MatchOrganizer, UserRoleType.TeamManager]}>
               <TeamManagement />
             </ProtectedRoute>
           } 
@@ -148,6 +149,22 @@ export const AppRoutes: React.FC = () => {
           element={
             <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin, UserRoleType.MatchOrganizer]}>
               <AuctionRulesConfig />
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
+          path="/admin/roles-permissions" 
+          element={
+            <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin]}>
+              <RolePermissionManagement />
+            </ProtectedRoute>
+          } 
+        />
+        <Route 
+          path="/admin/roles" 
+          element={
+            <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin]}>
+              <RolePermissionManagement />
             </ProtectedRoute>
           } 
         />

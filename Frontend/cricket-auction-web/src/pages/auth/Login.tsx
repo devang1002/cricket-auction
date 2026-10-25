@@ -33,6 +33,7 @@ import { playerApi } from '../../api/playerApi';
 import { teamApi } from '../../api/teamApi';
 import { CricketAuctionLogo } from '../../components/common/CricketAuctionLogo';
 import { authApi } from '../../api/authApi';
+import { useToast } from '../../components/common/ToastProvider';
 
 // Floating IPL Team Logos Configuration
 const FLOATING_TEAMS = [
@@ -54,6 +55,7 @@ export const Login: React.FC = () => {
   
   const [activeTab, setActiveTab] = useState<'login' | 'franchise' | 'player'>(initialTab);
   const { login } = useAuth();
+  const { toast } = useToast();
   const navigate = useNavigate();
 
   // Common State
@@ -280,6 +282,8 @@ export const Login: React.FC = () => {
   return (
     <div className="min-h-screen relative flex flex-col justify-between overflow-x-hidden bg-[#080c14] text-slate-100 selection:bg-amber-400 selection:text-slate-950">
       
+
+
       {/* 1. Photorealistic Cricket Stadium Arena Background */}
       <div 
         className="fixed inset-0 bg-cover bg-center bg-no-repeat z-0"
@@ -294,25 +298,7 @@ export const Login: React.FC = () => {
       <div className="fixed top-0 left-1/4 -translate-x-1/2 w-[600px] h-[300px] bg-amber-500/10 rounded-full blur-[140px] pointer-events-none z-0" />
       <div className="fixed bottom-0 right-1/4 translate-x-1/2 w-[600px] h-[300px] bg-blue-500/10 rounded-full blur-[140px] pointer-events-none z-0" />
 
-      {/* 3. Floating IPL Team Logos In Background (Interactive Hover) */}
-      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden select-none">
-        {FLOATING_TEAMS.map((team) => (
-          <div
-            key={team.id}
-            title={team.name}
-            className={`absolute transition-all duration-700 pointer-events-auto filter drop-shadow-[0_8px_25px_rgba(0,0,0,0.85)] hover:scale-125 cursor-pointer ${team.style}`}
-          >
-            <img 
-              src={team.file} 
-              alt={team.name} 
-              className="w-full h-auto object-contain max-h-18" 
-              onError={(e) => {
-                (e.target as HTMLElement).style.display = 'none';
-              }}
-            />
-          </div>
-        ))}
-      </div>
+
 
       {/* Top Bar Branding */}
       <header className="relative z-10 w-full px-6 py-4 flex items-center justify-between">
@@ -789,49 +775,7 @@ export const Login: React.FC = () => {
 
           </div>
 
-          {/* QUICK DEMO PERSONAS DRAWER (Collapsible For Instant Developer / User Testing) */}
-          <div className="mt-4">
-            <button
-              type="button"
-              onClick={() => setShowDemoPersonas(!showDemoPersonas)}
-              className="w-full py-2 px-4 rounded-full bg-slate-900/85 hover:bg-slate-800 backdrop-blur-md border border-slate-800 text-slate-200 text-xs font-semibold flex items-center justify-between shadow-lg transition cursor-pointer"
-            >
-              <span className="flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                <span>One-Click Demo Personas (Admin • Owner • Player)</span>
-              </span>
-              {showDemoPersonas ? <ChevronUp className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-400" />}
-            </button>
 
-            {showDemoPersonas && (
-              <div className="mt-2.5 p-3 rounded-2xl bg-slate-950/90 backdrop-blur-xl border border-slate-800/90 shadow-2xl grid grid-cols-2 sm:grid-cols-3 gap-2 animate-in fade-in">
-                {personas.map((p) => {
-                  const Icon = p.icon;
-                  return (
-                    <button
-                      key={p.username}
-                      type="button"
-                      disabled={loading}
-                      onClick={() => handleQuickDemoLogin(p.username, p.password)}
-                      className="p-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-800/80 text-left transition-all cursor-pointer group"
-                    >
-                      <div className="flex items-center gap-1.5 mb-0.5">
-                        <span className={`p-1 rounded-md border ${p.badgeBg}`}>
-                          <Icon className="w-3 h-3" />
-                        </span>
-                        <span className="font-bold text-white text-[11px] truncate">
-                          {p.label}
-                        </span>
-                      </div>
-                      <div className="text-[9px] text-slate-400 font-mono truncate pl-1">
-                        {p.role}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
 
         </div>
       </main>

@@ -16,10 +16,44 @@ export interface User {
   phoneNumber?: string;
   avatarUrl?: string;
   roleType: UserRoleType;
+  roleId?: number;
+  roleName?: string;
   teamId?: number;
   teamName?: string;
+  permissions?: string[];
   isActive: boolean;
   createdAt: string;
+}
+
+export interface Permission {
+  id: number;
+  name: string;
+  code: string;
+  module: string;
+  description?: string;
+}
+
+export interface Role {
+  id: number;
+  name: string;
+  description?: string;
+  isSystemRole: boolean;
+  permissions: Permission[];
+}
+
+export interface UpdateRolePermissionsDto {
+  roleId: number;
+  permissionIds: number[];
+}
+
+export interface UpdateUserDto {
+  fullName?: string;
+  phoneNumber?: string;
+  avatarUrl?: string;
+  isActive?: boolean;
+  roleType: UserRoleType;
+  roleId?: number;
+  teamId?: number;
 }
 
 export interface AuthResponse {
@@ -164,6 +198,7 @@ export interface TeamSquadMember {
   playerId: number;
   playerName: string;
   playerImage?: string;
+  profileImage?: string;
   playerType: PlayerType;
   country: string;
   isOverseas: boolean;

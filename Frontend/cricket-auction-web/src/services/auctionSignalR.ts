@@ -7,6 +7,7 @@ class AuctionSignalRService {
   private currentTeamId: number | null = null;
   private isConnecting: boolean = false;
   private listeners: Map<string, Set<Function>> = new Map();
+  private statusListeners: Set<(status: 'connected' | 'reconnecting' | 'disconnected') => void> = new Set();
 
   private registerHubHandler(eventName: string) {
     if (!this.connection) return;
@@ -86,9 +87,15 @@ class AuctionSignalRService {
 
     this.setupAllHubHandlers();
 
+    this.connection.onreconnecting(() => {
+      console.warn('⚠️ SignalR Reconnecting...');
+      this.emitStatus('reconnecting');
+    });
+
     this.connection.onreconnected(async () => {
       console.log('⚡ SignalR Reconnected! Rejoining rooms and resetting handlers...');
       this.setupAllHubHandlers();
+      this.emitStatus('connected');
       if (this.currentAuctionId) {
         await this.joinAuction(this.currentAuctionId);
       }
@@ -97,15 +104,22 @@ class AuctionSignalRService {
       }
     });
 
+    this.connection.onclose(() => {
+      console.error('❌ SignalR connection closed.');
+      this.emitStatus('disconnected');
+    });
+
     try {
       await this.connection.start();
       console.log('✅ Connected to Cricket Auction SignalR Hub!');
       this.isConnecting = false;
+      this.emitStatus('connected');
       this.setupAllHubHandlers();
       return this.connection;
     } catch (err) {
       console.error('❌ Failed to connect to SignalR:', err);
       this.isConnecting = false;
+      this.emitStatus('disconnected');
       throw err;
     }
   }
@@ -181,6 +195,25 @@ class AuctionSignalRService {
       unsub1();
       unsub2();
     };
+  }
+
+  public onStatusChange(callback: (status: 'connected' | 'reconnecting' | 'disconnected') => void): () => void {
+    this.statusListeners.add(callback);
+    return () => this.statusListeners.delete(callback);
+  }
+
+  private emitStatus(status: 'connected' | 'reconnecting' | 'disconnected') {
+    this.statusListeners.forEach((cb) => {
+      try { cb(status); } catch (e) { console.error(e); }
+    });
+  }
+
+  public isConnected(): boolean {
+    return this.connection?.state === signalR.HubConnectionState.Connected;
+  }
+
+  public getConnectionState(): string {
+    return this.connection?.state ?? 'Disconnected';
   }
 
   public async disconnect(): Promise<void> {

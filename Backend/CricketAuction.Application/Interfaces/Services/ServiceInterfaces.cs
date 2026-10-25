@@ -57,6 +57,8 @@ namespace CricketAuction.Application.Interfaces.Services
         Task<ApiResponse> DeleteUserAsync(int id);
         Task<ApiResponse<List<RoleDto>>> GetRolesAsync();
         Task<ApiResponse<List<PermissionDto>>> GetPermissionsAsync();
+        Task<ApiResponse<List<PermissionDto>>> GetRolePermissionsAsync(int roleId);
+        Task<ApiResponse<PermissionDto>> CreatePermissionAsync(CreatePermissionDto request);
         Task<ApiResponse> UpdateRolePermissionsAsync(UpdateRolePermissionsDto request);
     }
 

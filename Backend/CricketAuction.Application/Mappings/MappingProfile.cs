@@ -24,11 +24,11 @@ namespace CricketAuction.Application.Mappings
             CreateMap<Role, RoleDto>()
                 .ForMember(d => d.Permissions, opt => opt.MapFrom(s => s.RolePermissions));
             CreateMap<RolePermission, PermissionDto>()
-                .ForMember(d => d.Id, opt => opt.MapFrom(s => s.Permission.Id))
-                .ForMember(d => d.Name, opt => opt.MapFrom(s => s.Permission.Name))
-                .ForMember(d => d.Code, opt => opt.MapFrom(s => s.Permission.Code))
-                .ForMember(d => d.Module, opt => opt.MapFrom(s => s.Permission.Module))
-                .ForMember(d => d.Description, opt => opt.MapFrom(s => s.Permission.Description));
+                .ForMember(d => d.Id, opt => opt.MapFrom(s => s.Permission != null ? s.Permission.Id : s.PermissionId))
+                .ForMember(d => d.Name, opt => opt.MapFrom(s => s.Permission != null ? s.Permission.Name : string.Empty))
+                .ForMember(d => d.Code, opt => opt.MapFrom(s => s.Permission != null ? s.Permission.Code : string.Empty))
+                .ForMember(d => d.Module, opt => opt.MapFrom(s => s.Permission != null ? s.Permission.Module : string.Empty))
+                .ForMember(d => d.Description, opt => opt.MapFrom(s => s.Permission != null ? s.Permission.Description : null));
             CreateMap<Permission, PermissionDto>();
 
             // Season

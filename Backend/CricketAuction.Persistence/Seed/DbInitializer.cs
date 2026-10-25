@@ -98,6 +98,60 @@ namespace CricketAuction.Persistence.Seed
                 await context.SaveChangesAsync();
             }
 
+            // 1.1 Ensure CricHeroes Module Permissions exist (Idempotent Seed)
+            var existingCodes = (await context.Permissions.Select(p => p.Code).ToListAsync()).ToHashSet();
+            var cricHeroesPerms = new List<Permission>
+            {
+                new Permission { Name = "View CricHeroes Matches", Code = "cricheroes.matches.view", Module = "CricHeroes", Description = "View live matches, scorecards, ball-by-ball updates and commentary" },
+                new Permission { Name = "Score Live Matches", Code = "cricheroes.matches.score", Module = "CricHeroes", Description = "Ball-by-ball match scoring, wickets, boundaries and match control" },
+                new Permission { Name = "Manage Tournaments", Code = "cricheroes.tournaments.manage", Module = "CricHeroes", Description = "Create and organize cricket tournaments, schedules, and points tables" },
+                new Permission { Name = "View HeroScore & Leaderboards", Code = "cricheroes.heroscore.view", Module = "CricHeroes", Description = "View player HeroScore ratings, leaderboards, and MVP stats" },
+                new Permission { Name = "Manage HeroScore Settings", Code = "cricheroes.heroscore.manage", Module = "CricHeroes", Description = "Configure HeroScore algorithm weights and performance formulas" }
+            };
+
+            var newCricPerms = cricHeroesPerms.Where(p => !existingCodes.Contains(p.Code)).ToList();
+            if (newCricPerms.Any())
+            {
+                await context.Permissions.AddRangeAsync(newCricPerms);
+                await context.SaveChangesAsync();
+
+                var superAdminRole = await context.Roles.FirstOrDefaultAsync(r => r.Name == "SuperAdmin");
+                var adminRole = await context.Roles.FirstOrDefaultAsync(r => r.Name == "Admin");
+                var auctioneerRole = await context.Roles.FirstOrDefaultAsync(r => r.Name == "Auctioneer");
+                var tmRole = await context.Roles.FirstOrDefaultAsync(r => r.Name == "TeamManager");
+                var viewerRole = await context.Roles.FirstOrDefaultAsync(r => r.Name == "Viewer");
+
+                foreach (var perm in newCricPerms)
+                {
+                    // SuperAdmin gets all CricHeroes permissions
+                    if (superAdminRole != null && !await context.RolePermissions.AnyAsync(rp => rp.RoleId == superAdminRole.Id && rp.PermissionId == perm.Id))
+                    {
+                        context.RolePermissions.Add(new RolePermission { RoleId = superAdminRole.Id, PermissionId = perm.Id });
+                    }
+                    // Admin gets all CricHeroes permissions
+                    if (adminRole != null && !await context.RolePermissions.AnyAsync(rp => rp.RoleId == adminRole.Id && rp.PermissionId == perm.Id))
+                    {
+                        context.RolePermissions.Add(new RolePermission { RoleId = adminRole.Id, PermissionId = perm.Id });
+                    }
+                    // Auctioneer / Match Organizer gets match scoring, view, and tournament manage
+                    if (auctioneerRole != null && (perm.Code.Contains(".matches.") || perm.Code.Contains(".tournaments.") || perm.Code.Contains(".view")) && !await context.RolePermissions.AnyAsync(rp => rp.RoleId == auctioneerRole.Id && rp.PermissionId == perm.Id))
+                    {
+                        context.RolePermissions.Add(new RolePermission { RoleId = auctioneerRole.Id, PermissionId = perm.Id });
+                    }
+                    // Franchise (TeamManager) gets view matches and view heroscore
+                    if (tmRole != null && perm.Code.EndsWith(".view") && !await context.RolePermissions.AnyAsync(rp => rp.RoleId == tmRole.Id && rp.PermissionId == perm.Id))
+                    {
+                        context.RolePermissions.Add(new RolePermission { RoleId = tmRole.Id, PermissionId = perm.Id });
+                    }
+                    // Player (Viewer) gets view matches and view heroscore
+                    if (viewerRole != null && perm.Code.EndsWith(".view") && !await context.RolePermissions.AnyAsync(rp => rp.RoleId == viewerRole.Id && rp.PermissionId == perm.Id))
+                    {
+                        context.RolePermissions.Add(new RolePermission { RoleId = viewerRole.Id, PermissionId = perm.Id });
+                    }
+                }
+                await context.SaveChangesAsync();
+            }
+
             // 2. Ensure Default System Users (if table empty)
             if (!await context.Users.AnyAsync())
             {
