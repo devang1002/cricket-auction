@@ -94,6 +94,10 @@ class AuctionSignalRService {
 
     this.connection.onreconnected(async () => {
       console.log('⚡ SignalR Reconnected! Rejoining rooms and resetting handlers...');
+      if (this.reconnectTimer) {
+        clearTimeout(this.reconnectTimer);
+        this.reconnectTimer = null;
+      }
       this.setupAllHubHandlers();
       this.emitStatus('connected');
       if (this.currentAuctionId) {
@@ -104,14 +108,19 @@ class AuctionSignalRService {
       }
     });
 
-    this.connection.onclose(() => {
-      console.error('❌ SignalR connection closed.');
+    this.connection.onclose((error) => {
+      console.warn('⚠️ SignalR connection closed, scheduling auto-reconnect...', error);
       this.emitStatus('disconnected');
+      this.scheduleAutoReconnect();
     });
 
     try {
       await this.connection.start();
       console.log('✅ Connected to Cricket Auction SignalR Hub!');
+      if (this.reconnectTimer) {
+        clearTimeout(this.reconnectTimer);
+        this.reconnectTimer = null;
+      }
       this.isConnecting = false;
       this.emitStatus('connected');
       this.setupAllHubHandlers();
@@ -120,8 +129,52 @@ class AuctionSignalRService {
       console.error('❌ Failed to connect to SignalR:', err);
       this.isConnecting = false;
       this.emitStatus('disconnected');
+      this.scheduleAutoReconnect();
       throw err;
     }
+  }
+
+  private reconnectTimer: any = null;
+
+  private scheduleAutoReconnect() {
+    if (this.reconnectTimer) return;
+    this.reconnectTimer = setTimeout(async () => {
+      this.reconnectTimer = null;
+      if (this.connection && this.connection.state === signalR.HubConnectionState.Connected) {
+        return;
+      }
+      console.log('🔄 Attempting automatic reconnection to SignalR...');
+      this.emitStatus('reconnecting');
+      try {
+        await this.reconnect();
+      } catch (err) {
+        console.warn('⚠️ Auto-reconnect failed, will retry in 5s...', err);
+        this.emitStatus('disconnected');
+        this.scheduleAutoReconnect();
+      }
+    }, 4000);
+  }
+
+  public async reconnect(): Promise<signalR.HubConnection> {
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+    if (this.connection) {
+      try {
+        await this.connection.stop();
+      } catch (_) {}
+      this.connection = null;
+    }
+    this.isConnecting = false;
+    const conn = await this.connect();
+    if (this.currentAuctionId) {
+      await this.joinAuction(this.currentAuctionId);
+    }
+    if (this.currentTeamId) {
+      await this.joinTeam(this.currentTeamId);
+    }
+    return conn;
   }
 
   public async joinAuction(auctionId: number): Promise<void> {
@@ -217,6 +270,10 @@ class AuctionSignalRService {
   }
 
   public async disconnect(): Promise<void> {
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
     if (this.connection) {
       await this.connection.stop();
       this.connection = null;

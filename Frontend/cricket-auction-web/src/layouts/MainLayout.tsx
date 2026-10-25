@@ -54,18 +54,77 @@ export const MainLayout: React.FC = () => {
             <Outlet />
           </main>
 
-          {/* 4. Broadcast Stadium Footer */}
-          <footer className="relative z-10 w-full border-t border-slate-800/80 bg-slate-950/90 text-slate-400 backdrop-blur-2xl px-6 py-3.5 text-center text-[11px] font-mono shadow-xl">
-            <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-              <span className="tracking-wide text-slate-400">CRICHEROES ARENA & AUCTION &copy; {new Date().getFullYear()} • Live Match Scoring & Purse War-Room</span>
-              <div className="flex items-center gap-3">
-                <span className="flex items-center gap-1.5 text-emerald-400 font-bold">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  SignalR Engine Connected
-                </span>
-                <span className="text-slate-700">•</span>
-                <span className="text-amber-400 font-bold tracking-wider">Official Tournament Floor</span>
+          {/* 4. Redesigned Aesthetic Broadcast Stadium Master Footer */}
+          <footer className="relative z-10 w-full border-t border-slate-800/80 bg-slate-950/95 text-slate-400 backdrop-blur-2xl shadow-2xl overflow-hidden">
+            {/* Top Glowing Ambient Divider Line */}
+            <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-amber-500/30 via-emerald-500/20 to-transparent pointer-events-none" />
+
+            <div className="max-w-7xl mx-auto px-6 py-8 space-y-6">
+              
+              {/* Top Tier: Brand, Telemetry & Ecosystem Quick Navigation */}
+              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 pb-6 border-b border-slate-800/80">
+                <div className="space-y-1.5 max-w-md">
+                  <div className="flex items-center space-x-2">
+                    <span className="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.8)]" />
+                    <span className="font-extrabold text-sm tracking-wider text-white font-display">
+                      CRICHEROES ARENA & AUCTION
+                    </span>
+                    <span className="text-[9px] font-mono font-black uppercase px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/30">
+                      v2.5
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-400 leading-relaxed font-sans">
+                    The next-gen unified cricket ecosystem powering live auction bidding war-rooms, real-time ball-by-ball match scoring, and player HeroScore intelligence.
+                  </p>
+                </div>
+
+                {/* Quick Stadium Ecosystem Navigation */}
+                <div className="flex items-center flex-wrap gap-2 text-xs font-mono">
+                  <a 
+                    href="/gallery/players" 
+                    className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 transition cursor-pointer flex items-center space-x-1"
+                  >
+                    <span>🏏 Player Pool</span>
+                  </a>
+                  <a 
+                    href="/gallery/teams" 
+                    className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 transition cursor-pointer flex items-center space-x-1"
+                  >
+                    <span>💼 Franchises</span>
+                  </a>
+                  <a 
+                    href="/heroes/matches" 
+                    className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 transition cursor-pointer flex items-center space-x-1"
+                  >
+                    <span>🔥 Matches</span>
+                  </a>
+                  <a 
+                    href="/heroes/tournaments" 
+                    className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 transition cursor-pointer flex items-center space-x-1"
+                  >
+                    <span>🏆 Leagues</span>
+                  </a>
+                </div>
               </div>
+
+              {/* Bottom Tier: Live Connectivity, Copyright & Floor Identity */}
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] font-mono">
+                <div className="flex items-center space-x-3 text-slate-400">
+                  <span>&copy; {new Date().getFullYear()} CricHeroes Arena Ecosystem. All rights reserved.</span>
+                </div>
+
+                <div className="flex items-center space-x-3">
+                  <div className="flex items-center space-x-1.5 text-emerald-400 font-bold px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    <span>SignalR Engine Connected</span>
+                  </div>
+                  <span className="text-slate-700 hidden sm:inline">•</span>
+                  <span className="text-amber-400/90 font-semibold tracking-wide hidden sm:inline">
+                    Official Tournament Floor
+                  </span>
+                </div>
+              </div>
+
             </div>
           </footer>
         </div>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { useLiveAuction } from '../../contexts/LiveAuctionContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -22,6 +22,8 @@ export const LiveAuctionRoom: React.FC = () => {
   const { isAuctioneer, isSuperAdmin, isAdmin } = useAuth();
   const { toast } = useToast();
   const [signalRStatus, setSignalRStatus] = useState<'connected' | 'reconnecting' | 'disconnected'>('connected');
+  const [isManualReconnecting, setIsManualReconnecting] = useState(false);
+  const prevStatusRef = useRef<'connected' | 'reconnecting' | 'disconnected'>('connected');
   const {
     state,
     isLoading,
@@ -35,20 +37,36 @@ export const LiveAuctionRoom: React.FC = () => {
     isTimerPaused
   } = useLiveAuction();
 
-  // SignalR connection status monitoring
+  // SignalR connection status monitoring with transition deduplication
   useEffect(() => {
     const unsub = auctionSignalR.onStatusChange((status) => {
       setSignalRStatus(status);
+      if (prevStatusRef.current === status) return;
+      prevStatusRef.current = status;
+
       if (status === 'reconnecting') {
-        toast.warning('Connection Lost', 'Reconnecting to live auction floor...', 0);
+        toast.warning('Reconnecting', 'Attempting to restore live floor connection...', 3000);
       } else if (status === 'connected') {
-        toast.success('Reconnected', 'Live auction floor connection restored.');
+        toast.success('Live Floor Connected', 'Real-time auction sync active.', 3000);
       } else if (status === 'disconnected') {
-        toast.error('Disconnected', 'Lost connection to live floor. Please refresh.', 0);
+        toast.error('Connection Lost', 'Live floor disconnected. Auto-retrying...', 4000);
       }
     });
     return unsub;
   }, [toast]);
+
+  const handleManualReconnect = async () => {
+    setIsManualReconnecting(true);
+    try {
+      await auctionSignalR.reconnect();
+      await loadAuction(auctionId);
+      toast.success('Reconnected', 'Live floor connection restored.');
+    } catch (err: any) {
+      toast.error('Reconnect Failed', 'Could not re-establish live connection. Please refresh the page.');
+    } finally {
+      setIsManualReconnecting(false);
+    }
+  };
 
   useEffect(() => {
     loadAuction(auctionId);
@@ -131,7 +149,7 @@ export const LiveAuctionRoom: React.FC = () => {
             <span>Match Hub ↗</span>
           </a>
 
-          <div className="hidden sm:flex items-center space-x-2 text-xs font-mono">
+          <div className="flex items-center space-x-2 text-xs font-mono">
             <span className="text-slate-400">SignalR:</span>
             {signalRStatus === 'connected' && (
               <span className="text-emerald-400 font-bold flex items-center space-x-1">
@@ -146,14 +164,39 @@ export const LiveAuctionRoom: React.FC = () => {
               </span>
             )}
             {signalRStatus === 'disconnected' && (
-              <span className="text-red-400 font-bold flex items-center space-x-1">
+              <button
+                onClick={handleManualReconnect}
+                disabled={isManualReconnecting}
+                className="px-2 py-0.5 rounded-md bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/30 font-bold flex items-center space-x-1 transition cursor-pointer"
+                title="Click to reconnect to live floor"
+              >
                 <WifiOff className="w-3.5 h-3.5" />
-                <span>OFFLINE</span>
-              </span>
+                <span>{isManualReconnecting ? 'RECONNECTING...' : 'OFFLINE (RETRY)'}</span>
+              </button>
             )}
           </div>
         </div>
       </div>
+
+      {/* Disconnect Alert Banner with Instant Reconnect */}
+      {signalRStatus === 'disconnected' && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3.5 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-200 text-xs shadow-lg shadow-red-950/40 animate-in fade-in duration-200">
+          <div className="flex items-center gap-2.5">
+            <WifiOff className="w-4 h-4 text-red-400 shrink-0" />
+            <span>
+              <strong className="text-red-300 font-bold">Lost live floor connection.</strong> Backend or network connection was interrupted. Automatic background reconnect is running...
+            </span>
+          </div>
+          <button
+            onClick={handleManualReconnect}
+            disabled={isManualReconnecting}
+            className="px-3.5 py-1.5 rounded-xl bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white font-bold flex items-center gap-1.5 shadow-md shadow-red-500/30 transition cursor-pointer shrink-0"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isManualReconnecting ? 'animate-spin' : ''}`} />
+            <span>{isManualReconnecting ? 'Connecting...' : 'Reconnect Now'}</span>
+          </button>
+        </div>
+      )}
 
       {/* Auctioneer Floating / Top Command Bar */}
       {showAuctioneerControls && state && (
