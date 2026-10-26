@@ -6,6 +6,10 @@ namespace CricketHeroes.Domain.Entities
 {
     public class Player : BaseEntity
     {
+        public string? FirstName { get; set; }
+        public string? LastName { get; set; }
+        public string? CountryName { get; set; }
+        public int? PlayerType { get; set; }
         public string? FullName { get; set; }
         public string? ShortName { get; set; }
         public string? DisplayName { get; set; }

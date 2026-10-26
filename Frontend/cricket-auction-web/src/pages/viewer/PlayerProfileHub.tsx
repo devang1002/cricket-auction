@@ -823,48 +823,64 @@ export const PlayerProfileHub: React.FC = () => {
             </div>
 
             {/* 3. Playing Role & Styles */}
-            <div className="grid grid-cols-3 gap-2">
+            {/* 3. Playing Role & Styles */}
+            <div className={`grid grid-cols-1 ${formData.playerType === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-2`}>
               <div>
                 <label className="block font-semibold text-slate-300 mb-1">Primary Role</label>
                 <select
                   value={formData.playerType}
-                  onChange={(e) => setFormData({ ...formData, playerType: Number(e.target.value) })}
+                  onChange={(e) => {
+                    const newType = Number(e.target.value);
+                    setFormData({
+                      ...formData,
+                      playerType: newType,
+                      bowlingStyle: newType === 2 || newType === 3
+                        ? (formData.bowlingStyle === 6 || formData.bowlingStyle === 7 ? 1 : formData.bowlingStyle)
+                        : 7
+                    });
+                  }}
                   className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white focus:outline-none focus:border-amber-400 cursor-pointer text-xs"
                 >
-                  <option value={1}>Batsman</option>
-                  <option value={2}>Bowler</option>
-                  <option value={3}>All-Rounder</option>
-                  <option value={4}>Wicket-Keeper</option>
+                  <option value={1}>🏏 Batsman</option>
+                  <option value={2}>🎯 Bowler</option>
+                  <option value={3}>⚡ All-Rounder</option>
+                  <option value={4}>🧤 Wicket-Keeper</option>
                 </select>
               </div>
 
-              <div>
-                <label className="block font-semibold text-slate-300 mb-1">Batting Style</label>
-                <select
-                  value={formData.battingStyle}
-                  onChange={(e) => setFormData({ ...formData, battingStyle: Number(e.target.value) })}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white focus:outline-none focus:border-amber-400 cursor-pointer text-xs"
-                >
-                  <option value={1}>Right-Hand Bat</option>
-                  <option value={2}>Left-Hand Bat</option>
-                </select>
-              </div>
+              {/* Batsman, WicketKeeper, or AllRounder: Batting Style */}
+              {(formData.playerType === 1 || formData.playerType === 4 || formData.playerType === 3) && (
+                <div className="animate-in fade-in">
+                  <label className="block font-semibold text-slate-300 mb-1">🏏 Batting Style</label>
+                  <select
+                    value={formData.battingStyle}
+                    onChange={(e) => setFormData({ ...formData, battingStyle: Number(e.target.value) })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white focus:outline-none focus:border-amber-400 cursor-pointer text-xs"
+                  >
+                    <option value={1}>Right-Hand Bat</option>
+                    <option value={2}>Left-Hand Bat</option>
+                  </select>
+                </div>
+              )}
 
-              <div>
-                <label className="block font-semibold text-slate-300 mb-1">Bowling Style</label>
-                <select
-                  value={formData.bowlingStyle}
-                  onChange={(e) => setFormData({ ...formData, bowlingStyle: Number(e.target.value) })}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white focus:outline-none focus:border-amber-400 cursor-pointer text-xs"
-                >
-                  <option value={1}>Right-Arm Medium</option>
-                  <option value={2}>Right-Arm Fast</option>
-                  <option value={3}>Right-Arm Spin</option>
-                  <option value={4}>Left-Arm Fast</option>
-                  <option value={5}>Left-Arm Spin</option>
-                  <option value={6}>None</option>
-                </select>
-              </div>
+              {/* Bowler or AllRounder: Bowling Style */}
+              {(formData.playerType === 2 || formData.playerType === 3) && (
+                <div className="animate-in fade-in">
+                  <label className="block font-semibold text-amber-400 mb-1">🎯 Bowling Style</label>
+                  <select
+                    value={formData.bowlingStyle === 6 || formData.bowlingStyle === 7 ? 1 : formData.bowlingStyle}
+                    onChange={(e) => setFormData({ ...formData, bowlingStyle: Number(e.target.value) })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white focus:outline-none focus:border-amber-400 cursor-pointer text-xs"
+                  >
+                    <option value={1}>Right-Arm Fast</option>
+                    <option value={2}>Left-Arm Fast</option>
+                    <option value={3}>Right-Arm Medium</option>
+                    <option value={4}>Left-Arm Medium</option>
+                    <option value={5}>Right-Arm Spin</option>
+                    <option value={6}>Left-Arm Spin</option>
+                  </select>
+                </div>
+              )}
             </div>
 
             {/* Wicket-Keeper Checkbox */}

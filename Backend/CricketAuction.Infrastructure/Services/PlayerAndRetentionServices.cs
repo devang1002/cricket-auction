@@ -136,6 +136,18 @@ namespace CricketAuction.Infrastructure.Services
         {
             var player = _mapper.Map<Player>(request);
             player.IsActive = true;
+            player.FullName = $"{player.FirstName} {player.LastName}".Trim();
+            if (string.IsNullOrWhiteSpace(player.FullName)) player.FullName = player.DisplayName;
+            player.ShortName = player.DisplayName;
+            player.PlayingRole = player.PlayerType switch
+            {
+                PlayerType.Batsman => "Batsman",
+                PlayerType.Bowler => "Bowler",
+                PlayerType.AllRounder => "AllRounder",
+                PlayerType.WicketKeeper => "WicketKeeper",
+                _ => "AllRounder"
+            };
+            player.IsRetired = false;
 
             await _unitOfWork.Players.AddAsync(player);
             await _unitOfWork.SaveChangesAsync();
@@ -160,11 +172,22 @@ namespace CricketAuction.Infrastructure.Services
             player.FirstName = request.FirstName;
             player.LastName = request.LastName;
             player.DisplayName = request.DisplayName;
+            player.FullName = $"{player.FirstName} {player.LastName}".Trim();
+            if (string.IsNullOrWhiteSpace(player.FullName)) player.FullName = player.DisplayName;
+            player.ShortName = player.DisplayName;
             player.DateOfBirth = request.DateOfBirth;
             player.Nationality = request.Nationality;
             player.Country = request.Country;
             player.IsOverseas = request.IsOverseas;
             player.PlayerType = request.PlayerType;
+            player.PlayingRole = player.PlayerType switch
+            {
+                PlayerType.Batsman => "Batsman",
+                PlayerType.Bowler => "Bowler",
+                PlayerType.AllRounder => "AllRounder",
+                PlayerType.WicketKeeper => "WicketKeeper",
+                _ => "AllRounder"
+            };
             player.BattingStyle = request.BattingStyle;
             player.BowlingStyle = request.BowlingStyle;
             player.BowlingType = request.BowlingType;

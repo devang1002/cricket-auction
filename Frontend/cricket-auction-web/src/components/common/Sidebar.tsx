@@ -432,6 +432,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
                 })}
                 {renderNavItem('/heroes/matches', 'Live Matches & Scorecards', Swords, { accentColor: 'emerald' })}
                 {renderNavItem('/heroes/tournaments', 'Tournament Brackets', Trophy, { accentColor: 'amber' })}
+                {renderNavItem('/heroes/admin/teams', 'Teams & Squads', Shield, { accentColor: 'sky' })}
                 {renderNavItem('/heroes/players', 'Player Leaderboard & MVP', Award, { accentColor: 'emerald' })}
               </div>
             )}

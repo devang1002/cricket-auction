@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Trophy, Calendar, MapPin, ArrowRight, Search, Plus, Zap, Filter } from 'lucide-react';
+import { Trophy, Calendar, MapPin, ArrowRight, Search, Plus, Zap, Filter, Shield } from 'lucide-react';
 import { cricketApi } from '@/services/cricketHeroesApi';
 import { useAuth } from '@/contexts/CricketHeroesAuthContext';
 import { Tournament } from '@/types/cricketHeroes';
@@ -58,6 +58,13 @@ export const TournamentsPage: React.FC = () => {
         {/* Top Action Buttons (Scorers & Admins only) */}
         {isContentManager && (
           <div className="flex items-center gap-3">
+            <Link
+              to="/heroes/admin/teams"
+              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-indigo-400 font-bold text-xs transition cursor-pointer shadow-md"
+            >
+              <Shield className="w-4 h-4 text-indigo-400" /> Teams & Squads
+            </Link>
+
             <button
               onClick={() => setShowStartMatch(true)}
               className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-emerald-400 font-bold text-xs transition cursor-pointer shadow-md"

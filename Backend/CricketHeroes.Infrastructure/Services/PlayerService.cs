@@ -373,8 +373,25 @@ namespace CricketHeroes.Infrastructure.Services
 
         public async Task<ApiResponse<PlayerDto>> CreatePlayerAsync(CreatePlayerDto request, int? userId = null, CancellationToken ct = default)
         {
+            var parts = request.FullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var firstName = parts.Length > 0 ? parts[0] : request.FullName.Trim();
+            var lastName = parts.Length > 1 ? string.Join(' ', parts.Skip(1)) : "";
+
+            int playerType = request.PlayingRole?.ToLower() switch
+            {
+                "batsman" => 1,
+                "bowler" => 2,
+                "allrounder" or "all-rounder" => 3,
+                "wicketkeeper" or "wicket keeper" => 4,
+                _ => 3
+            };
+
             var player = new Player
             {
+                FirstName = firstName,
+                LastName = lastName,
+                PlayerType = playerType,
+                CountryName = request.Nationality?.Trim() ?? "India",
                 FullName = request.FullName.Trim(),
                 ShortName = request.ShortName?.Trim(),
                 DisplayName = string.IsNullOrWhiteSpace(request.DisplayName) ? request.FullName.Trim() : request.DisplayName.Trim(),
@@ -445,6 +462,23 @@ namespace CricketHeroes.Infrastructure.Services
                 return ApiResponse<PlayerDto>.Fail("Player not found.");
             }
 
+            var parts = request.FullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var firstName = parts.Length > 0 ? parts[0] : request.FullName.Trim();
+            var lastName = parts.Length > 1 ? string.Join(' ', parts.Skip(1)) : "";
+
+            int playerType = request.PlayingRole?.ToLower() switch
+            {
+                "batsman" => 1,
+                "bowler" => 2,
+                "allrounder" or "all-rounder" => 3,
+                "wicketkeeper" or "wicket keeper" => 4,
+                _ => 3
+            };
+
+            player.FirstName = firstName;
+            player.LastName = lastName;
+            player.PlayerType = playerType;
+            player.CountryName = request.Nationality?.Trim() ?? "India";
             player.FullName = request.FullName.Trim();
             player.ShortName = request.ShortName?.Trim();
             player.DisplayName = string.IsNullOrWhiteSpace(request.DisplayName) ? request.FullName.Trim() : request.DisplayName.Trim();

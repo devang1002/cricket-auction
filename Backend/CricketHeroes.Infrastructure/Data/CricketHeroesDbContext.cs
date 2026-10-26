@@ -55,7 +55,24 @@ namespace CricketHeroes.Infrastructure.Data
             modelBuilder.Entity<Team>().ToCollection("Heroes_Teams");
             modelBuilder.Entity<Tournament>().ToCollection("Heroes_Tournaments");
             modelBuilder.Entity<TournamentTeam>().ToCollection("Heroes_TournamentTeams");
-            modelBuilder.Entity<Player>().ToCollection("Heroes_Players");
+            
+            var battingConverter = new Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<string?, int>(
+                v => StringToBattingStyle(v),
+                v => BattingStyleToString(v)
+            );
+
+            var bowlingConverter = new Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<string?, int>(
+                v => StringToBowlingStyle(v),
+                v => BowlingStyleToString(v)
+            );
+
+            modelBuilder.Entity<Player>(entity =>
+            {
+                entity.ToCollection("Auction_Players");
+                entity.Property(e => e.BattingStyle).HasConversion(battingConverter);
+                entity.Property(e => e.BowlingStyle).HasConversion(bowlingConverter);
+            });
+
             modelBuilder.Entity<PlayerTeam>().ToCollection("Heroes_PlayerTeams");
             modelBuilder.Entity<PlayerCareerStat>().ToCollection("Heroes_PlayerCareerStats");
             modelBuilder.Entity<Match>().ToCollection("Heroes_Matches");
@@ -503,6 +520,46 @@ namespace CricketHeroes.Infrastructure.Data
             }
 
             return await base.SaveChangesAsync(cancellationToken);
+        }
+
+        public static int StringToBattingStyle(string? v)
+        {
+            if (string.IsNullOrWhiteSpace(v)) return 1;
+            var lower = v.ToLower();
+            if (lower.Contains("left")) return 2;
+            return 1;
+        }
+
+        public static string BattingStyleToString(int v)
+        {
+            return v == 2 ? "Left-hand bat" : "Right-hand bat";
+        }
+
+        public static int StringToBowlingStyle(string? v)
+        {
+            if (string.IsNullOrWhiteSpace(v)) return 0;
+            var lower = v.ToLower();
+            if (lower.Contains("left") && lower.Contains("spin")) return 6;
+            if (lower.Contains("right") && lower.Contains("spin")) return 5;
+            if (lower.Contains("left") && lower.Contains("medium")) return 4;
+            if (lower.Contains("left") && lower.Contains("fast")) return 3;
+            if (lower.Contains("right") && lower.Contains("medium")) return 2;
+            if (lower.Contains("right") && lower.Contains("fast")) return 1;
+            return 1;
+        }
+
+        public static string BowlingStyleToString(int v)
+        {
+            return v switch
+            {
+                1 => "Right-arm fast",
+                2 => "Right-arm medium",
+                3 => "Left-arm fast",
+                4 => "Left-arm medium",
+                5 => "Right-arm spin",
+                6 => "Left-arm spin",
+                _ => "None"
+            };
         }
     }
 }
