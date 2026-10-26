@@ -337,31 +337,31 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 dark:bg-black/80 backdrop-blur-sm overflow-y-auto">
-      <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/70 text-slate-900 dark:text-white rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto">
+      <div className="relative w-full max-w-2xl glass-panel bg-slate-900 border border-slate-800 text-white rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/90">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900/90">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 dark:bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
               <Zap className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                Start a Match <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 font-semibold">CricHeroes Engine</span>
+              <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                Start a Match <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 font-semibold">CricHeroes Engine</span>
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Quickly set up grassroots, box, or tournament matches and score live</p>
+              <p className="text-xs text-slate-400">Quickly set up grassroots, box, or tournament matches and score live</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-lg text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Step Progress */}
-        <div className="grid grid-cols-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/40 text-xs">
+        <div className="grid grid-cols-4 border-b border-slate-800 bg-slate-950/60 text-xs">
           {[
             { num: 1, label: 'Match Info' },
             { num: 2, label: 'Teams' },
@@ -528,10 +528,10 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
               )}
 
               {tournamentId && availableTeams.length === 0 ? (
-                <div className="p-6 rounded-2xl bg-white dark:bg-slate-950 border border-amber-500/40 text-center space-y-3 shadow-xs">
+                <div className="p-6 rounded-2xl bg-slate-950 border border-amber-500/40 text-center space-y-3 shadow-xs">
                   <AlertCircle className="w-8 h-8 text-amber-500 mx-auto" />
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-white">No Teams Registered Yet</h4>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto">
+                  <h4 className="text-sm font-bold text-white">No Teams Registered Yet</h4>
+                  <p className="text-xs text-slate-400 max-w-md mx-auto">
                     '{selectedTournament?.tournamentName}' does not have any teams enrolled yet. Click "+ Quick Add" on Team A or Team B below to create and register teams for this tournament.
                   </p>
                 </div>
@@ -539,13 +539,13 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Team 1 */}
-                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+                <div className="p-4 rounded-xl bg-slate-800/60 border border-slate-700 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Team A</span>
+                    <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider">Team A</span>
                     <button
                       type="button"
                       onClick={() => setShowQuickTeamModal('team1')}
-                      className="text-[11px] text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 font-semibold cursor-pointer"
+                      className="text-[11px] text-emerald-400 hover:underline flex items-center gap-1 font-semibold cursor-pointer"
                     >
                       <Plus className="w-3 h-3" /> Quick Add
                     </button>
@@ -553,7 +553,7 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
                   <select
                     value={team1Id || ''}
                     onChange={(e) => setTeam1Id(Number(e.target.value))}
-                    className="w-full px-3 py-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-emerald-500 outline-none font-semibold cursor-pointer"
+                    className="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:border-emerald-500 outline-none font-semibold cursor-pointer"
                   >
                     <option value="">Select Team A</option>
                     {availableTeams.map((t) => (
@@ -563,7 +563,7 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
                     ))}
                   </select>
                   {selectedTeam1 && (
-                    <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                    <div className="text-xs text-slate-400 flex items-center gap-2">
                       <Shield className="w-3.5 h-3.5 text-emerald-500" />
                       <span>{selectedTeam1.homeGround || selectedTeam1.teamType || 'Local Club'}</span>
                     </div>
@@ -571,13 +571,13 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
                 </div>
 
                 {/* Team 2 */}
-                <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+                <div className="p-4 rounded-xl bg-slate-800/60 border border-slate-700 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">Team B</span>
+                    <span className="text-xs font-bold text-blue-400 uppercase tracking-wider">Team B</span>
                     <button
                       type="button"
                       onClick={() => setShowQuickTeamModal('team2')}
-                      className="text-[11px] text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 font-semibold cursor-pointer"
+                      className="text-[11px] text-blue-400 hover:underline flex items-center gap-1 font-semibold cursor-pointer"
                     >
                       <Plus className="w-3 h-3" /> Quick Add
                     </button>
@@ -585,7 +585,7 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
                   <select
                     value={team2Id || ''}
                     onChange={(e) => setTeam2Id(Number(e.target.value))}
-                    className="w-full px-3 py-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-sm focus:border-blue-500 outline-none font-semibold cursor-pointer"
+                    className="w-full px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-700 text-white text-sm focus:border-blue-500 outline-none font-semibold cursor-pointer"
                   >
                     <option value="">Select Team B</option>
                     {availableTeams.map((t) => (
@@ -595,7 +595,7 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
                     ))}
                   </select>
                   {selectedTeam2 && (
-                    <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-2">
+                    <div className="text-xs text-slate-400 flex items-center gap-2">
                       <Shield className="w-3.5 h-3.5 text-blue-500" />
                       <span>{selectedTeam2.homeGround || selectedTeam2.teamType || 'Local Club'}</span>
                     </div>
@@ -648,8 +648,8 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
           {/* STEP 3: TOSS & INNINGS CONFIG */}
           {step === 3 && (
             <div className="space-y-4">
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+              <div className="p-4 rounded-xl bg-slate-800/60 border border-slate-700 space-y-3">
+                <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider">
                   Who Won The Toss?
                 </label>
                 <div className="grid grid-cols-2 gap-3">
@@ -658,8 +658,8 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
                     onClick={() => setTossWinnerId(team1Id)}
                     className={`p-3 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer ${
                       tossWinnerId === team1Id
-                        ? 'bg-emerald-500/15 border-emerald-500 text-emerald-700 dark:text-emerald-300 font-black shadow-xs'
-                        : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-black shadow-xs'
+                        : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white'
                     }`}
                   >
                     <Trophy className="w-4 h-4 text-amber-500" />
@@ -670,8 +670,8 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
                     onClick={() => setTossWinnerId(team2Id)}
                     className={`p-3 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer ${
                       tossWinnerId === team2Id
-                        ? 'bg-emerald-500/15 border-emerald-500 text-emerald-700 dark:text-emerald-300 font-black shadow-xs'
-                        : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-black shadow-xs'
+                        : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white'
                     }`}
                   >
                     <Trophy className="w-4 h-4 text-amber-500" />
@@ -680,8 +680,8 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+              <div className="p-4 rounded-xl bg-slate-800/60 border border-slate-700 space-y-3">
+                <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider">
                   Elected To?
                 </label>
                 <div className="grid grid-cols-2 gap-3">
@@ -690,8 +690,8 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
                     onClick={() => setTossDecision('Batting')}
                     className={`p-3 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer ${
                       tossDecision === 'Batting'
-                        ? 'bg-emerald-500/15 border-emerald-500 text-emerald-700 dark:text-emerald-300 font-black shadow-xs'
-                        : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-black shadow-xs'
+                        : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white'
                     }`}
                   >
                     🏏 Bat First
@@ -701,8 +701,8 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
                     onClick={() => setTossDecision('Bowling')}
                     className={`p-3 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition cursor-pointer ${
                       tossDecision === 'Bowling'
-                        ? 'bg-emerald-500/15 border-emerald-500 text-emerald-700 dark:text-emerald-300 font-black shadow-xs'
-                        : 'bg-white dark:bg-slate-900 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 font-black shadow-xs'
+                        : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800 hover:text-white'
                     }`}
                   >
                     🎯 Bowl First
@@ -807,12 +807,12 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
         </div>
 
         {/* Footer Actions */}
-        <div className="flex items-center justify-between px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/90">
+        <div className="flex items-center justify-between px-6 py-4 border-t border-slate-800 bg-slate-900/90">
           {step > 1 ? (
             <button
               type="button"
               onClick={() => setStep((s) => s - 1)}
-              className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-700 text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-bold flex items-center gap-1.5 transition cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4" /> Back
             </button>

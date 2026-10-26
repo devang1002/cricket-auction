@@ -151,18 +151,18 @@ export const BallDirectionWheel: React.FC<BallDirectionWheelProps> = ({
   const arrowLength = 95;
 
   return (
-    <div className="glass-panel bg-white/95 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3.5 shadow-lg">
+    <div className="glass-panel bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-3.5 shadow-lg">
       {/* Header & Controls */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20">
+          <div className="p-1.5 rounded-lg bg-teal-500/10 text-teal-400 border border-teal-500/20">
             <Compass className="w-4 h-4" />
           </div>
           <div>
-            <span className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider block font-mono">
+            <span className="text-xs font-black text-white uppercase tracking-wider block font-mono">
               Ball Direction & Wagon Wheel Sector:
             </span>
-            <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
+            <span className="text-[10px] text-slate-400 font-mono">
               Select moving ball direction (8 main sectors)
             </span>
           </div>
@@ -416,7 +416,7 @@ export const BallDirectionWheel: React.FC<BallDirectionWheelProps> = ({
               className={`p-2.5 rounded-xl font-mono font-bold text-xs flex items-center justify-between transition-all active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer border ${
                 isSelected
                   ? `${dir.bgClass} text-slate-950 border-teal-500 shadow-lg scale-[1.02] font-black`
-                  : 'bg-white hover:bg-slate-50 dark:bg-slate-950 dark:hover:bg-slate-900 text-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-teal-500/50 shadow-xs'
+                  : 'bg-slate-950 hover:bg-slate-900 text-slate-300 border-slate-800 hover:border-teal-500/50 shadow-xs'
               }`}
             >
               <div className="flex items-center gap-1.5 truncate">
@@ -431,7 +431,7 @@ export const BallDirectionWheel: React.FC<BallDirectionWheelProps> = ({
                   className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono ${
                     isSelected
                       ? 'bg-black/20 text-slate-950 font-black'
-                      : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-400'
+                      : 'bg-slate-900 text-slate-400'
                   }`}
                 >
                   {dir.angle}°
