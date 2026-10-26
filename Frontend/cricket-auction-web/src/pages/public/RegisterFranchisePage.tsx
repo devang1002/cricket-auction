@@ -1128,7 +1128,7 @@ export const RegisterFranchisePage: React.FC = () => {
                     type="text"
                     value={confirmDirectData.teamName}
                     onChange={(e) => setConfirmDirectData(prev => ({ ...prev, teamName: e.target.value }))}
-                    placeholder="e.g. Royal Challengers Mumbai"
+                    placeholder="Enter team name"
                     className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500 font-semibold"
                   />
                 </div>
@@ -1140,7 +1140,7 @@ export const RegisterFranchisePage: React.FC = () => {
                     value={confirmDirectData.shortCode}
                     onChange={(e) => setConfirmDirectData(prev => ({ ...prev, shortCode: e.target.value.toUpperCase() }))}
                     maxLength={4}
-                    placeholder="e.g. RCM"
+                    placeholder="Enter short code"
                     className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs uppercase focus:outline-none focus:border-amber-500 font-mono font-bold"
                   />
                 </div>
@@ -1153,7 +1153,7 @@ export const RegisterFranchisePage: React.FC = () => {
                     type="text"
                     value={confirmDirectData.ownerName}
                     onChange={(e) => setConfirmDirectData(prev => ({ ...prev, ownerName: e.target.value }))}
-                    placeholder="e.g. Rahul Verma"
+                    placeholder="Enter owner full name"
                     className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500"
                   />
                 </div>
@@ -1164,7 +1164,7 @@ export const RegisterFranchisePage: React.FC = () => {
                     type="email"
                     value={confirmDirectData.ownerEmail}
                     onChange={(e) => setConfirmDirectData(prev => ({ ...prev, ownerEmail: e.target.value }))}
-                    placeholder="owner@example.com"
+                    placeholder="Enter owner email"
                     className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500"
                   />
                 </div>
@@ -1177,7 +1177,7 @@ export const RegisterFranchisePage: React.FC = () => {
                     type="tel"
                     value={confirmDirectData.ownerPhone}
                     onChange={(e) => setConfirmDirectData(prev => ({ ...prev, ownerPhone: e.target.value }))}
-                    placeholder="+91 9876543210"
+                    placeholder="Enter phone number"
                     className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500 font-mono"
                   />
                 </div>
@@ -1188,7 +1188,7 @@ export const RegisterFranchisePage: React.FC = () => {
                     type="text"
                     value={confirmDirectData.homeCity}
                     onChange={(e) => setConfirmDirectData(prev => ({ ...prev, homeCity: e.target.value }))}
-                    placeholder="e.g. Mumbai"
+                    placeholder="Enter home city / region"
                     className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500"
                   />
                 </div>
@@ -1618,7 +1618,7 @@ export const RegisterFranchisePage: React.FC = () => {
                         name="teamName"
                         value={formData.teamName}
                         onChange={handleChange}
-                        placeholder="e.g. Royal Challengers Mumbai"
+                        placeholder="Enter team name"
                         required
                         className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs"
                       />
@@ -1631,7 +1631,7 @@ export const RegisterFranchisePage: React.FC = () => {
                       name="shortCode"
                       value={formData.shortCode}
                       onChange={handleChange}
-                      placeholder="e.g. RCM"
+                      placeholder="Enter short code"
                       maxLength={4}
                       required
                       className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white uppercase focus:outline-none focus:border-emerald-500 text-xs font-mono font-bold"
@@ -1649,7 +1649,7 @@ export const RegisterFranchisePage: React.FC = () => {
                         name="homeCity"
                         value={formData.homeCity}
                         onChange={handleChange}
-                        placeholder="e.g. Mumbai"
+                        placeholder="Enter home city / region"
                         className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs"
                       />
                     </div>
@@ -1773,7 +1773,7 @@ export const RegisterFranchisePage: React.FC = () => {
                         name="ownerName"
                         value={formData.ownerName}
                         onChange={handleChange}
-                        placeholder="e.g. Rahul Verma"
+                        placeholder="Enter owner full name"
                         required
                         className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs"
                       />
@@ -1789,7 +1789,7 @@ export const RegisterFranchisePage: React.FC = () => {
                         name="ownerEmail"
                         value={formData.ownerEmail}
                         onChange={handleChange}
-                        placeholder="owner@example.com"
+                        placeholder="Enter owner email"
                         required
                         className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs"
                       />
@@ -1807,7 +1807,7 @@ export const RegisterFranchisePage: React.FC = () => {
                         name="ownerPhone"
                         value={formData.ownerPhone}
                         onChange={handleChange}
-                        placeholder="+91 9876543210"
+                        placeholder="Enter phone number"
                         required
                         className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs font-mono"
                       />
@@ -1821,7 +1821,7 @@ export const RegisterFranchisePage: React.FC = () => {
                       name="managerName"
                       value={formData.managerName}
                       onChange={handleChange}
-                      placeholder="e.g. Same as owner or manager name"
+                      placeholder="Enter manager or co-owner name"
                       className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs"
                     />
                   </div>

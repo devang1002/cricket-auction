@@ -138,6 +138,7 @@ namespace CricketAuction.Persistence.Context
             modelBuilder.Entity<Auction>(entity =>
             {
                 entity.HasKey(e => e.Id);
+                entity.HasIndex(e => e.SeasonId);
                 entity.Property(e => e.Name).HasMaxLength(150).IsRequired();
                 entity.Property(e => e.CurrentBid).HasPrecision(18, 2);
 
@@ -188,6 +189,7 @@ namespace CricketAuction.Persistence.Context
             modelBuilder.Entity<Team>(entity =>
             {
                 entity.HasKey(e => e.Id);
+                entity.HasIndex(e => e.SeasonId);
                 entity.HasIndex(e => new { e.SeasonId, e.ShortCode }).IsUnique();
                 entity.Property(e => e.TeamName).HasMaxLength(100).IsRequired();
                 entity.Property(e => e.ShortCode).HasMaxLength(10).IsRequired();
@@ -203,6 +205,7 @@ namespace CricketAuction.Persistence.Context
             modelBuilder.Entity<TeamUser>(entity =>
             {
                 entity.HasKey(e => e.Id);
+                entity.HasIndex(e => e.TeamId);
                 entity.HasOne(e => e.Team)
                       .WithMany(t => t.TeamUsers)
                       .HasForeignKey(e => e.TeamId)
@@ -218,6 +221,8 @@ namespace CricketAuction.Persistence.Context
             {
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.BoughtPrice).HasPrecision(18, 2);
+                entity.HasIndex(e => e.TeamId);
+                entity.HasIndex(e => e.SeasonId);
                 entity.HasIndex(e => new { e.SeasonId, e.PlayerId }).IsUnique();
 
                 entity.HasOne(e => e.Team)

@@ -83,11 +83,28 @@ namespace CricketAuction.API.Controllers
             return Ok(result);
         }
 
+        [HttpGet("roles/{roleId}/permissions")]
+        [Authorize(Roles = "SuperAdmin,Admin")]
+        public async Task<IActionResult> GetRolePermissions(int roleId)
+        {
+            var result = await _authService.GetRolePermissionsAsync(roleId);
+            return Ok(result);
+        }
+
         [HttpGet("permissions")]
         [Authorize(Roles = "SuperAdmin,Admin")]
         public async Task<IActionResult> GetPermissions()
         {
             var result = await _authService.GetPermissionsAsync();
+            return Ok(result);
+        }
+
+        [HttpPost("permissions")]
+        [Authorize(Roles = "SuperAdmin")]
+        public async Task<IActionResult> CreatePermission([FromBody] CreatePermissionDto request)
+        {
+            var result = await _authService.CreatePermissionAsync(request);
+            if (!result.Success) return BadRequest(result);
             return Ok(result);
         }
 

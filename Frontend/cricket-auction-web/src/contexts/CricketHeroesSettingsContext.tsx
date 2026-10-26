@@ -83,32 +83,19 @@ const DEFAULT_SETTINGS_MAP: Record<string, string> = {
 const SettingsContext = createContext<SettingsContextType | undefined>(undefined);
 
 export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [theme, setThemeState] = useState<ThemeMode>(() => {
-    try {
-      const saved = localStorage.getItem('cricket_heroes_theme');
-      if (saved === 'dark' || saved === 'light') return saved;
-    } catch {
-      // fallback
-    }
-    return 'dark';
-  });
+  const [theme, setThemeState] = useState<ThemeMode>('dark');
 
   const [settingsMap, setSettingsMap] = useState<Record<string, string>>(DEFAULT_SETTINGS_MAP);
   const [allSettings, setAllSettings] = useState<AppSettingItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
 
-  // Apply theme class to document root in real time
+  // Enforce Dark Mode Only across the entire application
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-      root.classList.remove('light');
-    } else {
-      root.classList.remove('dark');
-      root.classList.add('light');
-    }
+    root.classList.add('dark');
+    root.classList.remove('light');
     try {
-      localStorage.setItem('cricket_heroes_theme', theme);
+      localStorage.setItem('cricket_heroes_theme', 'dark');
     } catch {
       // ignore
     }
@@ -167,15 +154,22 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     refreshSettings();
   }, []);
 
-  const setTheme = (mode: ThemeMode) => {
-    setThemeState(mode);
-    updateSetting('ThemeMode', mode);
+  const setTheme = (_mode: ThemeMode) => {
+    setThemeState('dark');
+    try {
+      localStorage.setItem('cricket_heroes_theme', 'dark');
+      document.documentElement.classList.add('dark');
+      document.documentElement.classList.remove('light');
+    } catch {}
   };
 
   const toggleTheme = () => {
-    const next: ThemeMode = theme === 'dark' ? 'light' : 'dark';
-    setThemeState(next);
-    updateSetting('ThemeMode', next);
+    setThemeState('dark');
+    try {
+      localStorage.setItem('cricket_heroes_theme', 'dark');
+      document.documentElement.classList.add('dark');
+      document.documentElement.classList.remove('light');
+    } catch {}
   };
 
   const updateSetting = async (key: string, value: string): Promise<boolean> => {

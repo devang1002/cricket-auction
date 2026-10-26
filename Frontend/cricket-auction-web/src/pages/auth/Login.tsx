@@ -33,20 +33,7 @@ import { playerApi } from '../../api/playerApi';
 import { teamApi } from '../../api/teamApi';
 import { CricketAuctionLogo } from '../../components/common/CricketAuctionLogo';
 import { authApi } from '../../api/authApi';
-
-// Floating IPL Team Logos Configuration
-const FLOATING_TEAMS = [
-  { id: 'rcb', name: 'Royal Challengers Bengaluru', file: '/images/teams/rcb.svg', style: 'top-[12%] left-[8%] w-14 sm:w-16 animate-float-slow' },
-  { id: 'kkr', name: 'Kolkata Knight Riders', file: '/images/teams/kkr.svg', style: 'top-[9%] left-[23%] w-12 sm:w-14 animate-float-reverse' },
-  { id: 'rr', name: 'Rajasthan Royals', file: '/images/teams/rr.svg', style: 'top-[8%] right-[16%] w-14 sm:w-16 animate-float-drift' },
-  { id: 'mi', name: 'Mumbai Indians', file: '/images/teams/mi.svg', style: 'top-[44%] right-[8%] w-14 sm:w-16 animate-float-slow' },
-  { id: 'srh', name: 'Sunrisers Hyderabad', file: '/images/teams/srh.svg', style: 'top-[46%] left-[10%] w-13 sm:w-15 animate-float-reverse' },
-  { id: 'csk', name: 'Chennai Super Kings', file: '/images/teams/csk.svg', style: 'bottom-[14%] left-[9%] w-15 sm:w-18 animate-float-slow' },
-  { id: 'dc', name: 'Delhi Capitals', file: '/images/teams/dc.svg', style: 'bottom-[12%] right-[10%] w-13 sm:w-15 animate-float-reverse' },
-  { id: 'gt', name: 'Gujarat Titans', file: '/images/teams/gt.svg', style: 'top-[26%] right-[24%] w-9 sm:w-11 opacity-60 animate-float-drift' },
-  { id: 'lsg', name: 'Lucknow Super Giants', file: '/images/teams/lsg.svg', style: 'bottom-[24%] right-[22%] w-10 sm:w-12 opacity-70 animate-float-slow' },
-  { id: 'pbks', name: 'Punjab Kings', file: '/images/teams/pbks.svg', style: 'top-[28%] left-[22%] w-9 sm:w-11 opacity-60 animate-float-reverse' },
-];
+import { useToast } from '../../components/common/ToastProvider';
 
 export const Login: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -54,6 +41,7 @@ export const Login: React.FC = () => {
   
   const [activeTab, setActiveTab] = useState<'login' | 'franchise' | 'player'>(initialTab);
   const { login } = useAuth();
+  const { toast } = useToast();
   const navigate = useNavigate();
 
   // Common State
@@ -61,7 +49,6 @@ export const Login: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
-  const [showDemoPersonas, setShowDemoPersonas] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotSubmitted, setForgotSubmitted] = useState(false);
@@ -157,23 +144,6 @@ export const Login: React.FC = () => {
     }
   };
 
-  const handleQuickDemoLogin = async (demoUser: string, demoPass: string = 'Admin@123') => {
-    setError(null);
-    setSuccess(null);
-    setLoading(true);
-    setLoginIdentifier(demoUser);
-    setLoginPassword(demoPass);
-    try {
-      await login(demoUser, demoPass);
-      navigate('/');
-    } catch (err: any) {
-      setError(err.message || 'Demo login failed');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-
   const handleFranchiseSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -267,19 +237,11 @@ export const Login: React.FC = () => {
     }
   };
 
-  const personas = [
-    { username: 'superadmin', password: 'Admin@123', label: 'Super Admin', icon: Crown, role: 'Full System Control', badgeBg: 'bg-amber-500/20 text-amber-300 border-amber-500/30' },
-    { username: 'organizer', password: 'Admin@123', label: 'Match Organizer', icon: Target, role: 'Scorer & Master', badgeBg: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' },
-    { username: 'yatin', password: 'Admin@123', label: 'YATIN_11', icon: Trophy, role: 'Franchise Owner', badgeBg: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/30' },
-    { username: 'praharsh', password: 'Admin@123', label: 'Praharsh_11', icon: Trophy, role: 'Franchise Owner', badgeBg: 'bg-blue-500/20 text-blue-300 border-blue-500/30' },
-    { username: 'ishan', password: 'Admin@123', label: 'Ishan (Player)', icon: UserIcon, role: 'All-Rounder', badgeBg: 'bg-teal-500/20 text-teal-300 border-teal-500/30' },
-    { username: 'prem', password: 'Admin@123', label: 'Prem (Player)', icon: UserIcon, role: 'Player Portal', badgeBg: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30' },
-    { username: 'devangprajapati055', password: 'Admin@123', label: 'Devang (Super Admin)', icon: Crown, role: 'Full System Control', badgeBg: 'bg-purple-500/20 text-purple-300 border-purple-500/30' }
-  ];
-
   return (
     <div className="min-h-screen relative flex flex-col justify-between overflow-x-hidden bg-[#080c14] text-slate-100 selection:bg-amber-400 selection:text-slate-950">
       
+
+
       {/* 1. Photorealistic Cricket Stadium Arena Background */}
       <div 
         className="fixed inset-0 bg-cover bg-center bg-no-repeat z-0"
@@ -294,25 +256,7 @@ export const Login: React.FC = () => {
       <div className="fixed top-0 left-1/4 -translate-x-1/2 w-[600px] h-[300px] bg-amber-500/10 rounded-full blur-[140px] pointer-events-none z-0" />
       <div className="fixed bottom-0 right-1/4 translate-x-1/2 w-[600px] h-[300px] bg-blue-500/10 rounded-full blur-[140px] pointer-events-none z-0" />
 
-      {/* 3. Floating IPL Team Logos In Background (Interactive Hover) */}
-      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden select-none">
-        {FLOATING_TEAMS.map((team) => (
-          <div
-            key={team.id}
-            title={team.name}
-            className={`absolute transition-all duration-700 pointer-events-auto filter drop-shadow-[0_8px_25px_rgba(0,0,0,0.85)] hover:scale-125 cursor-pointer ${team.style}`}
-          >
-            <img 
-              src={team.file} 
-              alt={team.name} 
-              className="w-full h-auto object-contain max-h-18" 
-              onError={(e) => {
-                (e.target as HTMLElement).style.display = 'none';
-              }}
-            />
-          </div>
-        ))}
-      </div>
+
 
       {/* Top Bar Branding */}
       <header className="relative z-10 w-full px-6 py-4 flex items-center justify-between">
@@ -789,49 +733,7 @@ export const Login: React.FC = () => {
 
           </div>
 
-          {/* QUICK DEMO PERSONAS DRAWER (Collapsible For Instant Developer / User Testing) */}
-          <div className="mt-4">
-            <button
-              type="button"
-              onClick={() => setShowDemoPersonas(!showDemoPersonas)}
-              className="w-full py-2 px-4 rounded-full bg-slate-900/85 hover:bg-slate-800 backdrop-blur-md border border-slate-800 text-slate-200 text-xs font-semibold flex items-center justify-between shadow-lg transition cursor-pointer"
-            >
-              <span className="flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                <span>One-Click Demo Personas (Admin • Owner • Player)</span>
-              </span>
-              {showDemoPersonas ? <ChevronUp className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-400" />}
-            </button>
 
-            {showDemoPersonas && (
-              <div className="mt-2.5 p-3 rounded-2xl bg-slate-950/90 backdrop-blur-xl border border-slate-800/90 shadow-2xl grid grid-cols-2 sm:grid-cols-3 gap-2 animate-in fade-in">
-                {personas.map((p) => {
-                  const Icon = p.icon;
-                  return (
-                    <button
-                      key={p.username}
-                      type="button"
-                      disabled={loading}
-                      onClick={() => handleQuickDemoLogin(p.username, p.password)}
-                      className="p-2 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-slate-800/80 text-left transition-all cursor-pointer group"
-                    >
-                      <div className="flex items-center gap-1.5 mb-0.5">
-                        <span className={`p-1 rounded-md border ${p.badgeBg}`}>
-                          <Icon className="w-3 h-3" />
-                        </span>
-                        <span className="font-bold text-white text-[11px] truncate">
-                          {p.label}
-                        </span>
-                      </div>
-                      <div className="text-[9px] text-slate-400 font-mono truncate pl-1">
-                        {p.role}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
 
         </div>
       </main>
@@ -875,7 +777,7 @@ export const Login: React.FC = () => {
             {forgotSubmitted ? (
               <div className="space-y-4">
                 <div className="p-3 rounded-2xl bg-emerald-950/50 border border-emerald-800 text-emerald-300 text-xs text-center">
-                  Password reset link has been dispatched to your email address (or use default demo credentials <strong className="text-white">Admin@123</strong>).
+                  Password reset link has been dispatched to your email address.
                 </div>
                 <button
                   type="button"

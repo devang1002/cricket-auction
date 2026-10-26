@@ -35,25 +35,38 @@ namespace CricketAuction.Infrastructure.Services
 
         public async Task<ApiResponse<PagedResponse<PlayerDto>>> GetPlayersAsync(PaginationParams pagination, PlayerType? playerType = null, bool? isOverseas = null, string? country = null)
         {
-            var paged = await _unitOfWork.Players.GetPagedAsync(
-                pagination,
-                predicate: p => !p.IsDeleted &&
-                                (!playerType.HasValue || p.PlayerType == playerType.Value) &&
-                                (!isOverseas.HasValue || p.IsOverseas == isOverseas.Value) &&
-                                (string.IsNullOrEmpty(country) || p.Country == country) &&
-                                (string.IsNullOrEmpty(pagination.SearchTerm) ||
-                                 p.FirstName.Contains(pagination.SearchTerm) ||
-                                 p.LastName.Contains(pagination.SearchTerm) ||
-                                 p.DisplayName.Contains(pagination.SearchTerm) ||
-                                 p.Country.Contains(pagination.SearchTerm)),
-                orderBy: q => q.OrderBy(p => p.DisplayName),
-                includes: new List<System.Linq.Expressions.Expression<Func<Player, object>>>
-                {
-                    p => p.CareerStats!,
-                    p => p.AuctionResults,
-                    p => p.SquadHistories
-                }
-            );
+            var search = pagination.SearchTerm?.Trim().ToLower();
+            var countryFilter = country?.Trim();
+
+            var paged = string.IsNullOrWhiteSpace(search)
+                ? await _unitOfWork.Players.GetPagedAsync(
+                    pagination,
+                    predicate: p => !p.IsDeleted &&
+                                    (!playerType.HasValue || p.PlayerType == playerType.Value) &&
+                                    (!isOverseas.HasValue || p.IsOverseas == isOverseas.Value) &&
+                                    (string.IsNullOrEmpty(countryFilter) || p.Country == countryFilter),
+                    orderBy: q => q.OrderBy(p => p.DisplayName),
+                    includes: new List<System.Linq.Expressions.Expression<Func<Player, object>>>
+                    {
+                        p => p.CareerStats!
+                    }
+                  )
+                : await _unitOfWork.Players.GetPagedAsync(
+                    pagination,
+                    predicate: p => !p.IsDeleted &&
+                                    (!playerType.HasValue || p.PlayerType == playerType.Value) &&
+                                    (!isOverseas.HasValue || p.IsOverseas == isOverseas.Value) &&
+                                    (string.IsNullOrEmpty(countryFilter) || p.Country == countryFilter) &&
+                                    (p.FirstName.ToLower().Contains(search) ||
+                                     p.LastName.ToLower().Contains(search) ||
+                                     p.DisplayName.ToLower().Contains(search) ||
+                                     p.Country.ToLower().Contains(search)),
+                    orderBy: q => q.OrderBy(p => p.DisplayName),
+                    includes: new List<System.Linq.Expressions.Expression<Func<Player, object>>>
+                    {
+                        p => p.CareerStats!
+                    }
+                  );
 
             var dtos = _mapper.Map<List<PlayerDto>>(paged.Items);
             return ApiResponse<PagedResponse<PlayerDto>>.Ok(new PagedResponse<PlayerDto>(dtos, paged.TotalRecords, pagination.PageNumber, pagination.PageSize));

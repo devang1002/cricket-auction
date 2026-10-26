@@ -22,18 +22,34 @@ export const playerApi = {
   },
 
   getPlayerById: async (id: number): Promise<Player> => {
-    const res = await apiClient.get<ApiResponse<Player>>(`/players/${id}`);
-    return res.data.data!;
+    const res = await apiClient.get<ApiResponse<any>>(`/players/${id}`);
+    const data = res.data.data;
+    if (data && data.player) {
+      return {
+        ...data.player,
+        registrations: data.auctionRegistrations,
+        auctionHistory: data.auctionHistory
+      };
+    }
+    return data;
   },
 
   createPlayer: async (data: Partial<Player>): Promise<Player> => {
-    const res = await apiClient.post<ApiResponse<Player>>('/players', data);
-    return res.data.data!;
+    const res = await apiClient.post<ApiResponse<any>>('/players', data);
+    const resData = res.data.data;
+    if (resData && resData.player) {
+      return resData.player;
+    }
+    return resData || (data as Player);
   },
 
   updatePlayer: async (id: number, data: Partial<Player>): Promise<Player> => {
-    const res = await apiClient.put<ApiResponse<Player>>(`/players/${id}`, data);
-    return res.data.data!;
+    const res = await apiClient.put<ApiResponse<any>>(`/players/${id}`, data);
+    const resData = res.data.data;
+    if (resData && resData.player) {
+      return resData.player;
+    }
+    return resData || (data as Player);
   },
 
   deletePlayer: async (id: number): Promise<void> => {
