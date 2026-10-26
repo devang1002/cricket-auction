@@ -86,22 +86,18 @@ export const PlayersGallery: React.FC = () => {
         battingStyle: formData.battingStyle,
         bowlingStyle: formData.bowlingStyle,
         bowlingType: formData.bowlingType.trim() || undefined,
-        wicketKeeper: formData.wicketKeeper,
+        isWicketKeeper: formData.wicketKeeper,
         profileImage: formData.profileImage.trim() || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=200&auto=format&fit=crop&q=80',
         biography: formData.biography.trim() || undefined,
         isActive: true,
         careerStats: {
-          id: 0,
-          playerId: 0,
           matches: Number(formData.matches) || 0,
           runs: Number(formData.runs) || 0,
-          highestScore: 0,
           battingAverage: Number(formData.runs) > 0 ? Number(formData.runs) / (Math.max(1, Number(formData.matches))) : 0,
           strikeRate: Number(formData.strikeRate) || 0,
           hundreds: 0,
           fifties: 0,
           wickets: Number(formData.wickets) || 0,
-          bestBowling: '',
           bowlingAverage: 0,
           bowlingEconomy: Number(formData.bowlingEconomy) || 0,
           catches: 0,
@@ -445,48 +441,64 @@ export const PlayersGallery: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label className="block text-slate-300 font-semibold mb-1">Primary Role *</label>
-              <select
-                value={formData.playerType}
-                onChange={(e) => setFormData({ ...formData, playerType: Number(e.target.value) })}
-                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500"
-              >
-                <option value={PlayerType.Batsman}>Batsman</option>
-                <option value={PlayerType.Bowler}>Bowler</option>
-                <option value={PlayerType.AllRounder}>All-Rounder</option>
-                <option value={PlayerType.WicketKeeper}>Wicket-Keeper</option>
-              </select>
-            </div>
+          <div className="space-y-3">
+            <div className={`grid grid-cols-1 ${formData.playerType === PlayerType.AllRounder ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-3`}>
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Primary Role *</label>
+                <select
+                  value={formData.playerType}
+                  onChange={(e) => {
+                    const newType = Number(e.target.value);
+                    setFormData({
+                      ...formData,
+                      playerType: newType,
+                      bowlingStyle: newType === PlayerType.Bowler || newType === PlayerType.AllRounder
+                        ? (formData.bowlingStyle === BowlingStyle.None ? BowlingStyle.RightArmMedium : formData.bowlingStyle)
+                        : BowlingStyle.None
+                    });
+                  }}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500 text-xs font-semibold"
+                >
+                  <option value={PlayerType.Batsman}>🏏 Batsman</option>
+                  <option value={PlayerType.Bowler}>🎯 Bowler</option>
+                  <option value={PlayerType.AllRounder}>⚡ All-Rounder</option>
+                  <option value={PlayerType.WicketKeeper}>🧤 Wicket-Keeper</option>
+                </select>
+              </div>
 
-            <div>
-              <label className="block text-slate-300 font-semibold mb-1">Batting Style *</label>
-              <select
-                value={formData.battingStyle}
-                onChange={(e) => setFormData({ ...formData, battingStyle: Number(e.target.value) })}
-                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500"
-              >
-                <option value={BattingStyle.RightHand}>Right Hand</option>
-                <option value={BattingStyle.LeftHand}>Left Hand</option>
-              </select>
-            </div>
+              {/* Batsman, WicketKeeper, or AllRounder: Batting Style */}
+              {(formData.playerType === PlayerType.Batsman || formData.playerType === PlayerType.WicketKeeper || formData.playerType === PlayerType.AllRounder) && (
+                <div className="animate-in fade-in">
+                  <label className="block text-slate-300 font-semibold mb-1">🏏 Batting Style *</label>
+                  <select
+                    value={formData.battingStyle}
+                    onChange={(e) => setFormData({ ...formData, battingStyle: Number(e.target.value) })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500 text-xs"
+                  >
+                    <option value={BattingStyle.RightHand}>Right Hand</option>
+                    <option value={BattingStyle.LeftHand}>Left Hand</option>
+                  </select>
+                </div>
+              )}
 
-            <div>
-              <label className="block text-slate-300 font-semibold mb-1">Bowling Style</label>
-              <select
-                value={formData.bowlingStyle}
-                onChange={(e) => setFormData({ ...formData, bowlingStyle: Number(e.target.value) })}
-                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500"
-              >
-                <option value={BowlingStyle.None}>None / Occasional</option>
-                <option value={BowlingStyle.RightArmFast}>Right Arm Fast</option>
-                <option value={BowlingStyle.LeftArmFast}>Left Arm Fast</option>
-                <option value={BowlingStyle.RightArmMedium}>Right Arm Medium</option>
-                <option value={BowlingStyle.LeftArmMedium}>Left Arm Medium</option>
-                <option value={BowlingStyle.RightArmSpin}>Right Arm Spin</option>
-                <option value={BowlingStyle.LeftArmSpin}>Left Arm Spin</option>
-              </select>
+              {/* Bowler or AllRounder: Bowling Style */}
+              {(formData.playerType === PlayerType.Bowler || formData.playerType === PlayerType.AllRounder) && (
+                <div className="animate-in fade-in">
+                  <label className="block text-amber-400 font-semibold mb-1">🎯 Bowling Style *</label>
+                  <select
+                    value={formData.bowlingStyle === BowlingStyle.None ? BowlingStyle.RightArmMedium : formData.bowlingStyle}
+                    onChange={(e) => setFormData({ ...formData, bowlingStyle: Number(e.target.value) })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500 text-xs font-semibold"
+                  >
+                    <option value={BowlingStyle.RightArmFast}>Right Arm Fast</option>
+                    <option value={BowlingStyle.LeftArmFast}>Left Arm Fast</option>
+                    <option value={BowlingStyle.RightArmMedium}>Right Arm Medium</option>
+                    <option value={BowlingStyle.LeftArmMedium}>Left Arm Medium</option>
+                    <option value={BowlingStyle.RightArmSpin}>Right Arm Spin</option>
+                    <option value={BowlingStyle.LeftArmSpin}>Left Arm Spin</option>
+                  </select>
+                </div>
+              )}
             </div>
           </div>
 

@@ -58,14 +58,12 @@ namespace CricketHeroes.Infrastructure.Services
                 query = query.Where(m => m.MatchType == matchType);
             }
 
-            var allMatches = await query
+            var totalCount = await query.CountAsync(ct);
+            var matches = await query
                 .OrderByDescending(m => m.MatchDate)
-                .ToListAsync(ct);
-            var totalCount = allMatches.Count;
-            var matches = allMatches
                 .Skip((pagination.PageNumber - 1) * pagination.PageSize)
                 .Take(pagination.PageSize)
-                .ToList();
+                .ToListAsync(ct);
 
             var dtos = matches.Select(m =>
             {
@@ -130,28 +128,6 @@ namespace CricketHeroes.Infrastructure.Services
                 return ApiResponse<ScorecardDetailDto>.Fail("Match not found.");
             }
 
-            Dictionary<int, Player> playerMap = new();
-            try
-            {
-                var allPlayers = await _uow.Repository<Player>().Query(asNoTracking: true).ToListAsync(ct);
-                playerMap = allPlayers.ToDictionary(p => p.Id);
-            }
-            catch
-            {
-                // Graceful fallback: Continue even if some player documents have schema mismatches
-            }
-
-            Dictionary<int, Team> teamMap = new();
-            try
-            {
-                var allTeams = await _uow.Repository<Team>().Query(asNoTracking: true).ToListAsync(ct);
-                teamMap = allTeams.ToDictionary(t => t.Id);
-            }
-            catch
-            {
-                // Graceful fallback
-            }
-
             var innings = await _uow.Repository<MatchInnings>().Query(asNoTracking: true)
                 .Where(i => i.MatchId == id)
                 .ToListAsync(ct);
@@ -173,6 +149,52 @@ namespace CricketHeroes.Infrastructure.Services
             var partnerships = await _uow.Repository<Partnership>().Query(asNoTracking: true)
                 .Where(p => inningsIds.Contains(p.InningsId))
                 .ToListAsync(ct);
+
+            // Fetch only relevant match players instead of scanning full database
+            var matchPlayerIds = battingPerformances.Select(b => b.PlayerId)
+                .Concat(battingPerformances.Where(b => b.BowlerId.HasValue).Select(b => b.BowlerId!.Value))
+                .Concat(battingPerformances.Where(b => b.FielderId.HasValue).Select(b => b.FielderId!.Value))
+                .Concat(bowlingPerformances.Select(b => b.PlayerId))
+                .Concat(ballByBalls.Select(bb => bb.BatsmanId))
+                .Concat(ballByBalls.Select(bb => bb.BowlerId))
+                .Concat(match.PlayerOfMatchId.HasValue ? new[] { match.PlayerOfMatchId.Value } : Array.Empty<int>())
+                .Where(pId => pId > 0)
+                .Distinct()
+                .ToList();
+
+            Dictionary<int, Player> playerMap = new();
+            try
+            {
+                var matchPlayers = await _uow.Repository<Player>().Query(asNoTracking: true)
+                    .Where(p => matchPlayerIds.Contains(p.Id))
+                    .ToListAsync(ct);
+                playerMap = matchPlayers.ToDictionary(p => p.Id);
+            }
+            catch
+            {
+                // Graceful fallback
+            }
+
+            // Fetch only relevant match teams instead of scanning full database
+            var matchTeamIds = new[] { match.Team1Id, match.Team2Id, match.WinnerTeamId ?? 0 }
+                .Concat(innings.Select(i => i.BattingTeamId))
+                .Concat(innings.Select(i => i.BowlingTeamId))
+                .Where(tId => tId > 0)
+                .Distinct()
+                .ToList();
+
+            Dictionary<int, Team> teamMap = new();
+            try
+            {
+                var matchTeams = await _uow.Repository<Team>().Query(asNoTracking: true)
+                    .Where(t => matchTeamIds.Contains(t.Id))
+                    .ToListAsync(ct);
+                teamMap = matchTeams.ToDictionary(t => t.Id);
+            }
+            catch
+            {
+                // Graceful fallback
+            }
 
             var matchDto = new MatchDto
             {
@@ -827,8 +849,10 @@ namespace CricketHeroes.Infrastructure.Services
             Dictionary<int, Player> playerMap = new();
             try
             {
-                var allPlayers = await _uow.Repository<Player>().Query(asNoTracking: true).ToListAsync(ct);
-                playerMap = allPlayers.ToDictionary(p => p.Id);
+                var relevantPlayers = await _uow.Repository<Player>().Query(asNoTracking: true)
+                    .Where(p => playerIds.Contains(p.Id))
+                    .ToListAsync(ct);
+                playerMap = relevantPlayers.ToDictionary(p => p.Id);
             }
             catch
             {
@@ -2101,11 +2125,22 @@ namespace CricketHeroes.Infrastructure.Services
                 .Distinct()
                 .ToList();
 
-            var allPlayers = await _uow.Repository<Player>().Query(asNoTracking: true).ToListAsync(ct);
-            var playerMap = allPlayers.ToDictionary(p => p.Id);
+            var relevantPlayers = await _uow.Repository<Player>().Query(asNoTracking: true)
+                .Where(p => allPlayerIds.Contains(p.Id))
+                .ToListAsync(ct);
+            var playerMap = relevantPlayers.ToDictionary(p => p.Id);
 
-            var allTeams = await _uow.Repository<Team>().Query(asNoTracking: true).ToListAsync(ct);
-            var teamMap = allTeams.ToDictionary(t => t.Id);
+            var matchTeamIds = new[] { match.Team1Id, match.Team2Id, match.WinnerTeamId ?? 0 }
+                .Concat(innings.Select(i => i.BattingTeamId))
+                .Concat(innings.Select(i => i.BowlingTeamId))
+                .Where(id => id > 0)
+                .Distinct()
+                .ToList();
+
+            var relevantTeams = await _uow.Repository<Team>().Query(asNoTracking: true)
+                .Where(t => matchTeamIds.Contains(t.Id))
+                .ToListAsync(ct);
+            var teamMap = relevantTeams.ToDictionary(t => t.Id);
 
             // Link in-memory navigation properties so subsequent calculations work seamlessly
             foreach (var inn in innings)

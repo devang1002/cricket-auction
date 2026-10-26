@@ -176,20 +176,20 @@ export default function AdminSettings() {
     <div className="w-full space-y-6 animate-fadeIn pb-12">
       
       {/* 1. Header Banner */}
-      <div className="relative rounded-3xl overflow-hidden glass-panel bg-white/95 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-6 sm:p-7 shadow-2xl">
+      <div className="relative rounded-3xl overflow-hidden glass-panel bg-slate-900/90 border border-slate-800 p-6 sm:p-7 shadow-2xl">
         <div className="absolute top-0 right-0 -mt-10 -mr-10 w-60 h-60 rounded-full bg-teal-500/10 blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-1/3 -mb-10 w-60 h-60 rounded-full bg-amber-500/10 blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/15 border border-teal-500/30 text-teal-600 dark:text-teal-400 text-xs font-bold uppercase tracking-wider font-mono">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/15 border border-teal-500/30 text-teal-400 text-xs font-bold uppercase tracking-wider font-mono">
               <Settings className="w-3.5 h-3.5" />
               Tournament & Engine Console
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight font-display">
+            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight font-display">
               Platform & Cricket Rules Settings
             </h1>
-            <p className="text-slate-600 dark:text-slate-400 text-xs sm:text-sm max-w-2xl font-mono">
+            <p className="text-slate-400 text-xs sm:text-sm max-w-2xl font-mono">
               Configure official match scoring laws, auction purse limits, points table scoring rules, and platform access in real-time.
             </p>
           </div>
@@ -198,7 +198,7 @@ export default function AdminSettings() {
             <button
               type="button"
               onClick={handleResetDefaults}
-              className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer font-mono"
+              className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer font-mono"
               title="Reset to official ICC/IPL tournament defaults"
             >
               <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
@@ -208,7 +208,7 @@ export default function AdminSettings() {
             <button
               type="button"
               onClick={() => refreshSettings()}
-              className="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700 transition cursor-pointer"
+              className="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition cursor-pointer"
               title="Reload from Database"
             >
               <RefreshCw className="w-4 h-4 text-teal-400" />
@@ -227,7 +227,7 @@ export default function AdminSettings() {
         </div>
 
         {/* Live Engine Snapshot Pill Bar */}
-        <div className="mt-5 pt-4 border-t border-slate-200 dark:border-slate-800/80 flex items-center gap-3 overflow-x-auto text-xs font-mono">
+        <div className="mt-5 pt-4 border-t border-slate-800/80 flex items-center gap-3 overflow-x-auto text-xs font-mono">
           <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider shrink-0 flex items-center gap-1">
             <Activity className="w-3.5 h-3.5 text-teal-400" />
             Active Config:
@@ -260,8 +260,8 @@ export default function AdminSettings() {
         <div
           className={`p-4 rounded-2xl text-xs font-bold flex items-center justify-between gap-3 shadow-lg animate-fadeIn ${
             message.type === 'success'
-              ? 'bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-300 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-400'
-              : 'bg-rose-50 dark:bg-rose-500/10 border border-rose-300 dark:border-rose-500/30 text-rose-800 dark:text-rose-400'
+              ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-400'
+              : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'
           }`}
         >
           <div className="flex items-center gap-2 font-mono">
@@ -275,7 +275,7 @@ export default function AdminSettings() {
           <button
             type="button"
             onClick={() => setMessage(null)}
-            className="text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer px-2"
+            className="text-slate-400 hover:text-white cursor-pointer px-2"
           >
             ✕
           </button>
@@ -283,14 +283,14 @@ export default function AdminSettings() {
       )}
 
       {/* 3. Category Navigation Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-slate-800">
         <button
           type="button"
           onClick={() => setActiveTab('match')}
           className={`px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 font-mono cursor-pointer ${
             activeTab === 'match'
               ? 'bg-teal-500 text-slate-950 font-black shadow-lg shadow-teal-500/20'
-              : 'glass-panel bg-white/80 dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800'
+              : 'glass-panel bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800'
           }`}
         >
           <Zap className="w-4 h-4" />
@@ -303,7 +303,7 @@ export default function AdminSettings() {
           className={`px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 font-mono cursor-pointer ${
             activeTab === 'tournament'
               ? 'bg-teal-500 text-slate-950 font-black shadow-lg shadow-teal-500/20'
-              : 'glass-panel bg-white/80 dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800'
+              : 'glass-panel bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800'
           }`}
         >
           <Trophy className="w-4 h-4" />
@@ -316,7 +316,7 @@ export default function AdminSettings() {
           className={`px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 font-mono cursor-pointer ${
             activeTab === 'auction'
               ? 'bg-teal-500 text-slate-950 font-black shadow-lg shadow-teal-500/20'
-              : 'glass-panel bg-white/80 dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800'
+              : 'glass-panel bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800'
           }`}
         >
           <Gavel className="w-4 h-4" />
@@ -329,7 +329,7 @@ export default function AdminSettings() {
           className={`px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 font-mono cursor-pointer ${
             activeTab === 'platform'
               ? 'bg-teal-500 text-slate-950 font-black shadow-lg shadow-teal-500/20'
-              : 'glass-panel bg-white/80 dark:bg-slate-900/80 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white border border-slate-200 dark:border-slate-800'
+              : 'glass-panel bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800'
           }`}
         >
           <Sliders className="w-4 h-4" />
@@ -344,7 +344,7 @@ export default function AdminSettings() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           
           {/* Card: Default Match Format / Overs */}
-          <div className="p-5 rounded-2xl glass-panel bg-white/95 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
+          <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-teal-500/20 border border-teal-500/30 flex items-center justify-center text-teal-400">
@@ -393,7 +393,7 @@ export default function AdminSettings() {
           </div>
 
           {/* Card: Max Overs Per Bowler */}
-          <div className="p-5 rounded-2xl glass-panel bg-white/95 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
+          <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
@@ -432,7 +432,7 @@ export default function AdminSettings() {
           </div>
 
           {/* Card: No-Ball Free Hit Rule */}
-          <div className="p-5 rounded-2xl glass-panel bg-white/95 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
+          <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400">
@@ -469,7 +469,7 @@ export default function AdminSettings() {
           </div>
 
           {/* Card: Wide Ball Law */}
-          <div className="p-5 rounded-2xl glass-panel bg-white/95 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
+          <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-orange-500/20 border border-orange-500/30 flex items-center justify-center text-orange-400">
@@ -507,7 +507,7 @@ export default function AdminSettings() {
           </div>
 
           {/* Card: Tie-Breaker Rule */}
-          <div className="p-5 rounded-2xl glass-panel bg-white/95 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
+          <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-400">
@@ -545,7 +545,7 @@ export default function AdminSettings() {
           </div>
 
           {/* Card: Live Scorer Refresh Rate */}
-          <div className="p-5 rounded-2xl glass-panel bg-white/95 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
+          <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
@@ -580,7 +580,7 @@ export default function AdminSettings() {
           </div>
 
           {/* Card: Auto-Recalculate Hero Ratings */}
-          <div className="p-5 rounded-2xl glass-panel bg-white/95 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
+          <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
@@ -617,7 +617,7 @@ export default function AdminSettings() {
           </div>
 
           {/* Card: Auto-Generate Commentary */}
-          <div className="p-5 rounded-2xl glass-panel bg-white/95 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
+          <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-teal-500/20 border border-teal-500/30 flex items-center justify-center text-teal-400">
@@ -661,7 +661,7 @@ export default function AdminSettings() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           
           {/* Card: Points For Win */}
-          <div className="p-5 rounded-2xl glass-panel bg-white/95 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
+          <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
@@ -699,7 +699,7 @@ export default function AdminSettings() {
           </div>
 
           {/* Card: Points For Tie / Washout */}
-          <div className="p-5 rounded-2xl glass-panel bg-white/95 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
+          <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400">
@@ -737,7 +737,7 @@ export default function AdminSettings() {
           </div>
 
           {/* Card: Playoff Qualification Cutoff */}
-          <div className="p-5 rounded-2xl glass-panel bg-white/95 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
+          <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-cyan-500/20 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
@@ -775,7 +775,7 @@ export default function AdminSettings() {
           </div>
 
           {/* Card: Net Run Rate Precision */}
-          <div className="p-5 rounded-2xl glass-panel bg-white/95 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
+          <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-400">
@@ -820,7 +820,7 @@ export default function AdminSettings() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           
           {/* Card: Default Franchise Initial Purse */}
-          <div className="p-5 rounded-2xl glass-panel bg-white/95 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
+          <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
@@ -870,7 +870,7 @@ export default function AdminSettings() {
           </div>
 
           {/* Card: Squad Capacity Min & Max */}
-          <div className="p-5 rounded-2xl glass-panel bg-white/95 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
+          <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-teal-500/20 border border-teal-500/30 flex items-center justify-center text-teal-400">
@@ -919,7 +919,7 @@ export default function AdminSettings() {
           </div>
 
           {/* Card: Max Overseas Players */}
-          <div className="p-5 rounded-2xl glass-panel bg-white/95 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
+          <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400">
@@ -957,7 +957,7 @@ export default function AdminSettings() {
           </div>
 
           {/* Card: Bid Countdown Timer */}
-          <div className="p-5 rounded-2xl glass-panel bg-white/95 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
+          <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-rose-500/20 border border-rose-500/30 flex items-center justify-center text-rose-400">
@@ -1006,7 +1006,7 @@ export default function AdminSettings() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           
           {/* Card: Platform Brand Name */}
-          <div className="p-5 rounded-2xl glass-panel bg-white/95 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
+          <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-teal-500/20 border border-teal-500/30 flex items-center justify-center text-teal-400">
@@ -1033,7 +1033,7 @@ export default function AdminSettings() {
           </div>
 
           {/* Card: Theme Mode */}
-          <div className="p-5 rounded-2xl glass-panel bg-white/95 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
+          <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400">
@@ -1049,43 +1049,23 @@ export default function AdminSettings() {
             <p className="text-xs text-slate-600 dark:text-slate-400 font-mono text-[11px]">
               Toggle interface presentation between High-Tech Stadium Dark Theme and Clean Daylight Theme.
             </p>
-            <div className="flex items-center gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+            <div className="flex items-center gap-2 pt-2 border-t border-slate-800">
               <button
                 type="button"
                 onClick={() => {
                   setTheme('dark');
                   updateField('ThemeMode', 'dark');
                 }}
-                className={`flex-1 py-2 rounded-xl text-xs font-mono font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
-                  theme === 'dark'
-                    ? 'bg-teal-500 text-slate-950 font-black shadow-md'
-                    : 'bg-slate-100 dark:bg-slate-950 text-slate-400 border border-slate-300 dark:border-slate-800'
-                }`}
+                className="flex-1 py-2 rounded-xl text-xs font-mono font-bold transition flex items-center justify-center gap-2 cursor-pointer bg-teal-500 text-slate-950 font-black shadow-md"
               >
                 <Moon className="w-3.5 h-3.5" />
-                <span>Stadium Dark</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setTheme('light');
-                  updateField('ThemeMode', 'light');
-                }}
-                className={`flex-1 py-2 rounded-xl text-xs font-mono font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
-                  theme === 'light'
-                    ? 'bg-amber-400 text-slate-950 font-black shadow-md'
-                    : 'bg-slate-100 dark:bg-slate-950 text-slate-400 border border-slate-300 dark:border-slate-800'
-                }`}
-              >
-                <Sun className="w-3.5 h-3.5 text-amber-500" />
-                <span>Daylight Light</span>
+                <span>Stadium Noir (Dark Theme Active)</span>
               </button>
             </div>
           </div>
 
           {/* Card: Allow Public Registration */}
-          <div className="p-5 rounded-2xl glass-panel bg-white/95 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
+          <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-teal-500/20 border border-teal-500/30 flex items-center justify-center text-teal-400">
@@ -1122,7 +1102,7 @@ export default function AdminSettings() {
           </div>
 
           {/* Card: Maintenance Mode */}
-          <div className="p-5 rounded-2xl glass-panel bg-white/95 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 shadow-xl space-y-4">
+          <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-rose-500/20 border border-rose-500/30 flex items-center justify-center text-rose-400">

@@ -842,33 +842,131 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-400 text-[11px] mb-1 font-semibold">Playing Role *</label>
-                  <select
-                    value={quickNominateData.playerType}
-                    onChange={(e) => setQuickNominateData(prev => ({ ...prev, playerType: Number(e.target.value) }))}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500"
-                  >
-                    <option value={1}>🏏 Pure Batsman</option>
-                    <option value={2}>🎯 Pure Bowler</option>
-                    <option value={3}>⚡ All-Rounder</option>
-                    <option value={4}>🧤 Wicket Keeper</option>
-                  </select>
-                </div>
+              {/* Role & Role-Specific Styles Selection */}
+              {quickNominateData.playerType === 3 ? (
+                /* ⚡ All-Rounder: Show Role, and BOTH Batting Style + Bowling Style */
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-slate-400 text-[11px] mb-1 font-semibold">Playing Role *</label>
+                    <select
+                      value={quickNominateData.playerType}
+                      onChange={(e) => {
+                        const newType = Number(e.target.value);
+                        setQuickNominateData(prev => ({
+                          ...prev,
+                          playerType: newType,
+                          bowlingStyle: newType === 2 || newType === 3 ? (prev.bowlingStyle === 7 ? 1 : prev.bowlingStyle) : 7,
+                          wicketKeeper: newType === 4
+                        }));
+                      }}
+                      className="w-full bg-slate-900 border border-amber-500/50 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:ring-1 focus:ring-amber-500 font-bold"
+                    >
+                      <option value={1}>🏏 Pure Batsman</option>
+                      <option value={2}>🎯 Pure Bowler</option>
+                      <option value={3}>⚡ All-Rounder (Dual Threat)</option>
+                      <option value={4}>🧤 Wicket Keeper</option>
+                    </select>
+                  </div>
 
-                <div>
-                  <label className="block text-slate-400 text-[11px] mb-1 font-semibold">Batting Style</label>
-                  <select
-                    value={quickNominateData.battingStyle}
-                    onChange={(e) => setQuickNominateData(prev => ({ ...prev, battingStyle: Number(e.target.value) }))}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500"
-                  >
-                    <option value={1}>Right Hand</option>
-                    <option value={2}>Left Hand</option>
-                  </select>
+                  <div className="p-3 rounded-xl bg-amber-500/5 border border-amber-500/25 space-y-2 animate-in fade-in">
+                    <div className="text-[10px] font-bold text-amber-400 uppercase tracking-wider font-mono flex items-center gap-1.5">
+                      <span>⚡ All-Rounder Specialization (Batting & Bowling)</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-slate-300 text-[11px] mb-1 font-semibold">🏏 Batting Style *</label>
+                        <select
+                          value={quickNominateData.battingStyle}
+                          onChange={(e) => setQuickNominateData(prev => ({ ...prev, battingStyle: Number(e.target.value) }))}
+                          className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500 font-semibold"
+                        >
+                          <option value={1}>Right Hand Bat</option>
+                          <option value={2}>Left Hand Bat</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-slate-300 text-[11px] mb-1 font-semibold">🎯 Bowling Style *</label>
+                        <select
+                          value={quickNominateData.bowlingStyle === 7 ? 1 : quickNominateData.bowlingStyle}
+                          onChange={(e) => setQuickNominateData(prev => ({ ...prev, bowlingStyle: Number(e.target.value) }))}
+                          className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500 font-semibold"
+                        >
+                          <option value={1}>Right Arm Fast</option>
+                          <option value={2}>Left Arm Fast</option>
+                          <option value={3}>Right Arm Medium</option>
+                          <option value={4}>Left Arm Medium</option>
+                          <option value={5}>Right Arm Spin</option>
+                          <option value={6}>Left Arm Spin</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                /* 🏏 Batsman, 🎯 Bowler, or 🧤 Wicket Keeper */
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-slate-400 text-[11px] mb-1 font-semibold">Playing Role *</label>
+                    <select
+                      value={quickNominateData.playerType}
+                      onChange={(e) => {
+                        const newType = Number(e.target.value);
+                        setQuickNominateData(prev => ({
+                          ...prev,
+                          playerType: newType,
+                          bowlingStyle: newType === 2 || newType === 3 ? (prev.bowlingStyle === 7 ? 1 : prev.bowlingStyle) : 7,
+                          wicketKeeper: newType === 4
+                        }));
+                      }}
+                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500 font-semibold"
+                    >
+                      <option value={1}>🏏 Pure Batsman</option>
+                      <option value={2}>🎯 Pure Bowler</option>
+                      <option value={3}>⚡ All-Rounder</option>
+                      <option value={4}>🧤 Wicket Keeper</option>
+                    </select>
+                  </div>
+
+                  {/* Pure Bowler: Shows Bowling Style */}
+                  {quickNominateData.playerType === 2 && (
+                    <div className="animate-in fade-in">
+                      <label className="block text-amber-400 text-[11px] mb-1 font-semibold flex items-center gap-1">
+                        <span>🎯 Bowling Style *</span>
+                      </label>
+                      <select
+                        value={quickNominateData.bowlingStyle === 7 ? 1 : quickNominateData.bowlingStyle}
+                        onChange={(e) => setQuickNominateData(prev => ({ ...prev, bowlingStyle: Number(e.target.value) }))}
+                        className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500 font-semibold"
+                      >
+                        <option value={1}>Right Arm Fast</option>
+                        <option value={2}>Left Arm Fast</option>
+                        <option value={3}>Right Arm Medium</option>
+                        <option value={4}>Left Arm Medium</option>
+                        <option value={5}>Right Arm Spin</option>
+                        <option value={6}>Left Arm Spin</option>
+                      </select>
+                    </div>
+                  )}
+
+                  {/* Pure Batsman or Wicket Keeper: Shows Batting Style */}
+                  {(quickNominateData.playerType === 1 || quickNominateData.playerType === 4) && (
+                    <div className="animate-in fade-in">
+                      <label className="block text-amber-400 text-[11px] mb-1 font-semibold flex items-center gap-1">
+                        <span>🏏 Batting Style *</span>
+                      </label>
+                      <select
+                        value={quickNominateData.battingStyle}
+                        onChange={(e) => setQuickNominateData(prev => ({ ...prev, battingStyle: Number(e.target.value) }))}
+                        className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500 font-semibold"
+                      >
+                        <option value={1}>Right Hand</option>
+                        <option value={2}>Left Hand</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Admin Decision Notice for Base Price */}
               <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] flex items-center gap-2">
@@ -1312,37 +1410,106 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-400 mb-1.5">Batting Style</label>
-                    <select
-                      name="battingStyle"
-                      value={formData.battingStyle}
-                      onChange={handleChange}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs font-semibold"
-                    >
-                      <option value={1}>Right Handed Bat</option>
-                      <option value={2}>Left Handed Bat</option>
-                    </select>
-                  </div>
+                {/* Dynamic Role-Specific Styles */}
+                {formData.playerType === 3 ? (
+                  /* ⚡ All-Rounder: Both Batting and Bowling */
+                  <div className="space-y-3 p-4 rounded-xl bg-slate-950/80 border border-emerald-500/30 animate-in fade-in">
+                    <div className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider font-mono flex items-center gap-1.5">
+                      <span>⚡ All-Rounder Skills (Both Batting & Bowling Required)</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-300 mb-1.5">🏏 Batting Style *</label>
+                        <select
+                          name="battingStyle"
+                          value={formData.battingStyle}
+                          onChange={handleChange}
+                          className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs font-semibold"
+                        >
+                          <option value={1}>Right Handed Bat</option>
+                          <option value={2}>Left Handed Bat</option>
+                        </select>
+                      </div>
 
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-400 mb-1.5">Bowling Style</label>
-                    <select
-                      name="bowlingStyle"
-                      value={formData.bowlingStyle}
-                      onChange={handleChange}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs font-semibold"
-                    >
-                      <option value={1}>Right-arm Fast / Medium</option>
-                      <option value={2}>Left-arm Fast / Medium</option>
-                      <option value={5}>Right-arm Offbreak / Spin</option>
-                      <option value={6}>Left-arm Orthodox / Spin</option>
-                      <option value={7}>Right-arm Legbreak</option>
-                      <option value={3}>None / Pure Batsman</option>
-                    </select>
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-300 mb-1.5">🎯 Bowling Style *</label>
+                        <select
+                          name="bowlingStyle"
+                          value={formData.bowlingStyle === 7 ? 1 : formData.bowlingStyle}
+                          onChange={handleChange}
+                          className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs font-semibold"
+                        >
+                          <option value={1}>Right-arm Fast</option>
+                          <option value={2}>Left-arm Fast</option>
+                          <option value={3}>Right-arm Medium</option>
+                          <option value={4}>Left-arm Medium</option>
+                          <option value={5}>Right-arm Spin</option>
+                          <option value={6}>Left-arm Spin</option>
+                        </select>
+                      </div>
+                    </div>
                   </div>
-                </div>
+                ) : formData.playerType === 2 ? (
+                  /* 🎯 Bowler: Shows Bowling Style as primary */
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 animate-in fade-in">
+                    <div>
+                      <label className="block text-xs font-semibold text-amber-400 mb-1.5 flex items-center gap-1">
+                        <span>🎯 Bowling Style (Primary Skill) *</span>
+                      </label>
+                      <select
+                        name="bowlingStyle"
+                        value={formData.bowlingStyle === 7 ? 1 : formData.bowlingStyle}
+                        onChange={handleChange}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs font-semibold"
+                      >
+                        <option value={1}>Right-arm Fast</option>
+                        <option value={2}>Left-arm Fast</option>
+                        <option value={3}>Right-arm Medium</option>
+                        <option value={4}>Left-arm Medium</option>
+                        <option value={5}>Right-arm Spin</option>
+                        <option value={6}>Left-arm Spin</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-400 mb-1.5">Batting Hand (Tailender / Lower Order)</label>
+                      <select
+                        name="battingStyle"
+                        value={formData.battingStyle}
+                        onChange={handleChange}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs font-semibold"
+                      >
+                        <option value={1}>Right Handed Bat</option>
+                        <option value={2}>Left Handed Bat</option>
+                      </select>
+                    </div>
+                  </div>
+                ) : (
+                  /* 🏏 Batsman or 🧤 Wicket Keeper: Shows Batting Style */
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 animate-in fade-in">
+                    <div>
+                      <label className="block text-xs font-semibold text-amber-400 mb-1.5 flex items-center gap-1">
+                        <span>🏏 Batting Style *</span>
+                      </label>
+                      <select
+                        name="battingStyle"
+                        value={formData.battingStyle}
+                        onChange={handleChange}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs font-semibold"
+                      >
+                        <option value={1}>Right Handed Bat</option>
+                        <option value={2}>Left Handed Bat</option>
+                      </select>
+                    </div>
+
+                    <div className="flex items-center">
+                      <div className="w-full p-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80 text-[11px] text-slate-400 flex items-center gap-2">
+                        <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
+                        <span>{formData.playerType === 4 ? '🧤 Designated Wicket Keeper-Batsman' : '🏏 Pure Top/Middle Order Batsman'}</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>

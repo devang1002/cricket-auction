@@ -640,7 +640,8 @@ namespace CricketAuction.Infrastructure.Services
                 orderBy: q => q.OrderBy(p => p.DisplayName)
             );
 
-            return ApiResponse<List<PlayerDto>>.Ok(_mapper.Map<List<PlayerDto>>(players));
+            var candidatePlayers = players.Take(60).ToList();
+            return ApiResponse<List<PlayerDto>>.Ok(_mapper.Map<List<PlayerDto>>(candidatePlayers));
         }
     }
 

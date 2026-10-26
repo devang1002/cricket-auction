@@ -109,20 +109,15 @@ html.dark h1, html.dark h2, html.dark h3, html.dark h4, html.dark h5, html.dark 
   color: #ffffff !important;
 }
 
-html.dark .cricket-portal-arena input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="button"]),
-html.dark .cricket-portal-arena select {
-  background-color: #0f172a !important;
-  border: 1px solid #334155 !important;
-  color: #ffffff !important;
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="submit"]):not([type="button"]),
+select,
+textarea {
+  color-scheme: dark;
 }
 
-html.dark .cricket-portal-arena textarea {
-  background-color: #0f172a !important;
-  border: 1px solid #334155 !important;
-  color: #ffffff !important;
-}
-
-html.dark .cricket-portal-arena select option {
+select option,
+html.dark select option,
+html select option {
   background-color: #0f172a !important;
   color: #ffffff !important;
 }

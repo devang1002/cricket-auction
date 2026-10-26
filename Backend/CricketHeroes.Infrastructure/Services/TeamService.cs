@@ -56,21 +56,26 @@ namespace CricketHeroes.Infrastructure.Services
                 query = query.Where(t => tourneyTeams.Contains(t.Id));
             }
 
-            var allTeams = await query
+            var totalCount = await query.CountAsync(ct);
+            var teams = await query
                 .OrderBy(t => t.TeamName)
-                .ToListAsync(ct);
-            var totalCount = allTeams.Count;
-            var teams = allTeams
                 .Skip((pagination.PageNumber - 1) * pagination.PageSize)
                 .Take(pagination.PageSize)
-                .ToList();
+                .ToListAsync(ct);
 
-            var allPlayerTeams = await _uow.Repository<PlayerTeam>().Query(asNoTracking: true).ToListAsync(ct);
-            var playersByTeam = allPlayerTeams.GroupBy(pt => pt.TeamId).ToDictionary(g => g.Key, g => g.Count());
+            var pageTeamIds = teams.Select(t => t.Id).ToList();
 
-            var allMatches = await _uow.Repository<Match>().Query(asNoTracking: true).ToListAsync(ct);
-            var matchesCountByTeam = allMatches
+            var playersByTeam = (await _uow.Repository<PlayerTeam>().Query(asNoTracking: true)
+                .Where(pt => pageTeamIds.Contains(pt.TeamId))
+                .ToListAsync(ct))
+                .GroupBy(pt => pt.TeamId)
+                .ToDictionary(g => g.Key, g => g.Count());
+
+            var matchesCountByTeam = (await _uow.Repository<Match>().Query(asNoTracking: true)
+                .Where(m => pageTeamIds.Contains(m.Team1Id) || pageTeamIds.Contains(m.Team2Id))
+                .ToListAsync(ct))
                 .SelectMany(m => new[] { m.Team1Id, m.Team2Id })
+                .Where(tid => pageTeamIds.Contains(tid))
                 .GroupBy(tid => tid)
                 .ToDictionary(g => g.Key, g => g.Count());
 

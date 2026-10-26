@@ -10,18 +10,22 @@ namespace CricketAuction.Domain.Entities
         public string FirstName { get; set; } = string.Empty;
         public string LastName { get; set; } = string.Empty;
         public string DisplayName { get; set; } = string.Empty;
+        public string? FullName { get; set; }
+        public string? ShortName { get; set; }
         public DateTime? DateOfBirth { get; set; }
         public string Nationality { get; set; } = string.Empty;
         public string Country { get; set; } = string.Empty;
         public bool IsOverseas { get; set; } = false;
 
         public PlayerType PlayerType { get; set; } = PlayerType.Batsman;
+        public string? PlayingRole { get; set; }
         public BattingStyle BattingStyle { get; set; } = BattingStyle.RightHand;
         public BowlingStyle BowlingStyle { get; set; } = BowlingStyle.None;
         public string? BowlingType { get; set; } // e.g., Off-break, Leg-spin, Express Pace
         public bool WicketKeeper { get; set; } = false;
         public string? ProfileImage { get; set; }
         public string? Biography { get; set; }
+        public bool IsRetired { get; set; } = false;
         public bool IsActive { get; set; } = true;
 
         public PlayerCareerStats? CareerStats { get; set; }

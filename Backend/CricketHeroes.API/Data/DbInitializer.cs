@@ -27,7 +27,7 @@ namespace CricketHeroes.API.Data
                     if (mongoClient != null)
                     {
                         var db = mongoClient.GetDatabase("CricketEcosystemDb");
-                        var playersCol = db.GetCollection<MongoDB.Bson.BsonDocument>("Heroes_Players");
+                        var playersCol = db.GetCollection<MongoDB.Bson.BsonDocument>("Auction_Players");
                         var filter = MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Filter.Exists("IsRetired", false);
                         var update = MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Update.Set("IsRetired", false);
                         await playersCol.UpdateManyAsync(filter, update);
@@ -39,7 +39,7 @@ namespace CricketHeroes.API.Data
                 }
                 catch (Exception mEx)
                 {
-                    logger.LogWarning(mEx, "Could not run MongoDB auto-backfill for Heroes_Players");
+                    logger.LogWarning(mEx, "Could not run MongoDB auto-backfill for Auction_Players");
                 }
 
                 await context.Database.EnsureCreatedAsync();

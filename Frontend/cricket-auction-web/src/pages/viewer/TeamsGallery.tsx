@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '../../components/common/PageHeader';
 import { teamApi } from '../../api/teamApi';
@@ -57,6 +57,17 @@ export const TeamsGallery: React.FC = () => {
   const [isSubmittingDirectAdd, setIsSubmittingDirectAdd] = useState(false);
   const [directAddError, setDirectAddError] = useState<string | null>(null);
   const [directAddSuccess, setDirectAddSuccess] = useState<string | null>(null);
+
+  const filteredAvailablePlayers = useMemo(() => {
+    if (!searchPlayerQuery.trim()) return availablePlayers;
+    const q = searchPlayerQuery.toLowerCase();
+    return availablePlayers.filter((p: any) =>
+      (p.displayName && p.displayName.toLowerCase().includes(q)) ||
+      (p.firstName && p.firstName.toLowerCase().includes(q)) ||
+      (p.lastName && p.lastName.toLowerCase().includes(q)) ||
+      (p.country && p.country.toLowerCase().includes(q))
+    );
+  }, [availablePlayers, searchPlayerQuery]);
 
   // Permission check: Admins or the franchise manager of this specific team
   const canManageTeam = (team?: Team | null) => {
@@ -249,13 +260,23 @@ export const TeamsGallery: React.FC = () => {
         badge={hasAdminPrivileges ? "ADMIN & FRANCHISE HUB" : (isTeamManager ? "MY FRANCHISE & ROSTERS" : "LEAGUE FRANCHISES")}
       >
         <div className="flex items-center space-x-3">
-          <Link
-            to="/register-franchise"
-            className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-blue-500/40 transition flex items-center space-x-1.5 shadow-sm"
-          >
-            <Shield className="w-3.5 h-3.5" />
-            <span>Apply for Franchise</span>
-          </Link>
+          {hasAdminPrivileges ? (
+            <Link
+              to="/admin/teams"
+              className="px-3.5 py-1.5 rounded-xl text-xs font-black bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 transition flex items-center space-x-1.5 shadow-lg shadow-amber-500/20 active:scale-95 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Add New Franchise</span>
+            </Link>
+          ) : (
+            <Link
+              to="/register-franchise"
+              className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-blue-500/40 transition flex items-center space-x-1.5 shadow-sm"
+            >
+              <Shield className="w-3.5 h-3.5" />
+              <span>Apply for Franchise</span>
+            </Link>
+          )}
           <div className="flex items-center space-x-2 bg-slate-900 p-1 rounded-xl border border-slate-800">
             <button
               type="button"
@@ -355,12 +376,21 @@ export const TeamsGallery: React.FC = () => {
           <span>Loading League Franchises & Rosters...</span>
         </div>
       ) : teams.length === 0 ? (
-        <div className="glass-panel p-12 rounded-3xl border border-slate-800 bg-slate-900/60 text-center max-w-md mx-auto space-y-3">
+        <div className="glass-panel p-12 rounded-3xl border border-slate-800 bg-slate-900/60 text-center max-w-md mx-auto space-y-4">
           <Users className="w-12 h-12 text-slate-600 mx-auto" />
           <h3 className="text-base font-bold text-white font-display">No Franchises Found</h3>
           <p className="text-xs text-slate-400">
             There are no registered franchises in this league yet.
           </p>
+          {hasAdminPrivileges && (
+            <Link
+              to="/admin/teams"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-extrabold text-xs shadow-lg shadow-amber-500/25 transition active:scale-95 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add New Franchise</span>
+            </Link>
+          )}
         </div>
       ) : viewMode === 'cards' ? (
         /* View Mode: Cards Overview */
@@ -773,12 +803,7 @@ export const TeamsGallery: React.FC = () => {
                 type="text"
                 placeholder="Search by player name or country..."
                 value={searchPlayerQuery}
-                onChange={(e) => {
-                  setSearchPlayerQuery(e.target.value);
-                  if (targetTeamForDirectAdd) {
-                    loadAvailablePlayers(targetTeamForDirectAdd.id, e.target.value);
-                  }
-                }}
+                onChange={(e) => setSearchPlayerQuery(e.target.value)}
                 className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
               />
             </div>
@@ -794,12 +819,12 @@ export const TeamsGallery: React.FC = () => {
                 <Loader2 className="w-4 h-4 animate-spin text-emerald-400" />
                 <span>Checking available players...</span>
               </div>
-            ) : availablePlayers.length === 0 ? (
+            ) : filteredAvailablePlayers.length === 0 ? (
               <div className="text-center py-6 text-slate-500 text-xs">
                 No eligible unassigned players found matching your query.
               </div>
             ) : (
-              availablePlayers.map((p) => {
+              filteredAvailablePlayers.map((p) => {
                 const isSelected = selectedPlayerForDirectAdd?.id === p.id;
                 return (
                   <div

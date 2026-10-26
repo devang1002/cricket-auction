@@ -528,7 +528,15 @@ export default function AdminLiveScorer() {
         setShowWicketModal(false);
         setNewBatsmanId(null);
         setWicketFielderId(null);
-        setCommentary('');
+        // Trigger WICKET Broadcast Celebration (auto-closes in 2 to 3 seconds)
+        setCelebrationEvent({
+          type: 'WICKET',
+          batsmanName: liveState.striker?.playerName || 'Batsman',
+          bowlerName: liveState.currentBowler?.playerName,
+          wicketType: wicketType,
+          id: Date.now()
+        });
+
         if (autoResetDirection) {
           setSelectedBallDirection(null);
         }
@@ -948,16 +956,19 @@ export default function AdminLiveScorer() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* LEFT COLUMN: LIVE SCORECARD DISPLAY (STADIUM ELECTRONIC SCOREBOARD) */}
         <div className="lg:col-span-5 space-y-6">
-          <div className={`relative rounded-3xl overflow-hidden bg-white dark:bg-slate-950 border-2 p-6 shadow-xl space-y-5 text-slate-900 dark:text-white transition-all duration-500 ${
-            celebrationEvent?.type === 'SIX'
+          <div className={`relative rounded-3xl overflow-hidden glass-panel bg-slate-950 border-2 p-6 shadow-xl space-y-5 text-white transition-all duration-500 ${
+            celebrationEvent?.type === 'WICKET'
+              ? 'border-rose-500 ring-2 ring-rose-500/80 shadow-[0_0_40px_rgba(244,63,94,0.6)]'
+              : celebrationEvent?.type === 'SIX'
               ? 'border-cyan-400 ring-2 ring-cyan-400/80 shadow-[0_0_40px_rgba(6,182,212,0.6)]'
               : celebrationEvent?.type === 'FOUR'
               ? 'border-emerald-400 ring-2 ring-emerald-400/80 shadow-[0_0_40px_rgba(16,185,129,0.6)]'
-              : 'border-slate-200 dark:border-slate-800'
+              : 'border-slate-800'
           }`}>
             {celebrationEvent && (
               <ScoreSideShotAnimation
                 event={celebrationEvent}
+                autoCloseMs={2300}
                 onClose={() => setCelebrationEvent(null)}
               />
             )}
@@ -1229,7 +1240,14 @@ export default function AdminLiveScorer() {
                             <span
                               key={b.id || bIdx}
                               onClick={() => {
-                                if (b.runsScored === 4) {
+                                if (b.isWicket) {
+                                  setCelebrationEvent({
+                                    type: 'WICKET',
+                                    batsmanName: b.batsmanName || liveState?.striker?.playerName || 'Batsman',
+                                    bowlerName: b.bowlerName || over.bowlerName,
+                                    id: b.id || Date.now()
+                                  });
+                                } else if (b.runsScored === 4) {
                                   setCelebrationEvent({
                                     type: 'FOUR',
                                     batsmanName: b.batsmanName || liveState?.striker?.playerName || 'Striker',
@@ -1246,9 +1264,9 @@ export default function AdminLiveScorer() {
                                   });
                                 }
                               }}
-                              title={`Ball ${b.ballNumber}: ${b.runsScored} runs${b.extraType ? ` (${b.extraType})` : ''}${b.isWicket ? ' • WICKET' : ''}${b.runsScored === 4 || b.runsScored === 6 ? ' (Click to replay cricket animation)' : ''}`}
+                              title={`Ball ${b.ballNumber}: ${b.runsScored} runs${b.extraType ? ` (${b.extraType})` : ''}${b.isWicket ? ' • WICKET (Click to replay animation)' : ''}${b.runsScored === 4 || b.runsScored === 6 ? ' (Click to replay cricket animation)' : ''}`}
                               className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-black shrink-0 transition-transform hover:scale-125 shadow-sm ${
-                                b.runsScored === 4 || b.runsScored === 6 ? 'cursor-pointer active:scale-90' : 'cursor-default'
+                                b.runsScored === 4 || b.runsScored === 6 || b.isWicket ? 'cursor-pointer active:scale-90' : 'cursor-default'
                               } ${
                                 b.isWicket
                                   ? 'bg-rose-500 text-white shadow-rose-500/40 ring-1 ring-rose-400'
@@ -1447,7 +1465,7 @@ export default function AdminLiveScorer() {
                         ? 'bg-gradient-to-br from-emerald-400 via-teal-500 to-emerald-600 hover:from-emerald-300 hover:to-teal-500 text-slate-950 ring-2 ring-emerald-300/80 shadow-emerald-500/35 hover:scale-105'
                         : num === 6
                         ? 'bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 hover:from-amber-300 hover:to-orange-500 text-slate-950 ring-2 ring-amber-300/80 shadow-amber-500/35 font-extrabold hover:scale-105'
-                        : 'bg-white hover:bg-slate-100 text-slate-900 border-slate-300 dark:bg-slate-950 dark:hover:bg-slate-800 dark:text-white dark:border-slate-800 hover:border-teal-500'
+                        : 'bg-slate-950 hover:bg-slate-800 text-white border-slate-800 hover:border-teal-500'
                     }`}
                   >
                     <span>{num}</span>
@@ -1579,7 +1597,7 @@ export default function AdminLiveScorer() {
                   placeholder="e.g. In the air and taken brilliantly at deep mid-wicket!"
                   value={commentary}
                   onChange={(e) => setCommentary(e.target.value)}
-                  className="flex-1 px-4 py-3 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-xs font-medium text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:border-teal-500 outline-none shadow-xs font-mono disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="flex-1 px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-xs font-medium text-white placeholder-slate-500 focus:border-teal-500 outline-none shadow-xs font-mono disabled:opacity-40 disabled:cursor-not-allowed"
                 />
               </div>
             </div>
@@ -1602,7 +1620,7 @@ export default function AdminLiveScorer() {
       {/* MODAL 2: CHANGE / ASSIGN BATSMAN MODAL */}
       {showChangeBatsmanModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 dark:bg-slate-950/85 backdrop-blur-md animate-fadeIn">
-          <div className="w-full max-w-lg glass-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-6 space-y-4 text-slate-900 dark:text-white">
+          <div className="w-full max-w-lg glass-panel bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 space-y-4 text-white">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <div>
                 <h3 className="text-sm font-black text-teal-600 dark:text-teal-400 uppercase tracking-wider flex items-center gap-2 font-display">
@@ -1753,7 +1771,7 @@ export default function AdminLiveScorer() {
       {/* MODAL 2: DISMISSAL / WICKET MODAL */}
       {showWicketModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 dark:bg-slate-950/85 backdrop-blur-md animate-fadeIn">
-          <div className="w-full max-w-lg glass-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-6 space-y-4 text-slate-900 dark:text-white">
+          <div className="w-full max-w-lg glass-panel bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 space-y-4 text-white">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <div>
                 <h3 className="text-sm font-black text-rose-600 dark:text-rose-400 uppercase tracking-wider flex items-center gap-2 font-display">
@@ -1875,7 +1893,7 @@ export default function AdminLiveScorer() {
       {/* MODAL 3: CHANGE BOWLER MODAL */}
       {showChangeBowlerModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 dark:bg-slate-950/85 backdrop-blur-md animate-fadeIn">
-          <div className="w-full max-w-md glass-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-6 space-y-4 text-slate-900 dark:text-white">
+          <div className="w-full max-w-md glass-panel bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 space-y-4 text-white">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <div>
                 <h3 className="text-sm font-black text-teal-600 dark:text-teal-400 uppercase tracking-wider font-display">
@@ -2009,7 +2027,7 @@ export default function AdminLiveScorer() {
       {/* MODAL 4: END INNINGS MODAL */}
       {showEndInningsModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 dark:bg-slate-950/85 backdrop-blur-md animate-fadeIn">
-          <div className="w-full max-w-md glass-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-6 space-y-4 text-slate-900 dark:text-white">
+          <div className="w-full max-w-md glass-panel bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 space-y-4 text-white">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <div>
                 <h3 className="text-sm font-black text-teal-600 dark:text-teal-400 uppercase tracking-wider font-display">
@@ -2093,7 +2111,7 @@ export default function AdminLiveScorer() {
       {/* MODAL 5: COMPLETE MATCH MODAL */}
       {showCompleteMatchModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 dark:bg-slate-950/85 backdrop-blur-md animate-fadeIn">
-          <div className="w-full max-w-md glass-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-6 space-y-4 text-slate-900 dark:text-white">
+          <div className="w-full max-w-md glass-panel bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 space-y-4 text-white">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <h3 className="text-sm font-black text-amber-600 dark:text-amber-400 uppercase tracking-wider font-display">
                 Finalize Match & Declare Winner
@@ -2173,7 +2191,7 @@ export default function AdminLiveScorer() {
       {/* MODAL 6: EXTRAS & COMBOS MODAL */}
       {showExtrasModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 dark:bg-slate-950/85 backdrop-blur-md animate-fadeIn">
-          <div className="w-full max-w-md glass-panel bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-6 space-y-5 text-slate-900 dark:text-white">
+          <div className="w-full max-w-md glass-panel bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-6 space-y-5 text-white">
             <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
               <div className="flex items-center gap-2.5">
                 <span className="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-600 dark:text-amber-400 font-black text-sm shadow-xs font-mono">

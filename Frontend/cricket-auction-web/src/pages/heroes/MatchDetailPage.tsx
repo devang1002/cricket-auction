@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { 
   Radio, Calendar, Trophy, ArrowLeft, RefreshCw, Activity, Shield, 
@@ -51,8 +51,8 @@ export const getFormattedSquad = (
         cleanName = `${p.fullName} ${p.displayName}`;
       }
       const role = p.playingRole || 'Player';
-      const isWk = Boolean(p.isWicketKeeper) || role.toLowerCase().includes('keeper') || role.toLowerCase().includes('wk');
-      const isCap = Boolean(p.isCaptain);
+      const isWk = Boolean((p as any).isWicketKeeper) || role.toLowerCase().includes('keeper') || role.toLowerCase().includes('wk');
+      const isCap = Boolean((p as any).isCaptain);
 
       return {
         id: p.id,
@@ -89,6 +89,41 @@ export const MatchDetailPage: React.FC = () => {
   const [showReportModal, setShowReportModal] = useState<boolean>(false);
   const [loadingReport, setLoadingReport] = useState<boolean>(false);
   const [shotCelebration, setShotCelebration] = useState<ScoreSideShotEvent | null>(null);
+  const lastKnownBallIdRef = useRef<number | null>(null);
+
+  // Auto-watch deliveries for live broadcast celebration (FOUR, SIX, WICKET)
+  useEffect(() => {
+    if (!liveState?.recentOverBalls || liveState.recentOverBalls.length === 0) return;
+    const sorted = [...liveState.recentOverBalls].sort((a, b) => a.id - b.id);
+    const latest = sorted[sorted.length - 1];
+
+    if (lastKnownBallIdRef.current !== null && latest.id !== lastKnownBallIdRef.current) {
+      if (latest.isWicket) {
+        setShotCelebration({
+          type: 'WICKET',
+          batsmanName: latest.batsmanName || liveState.striker?.playerName || 'Batsman',
+          bowlerName: latest.bowlerName || liveState.currentBowler?.playerName,
+          id: latest.id
+        });
+      } else if (latest.runsScored === 4) {
+        setShotCelebration({
+          type: 'FOUR',
+          batsmanName: latest.batsmanName || liveState.striker?.playerName || 'Striker',
+          bowlerName: latest.bowlerName || liveState.currentBowler?.playerName,
+          id: latest.id
+        });
+      } else if (latest.runsScored === 6) {
+        setShotCelebration({
+          type: 'SIX',
+          batsmanName: latest.batsmanName || liveState.striker?.playerName || 'Striker',
+          bowlerName: latest.bowlerName || liveState.currentBowler?.playerName,
+          id: latest.id,
+          distanceMeters: Math.floor(Math.random() * 25) + 88
+        });
+      }
+    }
+    lastKnownBallIdRef.current = latest.id;
+  }, [liveState?.recentOverBalls]);
 
   const fetchMatchReport = async () => {
     if (!id) return;
@@ -497,7 +532,22 @@ export const MatchDetailPage: React.FC = () => {
       {/* ========================================================================= */}
       {/* 1. CRICBUZZ GRAND MATCH HERO SCORECARD CARD                                */}
       {/* ========================================================================= */}
-      <section className="glass-panel p-5 sm:p-7 rounded-3xl border border-slate-800/90 bg-gradient-to-br from-[#0b1329] via-[#090e1d] to-[#060913] shadow-2xl relative overflow-hidden">
+      <section className={`glass-panel p-5 sm:p-7 rounded-3xl border bg-gradient-to-br from-[#0b1329] via-[#090e1d] to-[#060913] shadow-2xl relative overflow-hidden transition-all duration-500 ${
+        shotCelebration?.type === 'WICKET'
+          ? 'border-2 border-rose-500 ring-2 ring-rose-500/80 shadow-[0_0_40px_rgba(244,63,94,0.6)]'
+          : shotCelebration?.type === 'SIX'
+          ? 'border-2 border-cyan-400 ring-2 ring-cyan-400/80 shadow-[0_0_40px_rgba(6,182,212,0.6)]'
+          : shotCelebration?.type === 'FOUR'
+          ? 'border-2 border-emerald-400 ring-2 ring-emerald-400/80 shadow-[0_0_40px_rgba(16,185,129,0.6)]'
+          : 'border-slate-800/90'
+      }`}>
+        {shotCelebration && (
+          <ScoreSideShotAnimation
+            event={shotCelebration}
+            autoCloseMs={2300}
+            onClose={() => setShotCelebration(null)}
+          />
+        )}
         {/* Subtle cricket pitch green spotlight glow */}
         <div className="absolute top-0 right-1/4 w-96 h-96 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
 
@@ -761,7 +811,14 @@ export const MatchDetailPage: React.FC = () => {
                       key={b.id || Math.random()}
                       type="button"
                       onClick={() => {
-                        if (b.ballDisplay === '4' || b.ballDisplay.includes('4')) {
+                        if (b.ballDisplay === 'W' || b.isWicket) {
+                          setShotCelebration({
+                            type: 'WICKET',
+                            batsmanName: b.batsmanName || striker?.playerName,
+                            bowlerName: currentBowler?.playerName,
+                            id: b.id || Date.now()
+                          });
+                        } else if (b.ballDisplay === '4' || b.ballDisplay.includes('4')) {
                           setShotCelebration({
                             type: 'FOUR',
                             batsmanName: b.batsmanName || striker?.playerName,
@@ -776,8 +833,16 @@ export const MatchDetailPage: React.FC = () => {
                           });
                         }
                       }}
-                      className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[11px] font-black cursor-pointer transition-transform hover:scale-110 active:scale-90 ${getBallBadgeStyle(b.ballDisplay)}`}
-                      title={b.commentary || `${b.ballDisplay} runs`}
+                      className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[11px] font-black cursor-pointer transition-transform hover:scale-110 active:scale-90 ${getBallBadgeStyle(b.ballDisplay)} ${
+                        b.ballDisplay === 'W' || b.isWicket
+                          ? 'ring-2 ring-rose-400 animate-pulse'
+                          : b.ballDisplay === '4'
+                          ? 'ring-2 ring-emerald-300 animate-badge-four'
+                          : b.ballDisplay === '6'
+                          ? 'ring-2 ring-amber-300 animate-badge-six'
+                          : ''
+                      }`}
+                      title={b.commentary || `${b.ballDisplay} runs${b.ballDisplay === '4' || b.ballDisplay === '6' || b.ballDisplay === 'W' || b.isWicket ? ' (Click to replay cricket animation)' : ''}`}
                     >
                       {b.ballDisplay}
                     </button>
@@ -850,6 +915,7 @@ export const MatchDetailPage: React.FC = () => {
               </div>
             </div>
           </div>
+
 
           {/* Ball-by-Ball Live Cricbuzz Commentary Stream */}
           <div className="glass-panel p-5 sm:p-6 rounded-3xl border border-slate-800 bg-slate-900/70 space-y-4 shadow-xl">
@@ -1103,7 +1169,24 @@ export const MatchDetailPage: React.FC = () => {
                           <td className="p-3 text-right text-slate-300">{bowl.overs}</td>
                           <td className="p-3 text-right text-slate-300">{bowl.maidens}</td>
                           <td className="p-3 text-right text-slate-300">{bowl.runsConceded}</td>
-                          <td className="p-3 text-right font-black text-blue-400 text-sm">{bowl.wickets}</td>
+                          <td className="p-3 text-right">
+                            {bowl.wickets > 0 ? (
+                              <button
+                                type="button"
+                                onClick={() => setShotCelebration({
+                                  type: 'WICKET',
+                                  bowlerName: bowl.playerName,
+                                  id: Date.now()
+                                })}
+                                className="px-2 py-0.5 rounded-md bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 font-black hover:scale-110 active:scale-95 transition cursor-pointer border border-rose-500/30"
+                                title={`Replay ${bowl.playerName}'s WICKET celebration`}
+                              >
+                                {bowl.wickets}
+                              </button>
+                            ) : (
+                              <span className="font-black text-blue-400 text-sm">{bowl.wickets}</span>
+                            )}
+                          </td>
                           <td className="p-3 text-right font-bold text-emerald-400">{bowl.economyRate.toFixed(2)}</td>
                           <td className="p-3 text-right text-slate-400">{bowl.wides}</td>
                           <td className="p-3 text-right text-slate-400">{bowl.noBalls}</td>
