@@ -25,7 +25,7 @@ namespace CricketAuction.Domain.Entities
         public bool WicketKeeper { get; set; } = false;
         public string? ProfileImage { get; set; }
         public string? Biography { get; set; }
-        public bool IsRetired { get; set; } = false;
+        public bool? IsRetired { get; set; } = false;
         public bool IsActive { get; set; } = true;
 
         public PlayerCareerStats? CareerStats { get; set; }

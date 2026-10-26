@@ -129,6 +129,7 @@ export interface Auction {
   seasonId: number;
   seasonName?: string;
   name: string;
+  auctionName?: string;
   auctionType: AuctionType;
   startDate: string;
   startTime?: string;

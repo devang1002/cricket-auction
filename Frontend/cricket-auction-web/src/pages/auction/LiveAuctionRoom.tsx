@@ -9,7 +9,7 @@ import { PurseTicker } from '../../components/auction/PurseTicker';
 import { UpcomingQueue } from '../../components/auction/UpcomingQueue';
 import { AuctioneerControlBar } from '../../components/auction/AuctioneerControlBar';
 import { SoldCelebrationModal } from '../../components/auction/SoldCelebrationModal';
-import { Gavel, Radio, AlertCircle, RefreshCw, ChevronDown, CheckCircle, Wifi, WifiOff } from 'lucide-react';
+import { Gavel, Radio, AlertCircle, RefreshCw, ChevronDown, CheckCircle, Wifi, WifiOff, X } from 'lucide-react';
 import { auctionApi } from '../../api/auctionApi';
 import { auctionSignalR } from '../../services/auctionSignalR';
 import { useToast } from '../../components/common/ToastProvider';
@@ -23,9 +23,10 @@ export const LiveAuctionRoom: React.FC = () => {
   const auctionId = parseInt(id || '1', 10);
   const { isAuctioneer, isSuperAdmin, isAdmin } = useAuth();
   const { toast } = useToast();
-  const [signalRStatus, setSignalRStatus] = useState<'connected' | 'reconnecting' | 'disconnected'>('connected');
+  const [signalRStatus, setSignalRStatus] = useState<'connected' | 'reconnecting' | 'disconnected'>(() => auctionSignalR.getStatus());
   const [isManualReconnecting, setIsManualReconnecting] = useState(false);
-  const prevStatusRef = useRef<'connected' | 'reconnecting' | 'disconnected'>('connected');
+  const [isBannerDismissed, setIsBannerDismissed] = useState(false);
+  const prevStatusRef = useRef<'connected' | 'reconnecting' | 'disconnected'>(auctionSignalR.getStatus());
   const {
     state,
     isLoading,
@@ -73,27 +74,26 @@ export const LiveAuctionRoom: React.FC = () => {
   useEffect(() => {
     const unsub = auctionSignalR.onStatusChange((status) => {
       setSignalRStatus(status);
+      if (status === 'connected') {
+        setIsBannerDismissed(false);
+      }
       if (prevStatusRef.current === status) return;
       prevStatusRef.current = status;
-
-      if (status === 'reconnecting') {
-        toast.warning('Reconnecting', 'Attempting to restore live floor connection...', 3000);
-      } else if (status === 'connected') {
-        toast.success('Live Floor Connected', 'Real-time auction sync active.', 3000);
-      } else if (status === 'disconnected') {
-        toast.error('Connection Lost', 'Live floor disconnected. Auto-retrying...', 4000);
-      }
     });
     return unsub;
-  }, [toast]);
+  }, []);
 
   const handleManualReconnect = async () => {
     setIsManualReconnecting(true);
+    setSignalRStatus('reconnecting');
     try {
       await auctionSignalR.reconnect();
+      setSignalRStatus('connected');
+      setIsBannerDismissed(false);
       await loadAuction(auctionId);
-      toast.success('Reconnected', 'Live floor connection restored.');
+      toast.success('Live Floor Connected', 'Real-time auction sync restored.');
     } catch (err: any) {
+      setSignalRStatus('disconnected');
       toast.error('Reconnect Failed', 'Could not re-establish live connection. Please refresh the page.');
     } finally {
       setIsManualReconnecting(false);
@@ -247,8 +247,8 @@ export const LiveAuctionRoom: React.FC = () => {
         </div>
       </div>
 
-      {/* Disconnect Alert Banner with Instant Reconnect */}
-      {signalRStatus === 'disconnected' && (
+      {/* Disconnect Alert Banner with Instant Reconnect & Dismiss */}
+      {signalRStatus === 'disconnected' && !isBannerDismissed && (
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3.5 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-200 text-xs shadow-lg shadow-red-950/40 animate-in fade-in duration-200">
           <div className="flex items-center gap-2.5">
             <WifiOff className="w-4 h-4 text-red-400 shrink-0" />
@@ -256,14 +256,24 @@ export const LiveAuctionRoom: React.FC = () => {
               <strong className="text-red-300 font-bold">Lost live floor connection.</strong> Backend or network connection was interrupted. Automatic background reconnect is running...
             </span>
           </div>
-          <button
-            onClick={handleManualReconnect}
-            disabled={isManualReconnecting}
-            className="px-3.5 py-1.5 rounded-xl bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white font-bold flex items-center gap-1.5 shadow-md shadow-red-500/30 transition cursor-pointer shrink-0"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isManualReconnecting ? 'animate-spin' : ''}`} />
-            <span>{isManualReconnecting ? 'Connecting...' : 'Reconnect Now'}</span>
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={handleManualReconnect}
+              disabled={isManualReconnecting}
+              className="px-3.5 py-1.5 rounded-xl bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white font-bold flex items-center gap-1.5 shadow-md shadow-red-500/30 transition cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isManualReconnecting ? 'animate-spin' : ''}`} />
+              <span>{isManualReconnecting ? 'Connecting...' : 'Reconnect Now'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsBannerDismissed(true)}
+              className="p-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white transition cursor-pointer"
+              title="Dismiss banner"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       )}
 

@@ -360,7 +360,7 @@ namespace CricketAuction.Infrastructure.Services
             decimal increment = CalculateIncrement(currentBidToUse, rule);
             if (auction.CurrentWinningTeamId.HasValue && (request.BidAmount - auction.CurrentBid) % increment != 0 && request.BidAmount < requiredMinBid)
             {
-                string incFormatted = increment >= 10000000m ? $"₹{(increment / 10000000m):F2} Cr" : $"₹{(increment / 100000m):F2} Lakh";
+                string incFormatted = increment >= 10000000m ? $"₹{(increment / 10000000m):F2} Cr" : (increment >= 100000m ? $"₹{(increment / 100000m):F2} Lakh" : $"₹{increment:N0}");
                 return ApiResponse<BidResponseDto>.Fail($"Bid amount does not match the valid increment of {incFormatted}.");
             }
 
@@ -1084,14 +1084,17 @@ namespace CricketAuction.Infrastructure.Services
                 }
             }
 
-            // Fallback standard IPL/PCL increments
-            if (currentBid < 100000) return 10000;          // < 1 Lakh => +10k
-            if (currentBid < 1000000) return 50000;         // 1 - 10 Lakh => +50k
-            if (currentBid < 5000000) return 200000;        // 10 - 50 Lakh => +2 Lakh
-            if (currentBid < 10000000) return 500000;       // 50 Lakh - 1 Cr => +5 Lakh
-            if (currentBid < 50000000) return 2500000;      // 1 - 5 Cr => +25 Lakh
-            if (currentBid < 100000000) return 5000000;     // 5 - 10 Cr => +50 Lakh
-            return 10000000;                                // 10+ Cr => +1 Cr
+            // Fallback progressive increments accommodating grassroots & premier auctions
+            if (currentBid < 5000) return 500;              // < ₹5,000 => +₹500 (e.g. ₹1,000 -> ₹1,500)
+            if (currentBid < 25000) return 1000;            // ₹5k - ₹25k => +₹1,000 (e.g. ₹11k -> ₹12k)
+            if (currentBid < 50000) return 2500;            // ₹25k - ₹50k => +₹2,500
+            if (currentBid < 100000) return 5000;           // ₹50k - ₹1 Lakh => +₹5,000
+            if (currentBid < 500000) return 10000;          // ₹1 Lakh - ₹5 Lakh => +₹10,000
+            if (currentBid < 2000000) return 25000;         // ₹5 Lakh - ₹20 Lakh => +₹25,000
+            if (currentBid < 5000000) return 50000;         // ₹20 Lakh - ₹50 Lakh => +₹50,000
+            if (currentBid < 10000000) return 100000;       // ₹50 Lakh - ₹1 Cr => +₹1 Lakh
+            if (currentBid < 50000000) return 500000;       // ₹1 Cr - ₹5 Cr => +₹5 Lakh
+            return 1000000;                                 // ₹5 Cr+ => +₹10 Lakh
         }
 
         private static List<decimal> GenerateQuickBidOptions(decimal nextMinBid, AuctionRule? rule)
