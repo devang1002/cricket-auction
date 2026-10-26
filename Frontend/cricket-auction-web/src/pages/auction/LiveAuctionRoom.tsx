@@ -26,7 +26,7 @@ export const LiveAuctionRoom: React.FC = () => {
   const [signalRStatus, setSignalRStatus] = useState<'connected' | 'reconnecting' | 'disconnected'>(() => auctionSignalR.getStatus());
   const [isManualReconnecting, setIsManualReconnecting] = useState(false);
   const [isBannerDismissed, setIsBannerDismissed] = useState(false);
-  const prevStatusRef = useRef<'connected' | 'reconnecting' | 'disconnected'>(() => auctionSignalR.getStatus());
+  const prevStatusRef = useRef<'connected' | 'reconnecting' | 'disconnected'>(auctionSignalR.getStatus());
   const {
     state,
     isLoading,

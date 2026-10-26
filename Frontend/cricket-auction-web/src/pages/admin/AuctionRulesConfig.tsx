@@ -220,7 +220,7 @@ export const AuctionRulesConfig: React.FC = () => {
           >
             {auctions.map((auc) => (
               <option key={auc.id} value={auc.id}>
-                {auc.auctionName || `Auction #${auc.id}`} ({auc.auctionType || 'Player Auction'})
+                {auc.name || auc.auctionName || `Auction #${auc.id}`} ({auc.auctionType || 'Player Auction'})
               </option>
             ))}
           </select>
