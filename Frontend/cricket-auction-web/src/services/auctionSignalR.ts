@@ -111,6 +111,13 @@ class AuctionSignalRService {
   }
 
   public async joinAuction(auctionId: number): Promise<void> {
+    if (this.currentAuctionId && this.currentAuctionId !== auctionId && this.connection && this.connection.state === signalR.HubConnectionState.Connected) {
+      try {
+        await this.connection.invoke('LeaveAuction', this.currentAuctionId);
+      } catch (e) {
+        console.warn('Failed to leave previous auction group:', e);
+      }
+    }
     this.currentAuctionId = auctionId;
     if (this.connection && this.connection.state === signalR.HubConnectionState.Connected) {
       await this.connection.invoke('JoinAuction', auctionId);
