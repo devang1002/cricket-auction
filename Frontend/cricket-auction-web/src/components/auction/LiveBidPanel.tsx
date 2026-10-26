@@ -54,13 +54,27 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
     : (basePrice > 0 ? basePrice : Number(state.currentBid || 0));
   
   const getDynamicIncrement = (val: number) => {
-    if (val < 100000) return 10000;          // < 1 Lakh => +10k
-    if (val < 1000000) return 50000;         // 1 - 10 Lakh => +50k
-    if (val < 5000000) return 200000;        // 10 - 50 Lakh => +2 Lakh
-    if (val < 10000000) return 500000;       // 50 Lakh - 1 Cr => +5 Lakh
-    if (val < 50000000) return 2500000;      // 1-5 Cr => +25 Lakh
-    if (val < 100000000) return 5000000;     // 5-10 Cr => +50 Lakh
-    return 10000000;                         // 10+ Cr => +1 Cr
+    // If auction rule has custom increment tiers, check them first
+    const customTiers = (state as any)?.auctionRule?.bidIncrementRules || (state as any)?.bidIncrementRules;
+    if (Array.isArray(customTiers) && customTiers.length > 0) {
+      const match = customTiers.find((t: any) => val >= Number(t.minPrice) && val < Number(t.maxPrice));
+      if (match && Number(match.incrementAmount) > 0) return Number(match.incrementAmount);
+      const sorted = [...customTiers].sort((a: any, b: any) => Number(b.minPrice) - Number(a.minPrice));
+      if (sorted[0] && val >= Number(sorted[0].minPrice) && Number(sorted[0].incrementAmount) > 0) {
+        return Number(sorted[0].incrementAmount);
+      }
+    }
+
+    if (val < 5000) return 500;              // < ₹5,000 => +₹500 (e.g. ₹1,000 -> ₹1,500)
+    if (val < 25000) return 1000;            // ₹5k - ₹25k => +₹1,000 (e.g. ₹11k -> ₹12k)
+    if (val < 50000) return 2500;            // ₹25k - ₹50k => +₹2,500
+    if (val < 100000) return 5000;           // ₹50k - ₹1 Lakh => +₹5,000
+    if (val < 500000) return 10000;          // ₹1 Lakh - ₹5 Lakh => +₹10,000
+    if (val < 2000000) return 25000;         // ₹5 Lakh - ₹20 Lakh => +₹25,000
+    if (val < 5000000) return 50000;         // ₹20 Lakh - ₹50 Lakh => +₹50,000
+    if (val < 10000000) return 100000;       // ₹50 Lakh - 1 Cr => +₹1 Lakh
+    if (val < 50000000) return 500000;       // 1-5 Cr => +5 Lakh
+    return 1000000;                          // 5+ Cr => +10 Lakh
   };
 
   const increment = getDynamicIncrement(currentPrice);
@@ -70,6 +84,9 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
     : calculatedNext;
 
   const quickBidOptions = (() => {
+    if (state.quickBidOptions && state.quickBidOptions.length > 0) {
+      return state.quickBidOptions.map(Number);
+    }
     const opts = [nextMinBid];
     let cur = nextMinBid;
     for (let i = 0; i < 3; i++) {
@@ -308,8 +325,13 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
               </div>
             ) : (
               <div>
-                <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider font-mono mb-2">
-                  Quick Bid Increment
+                <div className="flex items-center justify-between mb-2">
+                  <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider font-mono">
+                    Quick Bid Increment
+                  </div>
+                  <div className="text-[11px] font-bold text-amber-400 font-mono">
+                    Step: +{formatCurrency(increment)}
+                  </div>
                 </div>
 
                 {/* Insufficient Purse Balance Warning */}
@@ -381,6 +403,28 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
                       : `BID ${formatCurrency(nextMinBid)}`}
                   </span>
                 </button>
+
+                {/* Custom Bid Input Form */}
+                <form onSubmit={handleCustomBidSubmit} className="mt-3 flex items-center gap-2">
+                  <div className="relative flex-1">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-mono text-xs">₹</span>
+                    <input
+                      type="number"
+                      value={customBid}
+                      onChange={(e) => setCustomBid(e.target.value)}
+                      placeholder={`Custom bid (min ${formatCurrency(nextMinBid)})`}
+                      disabled={isSubmitting || !isLive || !hasPlayer || currentTeamSummary.currentPurse < nextMinBid}
+                      className="w-full pl-7 pr-3 py-2 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-amber-400 text-white font-mono text-xs placeholder:text-slate-600 focus:outline-none transition"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={isSubmitting || !customBid || parseFloat(customBid) < nextMinBid || parseFloat(customBid) > currentTeamSummary.currentPurse || !isLive || !hasPlayer}
+                    className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-amber-500 hover:text-black text-amber-400 border border-slate-700 hover:border-amber-400 font-bold text-xs font-mono transition disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                  >
+                    Place Custom
+                  </button>
+                </form>
               </div>
             )}
           </div>

@@ -757,13 +757,18 @@ namespace CricketAuction.Infrastructure.Services
             };
 
             var client = new HttpClient();
-            var baseUrl = string.IsNullOrWhiteSpace(request.CricketHeroesApiUrl) ? "http://localhost:5050" : request.CricketHeroesApiUrl.TrimEnd('/');
+            var baseUrl = string.IsNullOrWhiteSpace(request.CricketHeroesApiUrl) ? "http://localhost:5000" : request.CricketHeroesApiUrl.TrimEnd('/');
             var targetEndpoint = $"{baseUrl}/api/sync/auction-squads";
 
             try
             {
                 var content = new StringContent(JsonSerializer.Serialize(syncPayload), Encoding.UTF8, "application/json");
                 var response = await client.PostAsync(targetEndpoint, content);
+                if (!response.IsSuccessStatusCode && baseUrl.Contains(":5000"))
+                {
+                    targetEndpoint = "http://localhost:5050/api/sync/auction-squads";
+                    response = await client.PostAsync(targetEndpoint, new StringContent(JsonSerializer.Serialize(syncPayload), Encoding.UTF8, "application/json"));
+                }
 
                 if (response.IsSuccessStatusCode)
                 {

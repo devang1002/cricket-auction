@@ -233,6 +233,14 @@ namespace CricketAuction.API.Controllers
         {
             var result = await _biddingService.CompleteAuctionAsync(id);
             if (!result.Success) return BadRequest(result);
+
+            // Automatically sync squads, teams, and tournament to CricHeroes
+            try
+            {
+                await _auctionService.SyncAuctionToCricketHeroesAsync(new AuctionSyncRequestDto { AuctionId = id });
+            }
+            catch { /* non-fatal, manual sync button remains available */ }
+
             return Ok(result);
         }
 
