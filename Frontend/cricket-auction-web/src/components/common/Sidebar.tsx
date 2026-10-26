@@ -33,6 +33,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useAuctionStatus } from '../../hooks/useAuctionStatus';
 import { useScorerAccess } from '../../hooks/useScorerAccess';
 import { formatRoleType } from '../../utils/formatters';
+import { UserAvatar } from './UserAvatar';
 
 interface SidebarProps {
   onCloseMobile?: () => void;
@@ -177,23 +178,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
           <div className="relative group p-3 rounded-2xl bg-gradient-to-b from-slate-900/90 to-slate-950/90 border border-slate-800/80 shadow-lg shadow-black/40 backdrop-blur-xl transition hover:border-slate-700/80">
             <div className="flex items-center justify-between gap-2.5">
               <div className="flex items-center space-x-2.5 truncate">
-                <div className={`relative w-9 h-9 rounded-xl overflow-hidden flex items-center justify-center font-black text-sm shadow-md ring-1 ring-white/10 shrink-0 ${
-                  user.avatarUrl
-                    ? 'bg-slate-900'
-                    : hasAdmin 
-                    ? 'bg-gradient-to-tr from-amber-400 to-yellow-500 text-slate-950' 
-                    : isTeamManager
-                    ? 'bg-gradient-to-tr from-amber-500 to-orange-500 text-slate-950'
-                    : isAuctioneer
-                    ? 'bg-gradient-to-tr from-rose-600 to-pink-500 text-white'
-                    : 'bg-gradient-to-tr from-cyan-500 to-emerald-400 text-slate-950'
-                }`}>
-                  {user.avatarUrl ? (
-                    <img src={user.avatarUrl} alt={user.fullName} className="w-full h-full object-cover" />
-                  ) : (
-                    <span>{hasAdmin ? '👑' : isTeamManager ? '💼' : isAuctioneer ? '🔨' : '🏏'}</span>
-                  )}
-                </div>
+                <UserAvatar user={user} size="md" shape="rounded" />
 
                 <div className="truncate flex flex-col">
                   <span className="text-xs font-bold text-white truncate group-hover:text-amber-300 transition-colors">

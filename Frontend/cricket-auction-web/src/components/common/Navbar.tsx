@@ -26,6 +26,7 @@ import { useTheme } from '../../contexts/CricketHeroesSettingsContext';
 import { useScorerAccess } from '../../hooks/useScorerAccess';
 import { formatRoleType } from '../../utils/formatters';
 import { CricketAuctionLogo } from './CricketAuctionLogo';
+import { UserAvatar } from './UserAvatar';
 
 interface NavbarProps {
   isMobileSidebarOpen?: boolean;
@@ -176,13 +177,12 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
                 className="flex items-center space-x-2.5 p-1.5 pr-3 rounded-2xl bg-slate-900/80 hover:bg-slate-800/90 border border-slate-800 shadow-md backdrop-blur-xl transition cursor-pointer text-slate-100 group hover:border-slate-700"
               >
                 {/* Glowing Avatar */}
-                <div className={`w-8 h-8 rounded-xl overflow-hidden bg-slate-900 flex items-center justify-center font-black text-xs text-white ring-2 ${getRoleRingColor()} transition shrink-0`}>
-                  {user.avatarUrl ? (
-                    <img src={user.avatarUrl} alt={user.fullName} className="w-full h-full object-cover" />
-                  ) : (
-                    <span className="text-amber-400 font-mono">{user.fullName ? user.fullName.charAt(0).toUpperCase() : 'U'}</span>
-                  )}
-                </div>
+                <UserAvatar 
+                  user={user} 
+                  size="sm" 
+                  shape="rounded" 
+                  className={`ring-2 ${getRoleRingColor()} transition`} 
+                />
 
                 <div className="hidden md:flex flex-col text-left pr-1 max-w-[130px]">
                   <span className="text-xs font-bold text-white leading-tight truncate group-hover:text-amber-300 transition-colors">
