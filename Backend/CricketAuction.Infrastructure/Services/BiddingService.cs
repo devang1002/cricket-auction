@@ -623,7 +623,24 @@ namespace CricketAuction.Infrastructure.Services
 
                     if (targetQueueItem == null)
                     {
-                        return ApiResponse<LiveAuctionStateDto>.Fail("No more queued players remaining in this auction.");
+                        var hasAnyQueue = await _unitOfWork.AuctionQueues.AnyAsync(q => q.AuctionId == auctionId);
+                        if (hasAnyQueue)
+                        {
+                            // All players in queue have been auctioned or processed -> Auto conclude auction!
+                            return await CompleteAuctionAsync(auctionId);
+                        }
+
+                        return ApiResponse<LiveAuctionStateDto>.Fail("No queued players remaining in this auction.");
+                    }
+
+                    // Validate player exists
+                    var targetPlayer = await _unitOfWork.Players.GetByIdAsync(targetQueueItem.PlayerId);
+                    if (targetPlayer == null)
+                    {
+                        targetQueueItem.Status = PlayerAuctionStatus.Skipped;
+                        await _unitOfWork.AuctionQueues.UpdateAsync(targetQueueItem);
+                        await _unitOfWork.SaveChangesAsync();
+                        continue;
                     }
 
                     // CRITICAL CHECK: Ensure player is not already signed to ANY squad in this season
@@ -637,17 +654,39 @@ namespace CricketAuction.Infrastructure.Services
                         continue;
                     }
 
+                    // Fetch Registration for base price
+                    reg = (await _unitOfWork.PlayerRegistrations.GetAsync(
+                        r => r.AuctionId == auctionId && r.PlayerId == targetQueueItem.PlayerId
+                    )).FirstOrDefault();
+
+                    // If registration is missing, auto-create it gracefully to prevent "Player registration not found"
+                    if (reg == null)
+                    {
+                        var defaultCategory = (await _unitOfWork.PlayerCategories.GetAllAsync()).FirstOrDefault();
+                        var catId = defaultCategory?.Id ?? 1;
+                        var basePrice = defaultCategory?.DefaultBasePrice ?? 5000000m;
+                        reg = new PlayerRegistration
+                        {
+                            AuctionId = auctionId,
+                            PlayerId = targetQueueItem.PlayerId,
+                            CategoryId = catId,
+                            BasePrice = basePrice,
+                            RegistrationStatus = RegistrationStatus.Approved,
+                            AuctionStatus = PlayerAuctionStatus.InAuction,
+                            SetNumber = targetQueueItem.SetNumber
+                        };
+                        await _unitOfWork.PlayerRegistrations.AddAsync(reg);
+                        await _unitOfWork.SaveChangesAsync();
+                    }
+                    else if (reg.AuctionStatus == PlayerAuctionStatus.Sold)
+                    {
+                        targetQueueItem.Status = PlayerAuctionStatus.Sold;
+                        await _unitOfWork.AuctionQueues.UpdateAsync(targetQueueItem);
+                        await _unitOfWork.SaveChangesAsync();
+                        continue;
+                    }
+
                     break;
-                }
-
-                // Fetch Registration for base price
-                reg = (await _unitOfWork.PlayerRegistrations.GetAsync(
-                    r => r.AuctionId == auctionId && r.PlayerId == targetQueueItem.PlayerId
-                )).FirstOrDefault();
-
-                if (reg == null)
-                {
-                    return ApiResponse<LiveAuctionStateDto>.Fail("Player registration not found.");
                 }
 
                 // Update registration and queue status
@@ -984,7 +1023,21 @@ namespace CricketAuction.Infrastructure.Services
 
             if (reg == null)
             {
-                return ApiResponse<LiveAuctionStateDto>.Fail("Player registration not found.");
+                var defaultCategory = (await _unitOfWork.PlayerCategories.GetAllAsync()).FirstOrDefault();
+                var catId = defaultCategory?.Id ?? 1;
+                var basePrice = defaultCategory?.DefaultBasePrice ?? 5000000m;
+                reg = new PlayerRegistration
+                {
+                    AuctionId = auctionId,
+                    PlayerId = playerId,
+                    CategoryId = catId,
+                    BasePrice = basePrice,
+                    RegistrationStatus = RegistrationStatus.Approved,
+                    AuctionStatus = PlayerAuctionStatus.Queued,
+                    SetNumber = 99
+                };
+                await _unitOfWork.PlayerRegistrations.AddAsync(reg);
+                await _unitOfWork.SaveChangesAsync();
             }
 
             if (newBasePrice.HasValue && newBasePrice.Value > 0)

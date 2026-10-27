@@ -707,8 +707,8 @@ namespace CricketHeroes.Infrastructure.Services
                 Status = m.Status,
                 ResultSummary = m.ResultSummary,
                 WinnerTeamName = m.WinnerTeam?.TeamName,
-                Team1ScoreSummary = inn1 != null ? $"{inn1.TotalRuns}/{inn1.Wickets} ({inn1.Overs:0.1} ov)" : null,
-                Team2ScoreSummary = inn2 != null ? $"{inn2.TotalRuns}/{inn2.Wickets} ({inn2.Overs:0.1} ov)" : null
+                Team1ScoreSummary = inn1 != null && m.Status != "Scheduled" && m.Status != "Upcoming" ? $"{inn1.TotalRuns}/{inn1.Wickets} ({inn1.Overs.ToString("0.#")} ov)" : null,
+                Team2ScoreSummary = inn2 != null && m.Status != "Scheduled" && m.Status != "Upcoming" ? $"{inn2.TotalRuns}/{inn2.Wickets} ({inn2.Overs.ToString("0.#")} ov)" : null
             };
         }
     }

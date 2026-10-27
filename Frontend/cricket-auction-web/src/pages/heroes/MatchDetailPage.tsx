@@ -9,6 +9,7 @@ import { cricketApi } from '@/services/cricketHeroesApi';
 import { ScorecardDetail, LiveMatchState, MatchReport, BallByBall, BattingPerformance, BowlingPerformance, Player } from '@/types/cricketHeroes';
 import { MatchReportModal } from '@/components/heroes/MatchReportModal';
 import { ScoreSideShotAnimation, ScoreSideShotEvent } from '@/components/heroes/ScoreSideShotAnimation';
+import { MatchCountdown, formatMatchSchedule } from '@/components/heroes/MatchCountdown';
 import { useAuth } from '@/contexts/AuthContext';
 
 export interface SquadPlayer {
@@ -82,7 +83,8 @@ export const MatchDetailPage: React.FC = () => {
   const [squadTabTeam, setSquadTabTeam] = useState<'all' | 'team1' | 'team2'>('all');
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
-  const [activeTab, setActiveTab] = useState<'live' | 'scorecard' | 'squads' | 'overs' | 'info'>('live');
+  const [activeTab, setActiveTab] = useState<'live' | 'scorecard' | 'squads' | 'overs' | 'info'>('info');
+  const hasUserChangedTabRef = useRef<boolean>(false);
   const [activeInningsTab, setActiveInningsTab] = useState<number>(1);
   const [highlightFilter, setHighlightFilter] = useState<'all' | 'boundaries' | 'wickets'>('all');
   const [matchReport, setMatchReport] = useState<MatchReport | null>(null);
@@ -147,6 +149,16 @@ export const MatchDetailPage: React.FC = () => {
       const res = await cricketApi.getMatchScorecard(Number(id));
       if (res.data.success && res.data.data) {
         setScorecard(res.data.data);
+        const mStatus = res.data.data.match?.status;
+        if (!hasUserChangedTabRef.current) {
+          if (mStatus === 'Scheduled' || mStatus === 'Upcoming') {
+            setActiveTab('info');
+          } else if (mStatus === 'Completed') {
+            setActiveTab('scorecard');
+          } else {
+            setActiveTab('live');
+          }
+        }
         if (res.data.data.innings && res.data.data.innings.length > 0) {
           // If current active innings tab is not in list, set to latest
           const latestInnings = res.data.data.innings[res.data.data.innings.length - 1];
@@ -305,6 +317,7 @@ export const MatchDetailPage: React.FC = () => {
   const { match, innings } = scorecard;
   const isLive = match.status === 'Live';
   const isCompleted = match.status === 'Completed';
+  const isScheduled = match.status === 'Scheduled' || match.status === 'Upcoming';
   const canScore = Boolean(
     ((user && (match.createdByUserId == user.id || Number(match.createdByUserId) === Number(user.id))) || isAdmin || isSuperAdmin) &&
     match.status !== 'Completed'
@@ -334,32 +347,40 @@ export const MatchDetailPage: React.FC = () => {
   );
 
   // Formatted scores for Team 1
-  const team1Score = isTeam1BattingLive
+  const team1Score = isScheduled
+    ? 'Yet to bat'
+    : isTeam1BattingLive
     ? `${liveState.totalRuns}/${liveState.wickets}`
-    : team1Innings
+    : team1Innings && (team1Innings.totalRuns > 0 || team1Innings.wickets > 0 || team1Innings.overs > 0 || isLive || isCompleted)
     ? `${team1Innings.totalRuns}/${team1Innings.wickets}`
     : match.team1ScoreSummary && match.team1ScoreSummary !== 'Yet to bat'
     ? match.team1ScoreSummary
     : 'Yet to bat';
 
-  const team1Overs = isTeam1BattingLive
+  const team1Overs = isScheduled
+    ? ''
+    : isTeam1BattingLive
     ? `${liveState.overs} Ov`
-    : team1Innings
+    : team1Innings && (team1Innings.totalRuns > 0 || team1Innings.wickets > 0 || team1Innings.overs > 0 || isLive || isCompleted)
     ? `${team1Innings.overs} Ov`
     : '';
 
   // Formatted scores for Team 2
-  const team2Score = isTeam2BattingLive
+  const team2Score = isScheduled
+    ? 'Yet to bat'
+    : isTeam2BattingLive
     ? `${liveState.totalRuns}/${liveState.wickets}`
-    : team2Innings
+    : team2Innings && (team2Innings.totalRuns > 0 || team2Innings.wickets > 0 || team2Innings.overs > 0 || isCompleted)
     ? `${team2Innings.totalRuns}/${team2Innings.wickets}`
     : match.team2ScoreSummary && match.team2ScoreSummary !== 'Yet to bat'
     ? match.team2ScoreSummary
     : 'Yet to bat';
 
-  const team2Overs = isTeam2BattingLive
+  const team2Overs = isScheduled
+    ? ''
+    : isTeam2BattingLive
     ? `${liveState.overs} Ov`
-    : team2Innings
+    : team2Innings && (team2Innings.totalRuns > 0 || team2Innings.wickets > 0 || team2Innings.overs > 0 || isCompleted)
     ? `${team2Innings.overs} Ov`
     : '';
 
@@ -581,90 +602,150 @@ export const MatchDetailPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Cricbuzz Signature Head-to-Head Scoreboard Rows */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-5">
-          {/* Team 1 Score Box */}
-          <div className={`p-4 rounded-2xl border transition-all flex items-center justify-between ${
-            isTeam1BattingLive
-              ? 'bg-slate-900/90 border-emerald-500/60 shadow-lg shadow-emerald-500/5 ring-1 ring-emerald-500/30'
-              : 'bg-slate-950/60 border-slate-800/80 hover:border-slate-700'
-          }`}>
-            <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl overflow-hidden bg-slate-950 border border-slate-700/80 shrink-0 flex items-center justify-center shadow-md">
-                {match.team1Logo ? (
-                  <img src={match.team1Logo} alt={match.team1Name} className="w-full h-full object-cover" />
-                ) : (
-                  <span className="text-lg font-black text-amber-400 font-mono">
-                    {match.team1ShortName || match.team1Name.substring(0, 3).toUpperCase()}
-                  </span>
-                )}
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-lg font-black text-white font-display leading-tight">{match.team1Name}</h3>
-                  {isTeam1BattingLive && (
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" title="Currently Batting" />
+        {/* Cricbuzz Signature Head-to-Head Scoreboard / Countdown Rows */}
+        {isScheduled ? (
+          <div className="my-5 p-5 sm:p-6 rounded-3xl bg-slate-950/70 border border-slate-800/80 shadow-2xl">
+            {/* Cricbuzz Head to Head Teams Strip */}
+            <div className="flex items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
+              {/* Team 1 */}
+              <div className="flex items-center gap-3.5">
+                <div className="w-12 sm:w-14 h-12 sm:h-14 rounded-2xl overflow-hidden bg-slate-950 border border-slate-700/80 shrink-0 flex items-center justify-center shadow-lg">
+                  {match.team1Logo ? (
+                    <img src={match.team1Logo} alt={match.team1Name} className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-lg sm:text-xl font-black text-amber-400 font-mono">
+                      {match.team1ShortName || match.team1Name.substring(0, 3).toUpperCase()}
+                    </span>
                   )}
                 </div>
-                <span className="text-[11px] font-mono font-bold text-slate-400 uppercase tracking-wider">
-                  {match.team1ShortName}
+                <div>
+                  <h3 className="text-lg sm:text-xl font-black text-white font-display leading-tight">{match.team1Name}</h3>
+                  <span className="text-xs font-mono font-bold text-slate-400 uppercase tracking-wider">{match.team1ShortName}</span>
+                </div>
+              </div>
+
+              {/* VS Crest */}
+              <div className="flex flex-col items-center shrink-0">
+                <span className="px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-slate-400 font-mono font-black text-xs uppercase shadow-inner">
+                  VS
                 </span>
               </div>
-            </div>
 
-            <div className="text-right font-mono">
-              <div className={`text-2xl sm:text-3xl font-black tracking-tight ${
-                team1Score !== 'Yet to bat' ? 'text-white' : 'text-slate-500 text-base font-bold'
-              }`}>
-                {team1Score}
-              </div>
-              {team1Overs && (
-                <div className="text-[11px] font-bold text-slate-400">{team1Overs}</div>
-              )}
-            </div>
-          </div>
-
-          {/* Team 2 Score Box */}
-          <div className={`p-4 rounded-2xl border transition-all flex items-center justify-between ${
-            isTeam2BattingLive
-              ? 'bg-slate-900/90 border-emerald-500/60 shadow-lg shadow-emerald-500/5 ring-1 ring-emerald-500/30'
-              : 'bg-slate-950/60 border-slate-800/80 hover:border-slate-700'
-          }`}>
-            <div className="flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-2xl overflow-hidden bg-slate-950 border border-slate-700/80 shrink-0 flex items-center justify-center shadow-md">
-                {match.team2Logo ? (
-                  <img src={match.team2Logo} alt={match.team2Name} className="w-full h-full object-cover" />
-                ) : (
-                  <span className="text-lg font-black text-blue-400 font-mono">
-                    {match.team2ShortName || match.team2Name.substring(0, 3).toUpperCase()}
-                  </span>
-                )}
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="text-lg font-black text-white font-display leading-tight">{match.team2Name}</h3>
-                  {isTeam2BattingLive && (
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" title="Currently Batting" />
+              {/* Team 2 */}
+              <div className="flex items-center gap-3.5 flex-row-reverse text-right">
+                <div className="w-12 sm:w-14 h-12 sm:h-14 rounded-2xl overflow-hidden bg-slate-950 border border-slate-700/80 shrink-0 flex items-center justify-center shadow-lg">
+                  {match.team2Logo ? (
+                    <img src={match.team2Logo} alt={match.team2Name} className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-lg sm:text-xl font-black text-blue-400 font-mono">
+                      {match.team2ShortName || match.team2Name.substring(0, 3).toUpperCase()}
+                    </span>
                   )}
                 </div>
-                <span className="text-[11px] font-mono font-bold text-slate-400 uppercase tracking-wider">
-                  {match.team2ShortName}
-                </span>
+                <div>
+                  <h3 className="text-lg sm:text-xl font-black text-white font-display leading-tight">{match.team2Name}</h3>
+                  <span className="text-xs font-mono font-bold text-slate-400 uppercase tracking-wider">{match.team2ShortName}</span>
+                </div>
               </div>
             </div>
 
-            <div className="text-right font-mono">
-              <div className={`text-2xl sm:text-3xl font-black tracking-tight ${
-                team2Score !== 'Yet to bat' ? 'text-emerald-400' : 'text-slate-500 text-base font-bold'
-              }`}>
-                {team2Score}
+            {/* Countdown Clock Banner */}
+            <MatchCountdown
+              matchDate={match.matchDate}
+              startTime={match.startTime}
+              status={match.status}
+              variant="banner"
+              tossWinnerName={match.tossWinnerName}
+              tossDecision={match.tossDecision}
+              venue={match.venue}
+              city={match.city}
+            />
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-5">
+            {/* Team 1 Score Box */}
+            <div className={`p-4 rounded-2xl border transition-all flex items-center justify-between ${
+              isTeam1BattingLive
+                ? 'bg-slate-900/90 border-emerald-500/60 shadow-lg shadow-emerald-500/5 ring-1 ring-emerald-500/30'
+                : 'bg-slate-950/60 border-slate-800/80 hover:border-slate-700'
+            }`}>
+              <div className="flex items-center gap-3.5">
+                <div className="w-12 h-12 rounded-2xl overflow-hidden bg-slate-950 border border-slate-700/80 shrink-0 flex items-center justify-center shadow-md">
+                  {match.team1Logo ? (
+                    <img src={match.team1Logo} alt={match.team1Name} className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-lg font-black text-amber-400 font-mono">
+                      {match.team1ShortName || match.team1Name.substring(0, 3).toUpperCase()}
+                    </span>
+                  )}
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-lg font-black text-white font-display leading-tight">{match.team1Name}</h3>
+                    {isTeam1BattingLive && (
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" title="Currently Batting" />
+                    )}
+                  </div>
+                  <span className="text-[11px] font-mono font-bold text-slate-400 uppercase tracking-wider">
+                    {match.team1ShortName}
+                  </span>
+                </div>
               </div>
-              {team2Overs && (
-                <div className="text-[11px] font-bold text-slate-400">{team2Overs}</div>
-              )}
+
+              <div className="text-right font-mono">
+                <div className={`text-2xl sm:text-3xl font-black tracking-tight ${
+                  team1Score !== 'Yet to bat' ? 'text-white' : 'text-slate-500 text-base font-bold'
+                }`}>
+                  {team1Score}
+                </div>
+                {team1Overs && (
+                  <div className="text-[11px] font-bold text-slate-400">{team1Overs}</div>
+                )}
+              </div>
+            </div>
+
+            {/* Team 2 Score Box */}
+            <div className={`p-4 rounded-2xl border transition-all flex items-center justify-between ${
+              isTeam2BattingLive
+                ? 'bg-slate-900/90 border-emerald-500/60 shadow-lg shadow-emerald-500/5 ring-1 ring-emerald-500/30'
+                : 'bg-slate-950/60 border-slate-800/80 hover:border-slate-700'
+            }`}>
+              <div className="flex items-center gap-3.5">
+                <div className="w-12 h-12 rounded-2xl overflow-hidden bg-slate-950 border border-slate-700/80 shrink-0 flex items-center justify-center shadow-md">
+                  {match.team2Logo ? (
+                    <img src={match.team2Logo} alt={match.team2Name} className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-lg font-black text-blue-400 font-mono">
+                      {match.team2ShortName || match.team2Name.substring(0, 3).toUpperCase()}
+                    </span>
+                  )}
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-lg font-black text-white font-display leading-tight">{match.team2Name}</h3>
+                    {isTeam2BattingLive && (
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" title="Currently Batting" />
+                    )}
+                  </div>
+                  <span className="text-[11px] font-mono font-bold text-slate-400 uppercase tracking-wider">
+                    {match.team2ShortName}
+                  </span>
+                </div>
+              </div>
+
+              <div className="text-right font-mono">
+                <div className={`text-2xl sm:text-3xl font-black tracking-tight ${
+                  team2Score !== 'Yet to bat' ? 'text-emerald-400' : 'text-slate-500 text-base font-bold'
+                }`}>
+                  {team2Score}
+                </div>
+                {team2Overs && (
+                  <div className="text-[11px] font-bold text-slate-400">{team2Overs}</div>
+                )}
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Cricbuzz Match Equation / Toss Status Line */}
         <div className="pt-3 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
@@ -672,11 +753,15 @@ export const MatchDetailPage: React.FC = () => {
             <Trophy className="w-4 h-4 text-amber-400 shrink-0" />
             <span>
               {match.resultSummary || (
-                liveState?.statusSummary 
-                  ? liveState.statusSummary 
-                  : match.tossWinnerName 
-                  ? `${match.tossWinnerName} opted to ${match.tossDecision || 'bat'} • Match in progress`
-                  : 'Match in progress'
+                isScheduled
+                  ? match.tossWinnerName
+                    ? `${match.tossWinnerName} won the toss & chose to ${match.tossDecision || 'bat'}`
+                    : `Match starts at ${formatMatchSchedule(match.matchDate, match.startTime)}`
+                  : (liveState?.statusSummary 
+                      ? liveState.statusSummary 
+                      : match.tossWinnerName 
+                      ? `${match.tossWinnerName} opted to ${match.tossDecision || 'bat'} • Match in progress`
+                      : 'Match in progress')
               )}
             </span>
           </div>
@@ -711,16 +796,19 @@ export const MatchDetailPage: React.FC = () => {
       {/* ========================================================================= */}
       <div className="flex items-center gap-1 sm:gap-2 border-b border-slate-800 overflow-x-auto pb-1 custom-scrollbar">
         {[
-          { id: 'live', label: '🔴 Live / Telemetry', activeStyle: 'border-b-2 border-emerald-400 text-emerald-400 font-black' },
-          { id: 'scorecard', label: '📊 Scorecard', activeStyle: 'border-b-2 border-emerald-400 text-emerald-400 font-black' },
-          { id: 'squads', label: '👥 Squads / Playing XI', activeStyle: 'border-b-2 border-emerald-400 text-emerald-400 font-black' },
-          { id: 'overs', label: '🎯 Overs & Highlights', activeStyle: 'border-b-2 border-emerald-400 text-emerald-400 font-black' },
-          { id: 'info', label: 'ℹ️ Match Info', activeStyle: 'border-b-2 border-emerald-400 text-emerald-400 font-black' }
+          { id: 'live', label: '🔴 Live / Telemetry' },
+          { id: 'scorecard', label: '📊 Scorecard' },
+          { id: 'squads', label: '👥 Squads / Playing XI' },
+          { id: 'overs', label: '🎯 Overs & Highlights' },
+          { id: 'info', label: 'ℹ️ Match Info' }
         ].map(tab => (
           <button
             key={tab.id}
             type="button"
-            onClick={() => setActiveTab(tab.id as any)}
+            onClick={() => {
+              hasUserChangedTabRef.current = true;
+              setActiveTab(tab.id as any);
+            }}
             className={`px-4 py-2.5 text-xs font-bold transition-all shrink-0 cursor-pointer ${
               activeTab === tab.id
                 ? 'bg-slate-900/90 text-emerald-400 rounded-t-xl border-t border-x border-slate-800 shadow-sm'
@@ -736,6 +824,66 @@ export const MatchDetailPage: React.FC = () => {
       {/* 3. TAB CONTENT: 🔴 LIVE / TELEMETRY (Cricbuzz Live Experience)             */}
       {/* ========================================================================= */}
       {activeTab === 'live' && (
+        isScheduled ? (
+          <div className="glass-panel p-6 sm:p-10 rounded-3xl border border-slate-800 bg-slate-900/80 shadow-2xl text-center space-y-6 animate-in fade-in">
+            <div className="max-w-md mx-auto space-y-3">
+              <div className="w-16 h-16 rounded-3xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 mx-auto flex items-center justify-center shadow-lg">
+                <Clock className="w-8 h-8 animate-pulse" />
+              </div>
+              <h3 className="text-xl sm:text-2xl font-black text-white font-display">
+                Match Yet To Begin
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-400 font-sans leading-relaxed">
+                Live pitch telemetry, ball-by-ball commentary, and live scores will start streaming here automatically as soon as the first delivery is bowled.
+              </p>
+            </div>
+
+            <div className="max-w-xl mx-auto">
+              <MatchCountdown
+                matchDate={match.matchDate}
+                startTime={match.startTime}
+                status={match.status}
+                variant="banner"
+                tossWinnerName={match.tossWinnerName}
+                tossDecision={match.tossDecision}
+                venue={match.venue}
+                city={match.city}
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  hasUserChangedTabRef.current = true;
+                  setActiveTab('squads');
+                }}
+                className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white font-bold text-xs border border-slate-700 transition cursor-pointer"
+              >
+                👥 View Playing XI & Squads
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  hasUserChangedTabRef.current = true;
+                  setActiveTab('info');
+                }}
+                className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white font-bold text-xs border border-slate-700 transition cursor-pointer"
+              >
+                ℹ️ View Match Details
+              </button>
+              {canScore && (
+                <Link
+                  to={`/heroes/admin/scorer?matchId=${match.id}`}
+                  className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center gap-2 shadow-lg shadow-emerald-500/20 transition"
+                >
+                  <Radio className="w-4 h-4 animate-pulse" />
+                  <span>Open Scorer Console</span>
+                </Link>
+              )}
+            </div>
+          </div>
+        ) : (
         <div className="space-y-6 animate-in fade-in">
           {/* Batters & Bowler Mini Tables */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -963,12 +1111,52 @@ export const MatchDetailPage: React.FC = () => {
             )}
           </div>
         </div>
+        )
       )}
 
       {/* ========================================================================= */}
       {/* 4. TAB CONTENT: 📊 FULL SCORECARD (Cricbuzz Complete Scorecard)            */}
       {/* ========================================================================= */}
       {activeTab === 'scorecard' && (
+        isScheduled || innings.length === 0 ? (
+          <div className="glass-panel p-8 sm:p-12 rounded-3xl border border-slate-800 bg-slate-900/80 shadow-2xl text-center space-y-5 animate-in fade-in">
+            <div className="w-14 h-14 rounded-2xl bg-slate-800 border border-slate-700 text-slate-400 mx-auto flex items-center justify-center shadow-md">
+              <Calendar className="w-7 h-7 text-emerald-400" />
+            </div>
+            <div className="max-w-md mx-auto space-y-2">
+              <h3 className="text-lg sm:text-xl font-bold text-white font-display">
+                Scorecard Not Yet Available
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-400 font-sans leading-relaxed">
+                {isScheduled
+                  ? `Match is scheduled to start at ${formatMatchSchedule(match.matchDate, match.startTime)}. Full batting and bowling scorecards will be published once play begins.`
+                  : 'Scorecard data is not yet recorded for this match.'}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  hasUserChangedTabRef.current = true;
+                  setActiveTab('squads');
+                }}
+                className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-md shadow-emerald-500/20 transition cursor-pointer"
+              >
+                👥 View Squads & Rosters
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  hasUserChangedTabRef.current = true;
+                  setActiveTab('info');
+                }}
+                className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-700 transition cursor-pointer"
+              >
+                ℹ️ Match Info
+              </button>
+            </div>
+          </div>
+        ) : (
         <div className="space-y-6 animate-in fade-in">
           {/* Innings Switcher Tabs */}
           <div className="flex flex-wrap gap-2.5">
@@ -1199,6 +1387,7 @@ export const MatchDetailPage: React.FC = () => {
             </div>
           )}
         </div>
+        )
       )}
 
       {/* ========================================================================= */}
@@ -1494,43 +1683,51 @@ export const MatchDetailPage: React.FC = () => {
           </div>
 
           {/* Filtered Deliveries Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {filteredHighlightBalls.map((b, idx) => (
-              <div 
-                key={b.id || idx}
-                onClick={() => {
-                  if (b.ballDisplay === '4' || b.ballDisplay.includes('4')) {
-                    setShotCelebration({
-                      type: 'FOUR',
-                      batsmanName: b.batsmanName,
-                      id: b.id || Date.now()
-                    });
-                  } else if (b.ballDisplay === '6' || b.ballDisplay.includes('6')) {
-                    setShotCelebration({
-                      type: 'SIX',
-                      batsmanName: b.batsmanName,
-                      id: b.id || Date.now(),
-                      distanceMeters: Math.floor(Math.random() * 25) + 88
-                    });
-                  }
-                }}
-                className="glass-panel p-3.5 rounded-2xl border border-slate-800 bg-slate-900/80 hover:border-slate-700 transition flex items-center justify-between cursor-pointer"
-              >
-                <div className="flex items-center gap-3">
-                  <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-black shrink-0 ${getBallBadgeStyle(b.ballDisplay)}`}>
-                    {b.ballDisplay}
+          {filteredHighlightBalls.length > 0 ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {filteredHighlightBalls.map((b, idx) => (
+                <div 
+                  key={b.id || idx}
+                  onClick={() => {
+                    if (b.ballDisplay === '4' || b.ballDisplay.includes('4')) {
+                      setShotCelebration({
+                        type: 'FOUR',
+                        batsmanName: b.batsmanName,
+                        id: b.id || Date.now()
+                      });
+                    } else if (b.ballDisplay === '6' || b.ballDisplay.includes('6')) {
+                      setShotCelebration({
+                        type: 'SIX',
+                        batsmanName: b.batsmanName,
+                        id: b.id || Date.now(),
+                        distanceMeters: Math.floor(Math.random() * 25) + 88
+                      });
+                    }
+                  }}
+                  className="glass-panel p-3.5 rounded-2xl border border-slate-800 bg-slate-900/80 hover:border-slate-700 transition flex items-center justify-between cursor-pointer"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className={`w-9 h-9 rounded-full flex items-center justify-center text-xs font-black shrink-0 ${getBallBadgeStyle(b.ballDisplay)}`}>
+                      {b.ballDisplay}
+                    </div>
+                    <div>
+                      <div className="text-xs font-bold text-white font-mono">Over {b.overNumber}.{b.ballNumber}</div>
+                      <div className="text-[11px] text-slate-400 truncate">{b.bowlerName} to {b.batsmanName}</div>
+                    </div>
                   </div>
-                  <div>
-                    <div className="text-xs font-bold text-white font-mono">Over {b.overNumber}.{b.ballNumber}</div>
-                    <div className="text-[11px] text-slate-400 truncate">{b.bowlerName} to {b.batsmanName}</div>
+                  <div className="text-right font-mono text-[11px] text-amber-400 font-bold">
+                    {b.runsScored} runs
                   </div>
                 </div>
-                <div className="text-right font-mono text-[11px] text-amber-400 font-bold">
-                  {b.runsScored} runs
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          ) : (
+            <div className="glass-panel p-8 rounded-3xl border border-slate-800 bg-slate-900/60 text-center text-slate-500 font-mono text-xs">
+              {isScheduled
+                ? 'No deliveries or highlights yet. Match has not commenced.'
+                : 'No delivery highlights found matching filter.'}
+            </div>
+          )}
         </div>
       )}
 

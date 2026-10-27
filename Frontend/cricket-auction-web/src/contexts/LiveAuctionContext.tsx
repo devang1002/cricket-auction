@@ -183,6 +183,8 @@ export const LiveAuctionProvider: React.FC<{ children: React.ReactNode }> = ({ c
         setIsTimerDisabled(normalized.isTimerDisabled);
         localStorage.setItem('cricket_auction_timer_disabled', String(normalized.isTimerDisabled));
       }
+      setLatestSoldResult(null);
+      setLatestUnsoldResult(null);
     });
 
     const unsubTimer = auctionSignalR.onTimerTick((timerData: any) => {
@@ -230,7 +232,16 @@ export const LiveAuctionProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
     const unsubStatus = auctionSignalR.onAuctionStatusChanged((statusData: any) => {
       const statusVal = typeof statusData === 'object' ? statusData.status : statusData;
-      setState((prev) => (prev ? { ...prev, status: statusVal } : prev));
+      const isCompleted = statusVal === 8 || statusVal === 'Completed' || statusVal === AuctionStatus.Completed;
+      setState((prev) => (prev ? { 
+        ...prev, 
+        status: statusVal, 
+        currentPlayer: isCompleted ? undefined : prev.currentPlayer 
+      } : prev));
+      if (isCompleted) {
+        setLatestSoldResult(null);
+        setLatestUnsoldResult(null);
+      }
     });
 
     const unsubPurse = auctionSignalR.onPurseUpdated((team: any) => {

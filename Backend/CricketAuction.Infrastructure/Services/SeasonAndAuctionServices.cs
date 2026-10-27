@@ -779,7 +779,11 @@ namespace CricketAuction.Infrastructure.Services
                     var teamsCount = syncPayload.Teams.Count();
                     var playersCount = wonResults.Count;
 
-                    await _auditService.LogActionAsync("AUCTION_SYNC_HEROES", "Auctions", "Auction", auction.Id.ToString(), null, $"Synced auction {auction.Name} squads to CricketHeroes (Tournament ID {tournamentId})");
+                    try
+                    {
+                        await _auditService.LogActionAsync("AUCTION_SYNC_HEROES", "Auctions", "Auction", auction.Id.ToString(), null, $"Synced auction {auction.Name} squads to CricketHeroes (Tournament ID {tournamentId})");
+                    }
+                    catch { /* non-fatal */ }
 
                     return ApiResponse<AuctionSyncResponseDto>.Ok(new AuctionSyncResponseDto
                     {

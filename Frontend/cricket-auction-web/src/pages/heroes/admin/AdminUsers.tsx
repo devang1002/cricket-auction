@@ -201,17 +201,20 @@ export default function AdminUsers() {
 
   // Filtered users
   const filteredUsers = users.filter((u) => {
+    const name = u.name || '';
+    const email = u.email || '';
+    const role = u.role || '';
     const matchesSearch =
-      u.name.toLowerCase().includes(search.toLowerCase()) ||
-      u.email.toLowerCase().includes(search.toLowerCase());
-    const matchesRole = roleFilter === 'ALL' || u.role.toLowerCase() === roleFilter.toLowerCase();
+      name.toLowerCase().includes(search.toLowerCase()) ||
+      email.toLowerCase().includes(search.toLowerCase());
+    const matchesRole = roleFilter === 'ALL' || role.toLowerCase() === roleFilter.toLowerCase();
     return matchesSearch && matchesRole;
   });
 
-  const superAdminCount = users.filter((u) => u.role === 'SuperAdmin').length;
-  const adminCount = users.filter((u) => u.role === 'Admin').length;
-  const scorerCount = users.filter((u) => u.role === 'ContentManager').length;
-  const fanCount = users.filter((u) => u.role === 'User').length;
+  const superAdminCount = users.filter((u) => (u.role || '') === 'SuperAdmin').length;
+  const adminCount = users.filter((u) => (u.role || '') === 'Admin').length;
+  const scorerCount = users.filter((u) => (u.role || '') === 'ContentManager').length;
+  const fanCount = users.filter((u) => (u.role || '') === 'User').length;
 
   return (
     <div className="w-full space-y-6 animate-fadeIn">

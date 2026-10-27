@@ -144,11 +144,11 @@ export const OverviewDashboard: React.FC = () => {
         // Find matched auction for this tournament
         const initialTour = tList.find((t: Tournament) => t.id === initialTournamentId);
         if (initialTour) {
-          const tName = initialTour.tournamentName.toLowerCase();
+          const tName = (initialTour.tournamentName || '').toLowerCase();
           const matchedAuction = aList.find((a: Auction) => {
-            const an = a.name.toLowerCase();
+            const an = (a.name || '').toLowerCase();
             const sn = (a.seasonName || '').toLowerCase();
-            return tName.includes(an) || an.includes(tName) || (sn && (tName.includes(sn) || sn.includes(tName)));
+            return (tName && an && (tName.includes(an) || an.includes(tName))) || (sn && (tName.includes(sn) || sn.includes(tName)));
           });
           if (matchedAuction) {
             setSelectedAuctionId(matchedAuction.id);
@@ -524,11 +524,11 @@ export const OverviewDashboard: React.FC = () => {
                 setSelectedTournamentId(tourId);
                 const selTour = tournaments.find(t => t.id === tourId);
                 if (selTour) {
-                  const tName = selTour.tournamentName.toLowerCase();
+                  const tName = (selTour.tournamentName || '').toLowerCase();
                   const matchedAuction = auctions.find(a => {
-                    const an = a.name.toLowerCase();
+                    const an = (a.name || '').toLowerCase();
                     const sn = (a.seasonName || '').toLowerCase();
-                    return tName.includes(an) || an.includes(tName) || (sn && (tName.includes(sn) || sn.includes(tName)));
+                    return (tName && an && (tName.includes(an) || an.includes(tName))) || (sn && (tName.includes(sn) || sn.includes(tName)));
                   });
                   if (matchedAuction) {
                     setSelectedAuctionId(matchedAuction.id);

@@ -79,26 +79,30 @@ namespace CricketHeroes.Infrastructure.Services
                 .GroupBy(tid => tid)
                 .ToDictionary(g => g.Key, g => g.Count());
 
-            var dtos = teams.Select(t => new TeamDto
+            var dtos = teams.Select(t =>
             {
-                Id = t.Id,
-                TeamName = t.TeamName,
-                ShortName = t.ShortName,
-                CountryId = t.CountryId,
-                CountryName = t.Country?.Name,
-                CountryFlagImage = t.Country?.FlagImage,
-                TeamLogo = t.TeamLogo,
-                BannerImage = t.BannerImage,
-                TeamType = t.TeamType,
-                FoundedYear = t.FoundedYear,
-                Captain = t.Captain,
-                Coach = t.Coach,
-                HomeGround = t.HomeGround,
-                Description = t.Description,
-                IsActive = t.IsActive,
-                PlayersCount = playersByTeam.TryGetValue(t.Id, out var pCount) ? pCount : 0,
-                MatchesCount = matchesCountByTeam.TryGetValue(t.Id, out var mCount) ? mCount : 0,
-                Playing11Ids = t.Playing11PlayerIds ?? new List<int>()
+                var pCount = playersByTeam.TryGetValue(t.Id, out var count) ? count : 0;
+                return new TeamDto
+                {
+                    Id = t.Id,
+                    TeamName = t.TeamName,
+                    ShortName = t.ShortName,
+                    CountryId = t.CountryId,
+                    CountryName = t.Country?.Name,
+                    CountryFlagImage = t.Country?.FlagImage,
+                    TeamLogo = t.TeamLogo,
+                    BannerImage = t.BannerImage,
+                    TeamType = t.TeamType,
+                    FoundedYear = t.FoundedYear,
+                    Captain = pCount > 0 ? t.Captain : null,
+                    Coach = t.Coach,
+                    HomeGround = t.HomeGround,
+                    Description = t.Description,
+                    IsActive = t.IsActive,
+                    PlayersCount = pCount,
+                    MatchesCount = matchesCountByTeam.TryGetValue(t.Id, out var mCount) ? mCount : 0,
+                    Playing11Ids = pCount > 0 ? (t.Playing11PlayerIds ?? new List<int>()) : new List<int>()
+                };
             }).ToList();
 
             return ApiResponse<PagedResponse<TeamDto>>.Ok(
@@ -223,7 +227,7 @@ namespace CricketHeroes.Infrastructure.Services
                 BannerImage = team.BannerImage,
                 TeamType = team.TeamType,
                 FoundedYear = team.FoundedYear,
-                Captain = team.Captain,
+                Captain = squad.Count > 0 ? team.Captain : null,
                 Coach = team.Coach,
                 HomeGround = team.HomeGround,
                 Description = team.Description,
@@ -232,7 +236,9 @@ namespace CricketHeroes.Infrastructure.Services
                 MatchesCount = recentMatches.Count + upcomingMatches.Count,
                 WinsCount = recentMatches.Count(m => m.WinnerTeamId == id),
                 Squad = squad,
-                Playing11Ids = team.Playing11PlayerIds ?? new List<int>(),
+                Playing11Ids = squad.Count > 0
+                    ? (team.Playing11PlayerIds ?? new List<int>()).Where(pid => squad.Any(s => s.Id == pid)).ToList()
+                    : new List<int>(),
                 RecentMatches = recentMatches,
                 UpcomingMatches = upcomingMatches
             };

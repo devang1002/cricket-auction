@@ -1,25 +1,65 @@
-import React from 'react';
-import { AuctionResult, AuctionResultType } from '../../types';
+import React, { useEffect, useState } from 'react';
+import { AuctionResult } from '../../types';
 import { formatCurrency, formatPlayerType } from '../../utils/formatters';
 import { Modal } from '../common/Modal';
-import { Trophy, CheckCircle, XCircle } from 'lucide-react';
+import { Trophy, XCircle, FastForward, Pause, Play } from 'lucide-react';
 
 interface SoldCelebrationModalProps {
   soldResult: AuctionResult | null;
   unsoldResult: AuctionResult | null;
   onClose: () => void;
+  onAdvanceNext?: () => void;
+  autoAdvanceDelay?: number;
 }
 
 export const SoldCelebrationModal: React.FC<SoldCelebrationModalProps> = ({
   soldResult,
   unsoldResult,
-  onClose
+  onClose,
+  onAdvanceNext,
+  autoAdvanceDelay = 3
 }) => {
   const isSold = !!soldResult;
   const isUnsold = !!unsoldResult && !soldResult;
   const result = soldResult || unsoldResult;
 
+  const [countdown, setCountdown] = useState<number>(autoAdvanceDelay);
+  const [isPaused, setIsPaused] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (result) {
+      setCountdown(autoAdvanceDelay);
+      setIsPaused(false);
+    }
+  }, [result, autoAdvanceDelay]);
+
+  useEffect(() => {
+    if (!result || isPaused || countdown <= 0) return;
+
+    const timer = setTimeout(() => {
+      if (countdown === 1) {
+        if (onAdvanceNext) {
+          onAdvanceNext();
+        } else {
+          onClose();
+        }
+      } else {
+        setCountdown((c) => c - 1);
+      }
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, [result, isPaused, countdown, onAdvanceNext, onClose]);
+
   if (!result) return null;
+
+  const handleNextNow = () => {
+    if (onAdvanceNext) {
+      onAdvanceNext();
+    } else {
+      onClose();
+    }
+  };
 
   return (
     <Modal
@@ -80,11 +120,43 @@ export const SoldCelebrationModal: React.FC<SoldCelebrationModalProps> = ({
           </div>
         )}
 
+        {/* Auto-Advance Countdown Pill */}
+        <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
+          <div className="flex items-center space-x-2 text-xs">
+            <FastForward className="w-4 h-4 text-cyan-400" />
+            <span className="text-slate-300 font-medium">
+              {!isPaused ? (
+                <>Next player in queue in <span className="font-bold font-mono text-cyan-400 text-sm">{countdown}s</span></>
+              ) : (
+                <span className="text-amber-400 font-semibold">Auto-advance paused</span>
+              )}
+            </span>
+          </div>
+
+          <div className="flex items-center space-x-1.5">
+            <button
+              type="button"
+              onClick={() => setIsPaused(!isPaused)}
+              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition"
+              title={isPaused ? 'Resume countdown' : 'Pause countdown'}
+            >
+              {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+            </button>
+            <button
+              type="button"
+              onClick={handleNextNow}
+              className="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-black font-extrabold text-xs transition shadow-md shadow-cyan-500/20"
+            >
+              Next Now
+            </button>
+          </div>
+        </div>
+
         <button
           onClick={onClose}
-          className="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs uppercase tracking-wider transition"
+          className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs uppercase tracking-wider transition"
         >
-          Continue Live Auction
+          Close Celebration
         </button>
       </div>
     </Modal>

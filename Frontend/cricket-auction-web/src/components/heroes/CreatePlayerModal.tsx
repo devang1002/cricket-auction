@@ -8,7 +8,9 @@ import {
   X,
   Plus,
   CheckCircle2,
-  AlertCircle
+  AlertCircle,
+  Image,
+  Globe
 } from 'lucide-react';
 import { cricketApi } from '@/services/cricketHeroesApi';
 import { Player } from '@/types/cricketHeroes';
@@ -31,6 +33,8 @@ export const CreatePlayerModal: React.FC<CreatePlayerModalProps> = ({
   const [displayName, setDisplayName] = useState('');
   const [phone, setPhone] = useState('');
   const [city, setCity] = useState('');
+  const [profileImage, setProfileImage] = useState('');
+  const [nationality, setNationality] = useState('India');
   const [playingRole, setPlayingRole] = useState('Batsman');
   const [battingStyle, setBattingStyle] = useState('Right-hand bat');
   const [bowlingStyle, setBowlingStyle] = useState('Right-arm medium');
@@ -55,7 +59,8 @@ export const CreatePlayerModal: React.FC<CreatePlayerModalProps> = ({
         battingStyle: battingStyle,
         bowlingStyle: bowlingStyle,
         jerseyNumber: jerseyNumber ? Number(jerseyNumber) : null,
-        nationality: 'Indian',
+        nationality: nationality.trim() || 'India',
+        profileImage: profileImage.trim() || null,
         biography: city ? `Local grassroots cricketer from ${city}.` : 'Grassroots cricket hero.'
       });
 
@@ -154,6 +159,35 @@ export const CreatePlayerModal: React.FC<CreatePlayerModalProps> = ({
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   placeholder="e.g. Surat, Pune, Delhi"
+                  className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-purple-500 outline-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">Country / Nationality</label>
+              <div className="relative">
+                <Globe className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                <input
+                  type="text"
+                  value={nationality}
+                  onChange={(e) => setNationality(e.target.value)}
+                  placeholder="e.g. India, Australia, England"
+                  className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-purple-500 outline-none"
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">Profile Photo (Image URL)</label>
+              <div className="relative">
+                <Image className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+                <input
+                  type="url"
+                  value={profileImage}
+                  onChange={(e) => setProfileImage(e.target.value)}
+                  placeholder="https://... (Optional)"
                   className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-purple-500 outline-none"
                 />
               </div>

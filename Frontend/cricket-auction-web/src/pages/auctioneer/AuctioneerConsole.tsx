@@ -8,11 +8,14 @@ import { BidHistoryFeed } from '../../components/auction/BidHistoryFeed';
 import { UpcomingQueue } from '../../components/auction/UpcomingQueue';
 import { SoldCelebrationModal } from '../../components/auction/SoldCelebrationModal';
 import { biddingApi } from '../../api/biddingApi';
-import { Gavel, FastForward, Play, Pause, AlertCircle, RotateCcw } from 'lucide-react';
+import { Gavel, FastForward, Play, Pause, AlertCircle, RotateCcw, Trophy } from 'lucide-react';
 import { Modal } from '../../components/common/Modal';
 import { formatCurrency } from '../../utils/formatters';
+import { useNavigate } from 'react-router-dom';
+import { AuctionStatus } from '../../types';
 
 export const AuctioneerConsole: React.FC = () => {
+  const navigate = useNavigate();
   const {
     state,
     loadAuction,
@@ -77,6 +80,29 @@ export const AuctioneerConsole: React.FC = () => {
                 player={state.currentPlayer}
                 registration={state.currentRegistration}
               />
+            ) : (state.status as any) === 8 || (state.status as any) === 'Completed' || state.status === AuctionStatus.Completed ? (
+              <div className="glass-panel rounded-3xl p-10 text-center border border-emerald-500/40 bg-gradient-to-b from-slate-900/90 to-emerald-950/30 h-full flex flex-col items-center justify-center space-y-4 shadow-2xl">
+                <div className="w-20 h-20 rounded-full bg-emerald-500/20 border-2 border-emerald-400 flex items-center justify-center text-emerald-400 shadow-xl shadow-emerald-500/20 animate-bounce">
+                  <Trophy className="w-10 h-10" />
+                </div>
+                <div>
+                  <h3 className="text-2xl font-black text-white font-display tracking-tight">AUCTION CONCLUDED</h3>
+                  <p className="text-sm text-emerald-300 font-semibold mt-1">
+                    All queued players have been auctioned!
+                  </p>
+                  <p className="text-xs text-slate-400 max-w-md mt-2">
+                    The official bidding session has concluded. All sold players have been allocated to their franchise squads.
+                  </p>
+                </div>
+                <div className="flex items-center gap-3 pt-2">
+                  <button
+                    onClick={() => navigate('/dashboard')}
+                    className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs uppercase tracking-wider transition shadow-lg shadow-emerald-500/20"
+                  >
+                    View Overview Dashboard
+                  </button>
+                </div>
+              </div>
             ) : (
               <div className="glass-panel rounded-3xl p-12 text-center border border-slate-800 bg-slate-900/60 h-full flex flex-col items-center justify-center">
                 <Gavel className="w-16 h-16 text-slate-700 mb-4" />
@@ -163,6 +189,8 @@ export const AuctioneerConsole: React.FC = () => {
         soldResult={latestSoldResult}
         unsoldResult={latestUnsoldResult}
         onClose={clearCelebration}
+        onAdvanceNext={() => biddingApi.nextPlayer(1)}
+        autoAdvanceDelay={3}
       />
     </div>
   );

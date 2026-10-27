@@ -63,9 +63,10 @@ export default function FavoritesPage() {
   }
 
   const filtered = favorites.filter((player) => {
-    if (activeTab === 'batsmen') return player.playingRole.toLowerCase().includes('bat');
-    if (activeTab === 'bowlers') return player.playingRole.toLowerCase().includes('bowl');
-    if (activeTab === 'allrounders') return player.playingRole.toLowerCase().includes('all');
+    const r = (player.playingRole || '').toLowerCase();
+    if (activeTab === 'batsmen') return r.includes('bat');
+    if (activeTab === 'bowlers') return r.includes('bowl');
+    if (activeTab === 'allrounders') return r.includes('all');
     return true;
   });
 

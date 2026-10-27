@@ -81,8 +81,14 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
   const team2Logo = report?.team2Logo || innings1?.bowlingTeamLogo || innings2?.battingTeamLogo || scorecard?.match?.team2Logo;
 
   // Innings for each team
-  const t1Innings = report?.inningsSummaries?.find(i => i.battingTeamName.toLowerCase() === team1Name.toLowerCase() || i.battingTeamShortName.toLowerCase() === team1Short.toLowerCase()) || innings1;
-  const t2Innings = report?.inningsSummaries?.find(i => i.battingTeamName.toLowerCase() === team2Name.toLowerCase() || i.battingTeamShortName.toLowerCase() === team2Short.toLowerCase()) || innings2;
+  const t1Innings = report?.inningsSummaries?.find(i => 
+    (i.battingTeamName || '').toLowerCase() === (team1Name || '').toLowerCase() || 
+    Boolean(i.battingTeamShortName && team1Short && i.battingTeamShortName.toLowerCase() === team1Short.toLowerCase())
+  ) || innings1;
+  const t2Innings = report?.inningsSummaries?.find(i => 
+    (i.battingTeamName || '').toLowerCase() === (team2Name || '').toLowerCase() || 
+    Boolean(i.battingTeamShortName && team2Short && i.battingTeamShortName.toLowerCase() === team2Short.toLowerCase())
+  ) || innings2;
 
   const t1Runs = t1Innings?.totalRuns ?? (report?.team1Runs ?? 0);
   const t1Wkts = t1Innings?.wickets ?? (report?.team1Wickets ?? 0);
@@ -124,14 +130,14 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
 
   const isTeam1Winner = Boolean(
     winnerTeamName &&
-    (winnerTeamName.toLowerCase() === team1Name.toLowerCase() ||
-     winnerTeamName.toLowerCase() === team1Short.toLowerCase())
+    ((winnerTeamName || '').toLowerCase() === (team1Name || '').toLowerCase() ||
+     Boolean(team1Short && (winnerTeamName || '').toLowerCase() === team1Short.toLowerCase()))
   );
 
   const isTeam2Winner = Boolean(
     winnerTeamName &&
-    (winnerTeamName.toLowerCase() === team2Name.toLowerCase() ||
-     winnerTeamName.toLowerCase() === team2Short.toLowerCase())
+    ((winnerTeamName || '').toLowerCase() === (team2Name || '').toLowerCase() ||
+     Boolean(team2Short && (winnerTeamName || '').toLowerCase() === team2Short.toLowerCase()))
   );
 
   // Format overs cleanly (e.g. 21 -> 2.1 ov)

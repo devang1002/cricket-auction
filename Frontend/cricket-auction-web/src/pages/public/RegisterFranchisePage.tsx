@@ -313,9 +313,9 @@ export const RegisterFranchisePage: React.FC = () => {
       // Select user's team or the first team
       let targetTeam = list.find((t: any) => 
         (user?.teamId && t.id === user.teamId) || 
-        (user?.teamName && t.teamName?.toLowerCase() === user.teamName.toLowerCase()) ||
-        (user?.fullName && t.ownerName?.toLowerCase().includes(user.fullName.toLowerCase())) ||
-        (user?.email && t.ownerEmail?.toLowerCase() === user.email.toLowerCase())
+        (Boolean(user?.teamName && t.teamName) && (t.teamName || '').toLowerCase() === (user!.teamName || '').toLowerCase()) ||
+        (Boolean(user?.fullName && t.ownerName) && (t.ownerName || '').toLowerCase().includes((user!.fullName || '').toLowerCase())) ||
+        (Boolean(user?.email && t.ownerEmail) && (t.ownerEmail || '').toLowerCase() === (user!.email || '').toLowerCase())
       ) || list[0];
 
       if (targetTeam) {

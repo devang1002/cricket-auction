@@ -188,9 +188,13 @@ export interface Team {
   minDomesticPlayers: number;
   status: boolean;
   spentAmount: number;
-  playersBoughtCount: number;
-  foreignPlayersCount: number;
-  domesticPlayersCount: number;
+  playersBoughtCount?: number;
+  foreignPlayersCount?: number;
+  domesticPlayersCount?: number;
+  totalSquadCount?: number;
+  overseasCount?: number;
+  domesticCount?: number;
+  retainedCount?: number;
 }
 
 export interface TeamSquadMember {
@@ -201,6 +205,8 @@ export interface TeamSquadMember {
   playerImage?: string;
   profileImage?: string;
   playerType: PlayerType;
+  battingStyle?: BattingStyle | number;
+  bowlingStyle?: BowlingStyle | number;
   country: string;
   isOverseas: boolean;
   boughtPrice: number;

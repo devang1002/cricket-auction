@@ -326,18 +326,24 @@ export default function AdminTeams() {
                     <span className="px-2.5 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-[11px] font-black flex items-center gap-1 font-mono" title="Total squad size">
                       <Users className="w-3 h-3" /> {team.playersCount || 0}
                     </span>
-                    <span
-                      className={`px-2 py-1 rounded-full text-[10px] font-black flex items-center gap-1 font-mono border ${
-                        (team.playing11Ids?.length || 0) === 11
-                          ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
-                          : (team.playing11Ids?.length || 0) > 0
-                          ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
-                          : 'bg-slate-800/60 border-slate-700 text-slate-400'
-                      }`}
-                      title="Playing 11 Selected"
-                    >
-                      ⭐ {team.playing11Ids?.length || 0}/11
-                    </span>
+                    {(() => {
+                      const squadCount = team.playersCount || 0;
+                      const p11Count = squadCount > 0 ? (team.playing11Ids?.length || 0) : 0;
+                      return (
+                        <span
+                          className={`px-2 py-1 rounded-full text-[10px] font-black flex items-center gap-1 font-mono border ${
+                            p11Count === 11
+                              ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
+                              : p11Count > 0
+                              ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+                              : 'bg-slate-800/60 border-slate-700 text-slate-400'
+                          }`}
+                          title="Playing 11 Selected"
+                        >
+                          ⭐ {p11Count}/11
+                        </span>
+                      );
+                    })()}
                   </div>
                 </div>
 
@@ -354,7 +360,7 @@ export default function AdminTeams() {
                       <strong className="text-slate-300">Coach:</strong> {team.coach}
                     </div>
                   )}
-                  {team.captain && (
+                  {team.captain && (team.playersCount || 0) > 0 && (
                     <div className="text-amber-400 font-semibold flex items-center gap-1.5 truncate">
                       <Crown className="w-3.5 h-3.5 shrink-0" />
                       <span>Captain: <strong className="text-white">{team.captain}</strong></span>

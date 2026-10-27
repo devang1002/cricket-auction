@@ -287,6 +287,7 @@ export interface Match {
   matchDate: string;
   startTime?: string;
   status: string; // Upcoming, Live, Completed
+  tossWinnerId?: number | null;
   tossWinnerName?: string;
   tossDecision?: string;
   winnerTeamId?: number;
@@ -323,6 +324,9 @@ export interface LiveMatchState {
   runsNeeded?: number;
   ballsRemaining?: number;
   isCompleted?: boolean;
+  isAllOut?: boolean;
+  maxWickets?: number;
+  totalBattersCount?: number;
   striker?: BattingPerformance;
   nonStriker?: BattingPerformance;
   currentBowler?: BowlingPerformance;

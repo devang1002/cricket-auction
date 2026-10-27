@@ -129,9 +129,9 @@ export const SeasonManagement: React.FC = () => {
     if (!singlePlayerSearchTerm.trim()) return allMasterPlayers;
     const term = singlePlayerSearchTerm.trim().toLowerCase();
     return allMasterPlayers.filter(p =>
-      (p.displayName || `${p.firstName} ${p.lastName}`).toLowerCase().includes(term) ||
-      p.country?.toLowerCase().includes(term) ||
-      formatPlayerType(p.playerType).toLowerCase().includes(term)
+      (p.displayName || `${p.firstName || ''} ${p.lastName || ''}`.trim() || 'Player').toLowerCase().includes(term) ||
+      (p.country || '').toLowerCase().includes(term) ||
+      (formatPlayerType(p.playerType) || '').toLowerCase().includes(term)
     );
   }, [allMasterPlayers, singlePlayerSearchTerm]);
 
@@ -1551,9 +1551,9 @@ export const SeasonManagement: React.FC = () => {
                 if (!hubSearchTerm) return true;
                 const term = hubSearchTerm.toLowerCase();
                 return (
-                  reg.playerName?.toLowerCase().includes(term) ||
-                  reg.country?.toLowerCase().includes(term) ||
-                  reg.categoryName?.toLowerCase().includes(term)
+                  (reg.playerName || '').toLowerCase().includes(term) ||
+                  (reg.country || '').toLowerCase().includes(term) ||
+                  (reg.categoryName || '').toLowerCase().includes(term)
                 );
               });
 
@@ -2314,8 +2314,8 @@ export const SeasonManagement: React.FC = () => {
                 onClick={() => {
                   const filtered = unregisteredMasterPlayers.filter(p => 
                     !bulkSearchTerm || 
-                    (p.displayName || `${p.firstName} ${p.lastName}`).toLowerCase().includes(bulkSearchTerm.toLowerCase()) ||
-                    p.country?.toLowerCase().includes(bulkSearchTerm.toLowerCase())
+                    (p.displayName || `${p.firstName || ''} ${p.lastName || ''}`.trim() || 'Player').toLowerCase().includes(bulkSearchTerm.toLowerCase()) ||
+                    (p.country || '').toLowerCase().includes(bulkSearchTerm.toLowerCase())
                   );
                   if (bulkSelectedPlayerIds.length === filtered.length) {
                     setBulkSelectedPlayerIds([]);
@@ -2343,8 +2343,8 @@ export const SeasonManagement: React.FC = () => {
                 unregisteredMasterPlayers
                   .filter(p => 
                     !bulkSearchTerm || 
-                    (p.displayName || `${p.firstName} ${p.lastName}`).toLowerCase().includes(bulkSearchTerm.toLowerCase()) ||
-                    p.country?.toLowerCase().includes(bulkSearchTerm.toLowerCase())
+                    (p.displayName || `${p.firstName || ''} ${p.lastName || ''}`.trim() || 'Player').toLowerCase().includes(bulkSearchTerm.toLowerCase()) ||
+                    (p.country || '').toLowerCase().includes(bulkSearchTerm.toLowerCase())
                   )
                   .map((player) => {
                     const isChecked = bulkSelectedPlayerIds.includes(player.id);

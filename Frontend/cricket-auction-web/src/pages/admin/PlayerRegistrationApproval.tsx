@@ -32,9 +32,9 @@ export const PlayerRegistrationApproval: React.FC = () => {
     if (!modalPlayerSearch.trim()) return allPlayers;
     const term = modalPlayerSearch.trim().toLowerCase();
     return allPlayers.filter(p =>
-      (p.displayName || `${p.firstName} ${p.lastName}`).toLowerCase().includes(term) ||
-      p.country?.toLowerCase().includes(term) ||
-      formatPlayerType(p.playerType).toLowerCase().includes(term)
+      (p.displayName || `${p.firstName || ''} ${p.lastName || ''}`.trim() || 'Player').toLowerCase().includes(term) ||
+      (p.country || '').toLowerCase().includes(term) ||
+      (formatPlayerType(p.playerType) || '').toLowerCase().includes(term)
     );
   }, [allPlayers, modalPlayerSearch]);
 
@@ -395,9 +395,9 @@ export const PlayerRegistrationApproval: React.FC = () => {
     if (!searchTerm) return true;
     const term = searchTerm.toLowerCase();
     return (
-      reg.playerName?.toLowerCase().includes(term) ||
-      reg.country?.toLowerCase().includes(term) ||
-      reg.categoryName?.toLowerCase().includes(term)
+      (reg.playerName || '').toLowerCase().includes(term) ||
+      (reg.country || '').toLowerCase().includes(term) ||
+      (reg.categoryName || '').toLowerCase().includes(term)
     );
   });
 

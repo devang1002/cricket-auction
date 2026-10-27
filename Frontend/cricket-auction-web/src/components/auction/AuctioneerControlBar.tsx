@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { AuctionStatus, LiveAuctionState, PlayerType, AuctionQueueItem, PlayerAuctionStatus } from '../../types';
 import { formatCurrency, formatPlayerType } from '../../utils/formatters';
 import { biddingApi } from '../../api/biddingApi';
@@ -50,6 +50,60 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
   const [timerModalOpen, setTimerModalOpen] = useState<boolean>(false);
   const [customTimerInput, setCustomTimerInput] = useState<string>('20');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Auto-advance after SOLD or UNSOLD
+  const [autoAdvanceCountdown, setAutoAdvanceCountdown] = useState<number | null>(null);
+  const [autoAdvanceEnabled, setAutoAdvanceEnabled] = useState<boolean>(() => {
+    const saved = localStorage.getItem('cricket_auction_auto_advance');
+    return saved !== null ? saved === 'true' : true;
+  });
+  const [autoAdvanceDelay, setAutoAdvanceDelay] = useState<number>(() => {
+    const saved = localStorage.getItem('cricket_auction_auto_advance_seconds');
+    return saved ? Number(saved) : 3;
+  });
+  const autoAdvanceIntervalRef = useRef<any>(null);
+
+  const cancelAutoAdvance = () => {
+    if (autoAdvanceIntervalRef.current) {
+      clearInterval(autoAdvanceIntervalRef.current);
+      autoAdvanceIntervalRef.current = null;
+    }
+    setAutoAdvanceCountdown(null);
+  };
+
+  const triggerNextNow = async () => {
+    cancelAutoAdvance();
+    await executeAction('NEXT_PLAYER', () => biddingApi.nextPlayer(auctionId));
+  };
+
+  const startAutoAdvance = () => {
+    if (!autoAdvanceEnabled) return;
+    cancelAutoAdvance();
+    let current = autoAdvanceDelay;
+    setAutoAdvanceCountdown(current);
+
+    autoAdvanceIntervalRef.current = setInterval(async () => {
+      current -= 1;
+      if (current <= 0) {
+        cancelAutoAdvance();
+        try {
+          await executeAction('NEXT_PLAYER', () => biddingApi.nextPlayer(auctionId));
+        } catch (e) {
+          console.error('Auto-advance failed', e);
+        }
+      } else {
+        setAutoAdvanceCountdown(current);
+      }
+    }, 1000);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (autoAdvanceIntervalRef.current) {
+        clearInterval(autoAdvanceIntervalRef.current);
+      }
+    };
+  }, []);
 
   // Spotlight Specific Player Modal State
   const [spotlightModalOpen, setSpotlightModalOpen] = useState(false);
@@ -162,8 +216,19 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
     try {
       await actionFn();
       await onRefresh();
+      if (actionName === 'SOLD' || actionName === 'UNSOLD') {
+        startAutoAdvance();
+      }
     } catch (err: any) {
-      setErrorMsg(err.message || `Failed to execute ${actionName}`);
+      const msg = err.message || `Failed to execute ${actionName}`;
+      if (msg.toLowerCase().includes('no more queued') || msg.toLowerCase().includes('no queued players')) {
+        try {
+          await biddingApi.completeAuction(auctionId);
+          await onRefresh();
+          return;
+        } catch {}
+      }
+      setErrorMsg(msg);
     } finally {
       setLoadingAction(null);
     }
@@ -183,6 +248,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
     await executeAction('TIMER', () => biddingApi.updateTimer(auctionId, seconds, false));
   };
 
+  const isCompleted = state.status === AuctionStatus.Completed || (state.status as any) === 8 || (state.status as any) === 'Completed';
   const isLive = state.status === AuctionStatus.Live;
   const isPaused = state.status === AuctionStatus.Paused;
   const hasPlayer = !!state.currentPlayer;
@@ -202,7 +268,9 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
               Official Auctioneer Console
             </div>
             <div className="text-[10px] text-slate-400 font-mono">
-              Status: <span className="text-amber-400 font-bold">{AuctionStatus[state.status]}</span>
+              Status: <span className={isCompleted ? "text-emerald-400 font-extrabold" : "text-amber-400 font-bold"}>
+                {isCompleted ? 'COMPLETED' : AuctionStatus[state.status]}
+              </span>
             </div>
           </div>
         </div>
@@ -217,37 +285,71 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
 
         {/* Action Buttons Bar */}
         <div className="flex items-center flex-wrap gap-2">
-          {/* Start / Pause / Resume */}
-          {state.status !== AuctionStatus.Live ? (
-            <button
-              onClick={() => executeAction('START', () => isPaused ? biddingApi.resumeAuction(auctionId) : biddingApi.startAuction(auctionId))}
-              disabled={!!loadingAction}
-              className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs flex items-center space-x-1.5 transition shadow-lg shadow-emerald-500/25"
-            >
-              <Play className="w-4 h-4 fill-current" />
-              <span>{isPaused ? 'RESUME AUCTION' : 'START AUCTION'}</span>
-            </button>
-          ) : (
-            <button
-              onClick={() => executeAction('PAUSE', () => biddingApi.pauseAuction(auctionId))}
-              disabled={!!loadingAction}
-              className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs flex items-center space-x-1.5 transition shadow-md shadow-amber-500/20"
-            >
-              <Pause className="w-3.5 h-3.5 fill-current" />
-              <span>PAUSE</span>
-            </button>
+          {/* Auto-Advance Active Countdown Indicator */}
+          {autoAdvanceCountdown !== null && !isCompleted && (
+            <div className="flex items-center space-x-2 px-3 py-1.5 rounded-xl bg-cyan-500/20 border border-cyan-500/50 text-cyan-300 text-xs font-bold animate-pulse">
+              <FastForward className="w-3.5 h-3.5 text-cyan-400 animate-spin" />
+              <span>Next in queue in {autoAdvanceCountdown}s...</span>
+              <button
+                type="button"
+                onClick={triggerNextNow}
+                className="px-2 py-0.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-black text-[10px] font-black uppercase tracking-wider transition"
+              >
+                Advance Now
+              </button>
+              <button
+                type="button"
+                onClick={cancelAutoAdvance}
+                className="px-1.5 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] transition"
+                title="Cancel auto-advance"
+              >
+                ✕
+              </button>
+            </div>
           )}
 
-          {/* Next Player in Queue */}
-          <button
-            onClick={() => executeAction('NEXT_PLAYER', () => biddingApi.nextPlayer(auctionId))}
-            disabled={!!loadingAction}
-            className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-slate-500 text-white font-bold text-xs flex items-center space-x-1.5 transition"
-            title="Bring next player in scheduled queue"
-          >
-            <FastForward className="w-3.5 h-3.5 text-cyan-400" />
-            <span>NEXT IN QUEUE</span>
-          </button>
+          {/* Completed State Indicator */}
+          {isCompleted ? (
+            <div className="flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-extrabold text-xs">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              <span>AUCTION CONCLUDED (All Players Completed)</span>
+            </div>
+          ) : (
+            <>
+              {/* Start / Pause / Resume */}
+              {state.status !== AuctionStatus.Live ? (
+                <button
+                  onClick={() => executeAction('START', () => isPaused ? biddingApi.resumeAuction(auctionId) : biddingApi.startAuction(auctionId))}
+                  disabled={!!loadingAction}
+                  className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs flex items-center space-x-1.5 transition shadow-lg shadow-emerald-500/25"
+                >
+                  <Play className="w-4 h-4 fill-current" />
+                  <span>{isPaused ? 'RESUME AUCTION' : 'START AUCTION'}</span>
+                </button>
+              ) : (
+                <button
+                  onClick={() => executeAction('PAUSE', () => biddingApi.pauseAuction(auctionId))}
+                  disabled={!!loadingAction}
+                  className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs flex items-center space-x-1.5 transition shadow-md shadow-amber-500/20"
+                >
+                  <Pause className="w-3.5 h-3.5 fill-current" />
+                  <span>PAUSE</span>
+                </button>
+              )}
+
+              {/* Next Player in Queue */}
+              <button
+                onClick={() => {
+                  cancelAutoAdvance();
+                  executeAction('NEXT_PLAYER', () => biddingApi.nextPlayer(auctionId));
+                }}
+                disabled={!!loadingAction}
+                className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-slate-500 text-white font-bold text-xs flex items-center space-x-1.5 transition"
+                title="Bring next player in scheduled queue"
+              >
+                <FastForward className="w-3.5 h-3.5 text-cyan-400" />
+                <span>NEXT IN QUEUE</span>
+              </button>
 
           {/* Spotlight Specific Player */}
           <button
@@ -393,8 +495,10 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
               </button>
             </>
           )}
-        </div>
-      </div>
+        </>
+      )}
+    </div>
+  </div>
 
       {/* Modern Full-Screen Centered Spotlight Modal */}
       <Modal
@@ -943,7 +1047,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
             </div>
           </div>
 
-          {/* Auto Advance Rule */}
+          {/* Auto Advance on Timer Expiry Rule */}
           <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between">
             <div>
               <div className="font-bold text-white text-xs">
@@ -965,6 +1069,58 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
             >
               {autoAdvanceOnExpire ? 'AUTO-PASS: ON' : 'AUTO-PASS: OFF'}
             </button>
+          </div>
+
+          {/* Auto Advance After SOLD / UNSOLD */}
+          <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <div className="font-bold text-white text-xs">
+                  Auto-Advance After Player SOLD / UNSOLD
+                </div>
+                <p className="text-slate-400 text-[11px] mt-0.5">
+                  Automatically brings the next queued player to the stage after a player is marked SOLD or UNSOLD.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const nextVal = !autoAdvanceEnabled;
+                  setAutoAdvanceEnabled(nextVal);
+                  localStorage.setItem('cricket_auction_auto_advance', String(nextVal));
+                }}
+                className={`px-3 py-1.5 rounded-xl font-mono font-bold text-xs border transition ${
+                  autoAdvanceEnabled
+                    ? 'bg-cyan-500/20 border-cyan-500/50 text-cyan-300'
+                    : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+                }`}
+              >
+                {autoAdvanceEnabled ? 'AUTO-ADVANCE: ON' : 'AUTO-ADVANCE: OFF'}
+              </button>
+            </div>
+
+            {autoAdvanceEnabled && (
+              <div className="flex items-center space-x-2 pt-2 border-t border-slate-800/80">
+                <span className="text-[11px] text-slate-400 font-mono">Transition Delay:</span>
+                {[1, 2, 3, 5].map((sec) => (
+                  <button
+                    key={sec}
+                    type="button"
+                    onClick={() => {
+                      setAutoAdvanceDelay(sec);
+                      localStorage.setItem('cricket_auction_auto_advance_seconds', String(sec));
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold border transition ${
+                      autoAdvanceDelay === sec
+                        ? 'bg-cyan-500 text-black border-cyan-400 shadow-sm'
+                        : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500'
+                    }`}
+                  >
+                    {sec}s
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </Modal>

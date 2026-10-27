@@ -38,7 +38,10 @@ export const TournamentsPage: React.FC = () => {
 
   const filteredTournaments = tournaments.filter((t) => {
     if (formatFilter === 'ALL') return true;
-    return t.format?.toLowerCase() === formatFilter.toLowerCase() || t.tournamentType?.toLowerCase().includes(formatFilter.toLowerCase());
+    const fmtLower = (formatFilter || '').toLowerCase();
+    const tFormat = (t.format || '').toLowerCase();
+    const tType = (t.tournamentType || '').toLowerCase();
+    return tFormat === fmtLower || tType.includes(fmtLower);
   });
 
   return (
