@@ -397,7 +397,7 @@ export const TeamsGallery: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {teams.map((team) => {
             const teamSquad = allSquads[team.id] || [];
-            const isMyTeam = user?.teamId === team.id || (user?.teamName && user.teamName.toLowerCase() === team.teamName.toLowerCase());
+            const isMyTeam = user?.teamId === team.id || (Boolean(user?.teamName && team.teamName) && (user!.teamName || '').toLowerCase() === (team.teamName || '').toLowerCase());
             const userCanManage = canManageTeam(team);
 
             return (
@@ -420,7 +420,7 @@ export const TeamsGallery: React.FC = () => {
                       className="px-3 py-1 rounded-xl text-xs font-black text-black font-mono shadow-lg"
                       style={{ backgroundColor: team.primaryColor || '#f59e0b' }}
                     >
-                      {team.shortCode || team.teamName.slice(0, 3)}
+                      {team.shortCode || (team.teamName || 'TM').slice(0, 3)}
                     </span>
                     {isMyTeam ? (
                       <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono text-[10px] font-bold">
@@ -566,7 +566,7 @@ export const TeamsGallery: React.FC = () => {
             {filteredTeams.map((team) => {
               const fullSquad = allSquads[team.id] || [];
               const filteredSquad = playerSearch
-                ? fullSquad.filter(p => p.playerName.toLowerCase().includes(playerSearch.toLowerCase()) || p.country?.toLowerCase().includes(playerSearch.toLowerCase()))
+                ? fullSquad.filter(p => (p.playerName || '').toLowerCase().includes(playerSearch.toLowerCase()) || (p.country || '').toLowerCase().includes(playerSearch.toLowerCase()))
                 : fullSquad;
               const userCanManage = canManageTeam(team);
 
@@ -579,7 +579,7 @@ export const TeamsGallery: React.FC = () => {
                         className="w-10 h-10 rounded-xl flex items-center justify-center font-black text-xs text-black font-mono shadow-md"
                         style={{ backgroundColor: team.primaryColor || '#f59e0b' }}
                       >
-                        {team.shortCode || team.teamName.slice(0, 3)}
+                        {team.shortCode || (team.teamName || 'TM').slice(0, 3)}
                       </div>
                       <div>
                         <h3 className="text-lg font-black text-white font-display">{team.teamName}</h3>

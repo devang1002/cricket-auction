@@ -323,6 +323,9 @@ export interface LiveMatchState {
   runsNeeded?: number;
   ballsRemaining?: number;
   isCompleted?: boolean;
+  isAllOut?: boolean;
+  maxWickets?: number;
+  totalBattersCount?: number;
   striker?: BattingPerformance;
   nonStriker?: BattingPerformance;
   currentBowler?: BowlingPerformance;

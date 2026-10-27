@@ -29,8 +29,11 @@ namespace CricketAuction.Application.DTOs.Team
         public bool Status { get; set; }
 
         public int TotalSquadCount { get; set; }
+        public int PlayersBoughtCount => TotalSquadCount;
         public int OverseasCount { get; set; }
+        public int ForeignPlayersCount => OverseasCount;
         public int DomesticCount { get; set; }
+        public int DomesticPlayersCount => DomesticCount;
         public int RetainedCount { get; set; }
         public decimal AveragePlayerCost { get; set; }
         public decimal HighestPurchase { get; set; }

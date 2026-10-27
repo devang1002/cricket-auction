@@ -47,9 +47,10 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
     }
   };
 
-  const getRoleIcon = (role: string) => {
-    if (role.toLowerCase().includes('bat')) return <Zap className="w-3.5 h-3.5 text-amber-400" />;
-    if (role.toLowerCase().includes('bowl')) return <Shield className="w-3.5 h-3.5 text-teal-400" />;
+  const getRoleIcon = (role?: string | null) => {
+    const r = (role || '').toLowerCase();
+    if (r.includes('bat')) return <Zap className="w-3.5 h-3.5 text-amber-400" />;
+    if (r.includes('bowl')) return <Shield className="w-3.5 h-3.5 text-teal-400" />;
     return <Trophy className="w-3.5 h-3.5 text-emerald-400" />;
   };
 
@@ -87,7 +88,7 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
           <div className="w-32 h-32 rounded-2xl overflow-hidden bg-slate-950 p-1 border border-slate-800 shadow-inner group-hover:scale-105 transition-transform duration-300">
             <img
               src={player.profileImage || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300'}
-              alt={player.fullName}
+              alt={player.fullName || player.displayName || 'Player'}
               className="w-full h-full object-cover rounded-xl"
               onError={(e) => {
                 (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=300';
@@ -105,7 +106,7 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
         <div className="text-center mt-3">
           <Link to={`/players/${player.id}`} className="hover:underline">
             <h3 className="text-lg font-bold text-white group-hover:text-teal-400 transition-colors line-clamp-1">
-              {player.fullName}
+              {player.fullName || player.displayName || 'Player'}
             </h3>
           </Link>
 
@@ -113,11 +114,11 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
             {player.countryFlagImage && (
               <img src={player.countryFlagImage} alt="" className="w-4 h-3 rounded-sm object-cover" />
             )}
-            <span className="font-semibold text-slate-300">{player.countryName || player.nationality}</span>
+            <span className="font-semibold text-slate-300">{player.countryName || player.nationality || 'Unspecified'}</span>
             <span>•</span>
             <span className="flex items-center gap-1 text-slate-300 font-medium">
               {getRoleIcon(player.playingRole)}
-              {player.playingRole}
+              {player.playingRole || 'Player'}
             </span>
           </div>
         </div>
@@ -127,15 +128,15 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
       <div className="px-5 py-3 bg-slate-950/60 border-t border-slate-800 grid grid-cols-3 gap-2 text-center text-xs font-mono">
         <div className="p-2 rounded-lg bg-slate-950 border border-slate-800/80 shadow-xs">
           <span className="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold font-mono">Runs</span>
-          <span className="text-sm font-extrabold text-white font-mono">{player.totalRuns.toLocaleString()}</span>
+          <span className="text-sm font-extrabold text-white font-mono">{(player.totalRuns ?? 0).toLocaleString()}</span>
         </div>
         <div className="p-2 rounded-lg bg-slate-950 border border-slate-800/80 shadow-xs">
           <span className="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold font-mono">100s / 50s</span>
-          <span className="text-sm font-extrabold text-amber-400 font-mono">{player.totalHundreds} / {player.totalFifties}</span>
+          <span className="text-sm font-extrabold text-amber-400 font-mono">{(player.totalHundreds ?? 0)} / {(player.totalFifties ?? 0)}</span>
         </div>
         <div className="p-2 rounded-lg bg-slate-950 border border-slate-800/80 shadow-xs">
           <span className="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold font-mono">Wickets</span>
-          <span className="text-sm font-extrabold text-teal-400 font-mono">{player.totalWickets}</span>
+          <span className="text-sm font-extrabold text-teal-400 font-mono">{player.totalWickets ?? 0}</span>
         </div>
       </div>
 

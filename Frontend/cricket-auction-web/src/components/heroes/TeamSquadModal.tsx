@@ -422,10 +422,11 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
   // Filter existing squad (hide inactive players)
   const filteredSquad = squad.filter((p) => {
     if (p.isActive === false) return false;
+    const qLower = (searchQuery || '').toLowerCase();
     const matchesSearch =
-      p.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      p.displayName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (p.playingRole && p.playingRole.toLowerCase().includes(searchQuery.toLowerCase()));
+      (p.fullName || '').toLowerCase().includes(qLower) ||
+      (p.displayName || '').toLowerCase().includes(qLower) ||
+      Boolean(p.playingRole && p.playingRole.toLowerCase().includes(qLower));
     const matchesRole =
       roleFilter === 'ALL' ||
       (roleFilter === 'Playing 11' ? playing11Ids.includes(p.id) : p.playingRole === roleFilter);
@@ -435,12 +436,15 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
   // Filter available players for Quick Add (only active players not already in this squad)
   const currentSquadIds = new Set(squad.map((p) => p.id));
   const availableToAdd = allPlayers.filter(
-    (p) =>
-      p.isActive !== false &&
-      !currentSquadIds.has(p.id) &&
-      (p.fullName.toLowerCase().includes(playerSearch.toLowerCase()) ||
-        p.displayName.toLowerCase().includes(playerSearch.toLowerCase()) ||
-        p.playingRole.toLowerCase().includes(playerSearch.toLowerCase()))
+    (p) => {
+      if (p.isActive === false || currentSquadIds.has(p.id)) return false;
+      const pSearchLower = (playerSearch || '').toLowerCase();
+      return (
+        (p.fullName || '').toLowerCase().includes(pSearchLower) ||
+        (p.displayName || '').toLowerCase().includes(pSearchLower) ||
+        Boolean(p.playingRole && p.playingRole.toLowerCase().includes(pSearchLower))
+      );
+    }
   );
 
   return (
@@ -477,7 +481,7 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
                 <span><strong>Home:</strong> {team?.homeGround || 'N/A'}</span>
                 <span>•</span>
                 <span><strong>Coach:</strong> {team?.coach || 'N/A'}</span>
-                {team?.captain && (
+                {team?.captain && squad.length > 0 && (
                   <>
                     <span>•</span>
                     <span className="text-amber-400 font-bold flex items-center gap-1">

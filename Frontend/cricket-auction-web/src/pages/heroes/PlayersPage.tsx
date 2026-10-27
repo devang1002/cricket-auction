@@ -1,13 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Trophy, Filter, ArrowUpDown } from 'lucide-react';
+import { Search, Trophy, Filter, ArrowUpDown, Plus, UserPlus, CheckCircle2 } from 'lucide-react';
 import { cricketApi } from '@/services/cricketHeroesApi';
 import { Player, Country } from '@/types/cricketHeroes';
 import { PlayerCard } from '@/components/heroes/PlayerCard';
+import { CreatePlayerModal } from '@/components/heroes/CreatePlayerModal';
 
 export const PlayersPage: React.FC = () => {
   const [players, setPlayers] = useState<Player[]>([]);
   const [countries, setCountries] = useState<Country[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+
+  // Add Player Modal & Notification
+  const [showCreatePlayer, setShowCreatePlayer] = useState<boolean>(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Filters & Pagination
   const [search, setSearch] = useState<string>('');
@@ -82,22 +87,50 @@ export const PlayersPage: React.FC = () => {
           </p>
         </div>
 
-        {/* Sort dropdown */}
-        <div className="flex items-center gap-2">
-          <ArrowUpDown className="w-4 h-4 text-emerald-400" />
-          <span className="text-xs text-slate-400 font-semibold">Sort By:</span>
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            className="bg-slate-900 border border-slate-700 text-white text-xs font-bold rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500 cursor-pointer shadow-md"
+        {/* Action Controls: Add New Player + Sort dropdown */}
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setShowCreatePlayer(true)}
+            className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs rounded-xl shadow-lg shadow-emerald-500/25 active:scale-95 transition-all cursor-pointer"
           >
-            <option value="heroscore" className="bg-slate-950 text-white">Hero Score (Highest)</option>
-            <option value="runs" className="bg-slate-950 text-white">Career Runs (Most)</option>
-            <option value="wickets" className="bg-slate-950 text-white">Career Wickets (Most)</option>
-            <option value="name" className="bg-slate-950 text-white">Name (A–Z)</option>
-          </select>
+            <UserPlus className="w-4 h-4 stroke-[2.5]" />
+            <span>Add New Player</span>
+          </button>
+
+          <div className="flex items-center gap-2">
+            <ArrowUpDown className="w-4 h-4 text-emerald-400" />
+            <span className="text-xs text-slate-400 font-semibold">Sort By:</span>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="bg-slate-900 border border-slate-700 text-white text-xs font-bold rounded-xl px-3 py-2.5 focus:outline-none focus:border-emerald-500 cursor-pointer shadow-md"
+            >
+              <option value="heroscore" className="bg-slate-950 text-white">Hero Score (Highest)</option>
+              <option value="runs" className="bg-slate-950 text-white">Career Runs (Most)</option>
+              <option value="wickets" className="bg-slate-950 text-white">Career Wickets (Most)</option>
+              <option value="name" className="bg-slate-950 text-white">Name (A–Z)</option>
+            </select>
+          </div>
         </div>
       </div>
+
+      {/* Success Notification */}
+      {toastMessage && (
+        <div className="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs flex items-center justify-between gap-2 shadow-lg animate-in fade-in slide-in-from-top-2">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            <span className="font-semibold">{toastMessage}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setToastMessage(null)}
+            className="text-emerald-400 hover:text-white font-bold text-xs cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Filter Bar */}
       <div className="p-4 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
@@ -167,10 +200,20 @@ export const PlayersPage: React.FC = () => {
           <p className="text-xs text-slate-400 font-mono">Loading players from database...</p>
         </div>
       ) : players.length === 0 ? (
-        <div className="py-20 text-center rounded-2xl glass-panel bg-slate-900/60 border border-slate-800 shadow-xl">
-          <Trophy className="w-10 h-10 text-slate-600 mx-auto mb-3" />
+        <div className="py-20 text-center rounded-2xl glass-panel bg-slate-900/60 border border-slate-800 shadow-xl space-y-3">
+          <Trophy className="w-10 h-10 text-slate-600 mx-auto" />
           <h3 className="text-base font-bold text-white">No players found</h3>
-          <p className="text-xs text-slate-400 mt-1">Try relaxing your search or filters.</p>
+          <p className="text-xs text-slate-400">Try relaxing your search or filters, or register a new hero.</p>
+          <div>
+            <button
+              type="button"
+              onClick={() => setShowCreatePlayer(true)}
+              className="mt-2 inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-bold text-xs rounded-xl shadow-md hover:from-emerald-400 hover:to-teal-400 transition cursor-pointer"
+            >
+              <Plus className="w-4 h-4 stroke-[3]" />
+              <span>Add New Player</span>
+            </button>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
@@ -208,6 +251,17 @@ export const PlayersPage: React.FC = () => {
         </div>
       )}
 
+      {/* Register New Player Modal */}
+      <CreatePlayerModal
+        isOpen={showCreatePlayer}
+        onClose={() => setShowCreatePlayer(false)}
+        onCreated={(newPlayer) => {
+          setShowCreatePlayer(false);
+          setToastMessage(`Player "${newPlayer.displayName || newPlayer.fullName}" was successfully registered!`);
+          setTimeout(() => setToastMessage(null), 5000);
+          fetchPlayers();
+        }}
+      />
     </div>
   );
 };

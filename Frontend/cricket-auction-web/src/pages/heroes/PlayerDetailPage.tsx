@@ -276,19 +276,19 @@ export const PlayerDetailPage: React.FC = () => {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               <div className="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 text-center">
                 <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Runs</span>
-                <span className="block text-3xl font-black text-white mt-1">{player.totalRuns.toLocaleString()}</span>
+                <span className="block text-3xl font-black text-white mt-1">{(player.totalRuns ?? 0).toLocaleString()}</span>
               </div>
               <div className="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 text-center">
                 <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Centuries (100s)</span>
-                <span className="block text-3xl font-black text-amber-400 mt-1">{player.totalHundreds}</span>
+                <span className="block text-3xl font-black text-amber-400 mt-1">{player.totalHundreds ?? 0}</span>
               </div>
               <div className="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 text-center">
                 <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Fifties (50s)</span>
-                <span className="block text-3xl font-black text-emerald-400 mt-1">{player.totalFifties}</span>
+                <span className="block text-3xl font-black text-emerald-400 mt-1">{player.totalFifties ?? 0}</span>
               </div>
               <div className="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 text-center">
                 <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Wickets</span>
-                <span className="block text-3xl font-black text-blue-400 mt-1">{player.totalWickets}</span>
+                <span className="block text-3xl font-black text-blue-400 mt-1">{player.totalWickets ?? 0}</span>
               </div>
             </div>
 
@@ -313,18 +313,18 @@ export const PlayerDetailPage: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/60 font-semibold text-slate-200">
-                    {player.careerStats.map((stat) => (
+                    {(player.careerStats || []).map((stat) => (
                       <tr key={stat.id} className="hover:bg-slate-800/40">
                         <td className="p-3 font-bold text-emerald-400">{stat.format}</td>
-                        <td className="p-3">{stat.matches}</td>
-                        <td className="p-3">{stat.innings}</td>
-                        <td className="p-3 font-bold text-white">{stat.runs}</td>
-                        <td className="p-3">{stat.highestScore}</td>
-                        <td className="p-3 text-amber-400">{stat.battingAverage.toFixed(2)}</td>
-                        <td className="p-3">{stat.battingStrikeRate.toFixed(2)}</td>
-                        <td className="p-3 font-bold text-amber-400">{stat.hundreds}</td>
-                        <td className="p-3">{stat.fifties}</td>
-                        <td className="p-3 font-bold text-blue-400">{stat.wickets}</td>
+                        <td className="p-3">{stat.matches ?? 0}</td>
+                        <td className="p-3">{stat.innings ?? 0}</td>
+                        <td className="p-3 font-bold text-white">{stat.runs ?? 0}</td>
+                        <td className="p-3">{stat.highestScore ?? 0}</td>
+                        <td className="p-3 text-amber-400">{(stat.battingAverage ?? 0).toFixed(2)}</td>
+                        <td className="p-3">{(stat.battingStrikeRate ?? 0).toFixed(2)}</td>
+                        <td className="p-3 font-bold text-amber-400">{stat.hundreds ?? 0}</td>
+                        <td className="p-3">{stat.fifties ?? 0}</td>
+                        <td className="p-3 font-bold text-blue-400">{stat.wickets ?? 0}</td>
                         <td className="p-3">{stat.bestBowlingMatch || '-'}</td>
                       </tr>
                     ))}
@@ -359,21 +359,21 @@ export const PlayerDetailPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/60 font-semibold text-slate-200">
-                  {player.careerStats.map((stat) => (
+                  {(player.careerStats || []).map((stat) => (
                     <tr key={stat.id} className="hover:bg-slate-800/40">
                       <td className="p-3 font-bold text-emerald-400">{stat.format}</td>
-                      <td className="p-3">{stat.matches}</td>
-                      <td className="p-3">{stat.innings}</td>
-                      <td className="p-3 text-slate-400">{stat.notOuts}</td>
-                      <td className="p-3 font-bold text-white text-sm">{stat.runs.toLocaleString()}</td>
-                      <td className="p-3 font-bold">{stat.highestScore}</td>
-                      <td className="p-3 text-amber-400 font-bold">{stat.battingAverage.toFixed(2)}</td>
-                      <td className="p-3 text-slate-400">{stat.ballsFaced.toLocaleString()}</td>
-                      <td className="p-3 font-bold text-emerald-400">{stat.battingStrikeRate.toFixed(2)}</td>
-                      <td className="p-3 font-bold text-amber-400">{stat.hundreds}</td>
-                      <td className="p-3">{stat.fifties}</td>
-                      <td className="p-3">{stat.fours}</td>
-                      <td className="p-3 text-blue-400 font-bold">{stat.sixes}</td>
+                      <td className="p-3">{stat.matches ?? 0}</td>
+                      <td className="p-3">{stat.innings ?? 0}</td>
+                      <td className="p-3 text-slate-400">{stat.notOuts ?? 0}</td>
+                      <td className="p-3 font-bold text-white text-sm">{(stat.runs ?? 0).toLocaleString()}</td>
+                      <td className="p-3 font-bold">{stat.highestScore ?? 0}</td>
+                      <td className="p-3 text-amber-400 font-bold">{(stat.battingAverage ?? 0).toFixed(2)}</td>
+                      <td className="p-3 text-slate-400">{(stat.ballsFaced ?? 0).toLocaleString()}</td>
+                      <td className="p-3 font-bold text-emerald-400">{(stat.battingStrikeRate ?? 0).toFixed(2)}</td>
+                      <td className="p-3 font-bold text-amber-400">{stat.hundreds ?? 0}</td>
+                      <td className="p-3">{stat.fifties ?? 0}</td>
+                      <td className="p-3">{stat.fours ?? 0}</td>
+                      <td className="p-3 text-blue-400 font-bold">{stat.sixes ?? 0}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -406,21 +406,21 @@ export const PlayerDetailPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/60 font-semibold text-slate-200">
-                  {player.careerStats.map((stat) => (
+                  {(player.careerStats || []).map((stat) => (
                     <tr key={stat.id} className="hover:bg-slate-800/40">
                       <td className="p-3 font-bold text-emerald-400">{stat.format}</td>
-                      <td className="p-3">{stat.matches}</td>
-                      <td className="p-3">{stat.bowlingInnings || stat.innings}</td>
-                      <td className="p-3">{stat.oversBowled}</td>
-                      <td className="p-3">{stat.maidens}</td>
-                      <td className="p-3">{stat.runsConceded}</td>
-                      <td className="p-3 font-bold text-blue-400 text-sm">{stat.wickets}</td>
+                      <td className="p-3">{stat.matches ?? 0}</td>
+                      <td className="p-3">{stat.bowlingInnings || stat.innings || 0}</td>
+                      <td className="p-3">{stat.oversBowled ?? 0}</td>
+                      <td className="p-3">{stat.maidens ?? 0}</td>
+                      <td className="p-3">{stat.runsConceded ?? 0}</td>
+                      <td className="p-3 font-bold text-blue-400 text-sm">{stat.wickets ?? 0}</td>
                       <td className="p-3 font-bold">{stat.bestBowlingMatch || '-'}</td>
-                      <td className="p-3 text-amber-400 font-bold">{stat.bowlingAverage.toFixed(2)}</td>
-                      <td className="p-3 text-emerald-400 font-bold">{stat.economyRate.toFixed(2)}</td>
-                      <td className="p-3">{stat.bowlingStrikeRate.toFixed(2)}</td>
-                      <td className="p-3 font-bold text-purple-400">{stat.fiveWickets}</td>
-                      <td className="p-3">{stat.tenWickets}</td>
+                      <td className="p-3 text-amber-400 font-bold">{(stat.bowlingAverage ?? 0).toFixed(2)}</td>
+                      <td className="p-3 text-emerald-400 font-bold">{(stat.economyRate ?? 0).toFixed(2)}</td>
+                      <td className="p-3">{(stat.bowlingStrikeRate ?? 0).toFixed(2)}</td>
+                      <td className="p-3 font-bold text-purple-400">{stat.fiveWickets ?? 0}</td>
+                      <td className="p-3">{stat.tenWickets ?? 0}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -435,37 +435,37 @@ export const PlayerDetailPage: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
                 <span className="text-xs font-semibold text-slate-400 uppercase">Performance Score (30%)</span>
-                <span className="block text-2xl font-black text-emerald-400">{player.heroScoreDetail.performanceScore.toFixed(1)}</span>
+                <span className="block text-2xl font-black text-emerald-400">{(player.heroScoreDetail.performanceScore ?? 0).toFixed(1)}</span>
                 <p className="text-[11px] text-slate-400">Total runs, centuries, wickets & match winner metrics.</p>
               </div>
 
               <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
                 <span className="text-xs font-semibold text-slate-400 uppercase">Consistency Index (20%)</span>
-                <span className="block text-2xl font-black text-blue-400">{player.heroScoreDetail.consistencyScore.toFixed(1)}</span>
+                <span className="block text-2xl font-black text-blue-400">{(player.heroScoreDetail.consistencyScore ?? 0).toFixed(1)}</span>
                 <p className="text-[11px] text-slate-400">Batting average and steady contribution rate across innings.</p>
               </div>
 
               <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
                 <span className="text-xs font-semibold text-slate-400 uppercase">Recent Form (20%)</span>
-                <span className="block text-2xl font-black text-amber-400">{player.heroScoreDetail.recentFormScore.toFixed(1)}</span>
+                <span className="block text-2xl font-black text-amber-400">{(player.heroScoreDetail.recentFormScore ?? 0).toFixed(1)}</span>
                 <p className="text-[11px] text-slate-400">Rolling recent performance across past 5 match outings.</p>
               </div>
 
               <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
                 <span className="text-xs font-semibold text-slate-400 uppercase">Match Impact (15%)</span>
-                <span className="block text-2xl font-black text-purple-400">{player.heroScoreDetail.matchImpactScore.toFixed(1)}</span>
+                <span className="block text-2xl font-black text-purple-400">{(player.heroScoreDetail.matchImpactScore ?? 0).toFixed(1)}</span>
                 <p className="text-[11px] text-slate-400">High-leverage innings, game finishes and breakthroughs.</p>
               </div>
 
               <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
                 <span className="text-xs font-semibold text-slate-400 uppercase">Awards & Honors (10%)</span>
-                <span className="block text-2xl font-black text-yellow-400">{player.heroScoreDetail.awardsScore.toFixed(1)}</span>
+                <span className="block text-2xl font-black text-yellow-400">{(player.heroScoreDetail.awardsScore ?? 0).toFixed(1)}</span>
                 <p className="text-[11px] text-slate-400">ICC trophies, Player of Tournaments and records.</p>
               </div>
 
               <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
                 <span className="text-xs font-semibold text-slate-400 uppercase">Big Match Impact (5%)</span>
-                <span className="block text-2xl font-black text-rose-400">{player.heroScoreDetail.bigMatchImpactScore.toFixed(1)}</span>
+                <span className="block text-2xl font-black text-rose-400">{(player.heroScoreDetail.bigMatchImpactScore ?? 0).toFixed(1)}</span>
                 <p className="text-[11px] text-slate-400">World Cup knockouts and final performance ratings.</p>
               </div>
             </div>
@@ -475,14 +475,14 @@ export const PlayerDetailPage: React.FC = () => {
         {/* ACHIEVEMENTS TAB */}
         {activeTab === 'achievements' && (
           <div className="space-y-4">
-            {player.achievements.length === 0 ? (
+            {(player.achievements || []).length === 0 ? (
               <div className="p-12 text-center rounded-2xl bg-slate-900 border border-slate-800">
                 <Award className="w-10 h-10 text-slate-600 mx-auto mb-2" />
                 <p className="text-xs text-slate-400">No achievements recorded yet.</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {player.achievements.map((ach) => (
+                {(player.achievements || []).map((ach) => (
                   <div key={ach.id} className="p-5 rounded-2xl bg-slate-900 border border-slate-800 flex items-start gap-4">
                     <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 shrink-0">
                       <Award className="w-6 h-6" />
@@ -503,7 +503,7 @@ export const PlayerDetailPage: React.FC = () => {
         {/* TEAMS TAB */}
         {activeTab === 'teams' && (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-            {player.teams.map((t) => (
+            {(player.teams || []).map((t) => (
               <Link key={t.id} to={`/teams/${t.id}`} className="p-4 rounded-2xl bg-slate-900 border border-slate-800 hover:border-slate-700 flex items-center gap-4 transition-all">
                 <img src={t.teamLogo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100'} alt="" className="w-12 h-12 rounded-xl object-cover" />
                 <div>

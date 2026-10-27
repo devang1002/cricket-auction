@@ -535,21 +535,28 @@ namespace CricketAuction.Infrastructure.Services
 
         public async Task LogActionAsync(string action, string module, string entityName, string? entityId = null, string? oldValue = null, string? newValue = null)
         {
-            var log = new AuditLog
+            try
             {
-                UserId = _currentUserService.UserId,
-                Action = action,
-                Module = module,
-                EntityName = entityName,
-                EntityId = entityId,
-                OldValue = oldValue,
-                NewValue = newValue,
-                IPAddress = _currentUserService.IpAddress,
-                CreatedAt = DateTime.UtcNow
-            };
+                var log = new AuditLog
+                {
+                    UserId = _currentUserService.UserId,
+                    Action = action,
+                    Module = module,
+                    EntityName = entityName,
+                    EntityId = entityId,
+                    OldValue = oldValue,
+                    NewValue = newValue,
+                    IPAddress = _currentUserService.IpAddress,
+                    CreatedAt = DateTime.UtcNow
+                };
 
-            await _unitOfWork.AuditLogs.AddAsync(log);
-            await _unitOfWork.SaveChangesAsync();
+                await _unitOfWork.AuditLogs.AddAsync(log);
+                await _unitOfWork.SaveChangesAsync();
+            }
+            catch
+            {
+                // Non-fatal: Audit logging should never bubble up to break primary operations
+            }
         }
     }
 
