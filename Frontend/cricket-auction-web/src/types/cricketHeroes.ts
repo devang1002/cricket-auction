@@ -287,6 +287,7 @@ export interface Match {
   matchDate: string;
   startTime?: string;
   status: string; // Upcoming, Live, Completed
+  tossWinnerId?: number | null;
   tossWinnerName?: string;
   tossDecision?: string;
   winnerTeamId?: number;
