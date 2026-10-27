@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '../../components/common/PageHeader';
+import { Modal } from '../../components/common/Modal';
 import { useAuth } from '../../contexts/AuthContext';
 import { playerApi } from '../../api/playerApi';
 import { teamApi } from '../../api/teamApi';
@@ -35,16 +36,159 @@ import {
   Award,
   Globe,
   Activity,
-  Layers
+  Layers,
+  Edit,
+  Upload,
+  Trash2,
+  Camera,
+  Save,
+  Image as ImageIcon
 } from 'lucide-react';
 
 export const PlayerProfileHub: React.FC = () => {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const [loading, setLoading] = useState<boolean>(true);
   const [player, setPlayer] = useState<Player | null>(null);
   const [registrations, setRegistrations] = useState<PlayerRegistration[]>([]);
   const [signedTeams, setSignedTeams] = useState<{ [seasonId: number]: { team: Team; squad: TeamSquadMember[]; boughtPrice: number } }>({});
   const [activeTab, setActiveTab] = useState<'my-team' | 'nominations' | 'career'>('my-team');
+
+  // Edit Profile Modal State
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveFeedback, setSaveFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
+  const [formData, setFormData] = useState({
+    firstName: '',
+    lastName: '',
+    displayName: '',
+    profileImage: '',
+    playerType: 3, // AllRounder
+    battingStyle: 1, // RightHand
+    bowlingStyle: 1, // RightArmMedium
+    isWicketKeeper: false,
+    country: 'India',
+    nationality: 'Indian',
+    biography: ''
+  });
+
+  const handleOpenEdit = () => {
+    const parts = (player?.displayName || user?.fullName || '').split(' ');
+    const fName = player?.firstName || parts[0] || '';
+    const lName = player?.lastName || parts.slice(1).join(' ') || '';
+
+    setFormData({
+      firstName: fName,
+      lastName: lName,
+      displayName: player?.displayName || user?.fullName || '',
+      profileImage: player?.profileImage || user?.avatarUrl || '',
+      playerType: player?.playerType || 3,
+      battingStyle: player?.battingStyle || 1,
+      bowlingStyle: player?.bowlingStyle || 1,
+      isWicketKeeper: Boolean(player?.isWicketKeeper),
+      country: player?.country || 'India',
+      nationality: player?.nationality || 'Indian',
+      biography: player?.biography || ''
+    });
+    setSaveFeedback(null);
+    setIsEditModalOpen(true);
+  };
+
+  const handleProfileImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 8 * 1024 * 1024) {
+        setSaveFeedback({ type: 'error', message: 'Image is too large. Please select an image under 8MB.' });
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (uploadEvent) => {
+        const rawUrl = uploadEvent.target?.result as string;
+        // High quality client-side canvas compression to max 400x400 JPEG (~35KB)
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxDim = 400;
+          let w = img.width;
+          let h = img.height;
+          if (w > h) {
+            if (w > maxDim) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            }
+          } else {
+            if (h > maxDim) {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.drawImage(img, 0, 0, w, h);
+            const compressed = canvas.toDataURL('image/jpeg', 0.85);
+            setFormData(prev => ({ ...prev, profileImage: compressed }));
+          } else {
+            setFormData(prev => ({ ...prev, profileImage: rawUrl }));
+          }
+        };
+        img.src = rawUrl;
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSaving(true);
+    setSaveFeedback(null);
+
+    try {
+      const chosenImage = formData.profileImage || player?.profileImage || user?.avatarUrl || '';
+
+      const payload: Partial<Player> = {
+        firstName: formData.firstName.trim(),
+        lastName: formData.lastName.trim(),
+        displayName: `${formData.firstName} ${formData.lastName}`.trim() || formData.displayName || user?.fullName || 'Player',
+        profileImage: chosenImage,
+        playerType: Number(formData.playerType),
+        battingStyle: Number(formData.battingStyle),
+        bowlingStyle: Number(formData.bowlingStyle),
+        isWicketKeeper: formData.isWicketKeeper,
+        country: formData.country,
+        nationality: formData.nationality,
+        biography: formData.biography,
+        isActive: true
+      };
+
+      const targetId = player?.id || (player as any)?.player?.id;
+      let updatedPlayer: Player;
+      if (targetId) {
+        updatedPlayer = await playerApi.updatePlayer(targetId, payload);
+      } else {
+        updatedPlayer = await playerApi.createPlayer(payload);
+      }
+
+      const actualPlayer = (updatedPlayer as any)?.player ? { ...(updatedPlayer as any).player, ...updatedPlayer } : updatedPlayer;
+      setPlayer(actualPlayer);
+
+      if (chosenImage && updateUser) {
+        updateUser({ avatarUrl: chosenImage, fullName: payload.displayName });
+      }
+
+      setSaveFeedback({ type: 'success', message: 'Player profile & photo saved successfully to database!' });
+
+      setTimeout(() => {
+        setIsEditModalOpen(false);
+        setSaveFeedback(null);
+      }, 1200);
+    } catch (err: any) {
+      console.error('Failed to update player profile', err);
+      setSaveFeedback({ type: 'error', message: err.message || 'Failed to update profile.' });
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   useEffect(() => {
     const loadPlayerData = async () => {
@@ -65,13 +209,18 @@ export const PlayerProfileHub: React.FC = () => {
           : null) || playerList[0] || null;
 
         if (foundPlayer) {
-          // Fetch full detailed player info
+          // Fetch full detailed player info and unwrap safely
           const detailed = await playerApi.getPlayerById(foundPlayer.id);
-          setPlayer(detailed);
+          const actualPlayer = (detailed as any)?.player ? { ...(detailed as any).player, ...detailed } : (detailed || foundPlayer);
+          setPlayer(actualPlayer);
+
+          if (actualPlayer.profileImage && updateUser && user && (!user.avatarUrl || user.avatarUrl !== actualPlayer.profileImage)) {
+            updateUser({ avatarUrl: actualPlayer.profileImage });
+          }
 
           // 2. Fetch all registrations for this player
           const allRegs = await playerApi.getRegistrations();
-          const playerRegs = allRegs.filter(r => r.playerId === foundPlayer.id);
+          const playerRegs = allRegs.filter(r => r.playerId === foundPlayer.id || r.playerId === actualPlayer.id);
           setRegistrations(playerRegs);
 
           // 3. Check which team(s) bought this player by checking squads
@@ -133,7 +282,15 @@ export const PlayerProfileHub: React.FC = () => {
         subtitle="Manage your tournament nominations, view signed franchise rosters, and track live auction status"
         badge="PLAYER PORTAL"
       >
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center space-x-3 flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={handleOpenEdit}
+            className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-xs flex items-center space-x-1.5 shadow-md shadow-amber-500/20 transition cursor-pointer"
+          >
+            <Edit className="w-3.5 h-3.5" />
+            <span>Edit Profile & Photo</span>
+          </button>
           <Link
             to="/league-register"
             className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-black font-extrabold text-xs flex items-center space-x-1.5 shadow-md shadow-emerald-500/20 transition"
@@ -159,15 +316,23 @@ export const PlayerProfileHub: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
           <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 text-center sm:text-left">
             {/* Player Avatar */}
-            <div className="relative group">
+            <div 
+              className="relative group cursor-pointer" 
+              onClick={handleOpenEdit}
+              title="Click to edit player profile & photo"
+            >
               <img
-                src={player?.profileImage || 'https://images.unsplash.com/photo-1534447677768-be436bb09401?w=200'}
+                src={player?.profileImage || user?.avatarUrl || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=200&auto=format&fit=crop&q=80'}
                 alt={player?.displayName || user?.fullName || 'Player'}
-                className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl object-cover border-2 border-amber-500/40 shadow-2xl shadow-amber-500/10"
+                className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl object-cover border-2 border-amber-500/40 shadow-2xl shadow-amber-500/10 group-hover:brightness-75 transition"
                 onError={(e) => {
-                  (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1534447677768-be436bb09401?w=200';
+                  (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=200&auto=format&fit=crop&q=80';
                 }}
               />
+              <div className="absolute inset-0 rounded-3xl flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition bg-black/40 backdrop-blur-xs text-amber-300 font-bold text-[10px]">
+                <Camera className="w-5 h-5 mb-0.5" />
+                <span>Change Photo</span>
+              </div>
               <div className="absolute -bottom-2 -right-2 px-2 py-0.5 rounded-full bg-emerald-500 text-black text-[10px] font-black uppercase font-mono shadow-md">
                 Active
               </div>
@@ -189,9 +354,19 @@ export const PlayerProfileHub: React.FC = () => {
                 )}
               </div>
 
-              <h1 className="text-2xl sm:text-4xl font-black text-white font-display tracking-tight">
-                {player?.displayName || user?.fullName || user?.username}
-              </h1>
+              <div className="flex items-center justify-center sm:justify-start gap-2">
+                <h1 className="text-2xl sm:text-4xl font-black text-white font-display tracking-tight">
+                  {player?.displayName || user?.fullName || user?.username}
+                </h1>
+                <button
+                  type="button"
+                  onClick={handleOpenEdit}
+                  className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition cursor-pointer"
+                  title="Edit Profile"
+                >
+                  <Edit className="w-4 h-4 text-amber-400" />
+                </button>
+              </div>
 
               <div className="flex items-center justify-center sm:justify-start space-x-4 text-xs text-slate-400 font-mono flex-wrap">
                 <span>🏏 Batting: <strong className="text-slate-200">{player?.battingStyle ? formatBattingStyle(player.battingStyle) : 'Right-Hand Bat'}</strong></span>
@@ -348,7 +523,7 @@ export const PlayerProfileHub: React.FC = () => {
                       >
                         <div className="flex items-center space-x-3 overflow-hidden">
                           <img
-                            src={teammate.playerImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80'}
+                            src={teammate.profileImage || teammate.playerImage || (isMe ? (player?.profileImage || user?.avatarUrl) : null) || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80'}
                             alt={teammate.playerName}
                             className="w-10 h-10 rounded-xl object-cover border border-slate-700 shrink-0"
                             onError={(e) => {
@@ -535,12 +710,261 @@ export const PlayerProfileHub: React.FC = () => {
           </div>
 
           <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
-            <h4 className="text-xs font-bold text-slate-400 uppercase font-mono">Biography & Scouting Notes</h4>
+            <div className="flex items-center justify-between">
+              <h4 className="text-xs font-bold text-slate-400 uppercase font-mono">Biography & Scouting Notes</h4>
+              <button
+                type="button"
+                onClick={handleOpenEdit}
+                className="text-xs font-bold text-amber-400 hover:text-amber-300 flex items-center gap-1 cursor-pointer"
+              >
+                <Edit className="w-3.5 h-3.5" />
+                <span>Edit Bio</span>
+              </button>
+            </div>
             <p className="text-xs text-slate-300 leading-relaxed">
-              {player?.biography || 'No biography recorded yet. Nominated as verified player for league auctions.'}
+              {player?.biography || 'No biography recorded yet. Click "Edit Profile & Photo" to add your playing history, achievements, and club details.'}
             </p>
           </div>
         </div>
+      )}
+
+      {/* EDIT PLAYER PROFILE & PHOTO MODAL */}
+      {isEditModalOpen && (
+        <Modal
+          isOpen={isEditModalOpen}
+          onClose={() => setIsEditModalOpen(false)}
+          title="Edit Player Profile & Photo"
+        >
+          <form onSubmit={handleSaveProfile} className="space-y-4 text-xs">
+            {/* 1. Photo Upload Section */}
+            <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-slate-300 flex items-center gap-1.5">
+                  <ImageIcon className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Profile Photo</span>
+                </span>
+                {formData.profileImage && (
+                  <button
+                    type="button"
+                    onClick={() => setFormData(prev => ({ ...prev, profileImage: '' }))}
+                    className="text-[10px] text-rose-400 hover:text-rose-300 flex items-center gap-1 cursor-pointer"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                    <span>Reset</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-3.5">
+                <div className="w-14 h-14 rounded-2xl border-2 border-slate-700 overflow-hidden flex items-center justify-center shrink-0 shadow-inner bg-slate-900">
+                  {formData.profileImage ? (
+                    <img
+                      src={formData.profileImage}
+                      alt="Avatar Preview"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <span className="font-black text-amber-400 text-sm">
+                      {(formData.firstName || user?.fullName || 'P').charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex-1 space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    <label className="cursor-pointer px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-[11px] flex items-center gap-1.5 shadow-xs transition">
+                      <Upload className="w-3 h-3" />
+                      <span>Choose File</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleProfileImageChange}
+                        className="hidden"
+                      />
+                    </label>
+                    <span className="text-[10px] text-slate-400">or enter image URL</span>
+                  </div>
+
+                  <input
+                    type="url"
+                    placeholder="https://example.com/photo.jpg"
+                    value={formData.profileImage}
+                    onChange={(e) => setFormData({ ...formData, profileImage: e.target.value })}
+                    className="w-full px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-200 text-xs placeholder-slate-500 focus:outline-none focus:border-amber-400"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* 2. Personal Names */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="block font-semibold text-slate-300 mb-1">First Name *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="First Name"
+                  value={formData.firstName}
+                  onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
+                  className="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-300 mb-1">Last Name *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Last Name"
+                  value={formData.lastName}
+                  onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
+                  className="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+                />
+              </div>
+            </div>
+
+            {/* 3. Playing Role & Styles */}
+            {/* 3. Playing Role & Styles */}
+            <div className={`grid grid-cols-1 ${formData.playerType === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-2`}>
+              <div>
+                <label className="block font-semibold text-slate-300 mb-1">Primary Role</label>
+                <select
+                  value={formData.playerType}
+                  onChange={(e) => {
+                    const newType = Number(e.target.value);
+                    setFormData({
+                      ...formData,
+                      playerType: newType,
+                      bowlingStyle: newType === 2 || newType === 3
+                        ? (formData.bowlingStyle === 6 || formData.bowlingStyle === 7 ? 1 : formData.bowlingStyle)
+                        : 7
+                    });
+                  }}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white focus:outline-none focus:border-amber-400 cursor-pointer text-xs"
+                >
+                  <option value={1}>🏏 Batsman</option>
+                  <option value={2}>🎯 Bowler</option>
+                  <option value={3}>⚡ All-Rounder</option>
+                  <option value={4}>🧤 Wicket-Keeper</option>
+                </select>
+              </div>
+
+              {/* Batsman, WicketKeeper, or AllRounder: Batting Style */}
+              {(formData.playerType === 1 || formData.playerType === 4 || formData.playerType === 3) && (
+                <div className="animate-in fade-in">
+                  <label className="block font-semibold text-slate-300 mb-1">🏏 Batting Style</label>
+                  <select
+                    value={formData.battingStyle}
+                    onChange={(e) => setFormData({ ...formData, battingStyle: Number(e.target.value) })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white focus:outline-none focus:border-amber-400 cursor-pointer text-xs"
+                  >
+                    <option value={1}>Right-Hand Bat</option>
+                    <option value={2}>Left-Hand Bat</option>
+                  </select>
+                </div>
+              )}
+
+              {/* Bowler or AllRounder: Bowling Style */}
+              {(formData.playerType === 2 || formData.playerType === 3) && (
+                <div className="animate-in fade-in">
+                  <label className="block font-semibold text-amber-400 mb-1">🎯 Bowling Style</label>
+                  <select
+                    value={formData.bowlingStyle === 6 || formData.bowlingStyle === 7 ? 1 : formData.bowlingStyle}
+                    onChange={(e) => setFormData({ ...formData, bowlingStyle: Number(e.target.value) })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white focus:outline-none focus:border-amber-400 cursor-pointer text-xs"
+                  >
+                    <option value={1}>Right-Arm Fast</option>
+                    <option value={2}>Left-Arm Fast</option>
+                    <option value={3}>Right-Arm Medium</option>
+                    <option value={4}>Left-Arm Medium</option>
+                    <option value={5}>Right-Arm Spin</option>
+                    <option value={6}>Left-Arm Spin</option>
+                  </select>
+                </div>
+              )}
+            </div>
+
+            {/* Wicket-Keeper Checkbox */}
+            <div className="flex items-center space-x-2">
+              <input
+                type="checkbox"
+                id="playerIsWk"
+                checked={formData.isWicketKeeper}
+                onChange={(e) => setFormData({ ...formData, isWicketKeeper: e.target.checked })}
+                className="rounded border-slate-700 text-amber-500 focus:ring-amber-400 cursor-pointer"
+              />
+              <label htmlFor="playerIsWk" className="font-semibold text-slate-300 cursor-pointer select-none">
+                🧤 Is Wicket-Keeper
+              </label>
+            </div>
+
+            {/* 4. Country & Nationality */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="block font-semibold text-slate-300 mb-1">Country</label>
+                <input
+                  type="text"
+                  placeholder="e.g. India"
+                  value={formData.country}
+                  onChange={(e) => setFormData({ ...formData, country: e.target.value })}
+                  className="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+                />
+              </div>
+              <div>
+                <label className="block font-semibold text-slate-300 mb-1">Nationality</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Indian"
+                  value={formData.nationality}
+                  onChange={(e) => setFormData({ ...formData, nationality: e.target.value })}
+                  className="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+                />
+              </div>
+            </div>
+
+            {/* 5. Biography */}
+            <div>
+              <label className="block font-semibold text-slate-300 mb-1">Biography & Scouting Notes</label>
+              <textarea
+                rows={3}
+                placeholder="Share your cricketing background, clubs, high scores, or preferred batting order..."
+                value={formData.biography}
+                onChange={(e) => setFormData({ ...formData, biography: e.target.value })}
+                className="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 resize-none text-xs"
+              />
+            </div>
+
+            {/* Save Feedback */}
+            {saveFeedback && (
+              <div className={`p-3 rounded-xl text-xs font-semibold flex items-center space-x-2 ${
+                saveFeedback.type === 'success' 
+                  ? 'bg-emerald-950/40 border border-emerald-500/40 text-emerald-300' 
+                  : 'bg-rose-950/40 border border-rose-500/40 text-rose-300'
+              }`}>
+                {saveFeedback.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
+                <span>{saveFeedback.message}</span>
+              </div>
+            )}
+
+            {/* Modal Buttons */}
+            <div className="flex justify-end space-x-2 pt-2 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setIsEditModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 font-bold hover:bg-slate-700 transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSaving}
+                className="px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black shadow-md shadow-amber-500/20 transition cursor-pointer flex items-center space-x-1.5 disabled:opacity-50"
+              >
+                <Save className="w-4 h-4" />
+                <span>{isSaving ? 'Saving Profile...' : 'Save Profile Changes'}</span>
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
     </div>
   );

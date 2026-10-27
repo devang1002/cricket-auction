@@ -76,22 +76,41 @@ namespace CricketAuction.Persistence.Repositories
         {
             IQueryable<T> query = _dbSet.AsNoTracking();
 
-            if (includes != null)
-            {
-                query = includes.Aggregate(query, (current, include) => current.Include(include));
-            }
-
             if (predicate != null)
             {
                 query = query.Where(predicate);
             }
 
-            var totalCount = await query.CountAsync();
-
             if (orderBy != null)
             {
                 query = orderBy(query);
             }
+
+            if (includes != null)
+            {
+                query = includes.Aggregate(query, (current, include) => current.Include(include));
+            }
+
+            // For Page 1: fetch PageSize + 1 items. If count <= PageSize, we don't need a separate CountAsync query to remote MongoDB
+            if (paginationParams.PageNumber == 1)
+            {
+                var fetched = await query.Take(paginationParams.PageSize + 1).ToListAsync();
+                if (fetched.Count <= paginationParams.PageSize)
+                {
+                    return new PagedResponse<T>(fetched, fetched.Count, 1, paginationParams.PageSize);
+                }
+
+                IQueryable<T> countQuery = _dbSet.AsNoTracking();
+                if (predicate != null) countQuery = countQuery.Where(predicate);
+                var total = await countQuery.CountAsync();
+
+                return new PagedResponse<T>(fetched.Take(paginationParams.PageSize).ToList(), total, 1, paginationParams.PageSize);
+            }
+
+            // For subsequent pages (> 1)
+            IQueryable<T> countLater = _dbSet.AsNoTracking();
+            if (predicate != null) countLater = countLater.Where(predicate);
+            var totalCount = await countLater.CountAsync();
 
             var items = await query
                 .Skip((paginationParams.PageNumber - 1) * paginationParams.PageSize)

@@ -57,6 +57,8 @@ namespace CricketAuction.Application.Interfaces.Services
         Task<ApiResponse> DeleteUserAsync(int id);
         Task<ApiResponse<List<RoleDto>>> GetRolesAsync();
         Task<ApiResponse<List<PermissionDto>>> GetPermissionsAsync();
+        Task<ApiResponse<List<PermissionDto>>> GetRolePermissionsAsync(int roleId);
+        Task<ApiResponse<PermissionDto>> CreatePermissionAsync(CreatePermissionDto request);
         Task<ApiResponse> UpdateRolePermissionsAsync(UpdateRolePermissionsDto request);
     }
 
@@ -131,6 +133,8 @@ namespace CricketAuction.Application.Interfaces.Services
         Task<ApiResponse<List<TeamSquadMemberDto>>> GetTeamSquadAsync(int teamId, int? seasonId = null);
         Task<ApiResponse> AssignSquadRolesAsync(AssignSquadRolesDto request);
         Task<ApiResponse> RemoveSquadMemberAsync(int teamSquadId);
+        Task<ApiResponse<TeamSquadMemberDto>> DirectAddPlayerToSquadAsync(DirectAddSquadPlayerDto request);
+        Task<ApiResponse<List<PlayerDto>>> GetAvailablePlayersForTeamAsync(int teamId, string? search = null);
     }
 
     public interface IPurseService

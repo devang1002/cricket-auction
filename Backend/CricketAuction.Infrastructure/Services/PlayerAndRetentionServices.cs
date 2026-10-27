@@ -35,25 +35,38 @@ namespace CricketAuction.Infrastructure.Services
 
         public async Task<ApiResponse<PagedResponse<PlayerDto>>> GetPlayersAsync(PaginationParams pagination, PlayerType? playerType = null, bool? isOverseas = null, string? country = null)
         {
-            var paged = await _unitOfWork.Players.GetPagedAsync(
-                pagination,
-                predicate: p => !p.IsDeleted &&
-                                (!playerType.HasValue || p.PlayerType == playerType.Value) &&
-                                (!isOverseas.HasValue || p.IsOverseas == isOverseas.Value) &&
-                                (string.IsNullOrEmpty(country) || p.Country == country) &&
-                                (string.IsNullOrEmpty(pagination.SearchTerm) ||
-                                 p.FirstName.Contains(pagination.SearchTerm) ||
-                                 p.LastName.Contains(pagination.SearchTerm) ||
-                                 p.DisplayName.Contains(pagination.SearchTerm) ||
-                                 p.Country.Contains(pagination.SearchTerm)),
-                orderBy: q => q.OrderBy(p => p.DisplayName),
-                includes: new List<System.Linq.Expressions.Expression<Func<Player, object>>>
-                {
-                    p => p.CareerStats!,
-                    p => p.AuctionResults,
-                    p => p.SquadHistories
-                }
-            );
+            var search = pagination.SearchTerm?.Trim().ToLower();
+            var countryFilter = country?.Trim();
+
+            var paged = string.IsNullOrWhiteSpace(search)
+                ? await _unitOfWork.Players.GetPagedAsync(
+                    pagination,
+                    predicate: p => !p.IsDeleted &&
+                                    (!playerType.HasValue || p.PlayerType == playerType.Value) &&
+                                    (!isOverseas.HasValue || p.IsOverseas == isOverseas.Value) &&
+                                    (string.IsNullOrEmpty(countryFilter) || p.Country == countryFilter),
+                    orderBy: q => q.OrderBy(p => p.DisplayName),
+                    includes: new List<System.Linq.Expressions.Expression<Func<Player, object>>>
+                    {
+                        p => p.CareerStats!
+                    }
+                  )
+                : await _unitOfWork.Players.GetPagedAsync(
+                    pagination,
+                    predicate: p => !p.IsDeleted &&
+                                    (!playerType.HasValue || p.PlayerType == playerType.Value) &&
+                                    (!isOverseas.HasValue || p.IsOverseas == isOverseas.Value) &&
+                                    (string.IsNullOrEmpty(countryFilter) || p.Country == countryFilter) &&
+                                    (p.FirstName.ToLower().Contains(search) ||
+                                     p.LastName.ToLower().Contains(search) ||
+                                     p.DisplayName.ToLower().Contains(search) ||
+                                     p.Country.ToLower().Contains(search)),
+                    orderBy: q => q.OrderBy(p => p.DisplayName),
+                    includes: new List<System.Linq.Expressions.Expression<Func<Player, object>>>
+                    {
+                        p => p.CareerStats!
+                    }
+                  );
 
             var dtos = _mapper.Map<List<PlayerDto>>(paged.Items);
             return ApiResponse<PagedResponse<PlayerDto>>.Ok(new PagedResponse<PlayerDto>(dtos, paged.TotalRecords, pagination.PageNumber, pagination.PageSize));
@@ -123,6 +136,18 @@ namespace CricketAuction.Infrastructure.Services
         {
             var player = _mapper.Map<Player>(request);
             player.IsActive = true;
+            player.FullName = $"{player.FirstName} {player.LastName}".Trim();
+            if (string.IsNullOrWhiteSpace(player.FullName)) player.FullName = player.DisplayName;
+            player.ShortName = player.DisplayName;
+            player.PlayingRole = player.PlayerType switch
+            {
+                PlayerType.Batsman => "Batsman",
+                PlayerType.Bowler => "Bowler",
+                PlayerType.AllRounder => "AllRounder",
+                PlayerType.WicketKeeper => "WicketKeeper",
+                _ => "AllRounder"
+            };
+            player.IsRetired = false;
 
             await _unitOfWork.Players.AddAsync(player);
             await _unitOfWork.SaveChangesAsync();
@@ -147,11 +172,22 @@ namespace CricketAuction.Infrastructure.Services
             player.FirstName = request.FirstName;
             player.LastName = request.LastName;
             player.DisplayName = request.DisplayName;
+            player.FullName = $"{player.FirstName} {player.LastName}".Trim();
+            if (string.IsNullOrWhiteSpace(player.FullName)) player.FullName = player.DisplayName;
+            player.ShortName = player.DisplayName;
             player.DateOfBirth = request.DateOfBirth;
             player.Nationality = request.Nationality;
             player.Country = request.Country;
             player.IsOverseas = request.IsOverseas;
             player.PlayerType = request.PlayerType;
+            player.PlayingRole = player.PlayerType switch
+            {
+                PlayerType.Batsman => "Batsman",
+                PlayerType.Bowler => "Bowler",
+                PlayerType.AllRounder => "AllRounder",
+                PlayerType.WicketKeeper => "WicketKeeper",
+                _ => "AllRounder"
+            };
             player.BattingStyle = request.BattingStyle;
             player.BowlingStyle = request.BowlingStyle;
             player.BowlingType = request.BowlingType;

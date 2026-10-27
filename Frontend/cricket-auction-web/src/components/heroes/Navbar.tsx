@@ -115,7 +115,6 @@ export const Navbar: React.FC = () => {
   ];
 
   const moreNavLinks: NavLinkItem[] = [
-    { name: 'Compare Players', path: '/compare', icon: <Zap className="w-4 h-4 text-amber-400" /> },
     { name: 'Cricket Records', path: '/records', icon: <BookOpen className="w-4 h-4 text-blue-400" /> },
     { name: 'News & Media', path: '/news', icon: <Newspaper className="w-4 h-4 text-purple-400" /> },
   ];
@@ -314,14 +313,10 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={toggleTheme}
-              className={`p-2 rounded-xl border transition-all shadow-xs cursor-pointer shrink-0 ${
-                isDark 
-                  ? 'bg-slate-900 border-slate-700 text-indigo-400 hover:bg-slate-800' 
-                  : 'bg-white border-slate-200 text-amber-500 hover:bg-slate-50'
-              }`}
-              title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+              className="p-2 rounded-xl border border-slate-700 bg-slate-900 text-teal-400 hover:bg-slate-800 transition-all shadow-xs cursor-pointer shrink-0"
+              title="Stadium Noir Dark Theme Active"
             >
-              {isDark ? <Moon className="w-4 h-4 text-indigo-400" /> : <Sun className="w-4 h-4 text-amber-500" />}
+              <Moon className="w-4 h-4 text-teal-400" />
             </button>
 
             {/* User Profile / Auth State */}

@@ -17,6 +17,7 @@ interface AuthContextType {
   isMatchOrganizer: boolean;
   canOrganizeMatches: boolean;
   hasAdminPrivileges: boolean;
+  updateUser: (updatedFields: Partial<User>) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -76,6 +77,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const hasAdminPrivileges = isSuperAdmin || isAdmin;
   const canOrganizeMatches = hasAdminPrivileges || isMatchOrganizer || isTeamManager;
 
+  const updateUser = (updatedFields: Partial<User>) => {
+    setUser(prev => {
+      if (!prev) return null;
+      const updated = { ...prev, ...updatedFields };
+      localStorage.setItem('user', JSON.stringify(updated));
+      return updated;
+    });
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -92,7 +102,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isViewer,
         isMatchOrganizer,
         canOrganizeMatches,
-        hasAdminPrivileges
+        hasAdminPrivileges,
+        updateUser
       }}
     >
       {children}

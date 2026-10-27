@@ -289,7 +289,6 @@ namespace CricketAuction.API.Controllers
 
             if (clearPlayers)
             {
-                heroesCollectionsToWipe.Add("Heroes_Players");
                 heroesCollectionsToWipe.Add("Heroes_PlayerCareerStats");
             }
 

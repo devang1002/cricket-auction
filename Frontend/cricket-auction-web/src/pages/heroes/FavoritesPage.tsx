@@ -63,9 +63,10 @@ export default function FavoritesPage() {
   }
 
   const filtered = favorites.filter((player) => {
-    if (activeTab === 'batsmen') return player.playingRole.toLowerCase().includes('bat');
-    if (activeTab === 'bowlers') return player.playingRole.toLowerCase().includes('bowl');
-    if (activeTab === 'allrounders') return player.playingRole.toLowerCase().includes('all');
+    const r = (player.playingRole || '').toLowerCase();
+    if (activeTab === 'batsmen') return r.includes('bat');
+    if (activeTab === 'bowlers') return r.includes('bowl');
+    if (activeTab === 'allrounders') return r.includes('all');
     return true;
   });
 
@@ -123,15 +124,6 @@ export default function FavoritesPage() {
             </button>
           ))}
         </div>
-
-        {favorites.length >= 2 && (
-          <Link
-            to={`/compare?p1=${favorites[0]?.id}&p2=${favorites[1]?.id}`}
-            className="text-xs font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1.5 transition-colors"
-          >
-            Quick Compare Top 2 <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        )}
       </div>
 
       {/* Grid Content */}

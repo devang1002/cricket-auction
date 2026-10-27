@@ -29,8 +29,11 @@ namespace CricketAuction.Application.DTOs.Team
         public bool Status { get; set; }
 
         public int TotalSquadCount { get; set; }
+        public int PlayersBoughtCount => TotalSquadCount;
         public int OverseasCount { get; set; }
+        public int ForeignPlayersCount => OverseasCount;
         public int DomesticCount { get; set; }
+        public int DomesticPlayersCount => DomesticCount;
         public int RetainedCount { get; set; }
         public decimal AveragePlayerCost { get; set; }
         public decimal HighestPurchase { get; set; }
@@ -198,5 +201,14 @@ namespace CricketAuction.Application.DTOs.Team
         public int MinSquadSize { get; set; } = 18;
         public int MaxForeignPlayers { get; set; } = 8;
         public bool IsApproved { get; set; } = true;
+    }
+
+    public class DirectAddSquadPlayerDto
+    {
+        public int TeamId { get; set; }
+        public int PlayerId { get; set; }
+        public decimal BoughtPrice { get; set; } = 0;
+        public bool DeductFromPurse { get; set; } = true;
+        public string? Reason { get; set; }
     }
 }

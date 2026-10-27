@@ -96,6 +96,15 @@ namespace CricketAuction.Application.DTOs.Auth
         public string? Description { get; set; }
     }
 
+    public class CreatePermissionDto
+    {
+        public string Name { get; set; } = string.Empty;
+        public string Code { get; set; } = string.Empty;
+        public string Module { get; set; } = string.Empty;
+        public string? Description { get; set; }
+        public int? AssignToRoleId { get; set; }
+    }
+
     public class CreateRoleDto
     {
         public string Name { get; set; } = string.Empty;

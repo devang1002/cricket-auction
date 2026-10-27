@@ -31,21 +31,32 @@ namespace CricketAuction.Infrastructure.Services
 
         public async Task<ApiResponse<PagedResponse<SeasonDto>>> GetSeasonsAsync(PaginationParams pagination)
         {
-            var paged = await _unitOfWork.Seasons.GetPagedAsync(
-                pagination,
-                predicate: s => !s.IsDeleted &&
-                                (string.IsNullOrEmpty(pagination.SearchTerm) ||
-                                 s.Name.Contains(pagination.SearchTerm) ||
-                                 s.Code.Contains(pagination.SearchTerm)),
-                orderBy: q => q.OrderByDescending(s => s.StartDate),
-                includes: new List<System.Linq.Expressions.Expression<Func<Season, object>>>
-                {
-                    s => s.Teams,
-                    s => s.Auctions
-                }
-            );
+            var paged = string.IsNullOrWhiteSpace(pagination.SearchTerm)
+                ? await _unitOfWork.Seasons.GetPagedAsync(
+                    pagination,
+                    predicate: s => !s.IsDeleted,
+                    orderBy: q => q.OrderByDescending(s => s.StartDate)
+                  )
+                : await _unitOfWork.Seasons.GetPagedAsync(
+                    pagination,
+                    predicate: s => !s.IsDeleted && (s.Name.Contains(pagination.SearchTerm.Trim()) || s.Code.Contains(pagination.SearchTerm.Trim())),
+                    orderBy: q => q.OrderByDescending(s => s.StartDate)
+                  );
+
+            var seasonIds = paged.Items.Select(s => s.Id).ToList();
+            var teams = await _unitOfWork.Teams.GetAsync(t => !t.IsDeleted && seasonIds.Contains(t.SeasonId));
+            var auctions = await _unitOfWork.Auctions.GetAsync(a => !a.IsDeleted && seasonIds.Contains(a.SeasonId));
+
+            var teamCountMap = teams.GroupBy(t => t.SeasonId).ToDictionary(g => g.Key, g => g.Count());
+            var auctionCountMap = auctions.GroupBy(a => a.SeasonId).ToDictionary(g => g.Key, g => g.Count());
 
             var dtos = _mapper.Map<List<SeasonDto>>(paged.Items);
+            foreach (var dto in dtos)
+            {
+                dto.TeamsCount = teamCountMap.TryGetValue(dto.Id, out int tc) ? tc : 0;
+                dto.AuctionsCount = auctionCountMap.TryGetValue(dto.Id, out int ac) ? ac : 0;
+            }
+
             return ApiResponse<PagedResponse<SeasonDto>>.Ok(new PagedResponse<SeasonDto>(dtos, paged.TotalRecords, pagination.PageNumber, pagination.PageSize));
         }
 
@@ -78,6 +89,10 @@ namespace CricketAuction.Infrastructure.Services
             }
 
             var season = _mapper.Map<Season>(request);
+            if (!string.IsNullOrEmpty(request.CreatedBy))
+            {
+                season.CreatedBy = request.CreatedBy;
+            }
             await _unitOfWork.Seasons.AddAsync(season);
             await _unitOfWork.SaveChangesAsync();
 
@@ -199,13 +214,33 @@ namespace CricketAuction.Infrastructure.Services
                 {
                     a => a.Season,
                     a => a.CurrentPlayer!,
-                    a => a.CurrentWinningTeam!,
-                    a => a.Registrations,
-                    a => a.Results
+                    a => a.CurrentWinningTeam!
                 }
             );
 
+            var auctionIds = paged.Items.Select(a => a.Id).ToList();
+            var registrations = auctionIds.Count > 0
+                ? await _unitOfWork.PlayerRegistrations.GetAsync(r => auctionIds.Contains(r.AuctionId))
+                : new List<PlayerRegistration>();
+            var results = auctionIds.Count > 0
+                ? await _unitOfWork.AuctionResults.GetAsync(r => auctionIds.Contains(r.AuctionId))
+                : new List<AuctionResult>();
+
+            var regCounts = registrations.GroupBy(r => r.AuctionId).ToDictionary(g => g.Key, g => g.Count());
+            var resGroup = results.GroupBy(r => r.AuctionId).ToDictionary(g => g.Key, g => g.ToList());
+
             var dtos = _mapper.Map<List<AuctionDto>>(paged.Items);
+            foreach (var dto in dtos)
+            {
+                dto.RegisteredPlayersCount = regCounts.TryGetValue(dto.Id, out int rc) ? rc : 0;
+                if (resGroup.TryGetValue(dto.Id, out var resList))
+                {
+                    dto.SoldPlayersCount = resList.Count(r => r.ResultType == Domain.Enums.AuctionResultType.Sold);
+                    dto.UnsoldPlayersCount = resList.Count(r => r.ResultType == Domain.Enums.AuctionResultType.Unsold);
+                    dto.TotalSpent = resList.Where(r => r.ResultType == Domain.Enums.AuctionResultType.Sold).Sum(r => r.FinalPrice);
+                }
+            }
+
             return ApiResponse<PagedResponse<AuctionDto>>.Ok(new PagedResponse<AuctionDto>(dtos, paged.TotalRecords, pagination.PageNumber, pagination.PageSize));
         }
 
@@ -732,13 +767,18 @@ namespace CricketAuction.Infrastructure.Services
             };
 
             var client = new HttpClient();
-            var baseUrl = string.IsNullOrWhiteSpace(request.CricketHeroesApiUrl) ? "http://localhost:5050" : request.CricketHeroesApiUrl.TrimEnd('/');
+            var baseUrl = string.IsNullOrWhiteSpace(request.CricketHeroesApiUrl) ? "http://localhost:5000" : request.CricketHeroesApiUrl.TrimEnd('/');
             var targetEndpoint = $"{baseUrl}/api/sync/auction-squads";
 
             try
             {
                 var content = new StringContent(JsonSerializer.Serialize(syncPayload), Encoding.UTF8, "application/json");
                 var response = await client.PostAsync(targetEndpoint, content);
+                if (!response.IsSuccessStatusCode && baseUrl.Contains(":5000"))
+                {
+                    targetEndpoint = "http://localhost:5050/api/sync/auction-squads";
+                    response = await client.PostAsync(targetEndpoint, new StringContent(JsonSerializer.Serialize(syncPayload), Encoding.UTF8, "application/json"));
+                }
 
                 if (response.IsSuccessStatusCode)
                 {
@@ -749,7 +789,11 @@ namespace CricketAuction.Infrastructure.Services
                     var teamsCount = syncPayload.Teams.Count();
                     var playersCount = wonResults.Count;
 
-                    await _auditService.LogActionAsync("AUCTION_SYNC_HEROES", "Auctions", "Auction", auction.Id.ToString(), null, $"Synced auction {auction.Name} squads to CricketHeroes (Tournament ID {tournamentId})");
+                    try
+                    {
+                        await _auditService.LogActionAsync("AUCTION_SYNC_HEROES", "Auctions", "Auction", auction.Id.ToString(), null, $"Synced auction {auction.Name} squads to CricketHeroes (Tournament ID {tournamentId})");
+                    }
+                    catch { /* non-fatal */ }
 
                     return ApiResponse<AuctionSyncResponseDto>.Ok(new AuctionSyncResponseDto
                     {

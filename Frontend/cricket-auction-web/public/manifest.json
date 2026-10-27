@@ -1,0 +1,40 @@
+{
+  "name": "Cricket Auction & Arena",
+  "short_name": "CricAuction",
+  "description": "Real-time Cricket Auction Management Platform with live bidding, squad tracking, and match scoring.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#080c14",
+  "theme_color": "#f59e0b",
+  "orientation": "any",
+  "categories": ["sports", "entertainment"],
+  "icons": [
+    {
+      "src": "/app_icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/app_icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Live Auction",
+      "short_name": "Live",
+      "description": "Jump to the live auction floor",
+      "url": "/auction/1",
+      "icons": [{ "src": "/app_icon.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "Dashboard",
+      "short_name": "Dashboard",
+      "url": "/dashboard",
+      "icons": [{ "src": "/app_icon.png", "sizes": "96x96" }]
+    }
+  ]
+}

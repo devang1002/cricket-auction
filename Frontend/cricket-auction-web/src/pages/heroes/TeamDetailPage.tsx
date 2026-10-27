@@ -5,6 +5,9 @@ import { cricketApi } from '@/services/cricketHeroesApi';
 import { Team, Player, Match } from '@/types/cricketHeroes';
 import { PlayerCard } from '@/components/heroes/PlayerCard';
 
+import { teamApi } from '@/api/teamApi';
+import { formatPlayerType } from '@/utils/formatters';
+
 export const TeamDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const [team, setTeam] = useState<Team | null>(null);
@@ -12,17 +15,95 @@ export const TeamDetailPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'squad' | 'recent' | 'upcoming'>('squad');
 
   useEffect(() => {
-    if (id) {
+    let isMounted = true;
+
+    async function loadTeam() {
+      if (!id) return;
       setLoading(true);
-      cricketApi.getTeamById(Number(id))
-        .then((res) => {
-          if (res.data.success) {
+      const teamIdNum = Number(id);
+
+      // 1. Try fetching directly as a CricketHeroes Team ID
+      try {
+        const res = await cricketApi.getTeamById(teamIdNum);
+        if (res.data.success && res.data.data) {
+          if (isMounted) {
             setTeam(res.data.data);
+            setLoading(false);
           }
-        })
-        .catch(console.error)
-        .finally(() => setLoading(false));
+          return;
+        }
+      } catch {
+        // Not a CricketHeroes Team ID, fallback to Auction team resolution
+      }
+
+      // 2. Fallback: Check if it is an Auction Team ID
+      try {
+        const auctionTeam = await teamApi.getTeamById(teamIdNum);
+        if (auctionTeam && isMounted) {
+          // Check if there is a synced CricketHeroes team by name
+          try {
+            const heroListRes = await cricketApi.getTeams({ search: auctionTeam.teamName });
+            const matchedHero = heroListRes.data?.data?.items?.find(
+              (t: any) => (t.teamName || '').toLowerCase() === (auctionTeam.teamName || '').toLowerCase()
+            );
+            if (matchedHero) {
+              const fullHeroRes = await cricketApi.getTeamById(matchedHero.id);
+              if (fullHeroRes.data?.success && fullHeroRes.data.data) {
+                setTeam(fullHeroRes.data.data);
+                setLoading(false);
+                return;
+              }
+            }
+          } catch {
+            // CricketHeroes lookup failed, construct profile from Auction squad
+          }
+
+          // 3. Construct squad view from Auction database
+          const squad = await teamApi.getTeamSquad(auctionTeam.id);
+          setTeam({
+            id: auctionTeam.id,
+            teamName: auctionTeam.teamName,
+            shortName: auctionTeam.shortCode,
+            teamLogo: auctionTeam.logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=200',
+            teamType: 'Franchise',
+            countryName: 'India',
+            foundedYear: new Date().getFullYear(),
+            homeGround: auctionTeam.homeCity || 'Franchise Stadium',
+            captain: squad.find(s => s.isCaptain)?.playerName || undefined,
+            squad: squad.map((s) => ({
+              id: s.playerId,
+              fullName: s.playerName,
+              displayName: s.playerName,
+              shortName: s.playerName,
+              profileImage: s.profileImage || 'https://images.unsplash.com/photo-1534447677768-be436bb09401?w=150',
+              playingRole: formatPlayerType(s.playerType),
+              battingStyle: s.battingStyle === 1 ? 'Right-arm Bat' : 'Left-arm Bat',
+              bowlingStyle: s.bowlingStyle === 1 ? 'Right-arm Medium' : 'Spin',
+              heroScore: 75.0,
+              performanceLevel: 'Elite',
+              recentForm: 'Steady',
+              careerImpact: 'Key Performer',
+              isActive: true,
+              totalMatches: 0,
+              totalRuns: 0,
+              totalWickets: 0
+            })),
+            recentMatches: [],
+            upcomingMatches: []
+          } as unknown as Team);
+        }
+      } catch (err) {
+        console.error('Failed to resolve auction team', err);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
     }
+
+    loadTeam();
+
+    return () => {
+      isMounted = false;
+    };
   }, [id]);
 
   if (loading) {
@@ -68,7 +149,9 @@ export const TeamDetailPage: React.FC = () => {
               <p className="text-sm text-slate-300 font-semibold">{team.countryName} • Founded: {team.foundedYear || 'N/A'}</p>
 
               <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4 text-xs text-slate-400 pt-2">
-                {team.captain && <span>Captain: <strong className="text-white">{team.captain}</strong></span>}
+                {team.captain && ((team.playersCount || team.squad?.length || 0) > 0) && (
+                  <span>Captain: <strong className="text-white">{team.captain}</strong></span>
+                )}
                 {team.coach && <span>Coach: <strong className="text-white">{team.coach}</strong></span>}
                 {team.homeGround && (
                   <span className="flex items-center gap-1">

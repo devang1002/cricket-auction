@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Threading.Tasks;
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using CricketAuction.Application.Common;
+using CricketAuction.Application.DTOs.Player;
 using CricketAuction.Application.DTOs.Team;
 using CricketAuction.Application.Interfaces.Repositories;
 using CricketAuction.Application.Interfaces.Services;
@@ -39,12 +41,33 @@ namespace CricketAuction.Infrastructure.Services
                 orderBy: q => q.OrderBy(t => t.TeamName),
                 includes: new List<System.Linq.Expressions.Expression<Func<Team, object>>>
                 {
-                    t => t.Season,
-                    t => t.SquadMembers
+                    t => t.Season
                 }
             );
 
+            var teamIds = paged.Items.Select(t => t.Id).ToList();
+            var squads = teamIds.Count > 0
+                ? await _unitOfWork.TeamSquads.GetAsync(ts => teamIds.Contains(ts.TeamId))
+                : new List<TeamSquad>();
+
             var dtos = _mapper.Map<List<TeamDto>>(paged.Items);
+            var squadGroup = squads.GroupBy(s => s.TeamId).ToDictionary(g => g.Key, g => g.ToList());
+
+            foreach (var dto in dtos)
+            {
+                if (squadGroup.TryGetValue(dto.Id, out var members))
+                {
+                    dto.TotalSquadCount = members.Count;
+                    dto.RetainedCount = members.Count(m => m.IsRetained);
+                    if (members.Count > 0)
+                    {
+                        dto.AveragePlayerCost = members.Average(m => m.BoughtPrice);
+                        dto.HighestPurchase = members.Max(m => m.BoughtPrice);
+                        dto.LowestPurchase = members.Min(m => m.BoughtPrice);
+                    }
+                }
+            }
+
             return ApiResponse<PagedResponse<TeamDto>>.Ok(new PagedResponse<TeamDto>(dtos, paged.TotalRecords, pagination.PageNumber, pagination.PageSize));
         }
 
@@ -363,12 +386,14 @@ namespace CricketAuction.Infrastructure.Services
         private readonly IUnitOfWork _unitOfWork;
         private readonly IMapper _mapper;
         private readonly IAuditService _auditService;
+        private readonly ICurrentUserService _currentUserService;
 
-        public SquadService(IUnitOfWork unitOfWork, IMapper mapper, IAuditService auditService)
+        public SquadService(IUnitOfWork unitOfWork, IMapper mapper, IAuditService auditService, ICurrentUserService currentUserService)
         {
             _unitOfWork = unitOfWork;
             _mapper = mapper;
             _auditService = auditService;
+            _currentUserService = currentUserService;
         }
 
         public async Task<ApiResponse<List<TeamSquadMemberDto>>> GetTeamSquadAsync(int teamId, int? seasonId = null)
@@ -376,7 +401,7 @@ namespace CricketAuction.Infrastructure.Services
             var squad = await _unitOfWork.TeamSquads.GetAsync(
                 s => s.TeamId == teamId && (!seasonId.HasValue || s.SeasonId == seasonId.Value),
                 orderBy: q => q.OrderBy(s => s.Player.PlayerType).ThenByDescending(s => s.BoughtPrice),
-                includes: new List<System.Linq.Expressions.Expression<Func<TeamSquad, object>>>
+                includes: new List<Expression<Func<TeamSquad, object>>>
                 {
                     s => s.Player,
                     s => s.Team
@@ -388,6 +413,11 @@ namespace CricketAuction.Infrastructure.Services
 
         public async Task<ApiResponse> AssignSquadRolesAsync(AssignSquadRolesDto request)
         {
+            if (_currentUserService.RoleType == UserRoleType.TeamManager && _currentUserService.TeamId.HasValue && _currentUserService.TeamId.Value != request.TeamId)
+            {
+                return ApiResponse.Fail("Access Denied: Franchises can only manage their own squad leadership.");
+            }
+
             var squad = await _unitOfWork.TeamSquads.GetAsync(s => s.TeamId == request.TeamId);
 
             if (request.CaptainPlayerId.HasValue && !squad.Any(s => s.PlayerId == request.CaptainPlayerId.Value))
@@ -421,10 +451,197 @@ namespace CricketAuction.Infrastructure.Services
                 return ApiResponse.Fail("Squad member not found.");
             }
 
+            if (_currentUserService.RoleType == UserRoleType.TeamManager && _currentUserService.TeamId.HasValue && _currentUserService.TeamId.Value != member.TeamId)
+            {
+                return ApiResponse.Fail("Access Denied: Franchises can only manage their own squad.");
+            }
+
+            // Refund purse if player had bought price
+            if (member.BoughtPrice > 0)
+            {
+                var team = await _unitOfWork.Teams.GetByIdAsync(member.TeamId);
+                if (team != null)
+                {
+                    var balanceBefore = team.CurrentPurse;
+                    team.CurrentPurse += member.BoughtPrice;
+                    await _unitOfWork.Teams.UpdateAsync(team);
+
+                    await _unitOfWork.TeamPurseTransactions.AddAsync(new TeamPurseTransaction
+                    {
+                        TeamId = team.Id,
+                        PlayerId = member.PlayerId,
+                        TransactionType = TransactionType.Refund,
+                        Amount = member.BoughtPrice,
+                        BalanceBefore = balanceBefore,
+                        BalanceAfter = team.CurrentPurse,
+                        Description = $"Purse refund for released squad member (₹{(member.BoughtPrice / 10000000m):F2} Cr)"
+                    });
+                }
+            }
+
             await _unitOfWork.TeamSquads.DeleteAsync(member);
             await _unitOfWork.SaveChangesAsync();
 
-            return ApiResponse.Ok("Squad member removed.");
+            return ApiResponse.Ok("Squad member removed and purse adjusted.");
+        }
+
+        public async Task<ApiResponse<TeamSquadMemberDto>> DirectAddPlayerToSquadAsync(DirectAddSquadPlayerDto request)
+        {
+            // 1. Permission check: TeamManager can only add to their own franchise
+            if (_currentUserService.RoleType == UserRoleType.TeamManager && _currentUserService.TeamId.HasValue && _currentUserService.TeamId.Value != request.TeamId)
+            {
+                return ApiResponse<TeamSquadMemberDto>.Fail("Access Denied: You can only add players to your own franchise.");
+            }
+
+            var team = await _unitOfWork.Teams.GetByIdAsync(request.TeamId);
+            if (team == null)
+            {
+                return ApiResponse<TeamSquadMemberDto>.Fail("Franchise not found.");
+            }
+
+            var player = await _unitOfWork.Players.GetByIdAsync(request.PlayerId);
+            if (player == null)
+            {
+                return ApiResponse<TeamSquadMemberDto>.Fail("Player not found.");
+            }
+
+            // 2. CRITICAL CONSTRAINT:
+            // "je player alredy done for any teame and franchice for per season and tournament not select for secound time"
+            var isAlreadySignedToAnyTeam = await _unitOfWork.TeamSquads.AnyAsync(
+                s => s.SeasonId == team.SeasonId && s.PlayerId == request.PlayerId
+            );
+            if (isAlreadySignedToAnyTeam)
+            {
+                var existingMember = (await _unitOfWork.TeamSquads.GetAsync(
+                    s => s.SeasonId == team.SeasonId && s.PlayerId == request.PlayerId,
+                    includes: new List<Expression<Func<TeamSquad, object>>> { s => s.Team }
+                )).FirstOrDefault();
+
+                var assignedTeamName = existingMember?.Team?.TeamName ?? "another franchise";
+                return ApiResponse<TeamSquadMemberDto>.Fail($"Player '{player.DisplayName}' is already signed with {assignedTeamName} for this season/tournament. A player cannot be selected for a second team.");
+            }
+
+            // 3. Squad size & overseas limits
+            var currentSquad = await _unitOfWork.TeamSquads.GetAsync(
+                s => s.TeamId == request.TeamId && s.SeasonId == team.SeasonId,
+                includes: new List<Expression<Func<TeamSquad, object>>> { s => s.Player }
+            );
+
+            if (currentSquad.Count >= team.MaxSquadSize)
+            {
+                return ApiResponse<TeamSquadMemberDto>.Fail($"Squad limit reached ({team.MaxSquadSize} players maximum).");
+            }
+
+            if (player.IsOverseas)
+            {
+                var overseasCount = currentSquad.Count(s => s.Player.IsOverseas);
+                if (overseasCount >= team.MaxForeignPlayers)
+                {
+                    return ApiResponse<TeamSquadMemberDto>.Fail($"Overseas player limit reached ({team.MaxForeignPlayers} maximum allowed).");
+                }
+            }
+
+            // 4. Purse check & deduction
+            var price = request.BoughtPrice >= 0 ? request.BoughtPrice : 0;
+            if (request.DeductFromPurse && price > 0)
+            {
+                if (team.CurrentPurse < price)
+                {
+                    return ApiResponse<TeamSquadMemberDto>.Fail($"Insufficient purse balance. Required: ₹{(price / 10000000m):F2} Cr, Available: ₹{(team.CurrentPurse / 10000000m):F2} Cr.");
+                }
+
+                var balanceBefore = team.CurrentPurse;
+                team.CurrentPurse -= price;
+                await _unitOfWork.Teams.UpdateAsync(team);
+
+                await _unitOfWork.TeamPurseTransactions.AddAsync(new TeamPurseTransaction
+                {
+                    TeamId = team.Id,
+                    PlayerId = player.Id,
+                    TransactionType = TransactionType.PlayerPurchase,
+                    Amount = price,
+                    BalanceBefore = balanceBefore,
+                    BalanceAfter = team.CurrentPurse,
+                    Description = $"Direct signing of {player.DisplayName} without auction (₹{(price / 10000000m):F2} Cr)"
+                });
+            }
+
+            // 5. Add to TeamSquad
+            var squadMember = new TeamSquad
+            {
+                TeamId = team.Id,
+                SeasonId = team.SeasonId,
+                PlayerId = player.Id,
+                AuctionId = null, // Direct add without auction
+                BoughtPrice = price,
+                IsRetained = false,
+                JoinedAt = DateTime.UtcNow
+            };
+            await _unitOfWork.TeamSquads.AddAsync(squadMember);
+
+            // 6. Update PlayerRegistration status for this season's auction if exists
+            var registrations = await _unitOfWork.PlayerRegistrations.GetAsync(
+                r => r.PlayerId == player.Id,
+                includes: new List<Expression<Func<PlayerRegistration, object>>> { r => r.Auction }
+            );
+            foreach (var reg in registrations.Where(r => r.Auction != null && r.Auction.SeasonId == team.SeasonId))
+            {
+                reg.AuctionStatus = PlayerAuctionStatus.Sold;
+                await _unitOfWork.PlayerRegistrations.UpdateAsync(reg);
+
+                var queueItems = await _unitOfWork.AuctionQueues.GetAsync(
+                    q => q.AuctionId == reg.AuctionId && q.PlayerId == player.Id
+                );
+                foreach (var qi in queueItems)
+                {
+                    qi.Status = PlayerAuctionStatus.Sold;
+                    await _unitOfWork.AuctionQueues.UpdateAsync(qi);
+                }
+            }
+
+            await _unitOfWork.SaveChangesAsync();
+
+            // 7. Audit Log
+            await _auditService.LogActionAsync(
+                "DIRECT_PLAYER_SIGNED",
+                "Teams",
+                "TeamSquad",
+                squadMember.Id.ToString(),
+                null,
+                $"{player.DisplayName} directly signed to {team.TeamName} for ₹{(price / 10000000m):F2} Cr without auction"
+            );
+
+            squadMember.Player = player;
+            squadMember.Team = team;
+            var resultDto = _mapper.Map<TeamSquadMemberDto>(squadMember);
+            return ApiResponse<TeamSquadMemberDto>.Ok(resultDto, $"{player.DisplayName} signed to {team.TeamName} squad successfully!");
+        }
+
+        public async Task<ApiResponse<List<PlayerDto>>> GetAvailablePlayersForTeamAsync(int teamId, string? search = null)
+        {
+            var team = await _unitOfWork.Teams.GetByIdAsync(teamId);
+            if (team == null) return ApiResponse<List<PlayerDto>>.Fail("Franchise not found.");
+
+            // Exclude all players already signed to ANY team in this season
+            var takenPlayerIds = (await _unitOfWork.TeamSquads.GetAsync(s => s.SeasonId == team.SeasonId))
+                .Select(s => s.PlayerId)
+                .Distinct()
+                .ToHashSet();
+
+            var searchLower = search?.Trim().ToLower();
+
+            var players = await _unitOfWork.Players.GetAsync(
+                p => p.IsActive && !takenPlayerIds.Contains(p.Id) &&
+                     (string.IsNullOrEmpty(searchLower) ||
+                      p.FirstName.ToLower().Contains(searchLower) ||
+                      p.LastName.ToLower().Contains(searchLower) ||
+                      p.DisplayName.ToLower().Contains(searchLower) ||
+                      p.Country.ToLower().Contains(searchLower)),
+                orderBy: q => q.OrderBy(p => p.DisplayName)
+            );
+
+            var candidatePlayers = players.Take(60).ToList();
+            return ApiResponse<List<PlayerDto>>.Ok(_mapper.Map<List<PlayerDto>>(candidatePlayers));
         }
     }
 

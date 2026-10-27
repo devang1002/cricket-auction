@@ -114,6 +114,7 @@ export interface Player {
   isFollowed?: boolean;
   teamNames?: string[];
   teamIds?: number[];
+  isPlaying11?: boolean;
 }
 
 export interface HeroScoreDetail {
@@ -286,6 +287,7 @@ export interface Match {
   matchDate: string;
   startTime?: string;
   status: string; // Upcoming, Live, Completed
+  tossWinnerId?: number | null;
   tossWinnerName?: string;
   tossDecision?: string;
   winnerTeamId?: number;
@@ -322,6 +324,9 @@ export interface LiveMatchState {
   runsNeeded?: number;
   ballsRemaining?: number;
   isCompleted?: boolean;
+  isAllOut?: boolean;
+  maxWickets?: number;
+  totalBattersCount?: number;
   striker?: BattingPerformance;
   nonStriker?: BattingPerformance;
   currentBowler?: BowlingPerformance;
@@ -353,6 +358,7 @@ export interface Team {
   matchesCount: number;
   winsCount: number;
   squad?: Player[];
+  playing11Ids?: number[];
   recentMatches?: Match[];
   upcomingMatches?: Match[];
 }

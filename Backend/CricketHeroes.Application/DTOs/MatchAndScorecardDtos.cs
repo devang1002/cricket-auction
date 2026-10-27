@@ -197,6 +197,10 @@ namespace CricketHeroes.Application.DTOs
         public List<BattingPerformanceDto> InningsBatsmen { get; set; } = new List<BattingPerformanceDto>();
         public List<BowlingPerformanceDto> InningsBowlers { get; set; } = new List<BowlingPerformanceDto>();
         public string StatusSummary { get; set; } = string.Empty;
+        public bool IsCompleted { get; set; }
+        public bool IsAllOut { get; set; }
+        public int MaxWickets { get; set; } = 10;
+        public int TotalBattersCount { get; set; } = 11;
         public int? CreatedByUserId { get; set; }
         public string? CreatedByUserName { get; set; }
     }

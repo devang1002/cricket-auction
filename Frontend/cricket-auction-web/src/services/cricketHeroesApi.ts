@@ -112,6 +112,7 @@ export const cricketApi = {
   deleteTeam: (id: number) => api.delete<ApiResponse<boolean>>(`/heroes/teams/${id}`),
   addPlayerToTeam: (teamId: number, playerId: number) => api.post<ApiResponse<boolean>>(`/heroes/teams/${teamId}/players/${playerId}`),
   removePlayerFromTeam: (teamId: number, playerId: number) => api.delete<ApiResponse<boolean>>(`/heroes/teams/${teamId}/players/${playerId}`),
+  setPlaying11: (teamId: number, playerIds: number[]) => api.put<ApiResponse<number[]>>(`/heroes/teams/${teamId}/playing11`, playerIds),
 
   // Tournaments
   getTournaments: (params?: { pageNumber?: number; pageSize?: number; search?: string; type?: string }) =>

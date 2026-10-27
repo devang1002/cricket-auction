@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Match, Tournament } from '@/types/cricketHeroes';
 import { StartMatchModal } from '@/components/heroes/StartMatchModal';
 import { TournamentReportModal } from '@/components/heroes/TournamentReportModal';
+import { MatchCountdown } from '@/components/heroes/MatchCountdown';
 
 export const MatchesPage: React.FC = () => {
   const { user, isAdmin, isSuperAdmin } = useAuth();
@@ -83,12 +84,12 @@ export const MatchesPage: React.FC = () => {
           )}
 
           {/* Status Tab Filters */}
-          <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+          <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-xs">
             <button
               type="button"
               onClick={() => setStatusFilter('ALL')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                statusFilter === 'ALL' ? 'bg-emerald-500 text-slate-950' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                statusFilter === 'ALL' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
               }`}
             >
               All
@@ -97,7 +98,7 @@ export const MatchesPage: React.FC = () => {
               type="button"
               onClick={() => setStatusFilter('Live')}
               className={`flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                statusFilter === 'Live' ? 'bg-red-500 text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                statusFilter === 'Live' ? 'bg-red-500 text-white' : 'text-slate-400 hover:text-white'
               }`}
             >
               <Radio className="w-3 h-3 animate-pulse" /> Live
@@ -106,7 +107,7 @@ export const MatchesPage: React.FC = () => {
               type="button"
               onClick={() => setStatusFilter('Upcoming')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                statusFilter === 'Upcoming' ? 'bg-blue-500 text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                statusFilter === 'Upcoming' ? 'bg-blue-500 text-white' : 'text-slate-400 hover:text-white'
               }`}
             >
               Upcoming
@@ -115,7 +116,7 @@ export const MatchesPage: React.FC = () => {
               type="button"
               onClick={() => setStatusFilter('Completed')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                statusFilter === 'Completed' ? 'bg-emerald-500 text-slate-950' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                statusFilter === 'Completed' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
               }`}
             >
               Completed
@@ -125,10 +126,10 @@ export const MatchesPage: React.FC = () => {
       </div>
 
       {/* Tournament-Wise Filter & Quick Report Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 shadow-md">
+      <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-md">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300">
-            <Trophy className="w-4 h-4 text-amber-500 dark:text-amber-400" />
+          <div className="flex items-center gap-2 text-xs font-bold text-slate-300">
+            <Trophy className="w-4 h-4 text-amber-400" />
             <span>Tournament Filter:</span>
           </div>
           <select
@@ -143,7 +144,7 @@ export const MatchesPage: React.FC = () => {
               }
               setSearchParams(searchParams);
             }}
-            className="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500 cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-emerald-500 cursor-pointer"
           >
             <option value="ALL">All Tournaments & Series</option>
             {tournaments.map((t) => (
@@ -152,7 +153,7 @@ export const MatchesPage: React.FC = () => {
               </option>
             ))}
           </select>
-          <span className="text-xs text-slate-500 dark:text-slate-400 font-mono">
+          <span className="text-xs text-slate-400 font-mono">
             {matches.length} {matches.length === 1 ? 'match' : 'matches'} found
           </span>
         </div>
@@ -168,7 +169,7 @@ export const MatchesPage: React.FC = () => {
             </button>
             <Link
               to={`/heroes/tournaments/${selectedTournamentId}`}
-              className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-teal-600 dark:text-teal-300 hover:text-slate-900 dark:hover:text-white font-bold text-xs transition flex items-center gap-1"
+              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-teal-300 hover:text-white font-bold text-xs transition flex items-center gap-1 border border-slate-700"
             >
               Points Table →
             </Link>
@@ -180,13 +181,13 @@ export const MatchesPage: React.FC = () => {
       {loading ? (
         <div className="py-24 text-center">
           <div className="w-10 h-10 border-4 border-emerald-500/20 border-t-emerald-500 rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-xs text-slate-500 dark:text-slate-400">Loading matches from database...</p>
+          <p className="text-xs text-slate-400">Loading matches from database...</p>
         </div>
       ) : matches.length === 0 ? (
-        <div className="py-20 text-center rounded-3xl bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm">
-          <Calendar className="w-12 h-12 text-slate-400 dark:text-slate-600 mx-auto" />
-          <h3 className="text-base font-bold text-slate-900 dark:text-white">No matches found</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">Start a match using our CricHeroes match setup wizard!</p>
+        <div className="py-20 text-center rounded-3xl glass-panel bg-slate-900/80 border border-slate-800 space-y-4 shadow-sm">
+          <Calendar className="w-12 h-12 text-slate-600 mx-auto" />
+          <h3 className="text-base font-bold text-white">No matches found</h3>
+          <p className="text-xs text-slate-400">Start a match using our CricHeroes match setup wizard!</p>
           <button
             onClick={() => setShowStartMatch(true)}
             className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs"
@@ -198,60 +199,97 @@ export const MatchesPage: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {matches.map((m) => {
             const isLive = m.status === 'Live';
+            const isScheduled = m.status === 'Scheduled' || m.status === 'Upcoming';
+
             return (
               <div
                 key={m.id}
-                className={`p-6 rounded-3xl bg-white dark:bg-slate-900 border transition-all block space-y-4 shadow-md ${
+                className={`p-6 rounded-3xl glass-panel bg-slate-900/80 border transition-all block space-y-4 shadow-md ${
                   isLive
                     ? 'border-red-500/50 shadow-[0_0_30px_rgba(239,68,68,0.15)] ring-1 ring-red-500/20'
-                    : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                    : isScheduled
+                    ? 'border-cyan-500/30 hover:border-cyan-500/50 hover:bg-slate-900 shadow-[0_0_25px_rgba(6,182,212,0.08)]'
+                    : 'border-slate-800 hover:border-slate-700 hover:bg-slate-900'
                 }`}
               >
                 {/* Header */}
-                <div className="flex items-center justify-between text-xs pb-3 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex items-center justify-between text-xs pb-3 border-b border-slate-800">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-slate-900 dark:text-white">{m.tournamentName || 'Bilateral Series'}</span>
-                    <span className="text-slate-400 dark:text-slate-500">•</span>
-                    <span className="text-emerald-600 dark:text-emerald-400 font-semibold">{m.matchNumber || m.matchType}</span>
+                    <span className="font-bold text-white">{m.tournamentName || 'Bilateral Series'}</span>
+                    <span className="text-slate-500">•</span>
+                    <span className="text-emerald-400 font-semibold">{m.matchNumber || m.matchType}</span>
                   </div>
 
                   <span
                     className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                       isLive
-                        ? 'bg-red-500/10 text-red-600 dark:bg-red-500/20 dark:text-red-400 animate-pulse'
-                        : m.status === 'Upcoming'
-                        ? 'bg-blue-500/10 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400'
-                        : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                        ? 'bg-red-500/20 text-red-400 animate-pulse'
+                        : isScheduled
+                        ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'
+                        : 'bg-slate-800 text-slate-300 border border-slate-700'
                     }`}
                   >
                     {isLive ? '● Live Now' : m.status}
                   </span>
                 </div>
 
-                {/* Teams & Scores */}
-                <div className="space-y-3 py-1">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <img src={m.team1Logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100'} alt="" className="w-9 h-9 rounded-xl object-cover border border-slate-200 dark:border-slate-700" />
-                      <span className="font-bold text-slate-900 dark:text-white text-base">{m.team1Name}</span>
-                    </div>
-                    <span className="font-black text-base text-emerald-600 dark:text-emerald-400">{m.team1ScoreSummary || 'Yet to bat'}</span>
-                  </div>
+                {/* Teams & Scores / Countdown */}
+                {isScheduled ? (
+                  <div className="space-y-3 py-1">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="space-y-2">
+                        <div className="flex items-center gap-3">
+                          <img src={m.team1Logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100'} alt="" className="w-8 h-8 rounded-xl object-cover border border-slate-700 shrink-0" />
+                          <span className="font-black text-white text-base font-display">{m.team1Name}</span>
+                          <span className="text-[11px] font-mono text-slate-400 font-bold uppercase">{m.team1ShortName}</span>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <img src={m.team2Logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100'} alt="" className="w-8 h-8 rounded-xl object-cover border border-slate-700 shrink-0" />
+                          <span className="font-black text-white text-base font-display">{m.team2Name}</span>
+                          <span className="text-[11px] font-mono text-slate-400 font-bold uppercase">{m.team2ShortName}</span>
+                        </div>
+                      </div>
 
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <img src={m.team2Logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100'} alt="" className="w-9 h-9 rounded-xl object-cover border border-slate-200 dark:border-slate-700" />
-                      <span className="font-bold text-slate-900 dark:text-white text-base">{m.team2Name}</span>
+                      <MatchCountdown
+                        matchDate={m.matchDate}
+                        startTime={m.startTime}
+                        status={m.status}
+                        variant="pill"
+                      />
                     </div>
-                    <span className="font-black text-base text-slate-700 dark:text-slate-300">{m.team2ScoreSummary || 'Yet to bat'}</span>
+
+                    {(m.tossWinnerName || m.tossWinnerId) && (
+                      <div className="pt-2 border-t border-slate-800/60 text-[11px] font-semibold text-amber-300 flex items-center gap-1.5 font-sans">
+                        <span className="font-bold">Toss:</span>
+                        <span>{m.tossWinnerName || (m.tossWinnerId === m.team1Id ? m.team1Name : m.team2Name)} elected to {m.tossDecision?.toLowerCase() || 'bat'}</span>
+                      </div>
+                    )}
                   </div>
-                </div>
+                ) : (
+                  <div className="space-y-3 py-1">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <img src={m.team1Logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100'} alt="" className="w-9 h-9 rounded-xl object-cover border border-slate-700" />
+                        <span className="font-bold text-white text-base">{m.team1Name}</span>
+                      </div>
+                      <span className="font-black text-base text-emerald-400 font-mono">{m.team1ScoreSummary || 'Yet to bat'}</span>
+                    </div>
+
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <img src={m.team2Logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100'} alt="" className="w-9 h-9 rounded-xl object-cover border border-slate-700" />
+                        <span className="font-bold text-white text-base">{m.team2Name}</span>
+                      </div>
+                      <span className="font-black text-base text-slate-300 font-mono">{m.team2ScoreSummary || 'Yet to bat'}</span>
+                    </div>
+                  </div>
+                )}
 
                 {/* Footer Details & Action Buttons */}
-                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
-                  <div className="truncate text-slate-500 dark:text-slate-400 max-w-[55%]">
+                <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-xs">
+                  <div className="truncate text-slate-400 max-w-[55%]">
                     {m.resultSummary ? (
-                      <span className="text-amber-600 dark:text-amber-400 font-bold">{m.resultSummary}</span>
+                      <span className="text-amber-400 font-bold">{m.resultSummary}</span>
                     ) : (
                       <span>Venue: {m.venue}</span>
                     )}
@@ -261,7 +299,7 @@ export const MatchesPage: React.FC = () => {
                     {((user && (m.createdByUserId == user.id || Number(m.createdByUserId) === Number(user.id))) || isAdmin || isSuperAdmin) && m.status !== 'Completed' && (
                       <Link
                         to={`/heroes/admin/scorer?matchId=${m.id}`}
-                        className="px-3 py-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition flex items-center gap-1 shadow-sm"
+                        className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition flex items-center gap-1 shadow-sm cursor-pointer"
                         title="Authorized Match Scorer"
                       >
                         <Radio className="w-3 h-3 animate-pulse" />
@@ -270,9 +308,9 @@ export const MatchesPage: React.FC = () => {
                     )}
                     <Link
                       to={`/heroes/matches/${m.id}`}
-                      className="px-3 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-white font-bold text-xs transition border border-slate-200 dark:border-slate-700"
+                      className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition border border-slate-700 cursor-pointer"
                     >
-                      {m.status === 'Live' ? 'View Live Score →' : 'Scorecard →'}
+                      {isLive ? 'View Live Score →' : isScheduled ? 'Match Center →' : 'Scorecard →'}
                     </Link>
                   </div>
                 </div>

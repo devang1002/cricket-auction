@@ -130,13 +130,6 @@ export const HeroesPage: React.FC = () => {
             ))}
           </select>
         </div>
-
-        <Link
-          to="/compare"
-          className="flex items-center gap-1.5 text-xs font-bold text-emerald-400 hover:text-emerald-300"
-        >
-          <Zap className="w-4 h-4 text-amber-400" /> Compare Top Heroes →
-        </Link>
       </div>
 
       {/* Grid of Heroes */}

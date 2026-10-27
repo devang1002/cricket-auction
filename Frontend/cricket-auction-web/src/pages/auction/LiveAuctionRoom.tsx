@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import React, { useEffect, useState, useRef } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useLiveAuction } from '../../contexts/LiveAuctionContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { SpotlightPlayerCard } from '../../components/auction/SpotlightPlayerCard';
@@ -9,13 +9,25 @@ import { PurseTicker } from '../../components/auction/PurseTicker';
 import { UpcomingQueue } from '../../components/auction/UpcomingQueue';
 import { AuctioneerControlBar } from '../../components/auction/AuctioneerControlBar';
 import { SoldCelebrationModal } from '../../components/auction/SoldCelebrationModal';
-import { Gavel, Radio, AlertCircle, RefreshCw } from 'lucide-react';
+import { Gavel, Radio, AlertCircle, RefreshCw, ChevronDown, CheckCircle, Wifi, WifiOff, X, Trophy } from 'lucide-react';
 import { auctionApi } from '../../api/auctionApi';
+import { biddingApi } from '../../api/biddingApi';
+import { auctionSignalR } from '../../services/auctionSignalR';
+import { useToast } from '../../components/common/ToastProvider';
+import { AuctionSpotlightSkeleton } from '../../components/common/Skeletons';
+import { SectionErrorBoundary } from '../../components/common/ErrorBoundary';
+import { Auction, AuctionStatus } from '../../types';
 
 export const LiveAuctionRoom: React.FC = () => {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const auctionId = parseInt(id || '1', 10);
   const { isAuctioneer, isSuperAdmin, isAdmin } = useAuth();
+  const { toast } = useToast();
+  const [signalRStatus, setSignalRStatus] = useState<'connected' | 'reconnecting' | 'disconnected'>(() => auctionSignalR.getStatus());
+  const [isManualReconnecting, setIsManualReconnecting] = useState(false);
+  const [isBannerDismissed, setIsBannerDismissed] = useState(false);
+  const prevStatusRef = useRef<'connected' | 'reconnecting' | 'disconnected'>(auctionSignalR.getStatus());
   const {
     state,
     isLoading,
@@ -29,65 +41,155 @@ export const LiveAuctionRoom: React.FC = () => {
     isTimerPaused
   } = useLiveAuction();
 
+  // All Auctions State for Dropdown Selector
+  const [auctions, setAuctions] = useState<Auction[]>([]);
+  const [loadingAuctions, setLoadingAuctions] = useState<boolean>(true);
+
+  // Fetch all available auctions for switcher dropdown
+  useEffect(() => {
+    let isMounted = true;
+    const fetchAuctions = async () => {
+      try {
+        const list = await auctionApi.getAuctions();
+        if (isMounted) {
+          setAuctions(list);
+          // If no specific auction id in route, navigate to live or first auction
+          if (!id && list.length > 0) {
+            const activeOrFirst = list.find(a => (a.status as any) === 6 || (a.status as any) === 'Live' || a.status === AuctionStatus.Live) || list[0];
+            navigate(`/auction/${activeOrFirst.id}`, { replace: true });
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load auction list for dropdown:', err);
+      } finally {
+        if (isMounted) {
+          setLoadingAuctions(false);
+        }
+      }
+    };
+    fetchAuctions();
+    return () => { isMounted = false; };
+  }, [id, navigate]);
+
+  // SignalR connection status monitoring with transition deduplication
+  useEffect(() => {
+    const unsub = auctionSignalR.onStatusChange((status) => {
+      setSignalRStatus(status);
+      if (status === 'connected') {
+        setIsBannerDismissed(false);
+      }
+      if (prevStatusRef.current === status) return;
+      prevStatusRef.current = status;
+    });
+    return unsub;
+  }, []);
+
+  const handleManualReconnect = async () => {
+    setIsManualReconnecting(true);
+    setSignalRStatus('reconnecting');
+    try {
+      await auctionSignalR.reconnect();
+      setSignalRStatus('connected');
+      setIsBannerDismissed(false);
+      await loadAuction(auctionId);
+      toast.success('Live Floor Connected', 'Real-time auction sync restored.');
+    } catch (err: any) {
+      setSignalRStatus('disconnected');
+      toast.error('Reconnect Failed', 'Could not re-establish live connection. Please refresh the page.');
+    } finally {
+      setIsManualReconnecting(false);
+    }
+  };
+
   useEffect(() => {
     loadAuction(auctionId);
   }, [auctionId, loadAuction]);
 
-  if (isLoading && !state) {
-    return (
-      <div className="h-[70vh] flex flex-col items-center justify-center space-y-4">
-        <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-500/40 animate-spin flex items-center justify-center text-amber-400">
-          <Gavel className="w-6 h-6" />
-        </div>
-        <p className="text-sm font-semibold text-slate-400 font-mono">Connecting to Live Auction Floor...</p>
-      </div>
-    );
-  }
-
-  if (error && !state) {
-    return (
-      <div className="p-8 rounded-2xl glass-panel bg-red-500/10 border border-red-500/30 text-center max-w-lg mx-auto mt-12">
-        <AlertCircle className="w-10 h-10 text-red-400 mx-auto mb-3" />
-        <h3 className="text-lg font-bold text-white">Live Floor Error</h3>
-        <p className="text-xs text-slate-400 mt-1 mb-4">{error}</p>
-        <button
-          onClick={() => loadAuction(auctionId)}
-          className="px-4 py-2 rounded-xl bg-slate-800 text-white font-bold text-xs hover:bg-slate-700 inline-flex items-center space-x-2"
-        >
-          <RefreshCw className="w-4 h-4" />
-          <span>Retry Connection</span>
-        </button>
-      </div>
-    );
-  }
-
   const showAuctioneerControls = isAuctioneer || isSuperAdmin || isAdmin;
+  const currentAuctionStatus = state?.status;
+
+  const getAuctionStatusBadge = (status: any) => {
+    if (status === 6 || status === 'Live' || status === AuctionStatus.Live) return '🔴 Live';
+    if (status === 7 || status === 'Paused' || status === AuctionStatus.Paused) return '⏸️ Paused';
+    if (status === 8 || status === 'Completed' || status === AuctionStatus.Completed) return '✅ Completed';
+    if (status === 5 || status === 'Ready' || status === AuctionStatus.Ready) return '⚡ Ready';
+    if (status === 2 || status === 'Scheduled' || status === AuctionStatus.Scheduled) return '📅 Scheduled';
+    return '⏳ Standby';
+  };
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       
-      {/* Live Floor Header Bar */}
+      {/* Live Floor Header Bar with All Auctions Dropdown */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
-        <div className="flex items-center space-x-3">
-          {(state?.status as any) === 6 || (state?.status as any) === 'Live' ? (
-            <div className="flex items-center space-x-2 px-3 py-1 rounded-full bg-red-500/20 border border-red-500/40 text-red-400 text-xs font-black tracking-wider sports-badge animate-pulse">
+        <div className="flex items-center space-x-3 flex-wrap gap-y-2">
+          {/* Dynamic Auction Status Pill */}
+          {(currentAuctionStatus as any) === 6 || (currentAuctionStatus as any) === 'Live' || currentAuctionStatus === AuctionStatus.Live ? (
+            <div className="flex items-center space-x-2 px-3 py-1 rounded-full bg-red-500/20 border border-red-500/40 text-red-400 text-xs font-black tracking-wider sports-badge animate-pulse shrink-0">
               <Radio className="w-3.5 h-3.5" />
               <span>LIVE AUCTION FLOOR</span>
             </div>
-          ) : (state?.status as any) === 7 || (state?.status as any) === 'Paused' ? (
-            <div className="flex items-center space-x-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-400 text-xs font-black tracking-wider sports-badge">
+          ) : (currentAuctionStatus as any) === 7 || (currentAuctionStatus as any) === 'Paused' || currentAuctionStatus === AuctionStatus.Paused ? (
+            <div className="flex items-center space-x-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-400 text-xs font-black tracking-wider sports-badge shrink-0">
               <Radio className="w-3.5 h-3.5" />
               <span>AUCTION PAUSED</span>
             </div>
+          ) : (currentAuctionStatus as any) === 8 || (currentAuctionStatus as any) === 'Completed' || currentAuctionStatus === AuctionStatus.Completed ? (
+            <div className="flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-xs font-black tracking-wider sports-badge shrink-0">
+              <CheckCircle className="w-3.5 h-3.5" />
+              <span>AUCTION COMPLETED</span>
+            </div>
           ) : (
-            <div className="flex items-center space-x-2 px-3 py-1 rounded-full bg-blue-500/20 border border-blue-500/40 text-blue-400 text-xs font-black tracking-wider sports-badge">
+            <div className="flex items-center space-x-2 px-3 py-1 rounded-full bg-blue-500/20 border border-blue-500/40 text-blue-400 text-xs font-black tracking-wider sports-badge shrink-0">
               <Gavel className="w-3.5 h-3.5" />
               <span>AUCTION STANDBY</span>
             </div>
           )}
-          <h1 className="text-xl sm:text-2xl font-black text-white font-display tracking-tight">
-            {state?.auctionName || 'Cricket Auction Premier League'}
-          </h1>
+
+          {/* All Auctions Dropdown Selector */}
+          <div className="relative inline-flex items-center group">
+            <select
+              id="auction-room-selector"
+              value={auctionId}
+              onChange={(e) => {
+                const newId = Number(e.target.value);
+                if (newId && newId !== auctionId) {
+                  navigate(`/auction/${newId}`);
+                }
+              }}
+              className="appearance-none bg-slate-900/90 hover:bg-slate-800 text-white font-black text-lg sm:text-2xl pl-3.5 pr-10 py-1.5 rounded-2xl border border-white/20 hover:border-amber-400/70 focus:outline-none focus:ring-2 focus:ring-amber-400/50 font-display cursor-pointer shadow-inner transition max-w-[280px] sm:max-w-md lg:max-w-xl truncate"
+              title="Select an auction from all available tournaments to switch the live floor"
+            >
+              {loadingAuctions ? (
+                <option value={auctionId} className="bg-slate-950 text-white py-1">
+                  {state?.auctionName || 'Loading Auctions...'}
+                </option>
+              ) : auctions.length > 0 ? (
+                auctions.map((a) => (
+                  <option key={a.id} value={a.id} className="bg-slate-950 text-white py-1.5 font-bold">
+                    {a.name} ({getAuctionStatusBadge(a.status)})
+                  </option>
+                ))
+              ) : (
+                <option value={auctionId} className="bg-slate-950 text-white py-1.5">
+                  {state?.auctionName || `Auction #${auctionId}`}
+                </option>
+              )}
+              {auctions.length > 0 && !auctions.some(a => a.id === auctionId) && (
+                <option value={auctionId} className="bg-slate-950 text-white py-1.5">
+                  {state?.auctionName || `Auction #${auctionId}`} (Active)
+                </option>
+              )}
+            </select>
+            <ChevronDown className="w-5 h-5 text-amber-400 group-hover:text-amber-300 absolute right-3 pointer-events-none transition-transform group-hover:translate-y-0.5" />
+          </div>
+
+          {isLoading && (
+            <div className="flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-mono shrink-0">
+              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+              <span className="hidden sm:inline">Connecting...</span>
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-3 text-xs font-mono">
@@ -117,89 +219,192 @@ export const LiveAuctionRoom: React.FC = () => {
             <span>Match Hub ↗</span>
           </a>
 
-          <div className="hidden sm:flex items-center space-x-2 text-slate-400">
-            <span>SignalR: </span>
-            <span className="text-emerald-400 font-bold flex items-center space-x-1">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />
-              <span>SYNCED</span>
-            </span>
+          <div className="flex items-center space-x-2 text-xs font-mono">
+            <span className="text-slate-400">SignalR:</span>
+            {signalRStatus === 'connected' && (
+              <span className="text-emerald-400 font-bold flex items-center space-x-1">
+                <Wifi className="w-3.5 h-3.5" />
+                <span>LIVE</span>
+              </span>
+            )}
+            {signalRStatus === 'reconnecting' && (
+              <span className="text-amber-400 font-bold flex items-center space-x-1 animate-pulse">
+                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                <span>RECONNECTING</span>
+              </span>
+            )}
+            {signalRStatus === 'disconnected' && (
+              <button
+                onClick={handleManualReconnect}
+                disabled={isManualReconnecting}
+                className="px-2 py-0.5 rounded-md bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/30 font-bold flex items-center space-x-1 transition cursor-pointer"
+                title="Click to reconnect to live floor"
+              >
+                <WifiOff className="w-3.5 h-3.5" />
+                <span>{isManualReconnecting ? 'RECONNECTING...' : 'OFFLINE (RETRY)'}</span>
+              </button>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Auctioneer Floating / Top Command Bar */}
-      {showAuctioneerControls && state && (
-        <AuctioneerControlBar
-          auctionId={auctionId}
-          state={state}
-          onRefresh={() => loadAuction(auctionId)}
-        />
+      {/* Disconnect Alert Banner with Instant Reconnect & Dismiss */}
+      {signalRStatus === 'disconnected' && !isBannerDismissed && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3.5 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-200 text-xs shadow-lg shadow-red-950/40 animate-in fade-in duration-200">
+          <div className="flex items-center gap-2.5">
+            <WifiOff className="w-4 h-4 text-red-400 shrink-0" />
+            <span>
+              <strong className="text-red-300 font-bold">Lost live floor connection.</strong> Backend or network connection was interrupted. Automatic background reconnect is running...
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={handleManualReconnect}
+              disabled={isManualReconnecting}
+              className="px-3.5 py-1.5 rounded-xl bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white font-bold flex items-center gap-1.5 shadow-md shadow-red-500/30 transition cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isManualReconnecting ? 'animate-spin' : ''}`} />
+              <span>{isManualReconnecting ? 'Connecting...' : 'Reconnect Now'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsBannerDismissed(true)}
+              className="p-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white transition cursor-pointer"
+              title="Dismiss banner"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
       )}
 
-      {/* Main Live Stage Layout: Player Spotlight Card + Live Bidding Panel */}
-      {state && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Left / Center Spotlight Player */}
-          <div className="lg:col-span-7">
-            {state.currentPlayer ? (
-              <SpotlightPlayerCard
-                player={state.currentPlayer}
-                registration={state.currentRegistration || state.currentPlayerRegistration}
-              />
-            ) : (
-              <div className="glass-panel rounded-3xl p-12 text-center border border-slate-800 bg-slate-900/60 h-full flex flex-col items-center justify-center">
-                <Gavel className="w-16 h-16 text-slate-700 mb-4 animate-bounce" />
-                <h3 className="text-xl font-bold text-white font-display">Auction Floor Standing By</h3>
-                <p className="text-xs text-slate-400 max-w-sm mt-1">
-                  The auctioneer will bring the next queued player to the spotlight shortly.
-                </p>
-              </div>
+      {/* Error View with Retainable Dropdown */}
+      {error && !state ? (
+        <div className="p-8 rounded-2xl glass-panel bg-red-500/10 border border-red-500/30 text-center max-w-lg mx-auto mt-8">
+          <AlertCircle className="w-10 h-10 text-red-400 mx-auto mb-3" />
+          <h3 className="text-lg font-bold text-white">Live Floor Error</h3>
+          <p className="text-xs text-slate-400 mt-1 mb-4">{error}</p>
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <button
+              onClick={() => loadAuction(auctionId)}
+              className="px-4 py-2 rounded-xl bg-slate-800 text-white font-bold text-xs hover:bg-slate-700 inline-flex items-center space-x-2"
+            >
+              <RefreshCw className="w-4 h-4" />
+              <span>Retry Connection</span>
+            </button>
+            {auctions.length > 1 && (
+              <span className="text-xs text-slate-400 font-medium">
+                or choose another auction from the dropdown above
+              </span>
             )}
           </div>
-
-          {/* Right Live Bidding Panel & Real-time Bid Feed */}
-          <div className="lg:col-span-5 flex flex-col space-y-6">
-            <LiveBidPanel
+        </div>
+      ) : isLoading && !state ? (
+        <AuctionSpotlightSkeleton />
+      ) : (
+        <>
+          {/* Auctioneer Floating / Top Command Bar */}
+          {showAuctioneerControls && state && (
+            <AuctioneerControlBar
+              auctionId={auctionId}
               state={state}
-              onPlaceBid={placeBid}
-              timerSeconds={timerSeconds}
-              isTimerPaused={isTimerPaused}
+              onRefresh={() => loadAuction(auctionId)}
             />
-          </div>
-        </div>
-      )}
+          )}
 
-      {/* Real-time Bid Feed & Upcoming Queue */}
-      {state && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-4">
-            <BidHistoryFeed bids={state.recentBids || []} />
-          </div>
-          <div className="lg:col-span-8">
-            <UpcomingQueue
-              queue={state.upcomingQueue || state.upcomingPlayers || []}
-              soldPlayers={state.recentlySoldPlayers || []}
-              totalSold={state.totalSold}
-              totalUnsold={state.totalUnsold}
+          {/* Main Live Stage Layout: Player Spotlight Card + Live Bidding Panel */}
+          {state && (
+            <SectionErrorBoundary label="Player Spotlight">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                {/* Left / Center Spotlight Player */}
+                <div className="lg:col-span-7">
+                  {state.currentPlayer ? (
+                    <SpotlightPlayerCard
+                      player={state.currentPlayer}
+                      registration={state.currentRegistration || state.currentPlayerRegistration}
+                    />
+                  ) : (currentAuctionStatus as any) === 8 || (currentAuctionStatus as any) === 'Completed' || currentAuctionStatus === AuctionStatus.Completed ? (
+                    <div className="glass-panel rounded-3xl p-10 text-center border border-emerald-500/40 bg-gradient-to-b from-slate-900/90 to-emerald-950/30 h-full flex flex-col items-center justify-center space-y-4 shadow-2xl">
+                      <div className="w-20 h-20 rounded-full bg-emerald-500/20 border-2 border-emerald-400 flex items-center justify-center text-emerald-400 shadow-xl shadow-emerald-500/20 animate-bounce">
+                        <Trophy className="w-10 h-10" />
+                      </div>
+                      <div>
+                        <h3 className="text-2xl font-black text-white font-display tracking-tight">AUCTION CONCLUDED</h3>
+                        <p className="text-sm text-emerald-300 font-semibold mt-1">
+                          All queued players have been auctioned!
+                        </p>
+                        <p className="text-xs text-slate-400 max-w-md mt-2">
+                          The official bidding session has concluded. All sold players have been allocated to their franchise squads.
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3 pt-2">
+                        <button
+                          onClick={() => navigate('/dashboard')}
+                          className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs uppercase tracking-wider transition shadow-lg shadow-emerald-500/20"
+                        >
+                          View Overview Dashboard
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="glass-panel rounded-3xl p-12 text-center border border-slate-800 bg-slate-900/60 h-full flex flex-col items-center justify-center">
+                      <Gavel className="w-16 h-16 text-slate-700 mb-4 animate-bounce" />
+                      <h3 className="text-xl font-bold text-white font-display">Auction Floor Standing By</h3>
+                      <p className="text-xs text-slate-400 max-w-sm mt-1">
+                        The auctioneer will bring the next queued player to the spotlight shortly.
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                {/* Right Live Bidding Panel & Real-time Bid Feed */}
+                <div className="lg:col-span-5 flex flex-col space-y-6">
+                  <LiveBidPanel
+                    state={state}
+                    onPlaceBid={placeBid}
+                    timerSeconds={timerSeconds}
+                    isTimerPaused={isTimerPaused}
+                  />
+                </div>
+              </div>
+            </SectionErrorBoundary>
+          )}
+
+          {/* Real-time Bid Feed & Upcoming Queue */}
+          {state && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div className="lg:col-span-4">
+                <BidHistoryFeed bids={state.recentBids || []} />
+              </div>
+              <div className="lg:col-span-8">
+                <UpcomingQueue
+                  queue={state.upcomingQueue || state.upcomingPlayers || []}
+                  soldPlayers={state.recentlySoldPlayers || []}
+                  totalSold={state.totalSold}
+                  totalUnsold={state.totalUnsold}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Franchise Purses Bar */}
+          {state && (
+            <PurseTicker
+              teams={state.allTeams || state.teamPurses || []}
+              activeWinningTeamId={state.currentWinningTeamId}
             />
-          </div>
-        </div>
-      )}
+          )}
 
-      {/* Franchise Purses Bar */}
-      {state && (
-        <PurseTicker
-          teams={state.allTeams || state.teamPurses || []}
-          activeWinningTeamId={state.currentWinningTeamId}
-        />
+          {/* Celebration Popup Modal on SOLD / UNSOLD */}
+          <SoldCelebrationModal
+            soldResult={latestSoldResult}
+            unsoldResult={latestUnsoldResult}
+            onClose={clearCelebration}
+            onAdvanceNext={showAuctioneerControls ? () => biddingApi.nextPlayer(auctionId) : undefined}
+            autoAdvanceDelay={3}
+          />
+        </>
       )}
-
-      {/* Celebration Popup Modal on SOLD / UNSOLD */}
-      <SoldCelebrationModal
-        soldResult={latestSoldResult}
-        unsoldResult={latestUnsoldResult}
-        onClose={clearCelebration}
-      />
 
     </div>
   );

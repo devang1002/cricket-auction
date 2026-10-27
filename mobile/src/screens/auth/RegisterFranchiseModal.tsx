@@ -27,8 +27,8 @@ const LOGO_PRESETS = [
   { label: 'Fire Tiger', url: 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=150' },
 ];
 
-const COLOR_PRESETS = [
-  '#0F172A', '#2563EB', '#64748B',
+const COLOR_PRESETS: string[] = [
+  '#0F172A', '#1E40AF', '#2563EB', '#0D9488', '#059669', '#DC2626', '#D97706', '#7C3AED', '#64748B',
 ];
 
 export const RegisterFranchiseModal: React.FC = () => {
@@ -59,14 +59,13 @@ export const RegisterFranchiseModal: React.FC = () => {
   const loadSeasons = async () => {
     try {
       const res = await seasonService.getSeasons();
-      if (res.success && res.data && res.data.length > 0) {
-        setSeasons(res.data);
-        if (!selectedSeasonId) {
-          setSelectedSeasonId(res.data[0].id);
-        }
+      const list = res.success && Array.isArray(res.data) ? res.data : [];
+      if (list.length > 0) {
+        setSeasons(list);
+        setSelectedSeasonId((prev) => (prev ? prev : list[0].id));
       }
     } catch {
-      // Fallback
+      // Handled cleanly
     }
   };
 
@@ -162,7 +161,7 @@ export const RegisterFranchiseModal: React.FC = () => {
               {/* Team Name */}
               <AppInput
                 label="Franchise / Team Name"
-                placeholder="e.g. Chennai Super Kings"
+                placeholder="Enter team name"
                 value={teamName}
                 onChangeText={(val) => {
                   setTeamName(val);
@@ -178,7 +177,7 @@ export const RegisterFranchiseModal: React.FC = () => {
               {/* Short Code */}
               <AppInput
                 label="Team Short Code (2-4 chars)"
-                placeholder="e.g. CSK"
+                placeholder="Enter short code"
                 value={shortCode}
                 onChangeText={(text) => setShortCode(text.toUpperCase())}
                 error={errors.shortCode}
@@ -190,8 +189,8 @@ export const RegisterFranchiseModal: React.FC = () => {
 
               {/* Franchise Logo Picker & Preview */}
               <View style={styles.logoSection}>
-                <AppText variant="caption" weight="800" color={colors.textSecondary} style={styles.sectionLabel}>
-                  FRANCHISE TEAM LOGO
+                <AppText variant="caption" weight="800" color={colors.textSecondary} style={{ marginBottom: spacing.xs }}>
+                  FRANCHISE TEAM LOGO (IMAGE URL)
                 </AppText>
 
                 <View style={styles.logoPreviewRow}>
@@ -211,7 +210,7 @@ export const RegisterFranchiseModal: React.FC = () => {
 
                   <View style={{ flex: 1 }}>
                     <AppInput
-                      placeholder="Paste Logo Image URL or Pick Preset"
+                      placeholder="Paste logo image URL"
                       value={logo}
                       onChangeText={setLogo}
                       containerStyle={{ marginBottom: 4 }}
@@ -260,7 +259,7 @@ export const RegisterFranchiseModal: React.FC = () => {
               {/* Owner Details */}
               <AppInput
                 label="Owner / Managing Director Name"
-                placeholder="e.g. N. Srinivasan"
+                placeholder="Enter owner name"
                 value={ownerName}
                 onChangeText={setOwnerName}
                 error={errors.ownerName}
@@ -270,7 +269,7 @@ export const RegisterFranchiseModal: React.FC = () => {
 
               <AppInput
                 label="Official Contact Email"
-                placeholder="e.g. owner@franchise.com"
+                placeholder="Enter official email"
                 value={ownerEmail}
                 onChangeText={setOwnerEmail}
                 error={errors.ownerEmail}
@@ -282,7 +281,7 @@ export const RegisterFranchiseModal: React.FC = () => {
 
               <AppInput
                 label="Contact Phone Number"
-                placeholder="+91 98765 43210"
+                placeholder="Enter phone number"
                 value={ownerPhone}
                 onChangeText={setOwnerPhone}
                 leftIcon="phone"
@@ -291,7 +290,7 @@ export const RegisterFranchiseModal: React.FC = () => {
 
               <AppInput
                 label="Home City / Stadium Base"
-                placeholder="e.g. Chennai / M.A. Chidambaram"
+                placeholder="Enter home city or home ground"
                 value={homeCity}
                 onChangeText={setHomeCity}
                 error={errors.homeCity}

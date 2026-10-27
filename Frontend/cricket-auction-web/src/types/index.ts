@@ -16,10 +16,44 @@ export interface User {
   phoneNumber?: string;
   avatarUrl?: string;
   roleType: UserRoleType;
+  roleId?: number;
+  roleName?: string;
   teamId?: number;
   teamName?: string;
+  permissions?: string[];
   isActive: boolean;
   createdAt: string;
+}
+
+export interface Permission {
+  id: number;
+  name: string;
+  code: string;
+  module: string;
+  description?: string;
+}
+
+export interface Role {
+  id: number;
+  name: string;
+  description?: string;
+  isSystemRole: boolean;
+  permissions: Permission[];
+}
+
+export interface UpdateRolePermissionsDto {
+  roleId: number;
+  permissionIds: number[];
+}
+
+export interface UpdateUserDto {
+  fullName?: string;
+  phoneNumber?: string;
+  avatarUrl?: string;
+  isActive?: boolean;
+  roleType: UserRoleType;
+  roleId?: number;
+  teamId?: number;
 }
 
 export interface AuthResponse {
@@ -67,6 +101,7 @@ export interface Season {
   franchiseRegistrationFee?: number;
   franchiseDefaultPurse?: number;
   status: SeasonStatus;
+  createdBy?: string;
   createdAt: string;
 }
 
@@ -94,6 +129,7 @@ export interface Auction {
   seasonId: number;
   seasonName?: string;
   name: string;
+  auctionName?: string;
   auctionType: AuctionType;
   startDate: string;
   startTime?: string;
@@ -152,9 +188,13 @@ export interface Team {
   minDomesticPlayers: number;
   status: boolean;
   spentAmount: number;
-  playersBoughtCount: number;
-  foreignPlayersCount: number;
-  domesticPlayersCount: number;
+  playersBoughtCount?: number;
+  foreignPlayersCount?: number;
+  domesticPlayersCount?: number;
+  totalSquadCount?: number;
+  overseasCount?: number;
+  domesticCount?: number;
+  retainedCount?: number;
 }
 
 export interface TeamSquadMember {
@@ -163,11 +203,15 @@ export interface TeamSquadMember {
   playerId: number;
   playerName: string;
   playerImage?: string;
+  profileImage?: string;
   playerType: PlayerType;
+  battingStyle?: BattingStyle | number;
+  bowlingStyle?: BowlingStyle | number;
   country: string;
   isOverseas: boolean;
   boughtPrice: number;
   isRetained: boolean;
+  auctionId?: number;
   isCaptain: boolean;
   isViceCaptain: boolean;
   jerseyNumber?: number;

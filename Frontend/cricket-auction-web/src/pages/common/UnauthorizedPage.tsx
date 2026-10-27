@@ -108,7 +108,7 @@ export const UnauthorizedPage: React.FC<UnauthorizedPageProps> = ({
 
           {isTeamManager && (
             <Link
-              to="/team/dashboard"
+              to="/register-franchise"
               className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 transition cursor-pointer"
             >
               <span>💼 Go to Franchise Console</span>

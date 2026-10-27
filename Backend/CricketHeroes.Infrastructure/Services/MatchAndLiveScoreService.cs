@@ -58,22 +58,33 @@ namespace CricketHeroes.Infrastructure.Services
                 query = query.Where(m => m.MatchType == matchType);
             }
 
-            var allMatches = await query
+            var totalCount = await query.CountAsync(ct);
+            var matches = await query
                 .OrderByDescending(m => m.MatchDate)
-                .ToListAsync(ct);
-            var totalCount = allMatches.Count;
-            var matches = allMatches
                 .Skip((pagination.PageNumber - 1) * pagination.PageSize)
                 .Take(pagination.PageSize)
-                .ToList();
+                .ToListAsync(ct);
 
             var dtos = matches.Select(m =>
             {
                 var inn1 = m.Innings.FirstOrDefault(i => i.InningsNumber == 1);
                 var inn2 = m.Innings.FirstOrDefault(i => i.InningsNumber == 2);
 
-                string? s1 = inn1 != null ? $"{inn1.TotalRuns}/{inn1.Wickets} ({inn1.Overs:0.1} ov)" : null;
-                string? s2 = inn2 != null ? $"{inn2.TotalRuns}/{inn2.Wickets} ({inn2.Overs:0.1} ov)" : null;
+                string? s1 = null;
+                string? s2 = null;
+
+                bool isCommenced = m.Status != "Scheduled" && m.Status != "Upcoming";
+                if (isCommenced)
+                {
+                    if (inn1 != null && (inn1.TotalRuns > 0 || inn1.Wickets > 0 || inn1.Overs > 0 || m.Status == "Live" || m.Status == "Completed"))
+                    {
+                        s1 = $"{inn1.TotalRuns}/{inn1.Wickets} ({inn1.Overs.ToString("0.#")} ov)";
+                    }
+                    if (inn2 != null && (inn2.TotalRuns > 0 || inn2.Wickets > 0 || inn2.Overs > 0 || m.Status == "Completed"))
+                    {
+                        s2 = $"{inn2.TotalRuns}/{inn2.Wickets} ({inn2.Overs.ToString("0.#")} ov)";
+                    }
+                }
 
                 return new MatchDto
                 {
@@ -130,28 +141,6 @@ namespace CricketHeroes.Infrastructure.Services
                 return ApiResponse<ScorecardDetailDto>.Fail("Match not found.");
             }
 
-            Dictionary<int, Player> playerMap = new();
-            try
-            {
-                var allPlayers = await _uow.Repository<Player>().Query(asNoTracking: true).ToListAsync(ct);
-                playerMap = allPlayers.ToDictionary(p => p.Id);
-            }
-            catch
-            {
-                // Graceful fallback: Continue even if some player documents have schema mismatches
-            }
-
-            Dictionary<int, Team> teamMap = new();
-            try
-            {
-                var allTeams = await _uow.Repository<Team>().Query(asNoTracking: true).ToListAsync(ct);
-                teamMap = allTeams.ToDictionary(t => t.Id);
-            }
-            catch
-            {
-                // Graceful fallback
-            }
-
             var innings = await _uow.Repository<MatchInnings>().Query(asNoTracking: true)
                 .Where(i => i.MatchId == id)
                 .ToListAsync(ct);
@@ -173,6 +162,52 @@ namespace CricketHeroes.Infrastructure.Services
             var partnerships = await _uow.Repository<Partnership>().Query(asNoTracking: true)
                 .Where(p => inningsIds.Contains(p.InningsId))
                 .ToListAsync(ct);
+
+            // Fetch only relevant match players instead of scanning full database
+            var matchPlayerIds = battingPerformances.Select(b => b.PlayerId)
+                .Concat(battingPerformances.Where(b => b.BowlerId.HasValue).Select(b => b.BowlerId!.Value))
+                .Concat(battingPerformances.Where(b => b.FielderId.HasValue).Select(b => b.FielderId!.Value))
+                .Concat(bowlingPerformances.Select(b => b.PlayerId))
+                .Concat(ballByBalls.Select(bb => bb.BatsmanId))
+                .Concat(ballByBalls.Select(bb => bb.BowlerId))
+                .Concat(match.PlayerOfMatchId.HasValue ? new[] { match.PlayerOfMatchId.Value } : Array.Empty<int>())
+                .Where(pId => pId > 0)
+                .Distinct()
+                .ToList();
+
+            Dictionary<int, Player> playerMap = new();
+            try
+            {
+                var matchPlayers = await _uow.Repository<Player>().Query(asNoTracking: true)
+                    .Where(p => matchPlayerIds.Contains(p.Id))
+                    .ToListAsync(ct);
+                playerMap = matchPlayers.ToDictionary(p => p.Id);
+            }
+            catch
+            {
+                // Graceful fallback
+            }
+
+            // Fetch only relevant match teams instead of scanning full database
+            var matchTeamIds = new[] { match.Team1Id, match.Team2Id, match.WinnerTeamId ?? 0 }
+                .Concat(innings.Select(i => i.BattingTeamId))
+                .Concat(innings.Select(i => i.BowlingTeamId))
+                .Where(tId => tId > 0)
+                .Distinct()
+                .ToList();
+
+            Dictionary<int, Team> teamMap = new();
+            try
+            {
+                var matchTeams = await _uow.Repository<Team>().Query(asNoTracking: true)
+                    .Where(t => matchTeamIds.Contains(t.Id))
+                    .ToListAsync(ct);
+                teamMap = matchTeams.ToDictionary(t => t.Id);
+            }
+            catch
+            {
+                // Graceful fallback
+            }
 
             var matchDto = new MatchDto
             {
@@ -459,8 +494,8 @@ namespace CricketHeroes.Infrastructure.Services
                 var inn1 = m.Innings.FirstOrDefault(i => i.InningsNumber == 1);
                 var inn2 = m.Innings.FirstOrDefault(i => i.InningsNumber == 2);
 
-                string? s1 = inn1 != null ? $"{inn1.TotalRuns}/{inn1.Wickets} ({inn1.Overs:0.1} ov)" : null;
-                string? s2 = inn2 != null ? $"{inn2.TotalRuns}/{inn2.Wickets} ({inn2.Overs:0.1} ov)" : null;
+                string? s1 = inn1 != null ? $"{inn1.TotalRuns}/{inn1.Wickets} ({inn1.Overs.ToString("0.#")} ov)" : null;
+                string? s2 = inn2 != null ? $"{inn2.TotalRuns}/{inn2.Wickets} ({inn2.Overs.ToString("0.#")} ov)" : null;
 
                 return new MatchDto
                 {
@@ -827,19 +862,38 @@ namespace CricketHeroes.Infrastructure.Services
             Dictionary<int, Player> playerMap = new();
             try
             {
-                var allPlayers = await _uow.Repository<Player>().Query(asNoTracking: true).ToListAsync(ct);
-                playerMap = allPlayers.ToDictionary(p => p.Id);
+                var relevantPlayers = await _uow.Repository<Player>().Query(asNoTracking: true)
+                    .Where(p => playerIds.Contains(p.Id))
+                    .ToListAsync(ct);
+                playerMap = relevantPlayers.ToDictionary(p => p.Id);
             }
             catch
             {
                 // Graceful fallback
             }
 
+            int totalBattersCount = await _uow.Repository<Player>().Query(asNoTracking: true)
+                .CountAsync(p => p.CurrentTeamId == currentInnings.BattingTeamId || p.PlayerTeams.Any(pt => pt.TeamId == currentInnings.BattingTeamId && pt.IsCurrentTeam), ct);
+            if (totalBattersCount <= 0)
+            {
+                totalBattersCount = battingPerformances.Select(b => b.PlayerId).Distinct().Count();
+                if (totalBattersCount <= 0) totalBattersCount = 11;
+            }
+            int maxWickets = Math.Max(1, totalBattersCount - 1);
+            bool isAllOut = currentInnings.Wickets >= maxWickets;
+            bool isInningsCompleted = currentInnings.IsCompleted || isAllOut || match.Status == "Completed";
+
             var notOutBatsmen = battingPerformances.Where(b => b.IsNotOut).OrderBy(b => b.BattingPosition).ToList();
             BattingPerformance? striker = null;
             BattingPerformance? nonStriker = null;
 
-            if (notOutBatsmen.Count >= 2)
+            if (isAllOut)
+            {
+                // When team is all out, only at most 1 batsman remains stranded not-out, with no partner on pitch
+                striker = notOutBatsmen.FirstOrDefault();
+                nonStriker = null;
+            }
+            else if (notOutBatsmen.Count >= 2)
             {
                 striker = notOutBatsmen[0];
                 nonStriker = notOutBatsmen[1];
@@ -878,22 +932,32 @@ namespace CricketHeroes.Infrastructure.Services
                 currentBowler = bowlingPerformances.OrderByDescending(b => b.LastBowledAt ?? DateTime.MinValue).ThenByDescending(b => b.Id).FirstOrDefault();
             }
 
-            var recentBallsDto = recentOverBalls.Select(bb => new BallByBallDto
+            var recentBallsDto = recentOverBalls.Select(bb =>
             {
-                Id = bb.Id,
-                InningsId = bb.InningsId,
-                OverNumber = bb.OverNumber,
-                BallNumber = bb.BallNumber,
-                BatsmanId = bb.BatsmanId,
-                BatsmanName = playerMap.TryGetValue(bb.BatsmanId, out var batP) ? batP.DisplayName : "Batsman",
-                BowlerId = bb.BowlerId,
-                BowlerName = playerMap.TryGetValue(bb.BowlerId, out var bowlP) ? bowlP.DisplayName : "Bowler",
-                RunsScored = bb.RunsScored,
-                Extras = bb.Extras,
-                ExtraType = bb.ExtraType,
-                IsWicket = bb.IsWicket,
-                BallDisplay = bb.BallDisplay,
-                Commentary = bb.Commentary
+                var prevBall = recentOverBalls.Where(p => p.Id < bb.Id && p.InningsId == bb.InningsId).OrderByDescending(p => p.Id).FirstOrDefault();
+                int effectiveOverNum = bb.OverNumber;
+                if (bb.BallNumber == 6 && prevBall != null && prevBall.OverNumber < bb.OverNumber)
+                {
+                    effectiveOverNum = prevBall.OverNumber;
+                }
+
+                return new BallByBallDto
+                {
+                    Id = bb.Id,
+                    InningsId = bb.InningsId,
+                    OverNumber = effectiveOverNum,
+                    BallNumber = bb.BallNumber,
+                    BatsmanId = bb.BatsmanId,
+                    BatsmanName = playerMap.TryGetValue(bb.BatsmanId, out var batP) ? batP.DisplayName : "Batsman",
+                    BowlerId = bb.BowlerId,
+                    BowlerName = playerMap.TryGetValue(bb.BowlerId, out var bowlP) ? bowlP.DisplayName : "Bowler",
+                    RunsScored = bb.RunsScored,
+                    Extras = bb.Extras,
+                    ExtraType = bb.ExtraType,
+                    IsWicket = bb.IsWicket,
+                    BallDisplay = bb.BallDisplay,
+                    Commentary = bb.Commentary
+                };
             }).ToList();
 
             var allBatsmenDto = battingPerformances.OrderBy(b => b.BattingPosition).Select(b =>
@@ -1002,9 +1066,15 @@ namespace CricketHeroes.Infrastructure.Services
                 RecentOverBalls = recentBallsDto,
                 InningsBatsmen = allBatsmenDto,
                 InningsBowlers = allBowlersDto,
-                StatusSummary = target.HasValue 
-                    ? $"{battingTeam?.ShortName ?? "Team"} need {runsNeeded} runs from {ballsRemaining} balls" 
-                    : $"{battingTeam?.ShortName ?? "Team"} chose to bat",
+                StatusSummary = isAllOut 
+                    ? $"{battingTeam?.ShortName ?? "Team"} are ALL OUT ({currentInnings.Wickets}/{maxWickets} wkts)"
+                    : target.HasValue 
+                        ? $"{battingTeam?.ShortName ?? "Team"} need {runsNeeded} runs from {ballsRemaining} balls" 
+                        : $"{battingTeam?.ShortName ?? "Team"} chose to bat",
+                IsCompleted = isInningsCompleted,
+                IsAllOut = isAllOut,
+                MaxWickets = maxWickets,
+                TotalBattersCount = totalBattersCount,
                 CreatedByUserId = match.CreatedByUserId,
                 CreatedByUserName = match.CreatedByUserName
             };
@@ -1063,7 +1133,8 @@ namespace CricketHeroes.Infrastructure.Services
             if (inn == null) return ApiResponse<LiveMatchStateDto>.Fail("Innings not found.");
 
             // Calculate over and ball
-            int totalBallsBowled = (int)Math.Floor(inn.Overs) * 6 + (int)Math.Round((inn.Overs - Math.Floor(inn.Overs)) * 10);
+            int overIndexAtDelivery = (int)Math.Floor(inn.Overs);
+            int totalBallsBowled = overIndexAtDelivery * 6 + (int)Math.Round((inn.Overs - Math.Floor(inn.Overs)) * 10);
             bool isLegalBall = string.IsNullOrEmpty(request.ExtraType) || (request.ExtraType != "WIDE" && request.ExtraType != "NOBALL");
 
             if (isLegalBall) totalBallsBowled++;
@@ -1182,66 +1253,113 @@ namespace CricketHeroes.Infrastructure.Services
                 dismissedBatting.Dismissal = request.DismissalType ?? "Caught";
                 dismissedBatting.BowlerId = request.BowlerId;
                 dismissedBatting.FielderId = request.FielderId;
+                _uow.Repository<BattingPerformance>().Update(dismissedBatting);
 
                 var partner = battingPerformances.FirstOrDefault(b => b.IsNotOut && b.PlayerId != dismissedId);
                 bool wasStrikerDismissed = (dismissedId == request.BatsmanId);
 
-                // Add incoming batsman if specified
-                if (request.NewBatsmanId.HasValue && request.NewBatsmanId.Value > 0)
+                // Determine Batting Squad size and max wickets
+                int totalBattersInSquad = await _uow.Repository<Player>().Query(asNoTracking: true)
+                    .CountAsync(p => p.CurrentTeamId == inn.BattingTeamId || p.PlayerTeams.Any(pt => pt.TeamId == inn.BattingTeamId && pt.IsCurrentTeam), ct);
+                if (totalBattersInSquad <= 0)
                 {
-                    int newBattingPos;
-                    if (wasStrikerDismissed)
+                    totalBattersInSquad = battingPerformances.Select(b => b.PlayerId).Distinct().Count();
+                    if (totalBattersInSquad <= 0) totalBattersInSquad = 11;
+                }
+                int maxWicketsAllowed = Math.Max(1, totalBattersInSquad - 1);
+                bool teamIsAllOut = (inn.Wickets >= maxWicketsAllowed);
+
+                if (teamIsAllOut)
+                {
+                    // Team is ALL OUT! No next batsman can join.
+                    if (partner != null)
                     {
-                        // The striker was dismissed -> incoming batsman takes strike (Position 1)
-                        // The not-out partner remains at non-striker's end (Position 2)
-                        newBattingPos = 1;
-                        if (partner != null)
+                        partner.BattingPosition = 1;
+                        _uow.Repository<BattingPerformance>().Update(partner);
+                    }
+                    inn.IsCompleted = true;
+                }
+                else
+                {
+                    // Add incoming batsman if specified and eligible
+                    if (request.NewBatsmanId.HasValue && request.NewBatsmanId.Value > 0)
+                    {
+                        int newId = request.NewBatsmanId.Value;
+
+                        // Validation: Cannot select dismissed player, partner on pitch, or already out batsman
+                        if (newId == dismissedId)
                         {
-                            partner.BattingPosition = 2;
-                            _uow.Repository<BattingPerformance>().Update(partner);
+                            return ApiResponse<LiveMatchStateDto>.Fail("Dismissed batsman cannot be selected as the next incoming batsman.");
+                        }
+                        if (partner != null && newId == partner.PlayerId)
+                        {
+                            return ApiResponse<LiveMatchStateDto>.Fail("The partner already on pitch cannot be selected as the next incoming batsman.");
+                        }
+                        if (battingPerformances.Any(b => b.PlayerId == newId && !b.IsNotOut))
+                        {
+                            return ApiResponse<LiveMatchStateDto>.Fail("The selected player is already out and cannot bat again in this innings.");
+                        }
+
+                        int newBattingPos;
+                        if (wasStrikerDismissed)
+                        {
+                            newBattingPos = 1;
+                            if (partner != null)
+                            {
+                                partner.BattingPosition = 2;
+                                _uow.Repository<BattingPerformance>().Update(partner);
+                            }
+                        }
+                        else
+                        {
+                            newBattingPos = 2;
+                            if (partner != null)
+                            {
+                                partner.BattingPosition = 1;
+                                _uow.Repository<BattingPerformance>().Update(partner);
+                            }
+                        }
+
+                        var existingBatting = battingPerformances.FirstOrDefault(b => b.PlayerId == newId);
+                        if (existingBatting == null)
+                        {
+                            var newBatting = new BattingPerformance
+                            {
+                                InningsId = inn.Id,
+                                MatchId = match.Id,
+                                PlayerId = newId,
+                                BattingPosition = newBattingPos,
+                                Runs = 0,
+                                Balls = 0,
+                                Fours = 0,
+                                Sixes = 0,
+                                IsNotOut = true,
+                                Dismissal = "not out"
+                            };
+                            await _uow.Repository<BattingPerformance>().AddAsync(newBatting, ct);
+                            battingPerformances.Add(newBatting);
+                        }
+                        else
+                        {
+                            existingBatting.BattingPosition = newBattingPos;
+                            existingBatting.IsNotOut = true;
+                            existingBatting.Dismissal = "not out";
+                            _uow.Repository<BattingPerformance>().Update(existingBatting);
                         }
                     }
                     else
                     {
-                        // Non-striker was dismissed (e.g. run out) -> striker remains on strike (Position 1)
-                        // Incoming batsman takes non-striker's end (Position 2)
-                        newBattingPos = 2;
-                        if (partner != null)
+                        // No new batsman provided with this delivery:
+                        if (wasStrikerDismissed && partner != null)
+                        {
+                            partner.BattingPosition = 2;
+                            _uow.Repository<BattingPerformance>().Update(partner);
+                        }
+                        else if (!wasStrikerDismissed && partner != null)
                         {
                             partner.BattingPosition = 1;
                             _uow.Repository<BattingPerformance>().Update(partner);
                         }
-                    }
-
-                    var newBatting = new BattingPerformance
-                    {
-                        InningsId = inn.Id,
-                        MatchId = match.Id,
-                        PlayerId = request.NewBatsmanId.Value,
-                        BattingPosition = newBattingPos,
-                        Runs = 0,
-                        Balls = 0,
-                        Fours = 0,
-                        Sixes = 0,
-                        IsNotOut = true,
-                        Dismissal = "not out"
-                    };
-                    await _uow.Repository<BattingPerformance>().AddAsync(newBatting, ct);
-                    battingPerformances.Add(newBatting);
-                }
-                else
-                {
-                    // No new batsman provided with this delivery:
-                    // If striker was dismissed, ensure partner is placed at non-striker position (Position 2)
-                    if (wasStrikerDismissed && partner != null)
-                    {
-                        partner.BattingPosition = 2;
-                        _uow.Repository<BattingPerformance>().Update(partner);
-                    }
-                    else if (!wasStrikerDismissed && partner != null)
-                    {
-                        partner.BattingPosition = 1;
-                        _uow.Repository<BattingPerformance>().Update(partner);
                     }
                 }
             }
@@ -1284,7 +1402,7 @@ namespace CricketHeroes.Infrastructure.Services
             {
                 InningsId = inn.Id,
                 MatchId = match.Id,
-                OverNumber = overNum,
+                OverNumber = overIndexAtDelivery,
                 BallNumber = ballNum == 0 ? 6 : ballNum,
                 BatsmanId = request.BatsmanId,
                 BowlerId = request.BowlerId,
@@ -1318,21 +1436,86 @@ namespace CricketHeroes.Infrastructure.Services
                 }
             }
 
-            // Check if 2nd Innings Target reached
-            if (inn.InningsNumber == 2)
+            // Determine Batting Squad size and max wickets for innings/match completion
+            int finalSquadSize = await _uow.Repository<Player>().Query(asNoTracking: true)
+                .CountAsync(p => p.CurrentTeamId == inn.BattingTeamId || p.PlayerTeams.Any(pt => pt.TeamId == inn.BattingTeamId && pt.IsCurrentTeam), ct);
+            if (finalSquadSize <= 0)
+            {
+                finalSquadSize = battingPerformances.Select(b => b.PlayerId).Distinct().Count();
+                if (finalSquadSize <= 0) finalSquadSize = 11;
+            }
+            int maxInningsWickets = Math.Max(1, finalSquadSize - 1);
+
+            int matchOversLimit = 20;
+            if (!string.IsNullOrEmpty(match.MatchType) && int.TryParse(match.MatchType.Replace("Overs", "").Replace("T", "").Trim(), out int parsedMatchOvers))
+            {
+                matchOversLimit = parsedMatchOvers;
+            }
+            else if (match.MatchType == "ODI") matchOversLimit = 50;
+
+            bool isAllOversCompleted = (overNum >= matchOversLimit && ballNum == 0);
+
+            if (inn.InningsNumber == 1)
+            {
+                if (inn.Wickets >= maxInningsWickets || isAllOversCompleted)
+                {
+                    inn.IsCompleted = true;
+                    match.TargetRuns = inn.TotalRuns + 1;
+                    match.CurrentInningsNumber = 2;
+
+                    var inn2 = await _uow.Repository<MatchInnings>().Query(asNoTracking: false)
+                        .FirstOrDefaultAsync(i => i.MatchId == match.Id && i.InningsNumber == 2, ct);
+                    if (inn2 == null)
+                    {
+                        inn2 = new MatchInnings
+                        {
+                            MatchId = match.Id,
+                            InningsNumber = 2,
+                            BattingTeamId = inn.BowlingTeamId,
+                            BowlingTeamId = inn.BattingTeamId,
+                            TotalRuns = 0,
+                            Wickets = 0,
+                            Overs = 0,
+                            IsCompleted = false
+                        };
+                        await _uow.Repository<MatchInnings>().AddAsync(inn2, ct);
+                    }
+                }
+            }
+            else if (inn.InningsNumber == 2)
             {
                 var inn1 = await _uow.Repository<MatchInnings>().Query(asNoTracking: true)
                     .FirstOrDefaultAsync(i => i.MatchId == match.Id && i.InningsNumber == 1, ct);
+                int inn1Total = inn1?.TotalRuns ?? 0;
 
-                if (inn1 != null && inn.TotalRuns > inn1.TotalRuns)
+                var battingTeam = await _uow.Repository<Team>().Query(asNoTracking: true).FirstOrDefaultAsync(t => t.Id == inn.BattingTeamId, ct);
+                var bowlingTeam = await _uow.Repository<Team>().Query(asNoTracking: true).FirstOrDefaultAsync(t => t.Id == inn.BowlingTeamId, ct);
+                string batShort = battingTeam?.ShortName ?? "Batting team";
+                string bowlShort = bowlingTeam?.ShortName ?? "Bowling team";
+
+                if (inn.TotalRuns > inn1Total)
                 {
                     match.Status = "Completed";
                     match.WinnerTeamId = inn.BattingTeamId;
-                    int wktsRemaining = 10 - inn.Wickets;
-                    var battingTeam = await _uow.Repository<Team>().Query(asNoTracking: true).FirstOrDefaultAsync(t => t.Id == inn.BattingTeamId, ct);
-                    string tShort = battingTeam?.ShortName ?? "Batting team";
-                    match.ResultSummary = $"{tShort} won by {wktsRemaining} wickets!";
+                    int wktsRemaining = Math.Max(1, maxInningsWickets - inn.Wickets);
+                    match.ResultSummary = $"{batShort} won by {wktsRemaining} wicket{(wktsRemaining > 1 ? "s" : "")}!";
                     inn.IsCompleted = true;
+                }
+                else if (inn.Wickets >= maxInningsWickets || isAllOversCompleted)
+                {
+                    match.Status = "Completed";
+                    inn.IsCompleted = true;
+                    if (inn.TotalRuns < inn1Total)
+                    {
+                        match.WinnerTeamId = inn.BowlingTeamId;
+                        int runDiff = inn1Total - inn.TotalRuns;
+                        match.ResultSummary = $"{bowlShort} won by {runDiff} run{(runDiff > 1 ? "s" : "")}!";
+                    }
+                    else
+                    {
+                        match.WinnerTeamId = null;
+                        match.ResultSummary = "Match Tied!";
+                    }
                 }
             }
 
@@ -1992,10 +2175,13 @@ namespace CricketHeroes.Infrastructure.Services
                     if (inn2.TotalRuns > inn1.TotalRuns)
                     {
                         var chasingTeam = inn2.BattingTeamId == match.Team1Id ? team1 : team2;
-                        int wktsLeft = Math.Max(1, 10 - inn2.Wickets);
+                        int inn2Batters = await _uow.Repository<Player>().Query(asNoTracking: true)
+                            .CountAsync(p => p.CurrentTeamId == inn2.BattingTeamId || p.PlayerTeams.Any(pt => pt.TeamId == inn2.BattingTeamId && pt.IsCurrentTeam), ct);
+                        int maxInn2Wkts = Math.Max(1, inn2Batters > 0 ? inn2Batters - 1 : 10);
+                        int wktsLeft = Math.Max(1, maxInn2Wkts - inn2.Wickets);
                         int ballsBowled = (int)Math.Floor(inn2.Overs) * 6 + (int)Math.Round((inn2.Overs - Math.Floor(inn2.Overs)) * 10);
                         int ballsRemaining = Math.Max(0, (match.TotalOvers * 6) - ballsBowled);
-                        finalResult = $"{chasingTeam?.TeamName ?? "Chasing Team"} won by {wktsLeft} wickets{(ballsRemaining > 0 ? $" (with {ballsRemaining} balls left)" : "")}";
+                        finalResult = $"{chasingTeam?.TeamName ?? "Chasing Team"} won by {wktsLeft} wicket{(wktsLeft > 1 ? "s" : "")}{(ballsRemaining > 0 ? $" (with {ballsRemaining} balls left)" : "")}";
                         if (!match.WinnerTeamId.HasValue) match.WinnerTeamId = inn2.BattingTeamId;
                     }
                     else if (inn1.TotalRuns > inn2.TotalRuns)
@@ -2090,11 +2276,22 @@ namespace CricketHeroes.Infrastructure.Services
                 .Distinct()
                 .ToList();
 
-            var allPlayers = await _uow.Repository<Player>().Query(asNoTracking: true).ToListAsync(ct);
-            var playerMap = allPlayers.ToDictionary(p => p.Id);
+            var relevantPlayers = await _uow.Repository<Player>().Query(asNoTracking: true)
+                .Where(p => allPlayerIds.Contains(p.Id))
+                .ToListAsync(ct);
+            var playerMap = relevantPlayers.ToDictionary(p => p.Id);
 
-            var allTeams = await _uow.Repository<Team>().Query(asNoTracking: true).ToListAsync(ct);
-            var teamMap = allTeams.ToDictionary(t => t.Id);
+            var matchTeamIds = new[] { match.Team1Id, match.Team2Id, match.WinnerTeamId ?? 0 }
+                .Concat(innings.Select(i => i.BattingTeamId))
+                .Concat(innings.Select(i => i.BowlingTeamId))
+                .Where(id => id > 0)
+                .Distinct()
+                .ToList();
+
+            var relevantTeams = await _uow.Repository<Team>().Query(asNoTracking: true)
+                .Where(t => matchTeamIds.Contains(t.Id))
+                .ToListAsync(ct);
+            var teamMap = relevantTeams.ToDictionary(t => t.Id);
 
             // Link in-memory navigation properties so subsequent calculations work seamlessly
             foreach (var inn in innings)
@@ -2709,10 +2906,13 @@ namespace CricketHeroes.Infrastructure.Services
                     determinedWinnerId = inn2.BattingTeamId;
                     determinedWinnerName = chasingTeam?.TeamName;
                     determinedWinnerShort = chasingTeam?.ShortName;
-                    int wktsLeft = Math.Max(1, 10 - inn2.Wickets);
+                    int inn2Batters = await _uow.Repository<Player>().Query(asNoTracking: true)
+                        .CountAsync(p => p.CurrentTeamId == inn2.BattingTeamId || p.PlayerTeams.Any(pt => pt.TeamId == inn2.BattingTeamId && pt.IsCurrentTeam), ct);
+                    int maxInn2Wkts = Math.Max(1, inn2Batters > 0 ? inn2Batters - 1 : 10);
+                    int wktsLeft = Math.Max(1, maxInn2Wkts - inn2.Wickets);
                     int ballsBowled = (int)Math.Floor(inn2.Overs) * 6 + (int)Math.Round((inn2.Overs - Math.Floor(inn2.Overs)) * 10);
                     int ballsRemaining = Math.Max(0, (match.TotalOvers * 6) - ballsBowled);
-                    finalResultSummary = $"{chasingTeam?.TeamName ?? "Chasing Team"} won by {wktsLeft} wickets{(ballsRemaining > 0 ? $" (with {ballsRemaining} balls left)" : "")}";
+                    finalResultSummary = $"{chasingTeam?.TeamName ?? "Chasing Team"} won by {wktsLeft} wicket{(wktsLeft > 1 ? "s" : "")}{(ballsRemaining > 0 ? $" (with {ballsRemaining} balls left)" : "")}";
                 }
                 else if (inn1.TotalRuns > inn2.TotalRuns)
                 {

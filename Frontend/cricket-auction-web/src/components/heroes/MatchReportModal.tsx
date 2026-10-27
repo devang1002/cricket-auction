@@ -25,7 +25,8 @@ import {
   Clock,
   MapPin,
   Calendar,
-  ChevronRight
+  ChevronRight,
+  Printer
 } from 'lucide-react';
 
 interface MatchReportModalProps {
@@ -80,8 +81,14 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
   const team2Logo = report?.team2Logo || innings1?.bowlingTeamLogo || innings2?.battingTeamLogo || scorecard?.match?.team2Logo;
 
   // Innings for each team
-  const t1Innings = report?.inningsSummaries?.find(i => i.battingTeamName.toLowerCase() === team1Name.toLowerCase() || i.battingTeamShortName.toLowerCase() === team1Short.toLowerCase()) || innings1;
-  const t2Innings = report?.inningsSummaries?.find(i => i.battingTeamName.toLowerCase() === team2Name.toLowerCase() || i.battingTeamShortName.toLowerCase() === team2Short.toLowerCase()) || innings2;
+  const t1Innings = report?.inningsSummaries?.find(i => 
+    (i.battingTeamName || '').toLowerCase() === (team1Name || '').toLowerCase() || 
+    Boolean(i.battingTeamShortName && team1Short && i.battingTeamShortName.toLowerCase() === team1Short.toLowerCase())
+  ) || innings1;
+  const t2Innings = report?.inningsSummaries?.find(i => 
+    (i.battingTeamName || '').toLowerCase() === (team2Name || '').toLowerCase() || 
+    Boolean(i.battingTeamShortName && team2Short && i.battingTeamShortName.toLowerCase() === team2Short.toLowerCase())
+  ) || innings2;
 
   const t1Runs = t1Innings?.totalRuns ?? (report?.team1Runs ?? 0);
   const t1Wkts = t1Innings?.wickets ?? (report?.team1Wickets ?? 0);
@@ -123,14 +130,14 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
 
   const isTeam1Winner = Boolean(
     winnerTeamName &&
-    (winnerTeamName.toLowerCase() === team1Name.toLowerCase() ||
-     winnerTeamName.toLowerCase() === team1Short.toLowerCase())
+    ((winnerTeamName || '').toLowerCase() === (team1Name || '').toLowerCase() ||
+     Boolean(team1Short && (winnerTeamName || '').toLowerCase() === team1Short.toLowerCase()))
   );
 
   const isTeam2Winner = Boolean(
     winnerTeamName &&
-    (winnerTeamName.toLowerCase() === team2Name.toLowerCase() ||
-     winnerTeamName.toLowerCase() === team2Short.toLowerCase())
+    ((winnerTeamName || '').toLowerCase() === (team2Name || '').toLowerCase() ||
+     Boolean(team2Short && (winnerTeamName || '').toLowerCase() === team2Short.toLowerCase()))
   );
 
   // Format overs cleanly (e.g. 21 -> 2.1 ov)
@@ -166,13 +173,23 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
             )}
           </div>
 
-          <button
-            onClick={onClose}
-            className="p-2 rounded-2xl bg-slate-800/80 border border-slate-700 text-slate-400 hover:text-white hover:bg-slate-700 transition shadow-lg cursor-pointer"
-            title="Close"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => window.print()}
+              className="px-3 py-1.5 rounded-xl bg-slate-800/80 border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700 transition shadow-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              title="Print or Save as PDF"
+            >
+              <Printer className="w-4 h-4 text-emerald-400" />
+              <span className="hidden sm:inline">Print / PDF</span>
+            </button>
+            <button
+              onClick={onClose}
+              className="p-2 rounded-2xl bg-slate-800/80 border border-slate-700 text-slate-400 hover:text-white hover:bg-slate-700 transition shadow-lg cursor-pointer"
+              title="Close"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* ============================================================ */}

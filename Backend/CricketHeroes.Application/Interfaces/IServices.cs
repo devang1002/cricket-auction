@@ -38,6 +38,7 @@ namespace CricketHeroes.Application.Interfaces
         Task<ApiResponse<bool>> DeleteTeamAsync(int id, int? userId = null, CancellationToken ct = default);
         Task<ApiResponse<bool>> AddPlayerToTeamAsync(int teamId, int playerId, CancellationToken ct = default);
         Task<ApiResponse<bool>> RemovePlayerFromTeamAsync(int teamId, int playerId, CancellationToken ct = default);
+        Task<ApiResponse<List<int>>> SetPlaying11Async(int teamId, List<int> playerIds, CancellationToken ct = default);
     }
 
     public interface ITournamentService

@@ -6,6 +6,10 @@ namespace CricketHeroes.Domain.Entities
 {
     public class Player : BaseEntity
     {
+        public string? FirstName { get; set; }
+        public string? LastName { get; set; }
+        public string? CountryName { get; set; }
+        public int? PlayerType { get; set; }
         public string? FullName { get; set; }
         public string? ShortName { get; set; }
         public string? DisplayName { get; set; }
@@ -48,6 +52,7 @@ namespace CricketHeroes.Domain.Entities
         public DateTime? StartDate { get; set; }
         public DateTime? EndDate { get; set; }
         public bool IsCurrentTeam { get; set; } = true;
+        public bool? IsPlaying11 { get; set; } = false;
 
         public virtual Player Player { get; set; } = null!;
         public virtual Team Team { get; set; } = null!;

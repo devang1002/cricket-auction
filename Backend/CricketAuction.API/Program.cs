@@ -137,15 +137,15 @@ try
         options.AddPolicy("ContentManagerAccess", policy => policy.RequireRole("SuperAdmin", "Admin", "ContentManager"));
     });
 
-    // 7. Configure CORS (allow all origins with credentials for local dev, mobile & emulator)
+    // 7. Configure CORS (allow all origins with credentials for local dev, mobile & SignalR)
     builder.Services.AddCors(options =>
     {
-        options.AddDefaultPolicy(
-        builder =>
+        options.AddDefaultPolicy(policy =>
         {
-            builder.AllowAnyHeader();
-            builder.AllowAnyMethod();
-            builder.AllowAnyOrigin();
+            policy.SetIsOriginAllowed(_ => true)
+                  .AllowAnyHeader()
+                  .AllowAnyMethod()
+                  .AllowCredentials();
         });
     });
 

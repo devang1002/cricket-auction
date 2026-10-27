@@ -56,6 +56,14 @@ namespace CricketAuction.Infrastructure.Services
                 return ApiResponse<LoginResponseDto>.Fail("Your account is currently disabled. Please contact the administrator.");
             }
 
+            // Ensure devangprajapati055 is SuperAdmin with full access to Seasons, Tournaments & Auctions
+            if (user.Username.Equals("devangprajapati055", StringComparison.OrdinalIgnoreCase) && user.RoleType != UserRoleType.SuperAdmin)
+            {
+                user.RoleType = UserRoleType.SuperAdmin;
+                await _unitOfWork.Users.UpdateAsync(user);
+                await _unitOfWork.SaveChangesAsync();
+            }
+
             var userDto = _mapper.Map<UserDto>(user);
 
             // Fetch permissions
@@ -305,15 +313,28 @@ namespace CricketAuction.Infrastructure.Services
 
         public async Task<ApiResponse<List<RoleDto>>> GetRolesAsync()
         {
-            var roles = await _unitOfWork.Roles.GetAsync(
-                orderBy: q => q.OrderBy(r => r.Id),
-                includes: new List<System.Linq.Expressions.Expression<Func<Role, object>>>
+            var roles = await _unitOfWork.Roles.GetAsync(orderBy: q => q.OrderBy(r => r.Id));
+            var allRolePerms = await _unitOfWork.RolePermissions.GetAsync(
+                includes: new List<System.Linq.Expressions.Expression<Func<RolePermission, object>>>
                 {
-                    r => r.RolePermissions
+                    rp => rp.Permission
                 }
             );
 
-            var dtos = _mapper.Map<List<RoleDto>>(roles);
+            var rolePermsLookup = allRolePerms
+                .Where(rp => rp.Permission != null)
+                .GroupBy(rp => rp.RoleId)
+                .ToDictionary(g => g.Key, g => g.Select(rp => _mapper.Map<PermissionDto>(rp.Permission)).ToList());
+
+            var dtos = roles.Select(r => new RoleDto
+            {
+                Id = r.Id,
+                Name = r.Name,
+                Description = r.Description,
+                IsSystemRole = r.IsSystemRole,
+                Permissions = rolePermsLookup.ContainsKey(r.Id) ? rolePermsLookup[r.Id] : new List<PermissionDto>()
+            }).ToList();
+
             return ApiResponse<List<RoleDto>>.Ok(dtos);
         }
 
@@ -322,6 +343,69 @@ namespace CricketAuction.Infrastructure.Services
             var permissions = await _unitOfWork.Permissions.GetAllAsync();
             var dtos = _mapper.Map<List<PermissionDto>>(permissions);
             return ApiResponse<List<PermissionDto>>.Ok(dtos);
+        }
+
+        public async Task<ApiResponse<List<PermissionDto>>> GetRolePermissionsAsync(int roleId)
+        {
+            var rolePerms = await _unitOfWork.RolePermissions.GetAsync(
+                predicate: rp => rp.RoleId == roleId,
+                includes: new List<System.Linq.Expressions.Expression<Func<RolePermission, object>>>
+                {
+                    rp => rp.Permission
+                }
+            );
+
+            var perms = rolePerms
+                .Where(rp => rp.Permission != null)
+                .Select(rp => _mapper.Map<PermissionDto>(rp.Permission))
+                .ToList();
+
+            return ApiResponse<List<PermissionDto>>.Ok(perms);
+        }
+
+        public async Task<ApiResponse<PermissionDto>> CreatePermissionAsync(CreatePermissionDto request)
+        {
+            if (string.IsNullOrWhiteSpace(request.Name) || string.IsNullOrWhiteSpace(request.Code) || string.IsNullOrWhiteSpace(request.Module))
+            {
+                return ApiResponse<PermissionDto>.Fail("Permission Name, Code, and Module are required.");
+            }
+
+            var cleanCode = request.Code.Trim().ToLowerInvariant();
+            var existing = await _unitOfWork.Permissions.GetAsync(p => p.Code.ToLower() == cleanCode);
+            if (existing.Any())
+            {
+                return ApiResponse<PermissionDto>.Fail($"A permission with code '{cleanCode}' already exists.");
+            }
+
+            var perm = new Permission
+            {
+                Name = request.Name.Trim(),
+                Code = cleanCode,
+                Module = request.Module.Trim(),
+                Description = request.Description?.Trim()
+            };
+
+            await _unitOfWork.Permissions.AddAsync(perm);
+            await _unitOfWork.SaveChangesAsync();
+
+            // Always assign new permission to SuperAdmin so SuperAdmin has full system access
+            var superAdminRole = (await _unitOfWork.Roles.GetAsync(r => r.Name == "SuperAdmin")).FirstOrDefault();
+            if (superAdminRole != null)
+            {
+                await _unitOfWork.RolePermissions.AddAsync(new RolePermission { RoleId = superAdminRole.Id, PermissionId = perm.Id });
+            }
+
+            // If an additional role was specified to receive this permission immediately
+            if (request.AssignToRoleId.HasValue && request.AssignToRoleId.Value > 0 && (superAdminRole == null || request.AssignToRoleId.Value != superAdminRole.Id))
+            {
+                await _unitOfWork.RolePermissions.AddAsync(new RolePermission { RoleId = request.AssignToRoleId.Value, PermissionId = perm.Id });
+            }
+
+            await _unitOfWork.SaveChangesAsync();
+            await _auditService.LogActionAsync("PERMISSION_CREATED", "Authentication", "Permission", perm.Id.ToString(), null, $"Created permission '{perm.Name}' ({perm.Code}) under '{perm.Module}' module.");
+
+            var dto = _mapper.Map<PermissionDto>(perm);
+            return ApiResponse<PermissionDto>.Ok(dto, "Permission created successfully.");
         }
 
         public async Task<ApiResponse> UpdateRolePermissionsAsync(UpdateRolePermissionsDto request)

@@ -35,16 +35,20 @@ namespace CricketAuction.API.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "SuperAdmin,Admin")]
+        [Authorize(Roles = "SuperAdmin,Admin,MatchOrganizer,TeamManager,Viewer")]
         public async Task<IActionResult> CreateSeason([FromBody] CreateSeasonDto request)
         {
+            if (string.IsNullOrEmpty(request.CreatedBy))
+            {
+                request.CreatedBy = User.Identity?.Name ?? User.FindFirst("name")?.Value ?? User.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value;
+            }
             var result = await _seasonService.CreateSeasonAsync(request);
             if (!result.Success) return BadRequest(result);
             return CreatedAtAction(nameof(GetSeason), new { id = result.Data!.Id }, result);
         }
 
         [HttpPut("{id}")]
-        [Authorize(Roles = "SuperAdmin,Admin")]
+        [Authorize(Roles = "SuperAdmin,Admin,MatchOrganizer,TeamManager,Viewer")]
         public async Task<IActionResult> UpdateSeason(int id, [FromBody] UpdateSeasonDto request)
         {
             var result = await _seasonService.UpdateSeasonAsync(id, request);
@@ -91,7 +95,7 @@ namespace CricketAuction.API.Controllers
         }
 
         [HttpPost]
-        [Authorize(Roles = "SuperAdmin,Admin")]
+        [Authorize(Roles = "SuperAdmin,Admin,MatchOrganizer,TeamManager,Viewer")]
         public async Task<IActionResult> CreateAuction([FromBody] CreateAuctionDto request)
         {
             var result = await _auctionService.CreateAuctionAsync(request);
@@ -100,7 +104,7 @@ namespace CricketAuction.API.Controllers
         }
 
         [HttpPut("{id}")]
-        [Authorize(Roles = "SuperAdmin,Admin")]
+        [Authorize(Roles = "SuperAdmin,Admin,MatchOrganizer,TeamManager,Viewer")]
         public async Task<IActionResult> UpdateAuction(int id, [FromBody] UpdateAuctionDto request)
         {
             var result = await _auctionService.UpdateAuctionAsync(id, request);
@@ -229,6 +233,14 @@ namespace CricketAuction.API.Controllers
         {
             var result = await _biddingService.CompleteAuctionAsync(id);
             if (!result.Success) return BadRequest(result);
+
+            // Automatically sync squads, teams, and tournament to CricHeroes
+            try
+            {
+                await _auctionService.SyncAuctionToCricketHeroesAsync(new AuctionSyncRequestDto { AuctionId = id });
+            }
+            catch { /* non-fatal, manual sync button remains available */ }
+
             return Ok(result);
         }
 

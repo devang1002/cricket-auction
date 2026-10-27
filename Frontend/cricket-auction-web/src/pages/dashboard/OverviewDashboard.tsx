@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { 
   Trophy, 
@@ -23,7 +23,14 @@ import {
   Calendar,
   ChevronRight,
   Flame,
-  Target
+  Target,
+  Crown,
+  Star,
+  ChevronDown,
+  Check,
+  RefreshCw,
+  Play,
+  Bell
 } from 'lucide-react';
 import { auctionApi } from '../../api/auctionApi';
 import { teamApi } from '../../api/teamApi';
@@ -37,6 +44,7 @@ import {
   AuctionAnalytics, 
   LeaderboardSummary, 
   AuctionStatus, 
+  AuctionResultType,
   Season, 
   Auction, 
   Player,
@@ -49,13 +57,15 @@ import {
   Tournament, 
   PointsTableItem, 
   TournamentReport, 
-  ScorecardDetail 
+  ScorecardDetail,
+  BallByBall
 } from '../../types/cricketHeroes';
 import { formatCurrency, formatPlayerType, formatDate } from '../../utils/formatters';
 import { useAuth } from '../../contexts/AuthContext';
 import { StartMatchModal } from '../../components/heroes/StartMatchModal';
 import { TournamentReportModal } from '../../components/heroes/TournamentReportModal';
 import { TournamentPointsTableModal } from '../../components/heroes/TournamentPointsTableModal';
+import { ScoreSideShotAnimation, ScoreSideShotEvent } from '../../components/heroes/ScoreSideShotAnimation';
 
 export const OverviewDashboard: React.FC = () => {
   const navigate = useNavigate();
@@ -65,8 +75,10 @@ export const OverviewDashboard: React.FC = () => {
   // Auction State
   const [seasons, setSeasons] = useState<Season[]>([]);
   const [auctions, setAuctions] = useState<Auction[]>([]);
+  const [tournaments, setTournaments] = useState<Tournament[]>([]);
+  const [selectedTournamentId, setSelectedTournamentId] = useState<number>(0);
   const [selectedSeasonId, setSelectedSeasonId] = useState<number | 'all'>('all');
-  const [selectedAuctionId, setSelectedAuctionId] = useState<number>(2);
+  const [selectedAuctionId, setSelectedAuctionId] = useState<number>(0);
   const [hideCompleted, setHideCompleted] = useState<boolean>(true);
   
   const [teams, setTeams] = useState<Team[]>([]);
@@ -90,6 +102,10 @@ export const OverviewDashboard: React.FC = () => {
   const [showStartMatch, setShowStartMatch] = useState<boolean>(false);
   const [showTournamentReport, setShowTournamentReport] = useState<boolean>(false);
   const [showPointsTable, setShowPointsTable] = useState<boolean>(false);
+  
+  // Cricket Score-Side Shot Celebration Animation (In-Card)
+  const [shotCelebration, setShotCelebration] = useState<ScoreSideShotEvent | null>(null);
+  const lastKnownBallIdRef = useRef<number | null>(null);
 
   const isAuctionCompleted = (status: any) => {
     return status === AuctionStatus.Completed || status === 8 || status === 'Completed';
@@ -99,24 +115,57 @@ export const OverviewDashboard: React.FC = () => {
   useEffect(() => {
     const initLeagues = async () => {
       try {
-        const [seasonsData, auctionsData] = await Promise.all([
+        const [seasonsData, auctionsData, tournamentsRes, matchesRes] = await Promise.all([
           auctionApi.getSeasons().catch(() => []),
-          auctionApi.getAuctions().catch(() => [])
+          auctionApi.getAuctions().catch(() => []),
+          cricketApi.getTournaments({ pageSize: 50 }).catch(() => null),
+          cricketApi.getMatches({ pageSize: 20 }).catch(() => null),
         ]);
 
         const sList = Array.isArray(seasonsData) ? seasonsData : [];
         const aList = Array.isArray(auctionsData) ? auctionsData : [];
+        const tList = tournamentsRes?.data?.data?.items || [];
+        const mList = matchesRes?.data?.data?.items || [];
+
         setSeasons(sList);
         setAuctions(aList);
+        setTournaments(tList);
 
-        if (aList.length > 0) {
-          const activeOnly = aList.filter(a => !isAuctionCompleted(a.status));
-          const defaultList = activeOnly.length > 0 ? activeOnly : aList;
-          const liveOrActive = defaultList.find(a => (a.status as any) === AuctionStatus.Live || (a.status as any) === 6 || (a.status as any) === 'Live') || defaultList[0];
-          if (liveOrActive) {
-            setSelectedAuctionId(liveOrActive.id);
-            setSelectedSeasonId(liveOrActive.seasonId || 'all');
+        // Find live match to default the active tournament
+        const liveMatch = mList.find((m: Match) => m.status === 'Live');
+        let initialTournamentId = 0;
+        if (liveMatch && liveMatch.tournamentId) {
+          initialTournamentId = liveMatch.tournamentId;
+        } else if (tList.length > 0) {
+          initialTournamentId = tList[0].id;
+        }
+        setSelectedTournamentId(initialTournamentId);
+
+        // Find matched auction for this tournament
+        const initialTour = tList.find((t: Tournament) => t.id === initialTournamentId);
+        if (initialTour) {
+          const tName = (initialTour.tournamentName || '').toLowerCase();
+          const matchedAuction = aList.find((a: Auction) => {
+            const an = (a.name || '').toLowerCase();
+            const sn = (a.seasonName || '').toLowerCase();
+            return (tName && an && (tName.includes(an) || an.includes(tName))) || (sn && (tName.includes(sn) || sn.includes(tName)));
+          });
+          if (matchedAuction) {
+            setSelectedAuctionId(matchedAuction.id);
+            setSelectedSeasonId(matchedAuction.seasonId || 'all');
+          } else if (aList.length > 0) {
+            setSelectedAuctionId(aList[0].id);
+            setSelectedSeasonId(aList[0].seasonId || 'all');
+          } else {
+            setSelectedAuctionId(0);
+            setSelectedSeasonId('all');
           }
+        } else if (aList.length > 0) {
+          setSelectedAuctionId(aList[0].id);
+          setSelectedSeasonId(aList[0].seasonId || 'all');
+        } else {
+          setSelectedAuctionId(0);
+          setSelectedSeasonId('all');
         }
       } catch (err) {
         console.error('Failed to init seasons/auctions:', err);
@@ -130,7 +179,7 @@ export const OverviewDashboard: React.FC = () => {
     const fetchDashboardData = async () => {
       setLoading(true);
       try {
-        const seasonParam = selectedSeasonId === 'all' ? undefined : Number(selectedSeasonId);
+        const seasonParam = selectedSeasonId === 'all' || !selectedSeasonId ? undefined : Number(selectedSeasonId);
         const [
           teamsData, 
           resultsData, 
@@ -143,14 +192,14 @@ export const OverviewDashboard: React.FC = () => {
           pointsRes
         ] = await Promise.all([
           teamApi.getTeams(seasonParam).catch(() => []),
-          biddingApi.getAuctionResults(selectedAuctionId).catch(() => []),
-          reportApi.getAuctionAnalytics(selectedAuctionId).catch(() => null),
-          reportApi.getLeaderboard(selectedAuctionId).catch(() => null),
-          biddingApi.getLiveState(selectedAuctionId).catch(() => null),
+          selectedAuctionId ? biddingApi.getAuctionResults(selectedAuctionId).catch(() => []) : Promise.resolve([]),
+          selectedAuctionId ? reportApi.getAuctionAnalytics(selectedAuctionId).catch(() => null) : Promise.resolve(null),
+          selectedAuctionId ? reportApi.getLeaderboard(selectedAuctionId).catch(() => null) : Promise.resolve(null),
+          selectedAuctionId ? biddingApi.getLiveState(selectedAuctionId).catch(() => null) : Promise.resolve(null),
           playerApi.getPlayers({ pageSize: 100 }).catch(() => null),
-          cricketApi.getMatches({ pageSize: 10 }).catch(() => null),
-          cricketApi.getTournamentReport(1).catch(() => null),
-          cricketApi.getPointsTable(1).catch(() => null),
+          selectedTournamentId ? cricketApi.getMatches({ tournamentId: selectedTournamentId, pageSize: 10 }).catch(() => null) : Promise.resolve(null),
+          selectedTournamentId ? cricketApi.getTournamentReport(selectedTournamentId).catch(() => null) : Promise.resolve(null),
+          selectedTournamentId ? cricketApi.getPointsTable(selectedTournamentId).catch(() => null) : Promise.resolve(null),
         ]);
 
         setTeams(Array.isArray(teamsData) ? teamsData : []);
@@ -166,13 +215,20 @@ export const OverviewDashboard: React.FC = () => {
           // Default to live match if available, otherwise latest completed/scheduled match
           const liveIndex = loadedMatches.findIndex((m: Match) => m.status === 'Live');
           setActiveMatchIndex(liveIndex !== -1 ? liveIndex : 0);
+        } else {
+          setMatches([]);
+          setActiveMatchIndex(0);
         }
 
         if (reportRes?.data?.success && reportRes.data.data) {
           setTournamentReport(reportRes.data.data);
+        } else {
+          setTournamentReport(null);
         }
         if (pointsRes?.data?.success && pointsRes.data.data) {
           setPointsTable(pointsRes.data.data);
+        } else {
+          setPointsTable([]);
         }
       } catch (err) {
         console.error('Failed to fetch dashboard data:', err);
@@ -181,10 +237,11 @@ export const OverviewDashboard: React.FC = () => {
       }
     };
 
-    if (selectedAuctionId) {
-      fetchDashboardData();
-    }
-  }, [selectedAuctionId, selectedSeasonId]);
+    fetchDashboardData();
+  }, [selectedAuctionId, selectedSeasonId, selectedTournamentId]);
+
+  const isFetchingMatchDataRef = useRef<boolean>(false);
+  const isRefreshingMatchesRef = useRef<boolean>(false);
 
   // 3. Fetch detailed scorecard & live state for the featured match
   const activeMatch = matches[activeMatchIndex] || null;
@@ -195,28 +252,93 @@ export const OverviewDashboard: React.FC = () => {
       return;
     }
 
-    // Fetch full scorecard
-    cricketApi.getMatchScorecard(activeMatch.id)
-      .then((res) => {
-        if (res.data?.success && res.data?.data) {
-          setFeaturedScorecard(res.data.data);
+    const fetchMatchData = async () => {
+      if (isFetchingMatchDataRef.current) return;
+      isFetchingMatchDataRef.current = true;
+      try {
+        // Fetch full scorecard
+        const scRes = await cricketApi.getMatchScorecard(activeMatch.id).catch(() => null);
+        if (scRes?.data?.success && scRes.data?.data) {
+          setFeaturedScorecard(scRes.data.data);
         }
-      })
-      .catch(() => setFeaturedScorecard(null));
 
-    // If match is Live, fetch live match state
-    if (activeMatch.status === 'Live') {
-      cricketApi.getLiveState(activeMatch.id)
-        .then((res) => {
-          if (res.data?.success && res.data?.data) {
-            setFeaturedLiveState(res.data.data);
+        // Only fetch live match telemetry if the match is currently Live
+        if (activeMatch.status === 'Live') {
+          const liveRes = await cricketApi.getLiveState(activeMatch.id).catch(() => null);
+          if (liveRes?.data?.success && liveRes.data?.data) {
+            setFeaturedLiveState(liveRes.data.data);
           }
-        })
-        .catch(() => setFeaturedLiveState(null));
-    } else {
-      setFeaturedLiveState(null);
+        } else {
+          setFeaturedLiveState(null);
+        }
+      } finally {
+        isFetchingMatchDataRef.current = false;
+      }
+    };
+
+    fetchMatchData();
+
+    // Auto-refresh ONLY if the active match is Live
+    if (activeMatch.status === 'Live') {
+      const pollTimer = setInterval(fetchMatchData, 5000);
+      return () => clearInterval(pollTimer);
     }
   }, [activeMatch?.id, activeMatch?.status]);
+
+  // Auto-refresh tournament matches list every 10 seconds (only if tab visible)
+  useEffect(() => {
+    if (!selectedTournamentId) return;
+
+    const refreshMatches = async () => {
+      if (document.hidden || isRefreshingMatchesRef.current) return;
+      isRefreshingMatchesRef.current = true;
+      try {
+        const res = await cricketApi.getMatches({ tournamentId: selectedTournamentId, pageSize: 10 }).catch(() => null);
+        if (res?.data?.success && res.data.data?.items) {
+          setMatches(res.data.data.items);
+        }
+      } finally {
+        isRefreshingMatchesRef.current = false;
+      }
+    };
+
+    const matchInterval = setInterval(refreshMatches, 10000);
+    return () => clearInterval(matchInterval);
+  }, [selectedTournamentId]);
+
+  // Watch for new deliveries and auto-trigger boundary celebration for 4 and 6
+  useEffect(() => {
+    if (!featuredLiveState?.recentOverBalls || featuredLiveState.recentOverBalls.length === 0) return;
+    const sorted = [...featuredLiveState.recentOverBalls].sort((a, b) => a.id - b.id);
+    const latest = sorted[sorted.length - 1];
+
+    if (lastKnownBallIdRef.current !== null && latest.id !== lastKnownBallIdRef.current) {
+      if (latest.isWicket) {
+        setShotCelebration({
+          type: 'WICKET',
+          batsmanName: latest.batsmanName || featuredLiveState.striker?.playerName || 'Batsman',
+          bowlerName: latest.bowlerName || featuredLiveState.currentBowler?.playerName,
+          id: latest.id
+        });
+      } else if (latest.runsScored === 4) {
+        setShotCelebration({
+          type: 'FOUR',
+          batsmanName: latest.batsmanName || featuredLiveState.striker?.playerName || 'Striker',
+          bowlerName: latest.bowlerName || featuredLiveState.currentBowler?.playerName,
+          id: latest.id
+        });
+      } else if (latest.runsScored === 6) {
+        setShotCelebration({
+          type: 'SIX',
+          batsmanName: latest.batsmanName || featuredLiveState.striker?.playerName || 'Striker',
+          bowlerName: latest.bowlerName || featuredLiveState.currentBowler?.playerName,
+          id: latest.id,
+          distanceMeters: Math.floor(Math.random() * 25) + 88
+        });
+      }
+    }
+    lastKnownBallIdRef.current = latest.id;
+  }, [featuredLiveState?.recentOverBalls]);
 
   // Completed auction helpers
   const completedAuctionsCount = auctions.filter(a => isAuctionCompleted(a.status)).length;
@@ -250,7 +372,7 @@ export const OverviewDashboard: React.FC = () => {
   const domesticCount = allPlayers.filter(p => !p.isOverseas).length;
 
   // Calculate total spent & total purse
-  const totalPurseAllTeams = teams.reduce((acc, t) => acc + (t.initialPurse || 1000000000), 0);
+  const totalPurseAllTeams = teams.reduce((acc, t) => acc + (t.initialPurse || 0), 0);
   const totalSpentAllTeams = teams.reduce((acc, t) => acc + (t.spentAmount || 0), 0);
   const purseSpentPercent = totalPurseAllTeams > 0 ? Math.round((totalSpentAllTeams / totalPurseAllTeams) * 100) : 0;
 
@@ -258,270 +380,392 @@ export const OverviewDashboard: React.FC = () => {
   const inn1 = featuredScorecard?.innings?.find(i => i.inningsNumber === 1);
   const inn2 = featuredScorecard?.innings?.find(i => i.inningsNumber === 2);
 
+  // Sorted recent balls for the live delivery strip
+  const recentBallsList = featuredLiveState?.recentOverBalls
+    ? [...featuredLiveState.recentOverBalls].sort((a, b) => a.id - b.id)
+    : [];
+  // Grab the last 6 balls bowled in the current innings
+  const currentOverBalls = recentBallsList.slice(-6);
+  const currentOverRuns = currentOverBalls.reduce((acc, b) => acc + (b.runsScored || 0) + (b.extras || 0), 0);
+  const currentOverWickets = currentOverBalls.filter(b => b.isWicket).length;
+
+  const activeOverBalls = currentOverBalls;
+  const activePointsTable = pointsTable;
+  const activeDisplayResults = displayResults;
+
+  // Tournament aggregate statistics
+  const completedMatchesCount = tournamentReport?.completedMatches ?? matches.filter(m => m.status === 'Completed').length;
+  const totalMatchesCount = tournamentReport?.totalMatches ?? matches.length;
+  const matchProgressPercent = totalMatchesCount > 0 ? Math.round((completedMatchesCount / totalMatchesCount) * 100) : 0;
+  const totalRunsScored = tournamentReport?.totalRunsScored ?? 0;
+
+  // Ball badge renderer (matches the approved mockup exactly)
+  const renderBallBadge = (ball: BallByBall, index: number) => {
+    if (ball.runsScored === 0 && !ball.extras && !ball.isWicket) {
+      return (
+        <span
+          key={ball.id || index}
+          title={`${ball.batsmanName || 'Batter'} vs ${ball.bowlerName || 'Bowler'}: Dot ball`}
+          className="px-2.5 py-1 rounded-full bg-slate-900/90 border border-slate-700/80 text-slate-400 text-xs font-mono font-medium flex items-center gap-1.5 shadow-sm select-none"
+        >
+          <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+          <span>(Dot)</span>
+        </span>
+      );
+    }
+
+    if (ball.isWicket) {
+      return (
+        <span
+          key={ball.id || index}
+          title={`${ball.batsmanName || 'Batter'} Wicket!`}
+          className="w-8 h-8 rounded-full bg-rose-600 text-white font-black border border-rose-400 flex items-center justify-center text-xs font-mono shadow-md shadow-rose-600/40 animate-pulse select-none hover:scale-110 transition cursor-default"
+        >
+          W
+        </span>
+      );
+    }
+
+    if (ball.runsScored === 6) {
+      return (
+        <button
+          type="button"
+          key={ball.id || index}
+          onClick={() => setShotCelebration({
+            type: 'SIX',
+            batsmanName: ball.batsmanName || featuredLiveState?.striker?.playerName || 'Striker',
+            bowlerName: ball.bowlerName || featuredLiveState?.currentBowler?.playerName,
+            id: ball.id || Date.now() + index,
+            distanceMeters: Math.floor(Math.random() * 25) + 88
+          })}
+          title={`${ball.batsmanName || 'Batter'} - MAXIMUM 6! 💥 (Click to play cricket animation)`}
+          className="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 to-orange-400 text-slate-950 font-black border border-amber-200 flex items-center justify-center text-xs font-mono shadow-md shadow-amber-400/40 select-none animate-badge-six hover:scale-125 transition cursor-pointer active:scale-95"
+        >
+          6
+        </button>
+      );
+    }
+
+    if (ball.runsScored === 4) {
+      return (
+        <button
+          type="button"
+          key={ball.id || index}
+          onClick={() => setShotCelebration({
+            type: 'FOUR',
+            batsmanName: ball.batsmanName || featuredLiveState?.striker?.playerName || 'Striker',
+            bowlerName: ball.bowlerName || featuredLiveState?.currentBowler?.playerName,
+            id: ball.id || Date.now() + index
+          })}
+          title={`${ball.batsmanName || 'Batter'} - BOUNDARY 4! ⚡ (Click to play cricket animation)`}
+          className="w-8 h-8 rounded-full bg-gradient-to-tr from-emerald-500 to-teal-400 text-slate-950 font-black border border-emerald-200 flex items-center justify-center text-xs font-mono shadow-md shadow-emerald-500/40 select-none animate-badge-four hover:scale-125 transition cursor-pointer active:scale-95"
+        >
+          4
+        </button>
+      );
+    }
+
+    if (ball.runsScored === 1) {
+      return (
+        <span
+          key={ball.id || index}
+          title={`${ball.batsmanName || 'Batter'} - 1 run`}
+          className="w-8 h-8 rounded-full bg-slate-100 text-slate-950 font-black border border-white flex items-center justify-center text-xs font-mono shadow-md select-none hover:scale-110 transition cursor-default"
+        >
+          1
+        </span>
+      );
+    }
+
+    return (
+      <span
+        key={ball.id || index}
+        title={`${ball.batsmanName || 'Batter'} vs ${ball.bowlerName || 'Bowler'}: ${ball.ballDisplay || `${ball.runsScored} runs`}`}
+        className={`w-8 h-8 rounded-full border flex items-center justify-center text-xs font-mono select-none hover:scale-110 transition cursor-default ${
+          ball.extras > 0
+            ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 font-bold'
+            : 'bg-slate-800 text-teal-300 border-teal-500/30 font-bold'
+        }`}
+      >
+        {ball.ballDisplay || `${ball.runsScored}`}
+      </span>
+    );
+  };
+
   return (
-    <div className="space-y-7 animate-in fade-in duration-300 pb-16">
+    <div className="space-y-8 animate-in fade-in duration-300 pb-16">
       
-      {/* 1. TOP COMMAND & LEAGUE ECOSYSTEM BAR */}
-      <div className="glass-panel p-4 sm:p-5 rounded-[32px] border border-white/10 bg-slate-950/75 shadow-2xl flex flex-wrap items-center justify-between gap-4 backdrop-blur-2xl">
+      {/* 1. TOP CHAMPIONSHIP COMMAND & TOURNAMENT ECOSYSTEM BAR */}
+      <div className="glass-panel p-3.5 sm:p-4 rounded-[26px] border border-white/10 bg-slate-950/85 shadow-2xl flex flex-wrap items-center justify-between gap-3 backdrop-blur-2xl">
         
-        {/* Left: Tournament Identity & Switcher */}
-        <div className="flex items-center space-x-3 flex-wrap gap-2">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-amber-500 via-amber-400 to-yellow-300 p-0.5 shadow-lg shadow-amber-500/20 flex items-center justify-center text-black font-black">
-            <Trophy className="w-6 h-6" />
+        {/* Left: Brand + Tournament Switcher + Live Badge */}
+        <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
+          {/* Brand Logo & Trophy */}
+          <div className="flex items-center gap-2.5">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 via-amber-400 to-yellow-300 p-0.5 shadow-lg shadow-amber-500/20 flex items-center justify-center text-slate-950 font-black shrink-0">
+              <Trophy className="w-5 h-5 drop-shadow-sm" />
+            </div>
+            <div>
+              <div className="font-display font-black text-sm sm:text-base text-white tracking-tight leading-none">
+                CricHeroes
+              </div>
+              <div className="text-[11px] font-bold text-amber-400 tracking-wider font-mono leading-none mt-0.5">
+                Arena
+              </div>
+            </div>
           </div>
 
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest font-mono">
-                TOURNAMENT ECOSYSTEM
-              </span>
-              {completedAuctionsCount > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const nextHide = !hideCompleted;
-                    setHideCompleted(nextHide);
-                    if (nextHide && isAuctionCompleted(currentAuction?.status)) {
-                      const firstActive = auctions.find(a => !isAuctionCompleted(a.status));
-                      if (firstActive) {
-                        setSelectedAuctionId(firstActive.id);
-                        setSelectedSeasonId(firstActive.seasonId || 'all');
-                      }
-                    }
-                  }}
-                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono transition flex items-center gap-1 border cursor-pointer ${
-                    hideCompleted
-                      ? 'bg-amber-500/10 border-amber-500/30 text-amber-400 hover:bg-amber-500/20'
-                      : 'bg-white/10 border-white/15 text-slate-300 hover:text-white'
-                  }`}
-                >
-                  <Filter className="w-2.5 h-2.5" />
-                  <span>{hideCompleted ? 'Active Only' : `All (${completedAuctionsCount} Done)`}</span>
-                </button>
-              )}
-            </div>
-
-            <div className="flex items-center space-x-2 mt-0.5">
-              <select
-                value={selectedAuctionId}
-                onChange={(e) => {
-                  const id = Number(e.target.value);
-                  setSelectedAuctionId(id);
-                  const matchedAuction = auctions.find(a => a.id === id);
+          {/* Tournament Dropdown Pill */}
+          <div className="relative inline-flex items-center">
+            <select
+              value={selectedTournamentId || ''}
+              onChange={(e) => {
+                const tourId = Number(e.target.value);
+                setSelectedTournamentId(tourId);
+                const selTour = tournaments.find(t => t.id === tourId);
+                if (selTour) {
+                  const tName = (selTour.tournamentName || '').toLowerCase();
+                  const matchedAuction = auctions.find(a => {
+                    const an = (a.name || '').toLowerCase();
+                    const sn = (a.seasonName || '').toLowerCase();
+                    return (tName && an && (tName.includes(an) || an.includes(tName))) || (sn && (tName.includes(sn) || sn.includes(tName)));
+                  });
                   if (matchedAuction) {
+                    setSelectedAuctionId(matchedAuction.id);
                     setSelectedSeasonId(matchedAuction.seasonId || 'all');
+                  } else {
+                    setSelectedAuctionId(0);
+                    setSelectedSeasonId('all');
                   }
-                }}
-                className="bg-slate-950/90 text-white font-black text-sm sm:text-base px-4 py-1.5 rounded-full border border-white/20 hover:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400 font-display cursor-pointer shadow-inner"
-              >
-                {visibleAuctions.length > 0 ? (
-                  visibleAuctions.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {isAuctionCompleted(a.status) ? '🏁 [Concluded] ' : '🏏 '}
-                      {a.name} ({a.seasonName || 'Premier League'})
+                } else {
+                  setSelectedAuctionId(0);
+                  setSelectedSeasonId('all');
+                }
+              }}
+              className="appearance-none bg-slate-900/90 hover:bg-slate-850 text-white font-black text-xs pl-3.5 pr-8 py-2 rounded-xl border border-white/20 hover:border-amber-400/60 focus:outline-none focus:ring-2 focus:ring-amber-400/50 font-display cursor-pointer shadow-inner transition max-w-[240px] sm:max-w-xs truncate"
+            >
+              {tournaments.length > 0 ? (
+                tournaments.map((t) => {
+                  const hasLive = matches.some(m => m.tournamentId === t.id && m.status === 'Live');
+                  return (
+                    <option key={t.id} value={t.id} className="bg-slate-950 text-white">
+                      {t.tournamentName.replace(/\(.*?\)/g, '').trim()} {hasLive ? '🔴 LIVE' : ''}
                     </option>
-                  ))
-                ) : (
-                  <option value={selectedAuctionId}>🏁 All Auctions Completed ({auctions[0]?.name || 'Tournament'})</option>
-                )}
-              </select>
-            </div>
+                  );
+                })
+              ) : (
+                <option value="" className="bg-slate-950 text-white">No Tournaments Available</option>
+              )}
+            </select>
+            <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 pointer-events-none" />
+          </div>
+
+          {/* Live Indicator Pill */}
+          <div className="flex items-center gap-2 bg-slate-900/80 px-2.5 py-1.5 rounded-xl border border-slate-800">
+            <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-rose-500 text-white font-black text-[10px] font-mono tracking-wider shadow-sm">
+              <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
+              LIVE
+            </span>
+            <span className="text-xs text-slate-400 font-mono hidden sm:inline">
+              {matches.filter(m => m.status === 'Live').length} match{matches.filter(m => m.status === 'Live').length === 1 ? '' : 'es'} ongoing
+            </span>
           </div>
         </div>
 
-        {/* Right: Quick Command Actions */}
-        <div className="flex items-center gap-2.5 flex-wrap">
+        {/* Right: User Avatar Chip, Bell, and Action Buttons */}
+        <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+          {/* User Avatar Chip */}
+          <div className="flex items-center gap-2 bg-slate-900/80 px-2.5 py-1.5 rounded-xl border border-white/10 text-xs">
+            <img
+              src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=60"
+              alt="User"
+              className="w-5 h-5 rounded-full object-cover border border-slate-700"
+            />
+            <span className="font-bold text-white hidden md:inline">{user?.fullName || user?.username || 'Admin'}</span>
+          </div>
+
+          {/* Notification Bell */}
+          <div className="relative p-2 rounded-xl bg-slate-900/80 border border-white/10 text-slate-400 hover:text-white transition cursor-pointer">
+            <Bell className="w-4 h-4" />
+            <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-rose-500" />
+          </div>
+
+          {/* Action Pills */}
           <button
             type="button"
             onClick={() => setShowStartMatch(true)}
-            className="cricket-btn-pitch px-4 py-2 text-xs flex items-center gap-1.5 shadow-md shadow-emerald-500/20 active:scale-95 cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-lg shadow-emerald-500/25 hover:shadow-emerald-500/40 hover:scale-[1.02] active:scale-95 transition cursor-pointer"
           >
-            <Zap className="w-3.5 h-3.5 fill-current" /> Start Match
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowTournamentReport(true)}
-            className="cricket-btn-gold px-4 py-2 text-xs flex items-center gap-1.5 shadow-md shadow-amber-500/20 active:scale-95 cursor-pointer"
-          >
-            <Trophy className="w-3.5 h-3.5" /> Series Report
+            <Zap className="w-3.5 h-3.5 fill-current" />
+            <span>Start Match</span>
           </button>
 
           <button
             type="button"
             onClick={() => setShowPointsTable(true)}
-            className="px-4 py-2 rounded-full bg-white/10 hover:bg-white/15 border border-white/20 text-teal-300 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-md"
+            className="px-3.5 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-teal-500/30 hover:border-teal-400/60 text-teal-300 font-bold text-xs flex items-center gap-1.5 shadow-md active:scale-95 transition cursor-pointer"
           >
-            <BarChart3 className="w-3.5 h-3.5" /> Standings Table
+            <BarChart3 className="w-3.5 h-3.5 text-teal-400" />
+            <span className="hidden sm:inline">Standings</span>
           </button>
 
           {isAuctionLive ? (
             <Link
               to={`/auction/${selectedAuctionId}`}
-              className="cricket-btn-maroon px-4 py-2 text-xs font-black flex items-center gap-1.5 animate-pulse transition shadow-lg shadow-black/40"
+              className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-amber-600 text-white font-black text-xs flex items-center gap-1.5 animate-pulse shadow-md transition"
             >
-              <Radio className="w-3.5 h-3.5 text-white" /> Auction Warroom
+              <Radio className="w-3.5 h-3.5 text-white" />
+              <span>Bid Now</span>
             </Link>
           ) : (
             <Link
               to={`/auction/${selectedAuctionId}`}
-              className="px-4 py-2 rounded-full bg-white/10 hover:bg-white/15 border border-white/20 text-amber-300 font-bold text-xs flex items-center gap-1.5 transition shadow-md"
+              className="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 font-bold text-xs flex items-center gap-1.5 shadow-md transition"
             >
-              <Gavel className="w-3.5 h-3.5 text-amber-400" /> Auction Floor
+              <Gavel className="w-3.5 h-3.5 text-amber-400" />
+              <span>Auction Floor</span>
             </Link>
           )}
         </div>
       </div>
 
-      {/* 2. LIVE MATCH CENTER & REAL-TIME BROADCAST SCORECARD */}
-      <div className="relative rounded-3xl p-6 sm:p-7 overflow-hidden glass-panel border border-teal-500/30 bg-gradient-to-br from-slate-950 via-slate-900 to-teal-950/30 shadow-2xl space-y-5">
+      {/* 2. PREMIER LIVE MATCH CENTER & BROADCAST SCORECARD (Matches Approved Image) */}
+      <div className={`relative rounded-[28px] p-6 sm:p-7 overflow-hidden glass-panel border bg-gradient-to-br from-[#0c1626]/95 via-[#08111e]/95 to-[#050b14]/95 shadow-2xl space-y-6 transition-all duration-500 ${
+        shotCelebration?.type === 'WICKET'
+          ? 'border-2 border-rose-500 ring-1 ring-rose-400 shadow-[0_0_35px_rgba(244,63,94,0.7),inset_0_0_20px_rgba(244,63,94,0.15)]'
+          : shotCelebration?.type === 'SIX'
+          ? 'border-2 border-cyan-400 ring-1 ring-cyan-300 shadow-[0_0_35px_rgba(6,182,212,0.7),inset_0_0_20px_rgba(6,182,212,0.15)]'
+          : shotCelebration?.type === 'FOUR'
+          ? 'border-2 border-emerald-400 ring-1 ring-emerald-300 shadow-[0_0_35px_rgba(16,185,129,0.7),inset_0_0_20px_rgba(16,185,129,0.15)]'
+          : 'border-2 border-cyan-500/40 shadow-[0_0_25px_rgba(6,182,212,0.2)]'
+      }`}>
         
-        {/* Glow Spheres */}
-        <div className="absolute top-0 right-0 -mt-12 -mr-12 w-80 h-80 rounded-full bg-teal-500/10 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-1/4 -mb-12 w-80 h-80 rounded-full bg-amber-500/10 blur-3xl pointer-events-none" />
+        {/* Ambient Subtle Stadium Light */}
+        <div className="absolute top-0 right-0 -mt-16 -mr-16 w-80 h-80 rounded-full bg-teal-500/10 blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-1/3 -mb-16 w-80 h-80 rounded-full bg-amber-500/10 blur-3xl pointer-events-none" />
 
-        {/* Top Header Row of Match Center */}
-        <div className="flex flex-wrap items-center justify-between gap-3 relative z-10 border-b border-slate-800/80 pb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-red-500/15 border border-red-500/30 flex items-center justify-center text-red-400 shadow-sm">
-              <Radio className="w-4 h-4 animate-pulse" />
+        {/* Score-Side In-Card Boundary Animation (Displays for 2 to 3 seconds) */}
+        {shotCelebration && (
+          <ScoreSideShotAnimation
+            event={shotCelebration}
+            autoCloseMs={2300}
+            onClose={() => setShotCelebration(null)}
+          />
+        )}
+
+        {!activeMatch ? (
+          <div className="text-center py-12 px-4 space-y-4 relative z-10">
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-teal-400">
+              <Activity className="w-8 h-8" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base sm:text-lg font-black text-white font-display">
-                  Live Match Center & Broadcast Scorecard
-                </h2>
-                {activeMatch?.status === 'Live' ? (
-                  <span className="px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 border border-red-500/40 text-[10px] font-black uppercase tracking-wider animate-pulse font-mono">
-                    LIVE NOW
-                  </span>
-                ) : activeMatch?.status === 'Completed' ? (
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-black uppercase tracking-wider font-mono">
-                    COMPLETED RESULT
-                  </span>
-                ) : (
-                  <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 text-[10px] font-bold uppercase font-mono">
-                    UPCOMING ENCOUNTER
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-slate-400 mt-0.5">
-                {activeMatch ? `${activeMatch.venue || 'Local Stadium'} • ${activeMatch.matchType} • ${activeMatch.tournamentName || 'Tournament Series'}` : 'Live CricketHeroes ball-by-ball scoreboard'}
+            <div className="space-y-1">
+              <h3 className="text-lg font-black text-white font-display">
+                No Active Matches in {tournaments.find(t => t.id === selectedTournamentId)?.tournamentName.replace(/\(.*?\)/g, '').trim() || 'This Tournament'}
+              </h3>
+              <p className="text-xs text-slate-400 font-mono max-w-md mx-auto">
+                No matches have been played or scheduled for this tournament in the database yet. Launch the match wizard to begin live scoring.
               </p>
             </div>
+            <div className="pt-2 flex items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => setShowStartMatch(true)}
+                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-black text-xs flex items-center gap-2 shadow-lg shadow-emerald-500/20 hover:scale-105 active:scale-95 transition cursor-pointer"
+              >
+                <Zap className="w-4 h-4 fill-current" />
+                <span>Start Match in This League</span>
+              </button>
+            </div>
           </div>
-
-          {/* Match Switcher Tabs */}
-          {matches.length > 1 && (
-            <div className="flex items-center gap-1.5 bg-slate-950/80 p-1 rounded-2xl border border-slate-800 text-xs font-mono overflow-x-auto">
-              {matches.slice(0, 4).map((m, idx) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => setActiveMatchIndex(idx)}
-                  className={`px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 cursor-pointer ${
-                    activeMatchIndex === idx
-                      ? 'bg-teal-500 text-slate-950 font-black shadow-md'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-900'
-                  }`}
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-current" />
-                  <span>{m.team1ShortName || m.team1Name?.slice(0, 3)} vs {m.team2ShortName || m.team2Name?.slice(0, 3)}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Featured Match Scoreboard Body */}
-        {activeMatch ? (
-          <div className="space-y-5 relative z-10">
-            {/* Teams Duel Arena */}
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center bg-slate-950/80 p-5 sm:p-6 rounded-3xl border border-slate-800 shadow-inner">
+        ) : (
+          <>
+            {/* Dual Team Face-Off Header Row */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center relative z-10 pb-5 border-b border-slate-800/80">
               
-              {/* Team 1 (Batting / Host) */}
-              <div className="md:col-span-5 flex items-center justify-between md:justify-start gap-4">
-                <div className="flex items-center gap-3.5">
+              {/* Team 1 (Batting Side) */}
+              <div className="md:col-span-4 flex items-center justify-start gap-4">
+                {/* Team Crest Circular Badge */}
+                <div className="w-14 h-14 rounded-full bg-slate-900 border-2 border-amber-400/70 p-1 flex items-center justify-center shadow-lg shadow-amber-500/15 shrink-0">
                   {activeMatch.team1Logo ? (
-                    <img
-                      src={activeMatch.team1Logo}
-                      alt={activeMatch.team1Name}
-                      className="w-14 h-14 rounded-2xl object-cover bg-slate-900 border border-slate-700 shadow-lg"
-                    />
+                    <img src={activeMatch.team1Logo} alt={activeMatch.team1Name} className="w-full h-full object-contain rounded-full" />
                   ) : (
-                    <div className="w-14 h-14 rounded-2xl bg-teal-500/10 border border-teal-500/30 flex items-center justify-center font-black text-teal-400 text-base font-mono">
-                      {activeMatch.team1ShortName || activeMatch.team1Name.slice(0, 3)}
+                    <div className="w-full h-full rounded-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white font-black text-sm font-mono">
+                      {activeMatch.team1ShortName || activeMatch.team1Name?.slice(0, 3)?.toUpperCase() || 'T1'}
                     </div>
                   )}
-                  <div>
-                    <h3 className="font-black text-white text-base sm:text-lg leading-tight">
-                      {activeMatch.team1Name}
-                    </h3>
-                    <span className="text-[11px] text-teal-400 font-mono uppercase font-bold">
-                      {activeMatch.team1ShortName}
-                    </span>
-                  </div>
                 </div>
 
-                {/* Team 1 Score */}
-                <div className="text-right md:ml-auto font-mono">
-                  <div className="text-xl sm:text-2xl font-black text-white">
-                    {inn1 ? `${inn1.totalRuns}/${inn1.wickets}` : activeMatch.team1ScoreSummary || '—'}
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    {inn1 ? `(${inn1.overs} ov)` : 'Innings 1'}
+                <div>
+                  <h2 className="font-black text-white text-base sm:text-xl leading-tight font-display tracking-tight">
+                    {activeMatch.team1Name}
+                  </h2>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="text-xs text-amber-400 font-mono uppercase font-bold tracking-wider">
+                      {activeMatch.team1ShortName || activeMatch.team1Name?.slice(0, 3)?.toUpperCase() || 'T1'}
+                    </span>
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold font-mono">
+                      Batting
+                    </span>
                   </div>
                 </div>
               </div>
 
-              {/* VS & Result Pillar */}
-              <div className="md:col-span-2 text-center py-2 md:py-0 border-y md:border-y-0 md:border-x border-slate-800/80 px-2">
-                <span className="text-xs font-black text-amber-400/80 uppercase font-mono tracking-widest block">
-                  VS
+              {/* Center Scoreboard Ticker with In-Card Shot Animation Trigger */}
+              <div
+                onClick={() => {
+                  setShotCelebration({
+                    type: shotCelebration?.type === 'SIX' ? 'FOUR' : 'SIX',
+                    batsmanName: featuredLiveState?.striker?.playerName || (activeMatch.team1ShortName || 'IND') + ' Striker',
+                    bowlerName: featuredLiveState?.currentBowler?.playerName || (activeMatch.team2ShortName || 'NZ') + ' Bowler',
+                    id: Date.now()
+                  });
+                }}
+                className="md:col-span-4 relative flex flex-col items-center justify-center text-center py-2 md:py-0 font-mono cursor-pointer select-none group min-h-[95px] z-20"
+                title="Click score to replay SIX / FOUR cricket animation"
+              >
+
+                <span className={`text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 ${activeMatch.status === 'Live' ? 'text-cyan-400' : 'text-slate-400'}`}>
+                  <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+                  {activeMatch.status === 'Live' ? 'LIVE' : activeMatch.status}
                 </span>
-                {activeMatch.resultSummary ? (
-                  <span className="inline-block px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[10px] font-black uppercase mt-1">
-                    {activeMatch.resultSummary}
-                  </span>
-                ) : activeMatch.status === 'Live' ? (
-                  <span className="inline-block px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-400 border border-red-500/40 text-[10px] font-black animate-pulse mt-1">
-                    LIVE BALLS
-                  </span>
-                ) : (
-                  <span className="text-[11px] text-slate-400 font-mono mt-1 block">Scheduled</span>
-                )}
+
+                <div className="text-3xl sm:text-4xl font-black text-white tracking-tight drop-shadow-md mt-0.5">
+                  {inn1 ? `${inn1.totalRuns}/${inn1.wickets}` : activeMatch.team1ScoreSummary || (activeMatch.status === 'Upcoming' ? 'Upcoming' : 'Yet to bat')}
+                </div>
+
+                <div className="text-xs text-slate-300 font-medium mt-0.5 flex items-center justify-center gap-2">
+                  {inn1?.overs !== undefined && <span>{inn1.overs} overs</span>}
+                  {featuredLiveState?.currentRunRate ? (
+                    <span className="text-slate-400">CRR {featuredLiveState.currentRunRate.toFixed(2)}</span>
+                  ) : inn1 && inn1.overs > 0 ? (
+                    <span className="text-slate-400">CRR {(inn1.totalRuns / inn1.overs).toFixed(2)}</span>
+                  ) : null}
+                </div>
               </div>
 
-              {/* Team 2 (Bowling / Challenger) */}
-              <div className="md:col-span-5 flex items-center justify-between md:justify-end gap-4">
-                {/* Team 2 Score */}
-                <div className="text-left md:mr-auto font-mono order-2 md:order-1">
-                  <div className="text-xl sm:text-2xl font-black text-white">
-                    {inn2 ? `${inn2.totalRuns}/${inn2.wickets}` : activeMatch.team2ScoreSummary || '—'}
-                  </div>
-                  <div className="text-[11px] text-slate-400">
-                    {inn2 ? `(${inn2.overs} ov)` : 'Innings 2'}
+              {/* Team 2 (Opponent Side) */}
+              <div className="md:col-span-4 flex items-center justify-end gap-4">
+                <div className="text-right">
+                  <h2 className="font-black text-white text-base sm:text-xl leading-tight font-display tracking-tight">
+                    {activeMatch.team2Name}
+                  </h2>
+                  <div className="flex items-center justify-end gap-2 mt-0.5">
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-semibold font-mono">
+                      Bowling
+                    </span>
+                    <span className="text-xs text-cyan-400 font-mono uppercase font-bold tracking-wider">
+                      {activeMatch.team2ShortName || activeMatch.team2Name?.slice(0, 3)?.toUpperCase() || 'T2'}
+                    </span>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3.5 order-1 md:order-2">
-                  <div className="text-right">
-                    <h3 className="font-black text-white text-base sm:text-lg leading-tight">
-                      {activeMatch.team2Name}
-                    </h3>
-                    <span className="text-[11px] text-teal-400 font-mono uppercase font-bold">
-                      {activeMatch.team2ShortName}
-                    </span>
-                  </div>
+                {/* Team Crest Circular Badge */}
+                <div className="w-14 h-14 rounded-full bg-slate-900 border-2 border-cyan-400/70 p-1 flex items-center justify-center shadow-lg shadow-cyan-500/15 shrink-0">
                   {activeMatch.team2Logo ? (
-                    <img
-                      src={activeMatch.team2Logo}
-                      alt={activeMatch.team2Name}
-                      className="w-14 h-14 rounded-2xl object-cover bg-slate-900 border border-slate-700 shadow-lg"
-                    />
+                    <img src={activeMatch.team2Logo} alt={activeMatch.team2Name} className="w-full h-full object-contain rounded-full" />
                   ) : (
-                    <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center font-black text-amber-400 text-base font-mono">
-                      {activeMatch.team2ShortName || activeMatch.team2Name.slice(0, 3)}
+                    <div className="w-full h-full rounded-full bg-gradient-to-br from-blue-600 to-cyan-500 flex items-center justify-center text-white font-black text-sm font-mono">
+                      {activeMatch.team2ShortName || activeMatch.team2Name?.slice(0, 3)?.toUpperCase() || 'T2'}
                     </div>
                   )}
                 </div>
@@ -529,199 +773,180 @@ export const OverviewDashboard: React.FC = () => {
 
             </div>
 
-            {/* Live Crease / Match Performance Sub-panel */}
-            {(featuredLiveState || featuredScorecard) && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
-                {/* Batting Crease Spotlight */}
-                <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2.5">
-                  <div className="flex items-center justify-between text-slate-400 pb-1.5 border-b border-slate-800/80">
-                    <span className="font-bold flex items-center gap-1.5 text-white">
-                      🏏 Active Batting Crease
-                    </span>
-                    <span className="text-[10px] text-teal-400">
-                      {featuredLiveState ? `CRR: ${featuredLiveState.currentRunRate}` : 'Innings Highlights'}
-                    </span>
-                  </div>
-                  {featuredLiveState?.striker ? (
-                    <div className="space-y-1.5">
+            {/* Middle: Strikers & Bowler Section */}
+            {featuredLiveState?.striker || featuredLiveState?.currentBowler ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 relative z-10 text-xs font-mono">
+                
+                {/* Strikers Column */}
+                <div className="space-y-2">
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
+                    Strikers
+                  </span>
+                  <div className="space-y-1.5">
+                    {featuredLiveState.striker && (
                       <div className="flex items-center justify-between text-white font-bold">
-                        <span>⭐ {featuredLiveState.striker.playerName || 'Striker'}*</span>
-                        <span className="text-emerald-400">{featuredLiveState.striker.runs} ({featuredLiveState.striker.balls}b) • SR {featuredLiveState.striker.strikeRate}</span>
+                        <span className="flex items-center gap-1.5">
+                          <span className="text-emerald-400">★</span>
+                          <span>{featuredLiveState.striker.playerName}</span>
+                        </span>
+                        <span className="text-emerald-400">
+                          {featuredLiveState.striker.runs}* ({featuredLiveState.striker.balls}b)
+                        </span>
                       </div>
-                      {featuredLiveState.nonStriker && (
-                        <div className="flex items-center justify-between text-slate-300">
-                          <span>{featuredLiveState.nonStriker.playerName || 'Non-Striker'}</span>
-                          <span>{featuredLiveState.nonStriker.runs} ({featuredLiveState.nonStriker.balls}b) • SR {featuredLiveState.nonStriker.strikeRate}</span>
-                        </div>
-                      )}
-                    </div>
-                  ) : inn1?.battingPerformances && inn1.battingPerformances.length > 0 ? (
-                    <div className="space-y-1.5">
-                      {inn1.battingPerformances.slice(0, 2).map((b) => (
-                        <div key={b.id} className="flex items-center justify-between text-slate-200">
-                          <span className="font-semibold text-white">{b.playerName || 'Batsman'}</span>
-                          <span className="text-teal-300 font-bold">{b.runs} runs ({b.balls}b, {b.fours}x4, {b.sixes}x6)</span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="text-slate-500 py-1">Batting records syncing with engine...</div>
-                  )}
+                    )}
+                    {featuredLiveState.nonStriker && (
+                      <div className="flex items-center justify-between text-slate-300">
+                        <span className="text-slate-400 pl-4">
+                          {featuredLiveState.nonStriker.playerName}
+                        </span>
+                        <span className="text-slate-300">
+                          {featuredLiveState.nonStriker.runs}* ({featuredLiveState.nonStriker.balls}b)
+                        </span>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
-                {/* Bowling Crease Spotlight */}
-                <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2.5">
-                  <div className="flex items-center justify-between text-slate-400 pb-1.5 border-b border-slate-800/80">
-                    <span className="font-bold flex items-center gap-1.5 text-white">
-                      🎯 Bowling Attack
+                {/* Bowler Column */}
+                {featuredLiveState.currentBowler && (
+                  <div className="space-y-2 md:text-right">
+                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
+                      Bowler
                     </span>
-                    <span className="text-[10px] text-purple-400">Wickets & Economy</span>
-                  </div>
-                  {featuredLiveState?.currentBowler ? (
-                    <div className="flex items-center justify-between text-white font-bold">
-                      <span>⚡ {featuredLiveState.currentBowler.playerName || 'Bowler'}</span>
-                      <span className="text-purple-400">
-                        {featuredLiveState.currentBowler.wickets} wkts ({featuredLiveState.currentBowler.overs} ov, Econ: {featuredLiveState.currentBowler.economyRate})
+                    <div className="flex items-center justify-between md:justify-end gap-6 text-white font-bold">
+                      <span>{featuredLiveState.currentBowler.playerName}</span>
+                      <span className="text-teal-300 font-mono">
+                        {featuredLiveState.currentBowler.overs}-{featuredLiveState.currentBowler.maidens || 0}-{featuredLiveState.currentBowler.runsConceded || 0}-{featuredLiveState.currentBowler.wickets}
                       </span>
                     </div>
-                  ) : inn1?.bowlingPerformances && inn1.bowlingPerformances.length > 0 ? (
-                    <div className="space-y-1.5">
-                      {inn1.bowlingPerformances.slice(0, 2).map((bw) => (
-                        <div key={bw.id} className="flex items-center justify-between text-slate-200">
-                          <span className="font-semibold text-white">{bw.playerName || 'Bowler'}</span>
-                          <span className="text-purple-300 font-bold">{bw.wickets} wkts • {bw.overs} ov • Econ: {bw.economyRate}</span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="text-slate-500 py-1">Bowling spell syncing with engine...</div>
-                  )}
-                </div>
+                  </div>
+                )}
+
+              </div>
+            ) : (
+              <div className="py-2 text-xs font-mono text-slate-400 relative z-10 flex flex-wrap items-center justify-between gap-2">
+                <span>Match Status: <strong className="text-white">{activeMatch.resultSummary || activeMatch.liveMatchStatusText || activeMatch.status}</strong></span>
+                {activeMatch.venue && <span className="text-slate-500">📍 {activeMatch.venue}{activeMatch.city ? `, ${activeMatch.city}` : ''}</span>}
               </div>
             )}
 
-            {/* Bottom Actions Row for Active Match */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <div className="flex items-center gap-2">
-                <Link
-                  to={`/heroes/matches/${activeMatch.id}`}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm"
-                >
-                  <span>Full Scorecard & Stats</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
+            {/* Bottom Action Strip: Match Status & Quick Action CTAs */}
+            <div className="pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3 relative z-10">
+              <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
+                <span className={`w-2 h-2 rounded-full ${activeMatch.status === 'Live' ? 'bg-teal-400 animate-pulse' : 'bg-slate-500'}`} />
+                <span>
+                  {activeMatch.status === 'Live'
+                    ? 'Live Telemetry Active • Auto-refresh 5s'
+                    : activeMatch.resultSummary || activeMatch.status}
+                </span>
+              </div>
 
+              {/* Action CTAs */}
+              <div className="flex items-center gap-2 ml-auto">
                 <Link
                   to={`/heroes/admin/scorer?matchId=${activeMatch.id}`}
-                  className="px-4 py-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-md shadow-teal-500/20 transition cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-md shadow-teal-500/20 active:scale-95 transition"
                 >
                   <Radio className="w-3.5 h-3.5 animate-pulse" />
                   <span>Launch Live Scorer</span>
                 </Link>
-              </div>
 
-              <Link
-                to="/heroes/matches"
-                className="text-xs text-teal-400 hover:text-teal-300 font-bold font-mono flex items-center gap-1 transition"
-              >
-                <span>View All Match Fixtures ({matches.length})</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </Link>
+                <Link
+                  to={`/heroes/matches/${activeMatch.id}`}
+                  className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white text-xs font-bold font-mono transition"
+                >
+                  Scorecard & Stats →
+                </Link>
+              </div>
             </div>
-          </div>
-        ) : (
-          <div className="text-center py-12 rounded-2xl bg-slate-950/60 border border-dashed border-slate-800 space-y-3">
-            <Calendar className="w-10 h-10 text-slate-600 mx-auto" />
-            <h4 className="text-sm font-bold text-white">No Matches Scheduled Yet</h4>
-            <p className="text-xs text-slate-400 max-w-sm mx-auto">
-              Schedule or start a tournament match to activate real-time ball-by-ball scoreboards and standings calculations!
-            </p>
-            <button
-              type="button"
-              onClick={() => setShowStartMatch(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black text-xs"
-            >
-              <Zap className="w-4 h-4 fill-current" /> Start First Match
-            </button>
-          </div>
+          </>
         )}
 
       </div>
 
-      {/* 3. EXECUTIVE SERIES & AUCTION KPI RADAR */}
+      {/* 3. FOUR EXECUTIVE KPI RADAR CARDS (Matches Approved Image Exactly) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         
-        {/* KPI 1: Tournament Match Encounters */}
-        <div className="glass-panel p-5 rounded-3xl border border-slate-800 bg-slate-900/80 hover:border-teal-500/40 transition shadow-xl group">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-400 font-mono uppercase tracking-wider">
-              MATCH PROGRESS
-            </span>
-            <div className="w-10 h-10 rounded-2xl bg-teal-500/10 border border-teal-500/30 flex items-center justify-center text-teal-400 group-hover:scale-110 transition">
-              <Calendar className="w-5 h-5" />
-            </div>
+        {/* KPI 1: Tournament Progress */}
+        <div className="relative overflow-hidden rounded-2xl border border-cyan-500/30 bg-gradient-to-br from-cyan-950/20 via-slate-900/90 to-slate-950 p-5 shadow-xl hover:border-cyan-400/50 transition">
+          <h3 className="text-sm font-bold text-white font-display">
+            Tournament Progress
+          </h3>
+          <div className="text-xs text-slate-400 mt-1 flex items-center justify-between font-mono">
+            <span>{tournaments.find(t => t.id === selectedTournamentId)?.tournamentName.replace(/\(.*?\)/g, '').trim() || currentAuction?.name || 'Tournament Series'}</span>
+            <span className="text-cyan-400 font-bold">{matchProgressPercent}%</span>
           </div>
-          <div className="text-3xl font-black text-white font-display mt-2">
-            {tournamentReport?.completedMatches ?? matches.filter(m => m.status === 'Completed').length}
-            <span className="text-xs font-normal text-slate-400 ml-1">/ {tournamentReport?.totalMatches ?? matches.length} Completed</span>
+          {/* Cyan Glowing Progress Bar */}
+          <div className="w-full h-2 rounded-full bg-slate-900 overflow-hidden border border-slate-800 mt-3">
+            <div
+              className="h-full rounded-full transition-all duration-700 bg-gradient-to-r from-teal-400 to-cyan-400 shadow-md shadow-cyan-500/50"
+              style={{ width: `${Math.max(5, Math.min(100, matchProgressPercent))}%` }}
+            />
           </div>
-          <p className="text-xs text-teal-400 mt-1 font-mono">
-            {tournamentReport?.totalRunsScored ?? 0} Total Runs Scored
-          </p>
         </div>
 
-        {/* KPI 2: Orange Cap (Leading Run Scorer) */}
-        <div className="glass-panel p-5 rounded-3xl border border-slate-800 bg-slate-900/80 hover:border-orange-500/40 transition shadow-xl group">
+        {/* KPI 2: Orange Cap */}
+        <div className="relative overflow-hidden rounded-2xl border border-orange-500/40 bg-gradient-to-br from-orange-950/30 via-slate-900/90 to-slate-950 p-5 shadow-xl shadow-orange-500/10 hover:border-orange-400 transition group">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-400 font-mono uppercase tracking-wider">
-              🟠 ORANGE CAP
-            </span>
-            <div className="w-10 h-10 rounded-2xl bg-orange-500/10 border border-orange-500/30 flex items-center justify-center text-orange-400 group-hover:scale-110 transition">
-              <Flame className="w-5 h-5" />
+            <div>
+              <h3 className="text-sm font-bold text-white font-display">
+                Orange Cap
+              </h3>
+              <span className="text-[10px] text-slate-400 font-mono mt-0.5 block">
+                Leader:
+              </span>
+              <div className="text-sm font-black text-orange-400 font-mono mt-1 truncate">
+                {tournamentReport?.leadingRunScorer 
+                  ? `${tournamentReport.leadingRunScorer.playerName} - ${tournamentReport.leadingRunScorer.runs} Runs`
+                  : 'No runs recorded yet'}
+              </div>
+            </div>
+            {/* Orange Cap Icon */}
+            <div className="w-10 h-10 rounded-xl bg-orange-500/20 border border-orange-500/40 flex items-center justify-center text-orange-400 text-xl shadow-md group-hover:scale-110 transition shrink-0">
+              🧢
             </div>
           </div>
-          <div className="text-2xl font-black text-orange-400 font-display mt-2 truncate">
-            {tournamentReport?.leadingRunScorer?.playerName || 'Leaderboard TBD'}
-          </div>
-          <p className="text-xs text-slate-400 mt-1 font-mono">
-            {tournamentReport?.leadingRunScorer ? `${tournamentReport.leadingRunScorer.runs} Runs (SR ${tournamentReport.leadingRunScorer.strikeRate})` : 'Awaiting tournament matches'}
-          </p>
         </div>
 
-        {/* KPI 3: Purple Cap (Leading Wicket Taker) */}
-        <div className="glass-panel p-5 rounded-3xl border border-slate-800 bg-slate-900/80 hover:border-purple-500/40 transition shadow-xl group">
+        {/* KPI 3: Purple Cap */}
+        <div className="relative overflow-hidden rounded-2xl border border-purple-500/40 bg-gradient-to-br from-purple-950/30 via-slate-900/90 to-slate-950 p-5 shadow-xl shadow-purple-500/10 hover:border-purple-400 transition group">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-400 font-mono uppercase tracking-wider">
-              🟣 PURPLE CAP
-            </span>
-            <div className="w-10 h-10 rounded-2xl bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400 group-hover:scale-110 transition">
-              <Target className="w-5 h-5" />
+            <div>
+              <h3 className="text-sm font-bold text-white font-display">
+                Purple Cap
+              </h3>
+              <span className="text-[10px] text-slate-400 font-mono mt-0.5 block">
+                Leader:
+              </span>
+              <div className="text-sm font-black text-purple-400 font-mono mt-1 truncate">
+                {tournamentReport?.leadingWicketTaker 
+                  ? `${tournamentReport.leadingWicketTaker.playerName} - ${tournamentReport.leadingWicketTaker.wickets} Wickets`
+                  : 'No wickets recorded yet'}
+              </div>
+            </div>
+            {/* Purple Cap Icon */}
+            <div className="w-10 h-10 rounded-xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-purple-400 text-xl shadow-md group-hover:scale-110 transition shrink-0">
+              🧢
             </div>
           </div>
-          <div className="text-2xl font-black text-purple-400 font-display mt-2 truncate">
-            {tournamentReport?.leadingWicketTaker?.playerName || 'Leaderboard TBD'}
-          </div>
-          <p className="text-xs text-slate-400 mt-1 font-mono">
-            {tournamentReport?.leadingWicketTaker ? `${tournamentReport.leadingWicketTaker.wickets} Wkts (Econ ${tournamentReport.leadingWicketTaker.economy})` : 'Awaiting tournament matches'}
-          </p>
         </div>
 
-        {/* KPI 4: Purse Deployment */}
-        <div className="glass-panel p-5 rounded-3xl border border-slate-800 bg-slate-900/80 hover:border-emerald-500/40 transition shadow-xl group">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-400 font-mono uppercase tracking-wider">
-              PURSE DEPLOYED
-            </span>
-            <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 group-hover:scale-110 transition">
-              <DollarSign className="w-5 h-5" />
-            </div>
+        {/* KPI 4: Auction Purse */}
+        <div className="relative overflow-hidden rounded-2xl border border-emerald-500/40 bg-gradient-to-br from-emerald-950/30 via-slate-900/90 to-slate-950 p-5 shadow-xl shadow-emerald-500/10 hover:border-emerald-400 transition">
+          <h3 className="text-sm font-bold text-white font-display">
+            Auction Purse
+          </h3>
+          <div className="text-xs text-slate-400 mt-1 flex items-center justify-between font-mono">
+            <span>Remaining: {formatCurrency(Math.max(0, totalPurseAllTeams - totalSpentAllTeams))}</span>
+            <span className="text-emerald-400 font-bold">{totalPurseAllTeams > 0 ? (100 - purseSpentPercent) : 0}%</span>
           </div>
-          <div className="text-3xl font-black text-emerald-400 font-display mt-2">
-            {formatCurrency(totalSpentAllTeams)}
+          {/* Emerald Glowing Progress Bar */}
+          <div className="w-full h-2 rounded-full bg-slate-900 overflow-hidden border border-slate-800 mt-3">
+            <div
+              className="h-full rounded-full transition-all duration-700 bg-gradient-to-r from-emerald-500 to-teal-400 shadow-md shadow-emerald-500/50"
+              style={{ width: `${totalPurseAllTeams > 0 ? Math.max(0, Math.min(100, 100 - purseSpentPercent)) : 0}%` }}
+            />
           </div>
-          <p className="text-xs text-slate-400 mt-1 font-mono">
-            {purseSpentPercent}% of total {formatCurrency(totalPurseAllTeams)} budget
-          </p>
         </div>
 
       </div>
@@ -730,65 +955,70 @@ export const OverviewDashboard: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         
         {/* Left Column (7 cols): Standings Table & Franchise Purse Health */}
-        <div className="lg:col-span-7 glass-panel rounded-3xl p-6 sm:p-7 border border-slate-800 bg-slate-900/80 shadow-2xl space-y-5">
+        <div className="lg:col-span-7 glass-panel rounded-3xl p-6 sm:p-7 border border-slate-800/90 bg-slate-900/80 shadow-2xl space-y-5">
           <div className="flex items-center justify-between pb-3 border-b border-slate-800">
             <div>
               <h3 className="text-base sm:text-lg font-black text-white font-display flex items-center gap-2">
                 <BarChart3 className="w-4 h-4 text-teal-400" />
-                Tournament Standings & Team Purse Health
+                Points Table
               </h3>
-              <p className="text-xs text-slate-400">Live rankings, net run rate, and franchise budget utilization</p>
+              <p className="text-xs text-slate-400">Live rankings, playoff qualification zone, and franchise standings</p>
             </div>
             <button
               type="button"
               onClick={() => setShowPointsTable(true)}
-              className="text-xs text-teal-400 hover:text-teal-300 font-bold flex items-center gap-1 font-mono cursor-pointer"
+              className="text-xs text-teal-400 hover:text-teal-300 font-bold flex items-center gap-1 font-mono cursor-pointer transition hover:translate-x-0.5"
             >
               <span>Full Standings</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
-          {/* Mini Points Table */}
-          {pointsTable.length > 0 ? (
-            <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-950/80 shadow-inner">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-900/90 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
+          {/* Points Table with Playoff Badges */}
+          {activePointsTable.length > 0 ? (
+            <div className="overflow-x-auto rounded-2xl border border-slate-800/90 bg-slate-950/80 shadow-inner">
+              <table className="w-full text-left text-xs font-mono">
+                <thead className="bg-slate-900/95 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
                   <tr>
-                    <th className="p-3 text-center w-10">Pos</th>
-                    <th className="p-3">Franchise</th>
-                    <th className="p-3 text-center">P</th>
-                    <th className="p-3 text-center text-teal-400 font-bold">W</th>
-                    <th className="p-3 text-center text-rose-400">L</th>
-                    <th className="p-3 text-center font-black text-teal-300 bg-teal-950/30">PTS</th>
+                    <th className="p-3">Teams</th>
+                    <th className="p-3 text-center">Placed</th>
+                    <th className="p-3 text-center">Played</th>
+                    <th className="p-3 text-center">Won</th>
+                    <th className="p-3 text-center font-black text-white">Points</th>
                     <th className="p-3 text-right">NRR</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/60 font-semibold text-slate-200">
-                  {pointsTable.slice(0, 5).map((pt, idx) => (
-                    <tr key={pt.teamId} className="hover:bg-slate-800/40 transition">
-                      <td className="p-3 text-center font-bold text-slate-400">
-                        {idx === 0 ? '🥇' : idx === 1 ? '🥈' : `#${pt.position || idx + 1}`}
-                      </td>
+                  {activePointsTable.slice(0, 5).map((pt, idx) => (
+                    <tr 
+                      key={pt.teamId} 
+                      className="hover:bg-slate-800/40 transition"
+                    >
                       <td className="p-3">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <span className="text-slate-400 font-bold w-4 text-center">{idx + 1}</span>
                           {pt.teamLogo ? (
-                            <img src={pt.teamLogo} alt="" className="w-6 h-6 rounded-md object-cover" />
+                            <img src={pt.teamLogo} alt="" className="w-6 h-6 rounded-md object-cover bg-slate-900 border border-slate-700" />
                           ) : (
-                            <div className="w-6 h-6 rounded-md bg-teal-500/10 text-teal-400 font-black text-[10px] flex items-center justify-center">
-                              {pt.shortName?.slice(0, 2) || 'TM'}
+                            <div className="w-6 h-6 rounded-md bg-teal-500/10 text-teal-400 font-black text-[10px] flex items-center justify-center border border-teal-500/20">
+                              {pt.shortName?.slice(0, 2) || 'T'}
                             </div>
                           )}
-                          <span className="font-bold text-white">{pt.teamName}</span>
+                          <span className="font-bold text-white">{pt.shortName || pt.teamName}</span>
+                          {idx < 3 && (
+                            <span className="px-2 py-0.5 rounded-full bg-teal-500/15 border border-teal-500/30 text-teal-300 font-mono text-[9px] font-bold">
+                              Playoff
+                            </span>
+                          )}
                         </div>
                       </td>
-                      <td className="p-3 text-center font-mono">{pt.played}</td>
-                      <td className="p-3 text-center font-mono font-bold text-teal-400">{pt.won}</td>
-                      <td className="p-3 text-center font-mono text-rose-400">{pt.lost}</td>
-                      <td className="p-3 text-center font-mono font-black text-teal-300 bg-teal-950/20">{pt.points}</td>
+                      <td className="p-3 text-center text-slate-400 font-mono">{pt.position || idx + 1}</td>
+                      <td className="p-3 text-center text-slate-300 font-mono">{pt.played}</td>
+                      <td className="p-3 text-center text-slate-300 font-mono">{pt.won}</td>
+                      <td className="p-3 text-center font-mono font-black text-white">{pt.points}</td>
                       <td className="p-3 text-right font-mono font-bold">
                         <span className={pt.netRunRate > 0 ? 'text-teal-400' : pt.netRunRate < 0 ? 'text-rose-400' : 'text-slate-400'}>
-                          {pt.netRunRate > 0 ? `+${pt.netRunRate.toFixed(3)}` : pt.netRunRate.toFixed(3)}
+                          {pt.netRunRate > 0 ? `+${pt.netRunRate.toFixed(2)}` : pt.netRunRate.toFixed(2)}
                         </span>
                       </td>
                     </tr>
@@ -797,53 +1027,69 @@ export const OverviewDashboard: React.FC = () => {
               </table>
             </div>
           ) : (
-            <div className="p-6 text-center text-xs text-slate-500 rounded-2xl bg-slate-950 border border-dashed border-slate-800 font-mono">
-              Standings will populate after the first match is finalized.
+            <div className="p-8 rounded-2xl border border-slate-800/80 bg-slate-950/60 text-center text-slate-500 font-mono text-xs">
+              No standings recorded for this tournament yet.
             </div>
           )}
 
           {/* Franchise Budget Progress Bars */}
           <div className="space-y-3 pt-2">
-            <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider font-mono">
-              Budget Utilization & Squad Capacities
+            <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider font-mono flex items-center justify-between">
+              <span>Budget Utilization & Squad Capacities</span>
+              <span className="text-[10px] text-slate-500">Remaining Treasury</span>
             </h4>
             <div className="space-y-2.5">
-              {teams.slice(0, 4).map((team) => {
-                const initial = team.initialPurse || 1000000000;
-                const remaining = team.currentPurse ?? initial;
-                const percentLeft = initial > 0 ? Math.round((remaining / initial) * 100) : 100;
+              {teams.length > 0 ? (
+                teams.slice(0, 4).map((team) => {
+                  const initial = team.initialPurse || 1000000000;
+                  const remaining = team.currentPurse ?? initial;
+                  const percentLeft = initial > 0 ? Math.round((remaining / initial) * 100) : 100;
 
-                return (
-                  <div key={team.id} className="p-3 rounded-xl bg-slate-950 border border-slate-800/80 space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-bold text-white">{team.teamName}</span>
-                      <span className="font-mono text-emerald-400 font-bold">
-                        {formatCurrency(remaining)} left ({percentLeft}%)
-                      </span>
+                  return (
+                    <div key={team.id} className="p-3 rounded-2xl bg-slate-950/90 border border-slate-800/80 space-y-1.5 hover:border-slate-700 transition">
+                      <div className="flex items-center justify-between text-xs">
+                        <div className="flex items-center gap-2">
+                          {team.logo ? (
+                            <img src={team.logo} alt="" className="w-5 h-5 rounded-md object-cover" />
+                          ) : (
+                            <div className="w-5 h-5 rounded-md bg-amber-500/10 text-amber-400 text-[9px] font-bold flex items-center justify-center">
+                              {team.shortCode?.slice(0, 2) || 'T'}
+                            </div>
+                          )}
+                          <span className="font-bold text-white">{team.teamName}</span>
+                        </div>
+                        <span className="font-mono text-emerald-400 font-bold">
+                          {formatCurrency(remaining)} <span className="text-slate-400 font-normal">({percentLeft}%)</span>
+                        </span>
+                      </div>
+                      <div className="w-full h-1.5 rounded-full bg-slate-900 overflow-hidden border border-slate-800">
+                        <div
+                          className="h-full rounded-full transition-all duration-500 bg-gradient-to-r from-amber-500 to-emerald-400"
+                          style={{ width: `${Math.max(5, Math.min(100, percentLeft))}%` }}
+                        />
+                      </div>
                     </div>
-                    <div className="w-full h-1.5 rounded-full bg-slate-900 overflow-hidden border border-slate-800">
-                      <div
-                        className="h-full rounded-full transition-all duration-500 bg-gradient-to-r from-amber-500 to-emerald-400"
-                        style={{ width: `${Math.max(5, Math.min(100, percentLeft))}%` }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })
+              ) : (
+                <div className="p-4 rounded-xl border border-slate-800/60 bg-slate-950/40 text-center text-slate-500 font-mono text-xs">
+                  No teams registered for this league yet.
+                </div>
+              )}
             </div>
           </div>
         </div>
 
         {/* Right Column (5 cols): Live Auction Hammer Activity */}
-        <div className="lg:col-span-5 glass-panel rounded-3xl p-6 sm:p-7 border border-slate-800 bg-slate-900/80 shadow-2xl flex flex-col justify-between space-y-5">
+        <div className="lg:col-span-5 glass-panel rounded-3xl p-6 sm:p-7 border border-slate-800/90 bg-slate-900/80 shadow-2xl flex flex-col justify-between space-y-5">
           <div>
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <div>
                 <h3 className="text-base sm:text-lg font-black text-white font-display flex items-center gap-2">
-                  <Gavel className="w-4 h-4 text-amber-400" />
-                  Auction Hammer Activity
+                  <span className="text-amber-400 text-base">🔨</span>
+                  Auction Hammer Deals
                 </h3>
-                <p className="text-xs text-slate-400">Latest signings & marquee deals</p>
+                <p className="text-xs text-slate-400">Recent Bids</p>
               </div>
 
               {/* Tabs */}
@@ -851,8 +1097,8 @@ export const OverviewDashboard: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setResultsTab('sold')}
-                  className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
-                    resultsTab === 'sold' ? 'bg-amber-500 text-black' : 'text-slate-400 hover:text-white'
+                  className={`px-3 py-1 rounded-lg font-bold transition cursor-pointer ${
+                    resultsTab === 'sold' ? 'bg-amber-500 text-slate-950 shadow' : 'text-slate-400 hover:text-white'
                   }`}
                 >
                   Sold
@@ -860,8 +1106,8 @@ export const OverviewDashboard: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setResultsTab('top')}
-                  className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
-                    resultsTab === 'top' ? 'bg-amber-500 text-black' : 'text-slate-400 hover:text-white'
+                  className={`px-3 py-1 rounded-lg font-bold transition cursor-pointer ${
+                    resultsTab === 'top' ? 'bg-amber-500 text-slate-950 shadow' : 'text-slate-400 hover:text-white'
                   }`}
                 >
                   Top Deals
@@ -871,60 +1117,69 @@ export const OverviewDashboard: React.FC = () => {
 
             {/* Results Stream */}
             <div className="space-y-2.5 mt-3">
-              {displayResults.length > 0 ? (
-                displayResults.map((res) => (
-                  <div
-                    key={res.id}
-                    className="p-3 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between hover:border-slate-700 transition"
-                  >
-                    <div className="flex items-center space-x-3 overflow-hidden">
-                      <img
-                        src={res.playerImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100'}
-                        alt={res.playerName}
-                        className="w-10 h-10 rounded-xl object-cover border border-slate-700 shrink-0"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100';
-                        }}
-                      />
-                      <div className="overflow-hidden">
-                        <div className="font-bold text-white text-xs truncate">
-                          {res.playerName}
-                        </div>
-                        <div className="text-[10px] text-slate-400 truncate mt-0.5">
-                          {res.winningTeamName ? (
-                            <span className="text-emerald-400 font-semibold">
-                              ✓ Bought by {res.winningTeamName}
-                            </span>
-                          ) : (
-                            <span className="text-rose-400 font-semibold">✕ Unsold</span>
-                          )}
+              {activeDisplayResults.length > 0 ? (
+                activeDisplayResults.map((res) => {
+                  const isSold = (res.resultType as any) === 2 || (res.resultType as any) === 'Sold' || res.winningTeamName;
+                  return (
+                    <div
+                      key={res.id}
+                      className="p-3 rounded-2xl bg-slate-950/90 border border-slate-800/90 flex items-center justify-between hover:border-slate-700 transition"
+                    >
+                      <div className="flex items-center space-x-3 overflow-hidden">
+                        <img
+                          src={res.playerImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100'}
+                          alt={res.playerName}
+                          className="w-10 h-10 rounded-full object-cover border border-slate-700 shrink-0 shadow-sm"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100';
+                          }}
+                        />
+                        <div className="overflow-hidden">
+                          <div className="font-bold text-white text-xs truncate">
+                            {res.playerName}
+                          </div>
+                          <div className="text-[10px] text-slate-400 truncate mt-0.5">
+                            {res.winningTeamName ? (
+                              <span className="text-slate-400 flex items-center gap-1">
+                                to {res.winningTeamName.split(' ').map(w => w[0]).join('').slice(0, 3).toUpperCase() || res.winningTeamName.slice(0, 3)}
+                                <span className="w-3.5 h-3.5 rounded-full bg-red-600/60 inline-flex items-center justify-center text-[7px] text-white">🦁</span>
+                              </span>
+                            ) : (
+                              <span className="text-slate-500">Live bidding in queue</span>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div className="text-right font-mono shrink-0 ml-3">
-                      <div className="text-sm font-black text-amber-400">
-                        {formatCurrency(res.finalPrice || res.basePrice || 0)}
-                      </div>
-                      <div className="text-[9px] text-slate-500">
-                        {formatDate(res.soldAt)}
+                      <div className="flex items-center gap-3 shrink-0 ml-3 font-mono">
+                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                          isSold 
+                            ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' 
+                            : 'bg-teal-500/15 text-teal-300 border border-teal-500/30'
+                        }`}>
+                          {isSold ? 'SOLD' : 'BID'}
+                        </span>
+
+                        <div className="text-sm font-black text-amber-300">
+                          {formatCurrency(res.finalPrice || res.basePrice || 0)}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               ) : (
-                <div className="py-12 text-center text-slate-500 text-xs font-mono">
-                  No hammer results recorded for this auction.
+                <div className="p-8 rounded-2xl border border-slate-800/80 bg-slate-950/60 text-center text-slate-500 font-mono text-xs">
+                  No auction deals or sold players recorded for this league yet.
                 </div>
               )}
             </div>
           </div>
 
           <Link
-            to="/analytics"
-            className="w-full py-2.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-slate-600 text-slate-300 hover:text-white text-xs font-bold font-mono transition flex items-center justify-center space-x-2"
+            to="/gallery/teams"
+            className="w-full py-2.5 rounded-xl bg-slate-950 hover:bg-slate-850 border border-slate-800 hover:border-slate-600 text-slate-300 hover:text-white text-xs font-bold font-mono transition flex items-center justify-center space-x-2 shadow-inner"
           >
-            <span>View Full Financial Ledger & Analytics</span>
+            <span>View All Franchises & Rosters</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
@@ -944,21 +1199,33 @@ export const OverviewDashboard: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
-          <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800">
-            <span className="text-slate-500">Batsmen</span>
-            <div className="text-lg font-black text-white mt-0.5">{batsmenCount}</div>
+          <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 hover:border-slate-700 transition">
+            <div className="flex items-center justify-between text-slate-400">
+              <span>Batsmen</span>
+              <span className="text-[10px] text-slate-500">{allPlayers.length > 0 ? Math.round((batsmenCount / allPlayers.length) * 100) : 0}%</span>
+            </div>
+            <div className="text-xl font-black text-white mt-1">{batsmenCount}</div>
           </div>
-          <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800">
-            <span className="text-slate-500">Bowlers</span>
-            <div className="text-lg font-black text-cyan-400 mt-0.5">{bowlersCount}</div>
+          <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 hover:border-slate-700 transition">
+            <div className="flex items-center justify-between text-slate-400">
+              <span>Bowlers</span>
+              <span className="text-[10px] text-cyan-500">{allPlayers.length > 0 ? Math.round((bowlersCount / allPlayers.length) * 100) : 0}%</span>
+            </div>
+            <div className="text-xl font-black text-cyan-400 mt-1">{bowlersCount}</div>
           </div>
-          <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800">
-            <span className="text-slate-500">All-Rounders</span>
-            <div className="text-lg font-black text-amber-400 mt-0.5">{allRoundersCount}</div>
+          <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 hover:border-slate-700 transition">
+            <div className="flex items-center justify-between text-slate-400">
+              <span>All-Rounders</span>
+              <span className="text-[10px] text-amber-500">{allPlayers.length > 0 ? Math.round((allRoundersCount / allPlayers.length) * 100) : 0}%</span>
+            </div>
+            <div className="text-xl font-black text-amber-400 mt-1">{allRoundersCount}</div>
           </div>
-          <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800">
-            <span className="text-slate-500">Wicket-Keepers</span>
-            <div className="text-lg font-black text-emerald-400 mt-0.5">{wkCount}</div>
+          <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 hover:border-slate-700 transition">
+            <div className="flex items-center justify-between text-slate-400">
+              <span>Wicket-Keepers</span>
+              <span className="text-[10px] text-emerald-500">{allPlayers.length > 0 ? Math.round((wkCount / allPlayers.length) * 100) : 0}%</span>
+            </div>
+            <div className="text-xl font-black text-emerald-400 mt-1">{wkCount}</div>
           </div>
         </div>
       </div>
@@ -968,7 +1235,7 @@ export const OverviewDashboard: React.FC = () => {
       <StartMatchModal
         isOpen={showStartMatch}
         onClose={() => setShowStartMatch(false)}
-        preselectedTournamentId={1}
+        preselectedTournamentId={selectedTournamentId || tournaments[0]?.id || 0}
         onMatchStarted={(newMatchId) => {
           setShowStartMatch(false);
           navigate(`/heroes/admin/scorer?matchId=${newMatchId}`);
@@ -979,16 +1246,16 @@ export const OverviewDashboard: React.FC = () => {
       <TournamentReportModal
         isOpen={showTournamentReport}
         onClose={() => setShowTournamentReport(false)}
-        tournamentId={1}
-        tournamentName={currentAuction?.name || 'Tournament Series'}
+        tournamentId={selectedTournamentId || tournaments[0]?.id || 0}
+        tournamentName={tournaments.find(t => t.id === selectedTournamentId)?.tournamentName || currentAuction?.name || 'Tournament Series'}
       />
 
       {/* 3. In-Page Points Table Modal */}
       <TournamentPointsTableModal
         isOpen={showPointsTable}
         onClose={() => setShowPointsTable(false)}
-        tournamentId={1}
-        tournamentName={currentAuction?.name || 'Tournament Series'}
+        tournamentId={selectedTournamentId || tournaments[0]?.id || 0}
+        tournamentName={tournaments.find(t => t.id === selectedTournamentId)?.tournamentName || currentAuction?.name || 'Tournament Series'}
         onOpenReport={() => {
           setShowPointsTable(false);
           setShowTournamentReport(true);
@@ -1002,7 +1269,6 @@ export const OverviewDashboard: React.FC = () => {
           navigate('/heroes/matches');
         }}
       />
-
     </div>
   );
 };

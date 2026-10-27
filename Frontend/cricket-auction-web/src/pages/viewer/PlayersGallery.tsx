@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { PageHeader } from '../../components/common/PageHeader';
-import { Player, PlayerType, PagedResponse } from '../../types';
+import { Player, PlayerType, BattingStyle, BowlingStyle, PagedResponse } from '../../types';
 import { playerApi } from '../../api/playerApi';
+import { useAuth } from '../../contexts/AuthContext';
 import { formatPlayerType, formatBattingStyle, formatBowlingStyle } from '../../utils/formatters';
-import { Search, Globe, Activity, Eye } from 'lucide-react';
+import { Search, Globe, Activity, Eye, Plus, UserPlus, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Modal } from '../../components/common/Modal';
 
 export const PlayersGallery: React.FC = () => {
+  const { user, isAdmin, isSuperAdmin } = useAuth();
   const [playersData, setPlayersData] = useState<PagedResponse<Player> | null>(null);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
@@ -14,12 +16,41 @@ export const PlayersGallery: React.FC = () => {
   const [isOverseasFilter, setIsOverseasFilter] = useState<boolean | undefined>(undefined);
   const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
 
+  // Add Player Modal State
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [formSuccess, setFormSuccess] = useState<string | null>(null);
+
+  const initialFormData = {
+    firstName: '',
+    lastName: '',
+    displayName: '',
+    nationality: 'India',
+    country: 'India',
+    isOverseas: false,
+    playerType: PlayerType.Batsman,
+    battingStyle: BattingStyle.RightHand,
+    bowlingStyle: BowlingStyle.None,
+    bowlingType: '',
+    wicketKeeper: false,
+    profileImage: '',
+    biography: '',
+    matches: 0,
+    runs: 0,
+    strikeRate: 120,
+    wickets: 0,
+    bowlingEconomy: 7.5
+  };
+
+  const [formData, setFormData] = useState(initialFormData);
+
   const fetchPlayers = async () => {
     try {
       const data = await playerApi.getPlayers({
         pageNumber: page,
         pageSize: 16,
-        search: search || undefined,
+        search: search.trim() || undefined,
         playerType: selectedRole,
         isOverseas: isOverseasFilter
       });
@@ -33,13 +64,84 @@ export const PlayersGallery: React.FC = () => {
     fetchPlayers();
   }, [page, search, selectedRole, isOverseasFilter]);
 
+  const handleCreatePlayer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!formData.firstName.trim() || !formData.lastName.trim()) {
+      setFormError('First Name and Last Name are required.');
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      setFormError(null);
+      
+      const payload: Partial<Player> = {
+        firstName: formData.firstName.trim(),
+        lastName: formData.lastName.trim(),
+        displayName: formData.displayName.trim() || `${formData.firstName.trim()} ${formData.lastName.trim()}`,
+        nationality: formData.country.trim() || 'India',
+        country: formData.country.trim() || 'India',
+        isOverseas: formData.isOverseas,
+        playerType: formData.playerType,
+        battingStyle: formData.battingStyle,
+        bowlingStyle: formData.bowlingStyle,
+        bowlingType: formData.bowlingType.trim() || undefined,
+        isWicketKeeper: formData.wicketKeeper,
+        profileImage: formData.profileImage.trim() || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=200&auto=format&fit=crop&q=80',
+        biography: formData.biography.trim() || undefined,
+        isActive: true,
+        careerStats: {
+          matches: Number(formData.matches) || 0,
+          runs: Number(formData.runs) || 0,
+          battingAverage: Number(formData.runs) > 0 ? Number(formData.runs) / (Math.max(1, Number(formData.matches))) : 0,
+          strikeRate: Number(formData.strikeRate) || 0,
+          hundreds: 0,
+          fifties: 0,
+          wickets: Number(formData.wickets) || 0,
+          bowlingAverage: 0,
+          bowlingEconomy: Number(formData.bowlingEconomy) || 0,
+          catches: 0,
+          stumpings: 0
+        }
+      };
+
+      await playerApi.createPlayer(payload);
+      setFormSuccess(`Player "${payload.displayName}" added successfully!`);
+      setTimeout(() => {
+        setIsAddModalOpen(false);
+        setFormSuccess(null);
+        setFormData(initialFormData);
+        fetchPlayers();
+      }, 1200);
+    } catch (err: any) {
+      console.error('Failed to create player:', err);
+      setFormError(err.response?.data?.message || err.message || 'Failed to add player. Please try again.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <div className="space-y-6 animate-in fade-in">
       <PageHeader
         title="Cricket Player Pool Gallery"
         subtitle="Explore international and domestic players registered for the auction with verified stats"
         badge="TALENT POOL"
-      />
+      >
+        <button
+          type="button"
+          onClick={() => {
+            setFormData(initialFormData);
+            setFormError(null);
+            setFormSuccess(null);
+            setIsAddModalOpen(true);
+          }}
+          className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-emerald-500/25 transition cursor-pointer"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Add Player</span>
+        </button>
+      </PageHeader>
 
       {/* Filter and Search Bar */}
       <div className="glass-panel p-4 rounded-2xl border border-slate-800 bg-slate-900/60 flex flex-wrap items-center justify-between gap-3">
@@ -249,6 +351,270 @@ export const PlayersGallery: React.FC = () => {
             )}
           </div>
         )}
+      </Modal>
+
+      {/* Add Player Modal */}
+      <Modal
+        isOpen={isAddModalOpen}
+        onClose={() => {
+          if (!isSubmitting) setIsAddModalOpen(false);
+        }}
+        title="Add Player to Auction Pool"
+        subtitle="Create a new player profile and register them in the master talent pool"
+        maxWidth="lg"
+      >
+        <form onSubmit={handleCreatePlayer} className="space-y-4 text-xs">
+          {formError && (
+            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+              <span>{formError}</span>
+            </div>
+          )}
+
+          {formSuccess && (
+            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+              <span>{formSuccess}</span>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">First Name *</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Devang"
+                value={formData.firstName}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  const newDisplay = val && formData.lastName ? `${val} ${formData.lastName}` : (val || formData.lastName);
+                  setFormData({ ...formData, firstName: val, displayName: newDisplay });
+                }}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Last Name *</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Prajapati"
+                value={formData.lastName}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  const newDisplay = formData.firstName && val ? `${formData.firstName} ${val}` : (formData.firstName || val);
+                  setFormData({ ...formData, lastName: val, displayName: newDisplay });
+                }}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Display Name</label>
+              <input
+                type="text"
+                placeholder="Auto-generated or custom display name"
+                value={formData.displayName}
+                onChange={(e) => setFormData({ ...formData, displayName: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 font-bold"
+              />
+            </div>
+
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Country *</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. India, Australia"
+                value={formData.country}
+                onChange={(e) => {
+                  const country = e.target.value;
+                  const isOverseas = country.trim().toLowerCase() !== 'india' && country.trim().length > 0;
+                  setFormData({ ...formData, country, nationality: country, isOverseas });
+                }}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <div className={`grid grid-cols-1 ${formData.playerType === PlayerType.AllRounder ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-3`}>
+              <div>
+                <label className="block text-slate-300 font-semibold mb-1">Primary Role *</label>
+                <select
+                  value={formData.playerType}
+                  onChange={(e) => {
+                    const newType = Number(e.target.value);
+                    setFormData({
+                      ...formData,
+                      playerType: newType,
+                      bowlingStyle: newType === PlayerType.Bowler || newType === PlayerType.AllRounder
+                        ? (formData.bowlingStyle === BowlingStyle.None ? BowlingStyle.RightArmMedium : formData.bowlingStyle)
+                        : BowlingStyle.None
+                    });
+                  }}
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500 text-xs font-semibold"
+                >
+                  <option value={PlayerType.Batsman}>🏏 Batsman</option>
+                  <option value={PlayerType.Bowler}>🎯 Bowler</option>
+                  <option value={PlayerType.AllRounder}>⚡ All-Rounder</option>
+                  <option value={PlayerType.WicketKeeper}>🧤 Wicket-Keeper</option>
+                </select>
+              </div>
+
+              {/* Batsman, WicketKeeper, or AllRounder: Batting Style */}
+              {(formData.playerType === PlayerType.Batsman || formData.playerType === PlayerType.WicketKeeper || formData.playerType === PlayerType.AllRounder) && (
+                <div className="animate-in fade-in">
+                  <label className="block text-slate-300 font-semibold mb-1">🏏 Batting Style *</label>
+                  <select
+                    value={formData.battingStyle}
+                    onChange={(e) => setFormData({ ...formData, battingStyle: Number(e.target.value) })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500 text-xs"
+                  >
+                    <option value={BattingStyle.RightHand}>Right Hand</option>
+                    <option value={BattingStyle.LeftHand}>Left Hand</option>
+                  </select>
+                </div>
+              )}
+
+              {/* Bowler or AllRounder: Bowling Style */}
+              {(formData.playerType === PlayerType.Bowler || formData.playerType === PlayerType.AllRounder) && (
+                <div className="animate-in fade-in">
+                  <label className="block text-amber-400 font-semibold mb-1">🎯 Bowling Style *</label>
+                  <select
+                    value={formData.bowlingStyle === BowlingStyle.None ? BowlingStyle.RightArmMedium : formData.bowlingStyle}
+                    onChange={(e) => setFormData({ ...formData, bowlingStyle: Number(e.target.value) })}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500 text-xs font-semibold"
+                  >
+                    <option value={BowlingStyle.RightArmFast}>Right Arm Fast</option>
+                    <option value={BowlingStyle.LeftArmFast}>Left Arm Fast</option>
+                    <option value={BowlingStyle.RightArmMedium}>Right Arm Medium</option>
+                    <option value={BowlingStyle.LeftArmMedium}>Left Arm Medium</option>
+                    <option value={BowlingStyle.RightArmSpin}>Right Arm Spin</option>
+                    <option value={BowlingStyle.LeftArmSpin}>Left Arm Spin</option>
+                  </select>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-slate-300 font-semibold mb-1">Profile Photo URL</label>
+              <input
+                type="url"
+                placeholder="https://... image link"
+                value={formData.profileImage}
+                onChange={(e) => setFormData({ ...formData, profileImage: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 text-xs"
+              />
+            </div>
+
+            <div className="flex items-center gap-4 pt-4">
+              <label className="flex items-center gap-2 cursor-pointer text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={formData.isOverseas}
+                  onChange={(e) => setFormData({ ...formData, isOverseas: e.target.checked })}
+                  className="rounded border-slate-700 text-amber-500 focus:ring-amber-500"
+                />
+                <span>Overseas Player</span>
+              </label>
+
+              <label className="flex items-center gap-2 cursor-pointer text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={formData.wicketKeeper}
+                  onChange={(e) => setFormData({ ...formData, wicketKeeper: e.target.checked })}
+                  className="rounded border-slate-700 text-amber-500 focus:ring-amber-500"
+                />
+                <span>Wicket Keeper</span>
+              </label>
+            </div>
+          </div>
+
+          <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800">
+            <span className="block text-[11px] font-bold text-amber-400 mb-2 font-mono uppercase">
+              Career Statistics (Optional)
+            </span>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <div>
+                <label className="block text-[10px] text-slate-400 mb-0.5">Matches</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={formData.matches}
+                  onChange={(e) => setFormData({ ...formData, matches: Number(e.target.value) })}
+                  className="w-full px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-white text-center text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] text-slate-400 mb-0.5">Total Runs</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={formData.runs}
+                  onChange={(e) => setFormData({ ...formData, runs: Number(e.target.value) })}
+                  className="w-full px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-white text-center text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] text-slate-400 mb-0.5">Strike Rate</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  value={formData.strikeRate}
+                  onChange={(e) => setFormData({ ...formData, strikeRate: Number(e.target.value) })}
+                  className="w-full px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-white text-center text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] text-slate-400 mb-0.5">Wickets</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={formData.wickets}
+                  onChange={(e) => setFormData({ ...formData, wickets: Number(e.target.value) })}
+                  className="w-full px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-white text-center text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] text-slate-400 mb-0.5">Economy</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={formData.bowlingEconomy}
+                  onChange={(e) => setFormData({ ...formData, bowlingEconomy: Number(e.target.value) })}
+                  className="w-full px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-white text-center text-xs"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-3 border-t border-slate-800">
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => setIsAddModalOpen(false)}
+              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-white font-bold transition flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 cursor-pointer disabled:opacity-50"
+            >
+              {isSubmitting ? 'Adding...' : 'Add Player to Pool'}
+            </button>
+          </div>
+        </form>
       </Modal>
     </div>
   );

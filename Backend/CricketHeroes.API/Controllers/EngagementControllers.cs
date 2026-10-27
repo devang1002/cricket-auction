@@ -415,40 +415,18 @@ namespace CricketHeroes.API.Controllers
         }
 
         [HttpPut("{key}")]
-        public async Task<IActionResult> UpdateSetting(string key, [FromBody] object payload, CancellationToken ct)
+        public async Task<IActionResult> UpdateSetting(string key, [FromBody] UpdateSettingRequest payload, CancellationToken ct)
         {
-            string valueStr = "";
-            if (payload is System.Text.Json.JsonElement element)
-            {
-                if (element.ValueKind == System.Text.Json.JsonValueKind.String)
-                {
-                    valueStr = element.GetString() ?? "";
-                }
-                else if (element.ValueKind == System.Text.Json.JsonValueKind.Object)
-                {
-                    if (element.TryGetProperty("value", out var v) || element.TryGetProperty("Value", out v) ||
-                        element.TryGetProperty("settingValue", out v) || element.TryGetProperty("SettingValue", out v))
-                    {
-                        valueStr = v.GetString() ?? v.ToString();
-                    }
-                    else
-                    {
-                        valueStr = element.ToString();
-                    }
-                }
-                else
-                {
-                    valueStr = element.ToString();
-                }
-            }
-            else if (payload != null)
-            {
-                valueStr = payload.ToString() ?? "";
-            }
-
+            string valueStr = payload?.SettingValue ?? payload?.Value ?? "";
             var res = await _settingsService.UpdateSettingAsync(key, valueStr, ct);
             return Ok(res);
         }
+    }
+
+    public class UpdateSettingRequest
+    {
+        public string? Value { get; set; }
+        public string? SettingValue { get; set; }
     }
 
     [ApiController]

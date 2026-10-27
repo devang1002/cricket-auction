@@ -266,7 +266,7 @@ export default function AdminDashboard() {
 
               {isSuperAdmin && (
                 <Link
-                  to="/admin/audit-logs"
+                  to="/heroes/admin/audit-logs"
                   className="p-4 rounded-xl bg-slate-950 border border-slate-800 hover:border-rose-500 transition-all flex items-center gap-4 group sm:col-span-2 shadow-xs"
                 >
                   <div className="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-400 flex items-center justify-center group-hover:scale-110 transition-transform">
