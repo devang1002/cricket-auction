@@ -81,9 +81,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const logout = useCallback(async () => {
-    await authService.logout();
-    setToken(null);
-    setUser(null);
+    try {
+      await authService.logout();
+    } catch (err) {
+      console.warn('Failed to call authService.logout:', err);
+    } finally {
+      setToken(null);
+      setUser(null);
+      try {
+        await storageService.clearSession();
+      } catch (e) {
+        console.warn('Failed to clear storage session:', e);
+      }
+    }
   }, []);
 
   const refreshUser = useCallback(async () => {

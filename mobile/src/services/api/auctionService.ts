@@ -11,7 +11,20 @@ import {
 
 export const auctionService = {
   async getAuctions(params?: { seasonId?: number; status?: number }): Promise<ApiResponse<Auction[]>> {
-    return apiClient.get<Auction[]>('/api/auctions', params);
+    const res = await apiClient.get<any>('/api/auctions', params);
+    if (res.success && res.data) {
+      const items = Array.isArray(res.data)
+        ? res.data
+        : (res.data as any)?.items || (res.data as any)?.data || [];
+      return {
+        ...res,
+        data: items,
+      };
+    }
+    return {
+      ...res,
+      data: [],
+    };
   },
 
   async getAuctionById(id: number): Promise<ApiResponse<Auction>> {
@@ -19,7 +32,8 @@ export const auctionService = {
   },
 
   async getLiveAuctionState(auctionId: number): Promise<ApiResponse<LiveAuctionState>> {
-    return apiClient.get<LiveAuctionState>(`/api/bids/live/${auctionId}`);
+    const res = await apiClient.get<LiveAuctionState>(`/api/bids/live/${auctionId}`);
+    return res;
   },
 
   async getAuctionRules(auctionId: number): Promise<ApiResponse<AuctionRule>> {
@@ -30,12 +44,38 @@ export const auctionService = {
     return apiClient.get<BidHistory[]>(`/api/bids/history/${auctionId}`, { playerId });
   },
 
-  async getUpcomingQueue(auctionId: number): Promise<ApiResponse<AuctionQueueItem[]>> {
-    return apiClient.get<AuctionQueueItem[]>(`/api/auctions/${auctionId}/queue`);
+  async getUpcomingQueue(auctionId: number, setNumber?: number): Promise<ApiResponse<AuctionQueueItem[]>> {
+    const res = await apiClient.get<any>(`/api/auctions/${auctionId}/queue`, { setNumber });
+    if (res.success && res.data) {
+      const items = Array.isArray(res.data)
+        ? res.data
+        : (res.data as any)?.items || (res.data as any)?.data || [];
+      return {
+        ...res,
+        data: items,
+      };
+    }
+    return {
+      ...res,
+      data: [],
+    };
   },
 
   async getSoldResults(auctionId: number): Promise<ApiResponse<AuctionResult[]>> {
-    return apiClient.get<AuctionResult[]>(`/api/auctions/${auctionId}/results`);
+    const res = await apiClient.get<any>(`/api/auctions/${auctionId}/results`);
+    if (res.success && res.data) {
+      const items = Array.isArray(res.data)
+        ? res.data
+        : (res.data as any)?.items || (res.data as any)?.data || [];
+      return {
+        ...res,
+        data: items,
+      };
+    }
+    return {
+      ...res,
+      data: [],
+    };
   },
 
   async createAuction(data: Partial<Auction>): Promise<ApiResponse<Auction>> {
@@ -69,21 +109,30 @@ export const auctionService = {
   // Bidding Actions
   async placeBid(data: {
     auctionId: number;
-    teamId: number;
+    playerId: number;
     bidAmount: number;
-    playerId?: number;
+    teamId?: number;
   }): Promise<ApiResponse<any>> {
-    return apiClient.post('/api/bids/place', data);
+    return apiClient.post('/api/bids/place', {
+      auctionId: data.auctionId,
+      playerId: data.playerId,
+      bidAmount: data.bidAmount,
+      teamId: data.teamId,
+    });
   },
 
   async placeQuickBid(data: {
     auctionId: number;
-    teamId: number;
-    bidAmount?: number;
-    incrementAmount?: number;
-    playerId?: number;
+    playerId: number;
+    bidAmount: number;
+    teamId?: number;
   }): Promise<ApiResponse<any>> {
-    return apiClient.post('/api/bids/place', data);
+    return apiClient.post('/api/bids/place', {
+      auctionId: data.auctionId,
+      playerId: data.playerId,
+      bidAmount: data.bidAmount,
+      teamId: data.teamId,
+    });
   },
 
   // Auctioneer Controls
@@ -115,7 +164,27 @@ export const auctionService = {
     return apiClient.post(`/api/auctions/${auctionId}/next-player`, { playerId });
   },
 
+  async skipPlayer(auctionId: number): Promise<ApiResponse<any>> {
+    return apiClient.post(`/api/auctions/${auctionId}/skip-player`);
+  },
+
+  async reAuctionPlayer(auctionId: number, playerId: number, newBasePrice?: number): Promise<ApiResponse<any>> {
+    return apiClient.post(`/api/auctions/${auctionId}/reauction`, { playerId, newBasePrice });
+  },
+
   async resetTimer(auctionId: number, seconds: number = 30): Promise<ApiResponse<any>> {
     return apiClient.post(`/api/auctions/${auctionId}/timer?secondsRemaining=${seconds}&isPaused=false`);
+  },
+
+  async updateTimer(auctionId: number, secondsRemaining: number, isPaused: boolean = false, isDisabled?: boolean): Promise<ApiResponse<any>> {
+    let url = `/api/auctions/${auctionId}/timer?secondsRemaining=${secondsRemaining}&isPaused=${isPaused}`;
+    if (isDisabled !== undefined) {
+      url += `&isDisabled=${isDisabled}`;
+    }
+    return apiClient.post(url);
+  },
+
+  async completeAuction(auctionId: number): Promise<ApiResponse<any>> {
+    return apiClient.post(`/api/auctions/${auctionId}/complete`);
   },
 };

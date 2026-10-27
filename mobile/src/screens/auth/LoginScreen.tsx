@@ -22,9 +22,6 @@ import { useTheme } from '../../store/ThemeContext';
 import { spacing } from '../../theme/spacing';
 import { borderRadius } from '../../theme/borderRadius';
 import { UserRoleType } from '../../types';
-import { storageService } from '../../services/storage/storageService';
-import { apiClient } from '../../services/api/client';
-import { LOCAL_LOCALHOST_HOST, LOCAL_EMULATOR_HOST, LOCAL_LAN_HOST } from '../../constants/config';
 
 const { width } = Dimensions.get('window');
 
@@ -44,64 +41,10 @@ export const LoginScreen: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
 
-  // Quick Demo Personas Accordion
-  const [showDemoPersonas, setShowDemoPersonas] = useState(false);
-
   // Forgot Password Modal
   const [showForgotModal, setShowForgotModal] = useState(false);
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotSuccess, setForgotSuccess] = useState(false);
-
-  // Local Server Switcher
-  const [currentApiUrl, setCurrentApiUrl] = useState<string>(LOCAL_LOCALHOST_HOST);
-
-  useEffect(() => {
-    storageService.getApiUrl().then((url) => {
-      if (url) setCurrentApiUrl(url);
-    });
-  }, []);
-
-  const handleToggleServer = async () => {
-    const servers = [LOCAL_LOCALHOST_HOST, LOCAL_EMULATOR_HOST, LOCAL_LAN_HOST];
-    const currentIndex = servers.indexOf(currentApiUrl);
-    const nextUrl = servers[(currentIndex + 1) % servers.length];
-    setCurrentApiUrl(nextUrl);
-    await storageService.setApiUrl(nextUrl);
-    apiClient.setBaseUrl(nextUrl);
-  };
-
-  // Demo Personas for 1-Click Login
-  const demoPersonas = [
-    { username: 'superadmin@cricketauction.com', password: 'Admin@123', label: 'SuperAdmin', role: 'Full System Super Admin', icon: 'shield' as const, bg: '#FEF3C7', color: '#92400E' },
-    { username: 'admin', password: 'password', label: 'Admin', role: 'League Director', icon: 'award' as const, bg: '#DBEAFE', color: '#1E40AF' },
-    { username: 'auctioneer', password: 'password', label: 'Auctioneer', role: 'Floor Hammer Master', icon: 'gavel' as const, bg: '#DCFCE7', color: '#166534' },
-    { username: 'csk_manager', password: 'password', label: 'CSK Owner', role: 'Franchise War-Room', icon: 'users' as const, bg: '#FEF08A', color: '#854D0E' },
-    { username: 'rcb_manager', password: 'password', label: 'RCB Owner', role: 'Franchise War-Room', icon: 'users' as const, bg: '#FEE2E2', color: '#991B1B' },
-    { username: 'mi_manager', password: 'password', label: 'MI Owner', role: 'Franchise War-Room', icon: 'users' as const, bg: '#E0E7FF', color: '#3730A3' },
-    { username: 'ishan', password: 'Admin@123', label: 'Ishan (Player)', role: 'All-Rounder Draft', icon: 'user' as const, bg: '#CCFBF1', color: '#115E59' },
-    { username: 'prem', password: 'Admin@123', label: 'Prem (Player)', role: 'Player Portal', icon: 'user' as const, bg: '#CFFAFE', color: '#155E75' },
-    { username: 'devangprajapati055', password: 'Admin@123', label: 'Devang', role: 'Player Portal', icon: 'user' as const, bg: '#F3E8FF', color: '#6B21A8' },
-  ];
-
-  const handleQuickDemoLogin = async (u: string, p: string) => {
-    setUsername(u);
-    setPassword(p);
-    setErrorMessage('');
-    setSubmitting(true);
-    try {
-      const res = await login({
-        usernameOrEmail: u,
-        password: p,
-      });
-      if (!res.success) {
-        setErrorMessage(res.message || 'Quick login failed. Verify server is reachable.');
-      }
-    } catch (err: any) {
-      setErrorMessage(err?.message || 'Login failed.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   const handleLogin = async () => {
     if (!username.trim()) {
@@ -124,20 +67,16 @@ export const LoginScreen: React.FC = () => {
 
       if (!res.success) {
         setErrorMessage(res.message || 'Invalid credentials. Please verify username and password.');
+      } else {
+        // Successfully logged in - reset navigation to MainTabs dashboard immediately
+        navigation.reset({
+          index: 0,
+          routes: [{ name: 'MainTabs' }],
+        });
       }
     } catch (err: any) {
       setErrorMessage(err?.message || 'Login failed. Please verify API connection.');
     } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleGuestEntry = async () => {
-    setSubmitting(true);
-    try {
-      // Auto-fill demo viewer or login as viewer
-      await handleQuickDemoLogin('admin', 'password');
-    } catch {
       setSubmitting(false);
     }
   };
@@ -160,21 +99,7 @@ export const LoginScreen: React.FC = () => {
         <View style={styles.topHeader}>
           <View style={styles.logoBadgePill}>
             <AppLogo size={28} variant="round" />
-            <AppText variant="caption" weight="800" color="#78350F" style={styles.brandingText}>
-              CRICKET AUCTION & ARENA
-            </AppText>
           </View>
-
-          <TouchableOpacity
-            style={styles.guestPill}
-            onPress={handleGuestEntry}
-            activeOpacity={0.8}
-          >
-            <AppText variant="caption" weight="700" color="#1E293B">
-              Live Arena Guest
-            </AppText>
-            <AppIcon name="chevron-right" size={13} color="#64748B" />
-          </TouchableOpacity>
         </View>
 
         {/* Center Glassmorphic Card Container */}
@@ -243,8 +168,8 @@ export const LoginScreen: React.FC = () => {
             {/* Success Message Banner */}
             {successMessage ? (
               <View style={styles.successBanner}>
-                <AppIcon name="check-circle" size={15} color="#059669" />
-                <AppText variant="caption" weight="600" color="#065F46" style={styles.errorText}>
+                <AppIcon name="check-circle" size={15} color="#2563EB" />
+                <AppText variant="caption" weight="600" color="#1D4ED8" style={styles.errorText}>
                   {successMessage}
                 </AppText>
               </View>
@@ -326,64 +251,6 @@ export const LoginScreen: React.FC = () => {
               </AppText>
             </TouchableOpacity>
           </View>
-
-          {/* Quick Demo Credentials Accordion (Matching Website) */}
-          <View style={styles.demoSection}>
-            <TouchableOpacity
-              onPress={() => setShowDemoPersonas(!showDemoPersonas)}
-              style={styles.demoAccordionBtn}
-              activeOpacity={0.85}
-            >
-              <View style={styles.demoBtnLeft}>
-                <AppIcon name="award" size={14} color="#D97706" />
-                <AppText variant="caption" weight="800" color="#1E293B">
-                  One-Click Demo Personas (Admin • Owner • Player)
-                </AppText>
-              </View>
-              <AppIcon
-                name={showDemoPersonas ? 'chevron-up' : 'chevron-down'}
-                size={14}
-                color="#64748B"
-              />
-            </TouchableOpacity>
-
-            {showDemoPersonas && (
-              <View style={styles.demoPersonasGrid}>
-                {demoPersonas.map((p) => (
-                  <TouchableOpacity
-                    key={p.username}
-                    onPress={() => handleQuickDemoLogin(p.username, p.password)}
-                    style={styles.demoPersonaCard}
-                    activeOpacity={0.75}
-                  >
-                    <View style={styles.demoPersonaHeader}>
-                      <View style={[styles.demoIconBadge, { backgroundColor: p.bg }]}>
-                        <AppIcon name={p.icon} size={12} color={p.color} />
-                      </View>
-                      <AppText variant="caption" weight="800" color="#0F172A" style={styles.demoLabelText}>
-                        {p.label}
-                      </AppText>
-                    </View>
-                    <AppText variant="caption" weight="500" color="#64748B" style={styles.demoRoleText}>
-                      {p.role}
-                    </AppText>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
-          </View>
-
-          {/* Local Server Endpoint Switcher Pill */}
-          <TouchableOpacity
-            onPress={handleToggleServer}
-            style={styles.serverPill}
-            activeOpacity={0.8}
-          >
-            <AppIcon name="settings" size={13} color="#D97706" />
-            <AppText variant="caption" color="#475569" weight="600">
-              Local API: <AppText variant="caption" color="#D97706" weight="800">{currentApiUrl}</AppText> (tap to toggle)
-            </AppText>
-          </TouchableOpacity>
         </View>
 
         {/* Minimalistic Broadcast Footer */}
@@ -499,36 +366,17 @@ const styles = StyleSheet.create({
   },
   topHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 20,
   },
   logoBadgePill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'center',
     backgroundColor: 'rgba(255, 255, 255, 0.92)',
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: borderRadius.pill,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.8)',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
-    elevation: 3,
-  },
-  brandingText: {
-    letterSpacing: 0.5,
-  },
-  guestPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
-    paddingVertical: 6,
-    paddingHorizontal: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
     borderRadius: borderRadius.pill,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.8)',
@@ -583,7 +431,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   tabPillActivePlayer: {
-    backgroundColor: '#10B981',
+    backgroundColor: '#2563EB',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.15,
@@ -627,8 +475,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#ECFDF5',
-    borderColor: '#A7F3D0',
+    backgroundColor: '#EFF6FF',
+    borderColor: '#BFDBFE',
     borderWidth: 1,
     padding: 10,
     borderRadius: 16,
@@ -678,91 +526,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 14,
   },
-  demoSection: {
-    marginTop: 14,
-  },
-  demoAccordionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: 'rgba(255, 255, 255, 0.92)',
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: borderRadius.pill,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.8)',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.12,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  demoBtnLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  demoPersonasGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    backgroundColor: 'rgba(255, 255, 255, 0.96)',
-    padding: 12,
-    borderRadius: 20,
-    marginTop: 8,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.15,
-    shadowRadius: 16,
-    elevation: 4,
-  },
-  demoPersonaCard: {
-    width: (width - 64) / 2,
-    maxWidth: 195,
-    backgroundColor: '#F8FAFC',
-    borderRadius: 14,
-    padding: 8,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  demoPersonaHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 2,
-  },
-  demoIconBadge: {
-    padding: 4,
-    borderRadius: 6,
-  },
-  demoLabelText: {
-    fontSize: 11,
-    flex: 1,
-  },
-  demoRoleText: {
-    fontSize: 9,
-    paddingLeft: 2,
-  },
-  serverPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: borderRadius.pill,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.8)',
-    marginTop: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-  },
   broadcastFooter: {
     alignItems: 'center',
     marginTop: 24,
@@ -809,8 +572,8 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   forgotSuccessBox: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#A7F3D0',
+    backgroundColor: '#EFF6FF',
+    borderColor: '#BFDBFE',
     borderWidth: 1,
     borderRadius: 16,
     padding: 12,

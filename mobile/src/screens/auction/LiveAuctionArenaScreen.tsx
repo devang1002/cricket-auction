@@ -68,46 +68,96 @@ export const LiveAuctionArenaScreen: React.FC = () => {
   const [biddingLoading, setBiddingLoading] = useState(false);
 
   useEffect(() => {
-    joinAuctionRoom(auctionId);
+    joinAuctionRoom(auctionId, user?.teamId);
     return () => {
       leaveAuctionRoom();
     };
-  }, [auctionId, joinAuctionRoom, leaveAuctionRoom]);
+  }, [auctionId, user?.teamId, joinAuctionRoom, leaveAuctionRoom]);
 
   const currentPlayer = liveState?.currentPlayer;
   const currentRegistration = liveState?.currentRegistration || liveState?.currentPlayerRegistration;
-  const currentBid = liveState?.currentBid || 0;
-  const basePrice = liveState?.basePrice || currentRegistration?.basePrice || 0;
-  const nextMinBid = liveState?.nextMinimumBid || liveState?.nextValidBid || (currentBid > 0 ? currentBid + 50000 : basePrice);
+  const currentBid = Number(liveState?.currentBid || 0);
+  const basePrice = Number(liveState?.basePrice || currentRegistration?.basePrice || 0);
+  const currentPrice = liveState?.currentWinningTeamId
+    ? Number(liveState.currentBid || 0)
+    : (basePrice > 0 ? basePrice : Number(liveState?.currentBid || 0));
+
   const winningTeamName = liveState?.currentWinningTeamName || 'None';
-  const isBiddingOpen = liveState?.isBiddingOpen !== false && liveState?.status === AuctionStatus.Live && !!currentPlayer;
+  const isAuctionLive = (liveState?.status as any) === 6 || (liveState?.status as any) === 'Live' || (liveState?.status as any) === 8;
+  const isBiddingOpen = liveState?.isBiddingOpen !== false && !!currentPlayer;
+
+  // Find franchise info
+  const teamsList = liveState?.allTeams || liveState?.teamPurses || [];
+  const currentTeamSummary = (user?.teamId && Number(user.teamId) > 0)
+    ? teamsList.find((t: any) => Number(t.teamId || t.id) === Number(user.teamId))
+    : null;
+  const isWinning = Boolean(
+    user?.teamId &&
+    liveState?.currentWinningTeamId &&
+    Number(liveState.currentWinningTeamId) === Number(user.teamId)
+  );
+
+  const getDynamicIncrement = (val: number) => {
+    if (val < 100000) return 10000;          // < 1 Lakh => +10k
+    if (val < 1000000) return 50000;         // 1 - 10 Lakh => +50k
+    if (val < 5000000) return 200000;        // 10 - 50 Lakh => +2 Lakh
+    if (val < 10000000) return 500000;       // 50 Lakh - 1 Cr => +5 Lakh
+    if (val < 50000000) return 2500000;      // 1-5 Cr => +25 Lakh
+    if (val < 100000000) return 5000000;     // 5-10 Cr => +50 Lakh
+    return 10000000;                         // 10+ Cr => +1 Cr
+  };
+
+  const increment = getDynamicIncrement(currentPrice);
+  const calculatedNext = liveState?.currentWinningTeamId ? (currentPrice + increment) : currentPrice;
+  const nextMinBid = (liveState?.currentWinningTeamId && liveState?.nextValidBid && liveState.nextValidBid >= calculatedNext)
+    ? liveState.nextValidBid
+    : calculatedNext;
+
+  const quickBidOptions = (() => {
+    if (liveState?.quickBidOptions && liveState.quickBidOptions.length > 0) {
+      return liveState.quickBidOptions;
+    }
+    const opts = [nextMinBid];
+    let cur = nextMinBid;
+    for (let i = 0; i < 3; i++) {
+      cur += getDynamicIncrement(cur);
+      opts.push(cur);
+    }
+    return opts;
+  })();
 
   const playerRoleConfig = currentPlayer?.playerType
     ? PLAYER_TYPE_CONFIG[currentPlayer.playerType]
     : PLAYER_TYPE_CONFIG[PlayerType.Batsman];
 
-  const handleQuickBid = async (incrementAmount: number) => {
-    if (!user?.teamId) {
-      Alert.alert('Bidding Restricted', 'You must be logged in as a Team Manager to place bids.');
+  const handleQuickBid = async (targetBidAmount: number) => {
+    if (!currentPlayer?.id) {
+      Alert.alert('No Player', 'There is no active player on the spotlight floor.');
+      return;
+    }
+
+    if (!user?.teamId && !isAdmin && !isAuctioneer) {
+      Alert.alert('Bidding Restricted', 'You must be logged in as an approved Franchise Team Manager to place bids.');
+      return;
+    }
+
+    if (currentTeamSummary && currentTeamSummary.currentPurse < targetBidAmount) {
+      Alert.alert('Insufficient Purse', `Your franchise purse (${formatCurrency(currentTeamSummary.currentPurse)}) cannot cover bid of ${formatCurrency(targetBidAmount)}.`);
       return;
     }
 
     setBiddingLoading(true);
     try {
-      const success = await placeQuickBid(auctionId, user.teamId, incrementAmount);
-      if (!success) {
-        Alert.alert('Bid Rejected', 'Your bid could not be placed. Verify team purse and squad limits.');
+      const res = await placeQuickBid(auctionId, currentPlayer.id, targetBidAmount, user?.teamId);
+      if (!res.success) {
+        Alert.alert('Bid Rejected', res.message || 'Your bid could not be placed. Please check room status.');
       }
-    } catch {
-      Alert.alert('Error', 'Network error placing bid');
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Network error placing bid');
     } finally {
       setBiddingLoading(false);
     }
   };
-
-  const quickBidOptions = liveState?.quickBidOptions && liveState.quickBidOptions.length > 0
-    ? liveState.quickBidOptions
-    : [25000, 50000, 100000, 200000];
 
   return (
     <ScreenContainer scrollable={false} padding={0} backgroundColor={colors.background}>
@@ -293,38 +343,135 @@ export const LiveAuctionArenaScreen: React.FC = () => {
             </AppCard>
           )}
 
-          {/* Quick Bid Actions (Team Managers Only) with Multi-Color Gradients */}
-          {isTeamManager && isBiddingOpen && (
-            <View style={styles.bidActionsSection}>
-              <AppText variant="subtitle2" color={colors.textPrimary} weight="800" style={styles.bidActionTitle}>
-                PLACE NEXT BID (Next: {formatCurrency(nextMinBid)})
-              </AppText>
-              <View style={styles.quickBidGrid}>
-                {quickBidOptions.map((inc) => (
-                  <TouchableOpacity
-                    key={inc}
-                    onPress={() => handleQuickBid(inc)}
-                    disabled={biddingLoading}
-                    activeOpacity={0.82}
-                    style={styles.quickBidBtnWrapper}
-                  >
-                    <AppGradient
-                      colors={colors.gradientGold}
-                      borderRadius={borderRadius.md}
-                      style={styles.quickBidBtnGradient}
-                    >
-                      <AppText variant="h4" color="#070C18" weight="800">
-                        +{formatCurrency(inc, { compact: true, symbol: true })}
+          {/* Bidding Desk / Franchise Bidding Actions */}
+          <View style={styles.bidActionsSection}>
+            {isTeamManager && currentTeamSummary ? (
+              <View>
+                {/* User Franchise Status Bar */}
+                <View style={[styles.franchisePurseBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                  <View>
+                    <AppText variant="caption" color={colors.textSecondary} weight="700">YOUR FRANCHISE</AppText>
+                    <AppText variant="subtitle2" color={colors.textPrimary} weight="800">
+                      {currentTeamSummary.teamName}
+                    </AppText>
+                  </View>
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <AppText variant="caption" color={colors.textSecondary} weight="700">PURSE BALANCE</AppText>
+                    <AppText variant="subtitle2" color={colors.success} weight="800">
+                      {formatCurrency(currentTeamSummary.currentPurse)}
+                    </AppText>
+                  </View>
+                </View>
+
+                {isWinning ? (
+                  <View style={[styles.winningHoldCard, { backgroundColor: colors.success + '20', borderColor: colors.success }]}>
+                    <View style={styles.winningHoldHeader}>
+                      <AppIcon name="shield" size={18} color={colors.success} />
+                      <AppText variant="subtitle2" color={colors.success} weight="800" style={{ marginLeft: spacing.xs }}>
+                        YOU CURRENTLY HOLD THE WINNING BID!
                       </AppText>
-                      <AppText variant="caption" color="#070C18" weight="700">
-                        {formatCurrency(currentBid + inc, { compact: true, symbol: true })}
-                      </AppText>
-                    </AppGradient>
-                  </TouchableOpacity>
-                ))}
+                    </View>
+                    <AppText variant="caption" color={colors.textSecondary} align="center" style={{ marginTop: 4 }}>
+                      Awaiting timer expiration or next counter-bid from rival franchises.
+                    </AppText>
+                  </View>
+                ) : (
+                  <View>
+                    <AppText variant="subtitle2" color={colors.textPrimary} weight="800" style={styles.bidActionTitle}>
+                      QUICK BID INCREMENTS (NEXT: {formatCurrency(nextMinBid)})
+                    </AppText>
+
+                    {/* Quick Bid Button Grid */}
+                    <View style={styles.quickBidGrid}>
+                      {quickBidOptions.map((opt) => {
+                        const isAffordable = currentTeamSummary.currentPurse >= opt;
+                        return (
+                          <TouchableOpacity
+                            key={opt}
+                            onPress={() => handleQuickBid(opt)}
+                            disabled={biddingLoading || !isAffordable || !isBiddingOpen}
+                            activeOpacity={0.82}
+                            style={[styles.quickBidBtnWrapper, (!isAffordable || !isBiddingOpen) && { opacity: 0.5 }]}
+                          >
+                            <AppGradient
+                              colors={isAffordable ? colors.gradientGold : ['#334155', '#1e293b']}
+                              borderRadius={borderRadius.md}
+                              style={styles.quickBidBtnGradient}
+                            >
+                              <AppText variant="h4" color={isAffordable ? '#070C18' : '#94a3b8'} weight="800">
+                                {formatCurrency(opt, { compact: true, symbol: true })}
+                              </AppText>
+                              <AppText variant="caption" color={isAffordable ? '#070C18' : '#94a3b8'} weight="700">
+                                Place Bid
+                              </AppText>
+                            </AppGradient>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+
+                    {/* Primary Raise Bid Button */}
+                    <AppButton
+                      title={
+                        biddingLoading
+                          ? 'PLACING BID...'
+                          : currentTeamSummary.currentPurse < nextMinBid
+                          ? `INSUFFICIENT PURSE (${formatCurrency(currentTeamSummary.currentPurse)})`
+                          : !currentPlayer
+                          ? 'STAGE STANDBY'
+                          : `BID ${formatCurrency(nextMinBid)}`
+                      }
+                      variant="primary"
+                      size="lg"
+                      disabled={biddingLoading || currentTeamSummary.currentPurse < nextMinBid || !isBiddingOpen}
+                      onPress={() => handleQuickBid(nextMinBid)}
+                      leftIcon="gavel"
+                      style={styles.primaryRaiseBtn}
+                    />
+                  </View>
+                )}
               </View>
-            </View>
-          )}
+            ) : isTeamManager && !currentTeamSummary ? (
+              <View style={[styles.infoBanner, { backgroundColor: colors.warning + '15', borderColor: colors.warning }]}>
+                <AppText variant="subtitle2" color={colors.warning} weight="800" align="center">
+                  Franchise Not Enrolled in this League
+                </AppText>
+                <AppText variant="caption" color={colors.textSecondary} align="center" style={{ marginTop: 4 }}>
+                  Your team is not registered for {liveState?.auctionName || 'this tournament'}. Only enrolled teams can submit live bids.
+                </AppText>
+              </View>
+            ) : (isAdmin || isAuctioneer) ? (
+              <View style={[styles.infoBanner, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <AppText variant="subtitle2" color={colors.accent} weight="800" align="center">
+                  Auctioneer & Official Desk
+                </AppText>
+                <AppText variant="caption" color={colors.textSecondary} align="center" style={{ marginTop: 4 }}>
+                  Logged in as Auction Official. Manage players, timers, and hammer decisions using the Hammer Console below.
+                </AppText>
+                {isBiddingOpen && (
+                  <View style={{ marginTop: spacing.md }}>
+                    <AppButton
+                      title={`Official Bid: ${formatCurrency(nextMinBid)}`}
+                      variant="secondary"
+                      size="sm"
+                      loading={biddingLoading}
+                      onPress={() => handleQuickBid(nextMinBid)}
+                      leftIcon="check-circle"
+                    />
+                  </View>
+                )}
+              </View>
+            ) : (
+              <View style={[styles.infoBanner, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <AppText variant="subtitle2" color={colors.textPrimary} weight="800" align="center">
+                  Live Viewer Mode
+                </AppText>
+                <AppText variant="caption" color={colors.textSecondary} align="center" style={{ marginTop: 4 }}>
+                  {user ? `Logged in as ${user.fullName || user.username}. Only franchise team managers can place bids.` : 'Sign in as a franchise manager to place real-time bids.'}
+                </AppText>
+              </View>
+            )}
+          </View>
 
           {/* Hammer Console Shortcut for Auctioneers */}
           {(isAuctioneer || isAdmin) && (
@@ -563,12 +710,33 @@ const styles = StyleSheet.create({
   bidActionsSection: {
     marginBottom: spacing.lg,
   },
+  franchisePurseBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: spacing.md,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    marginBottom: spacing.md,
+  },
+  winningHoldCard: {
+    padding: spacing.md,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    alignItems: 'center',
+    marginBottom: spacing.sm,
+  },
+  winningHoldHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
   bidActionTitle: {
     marginBottom: spacing.xs,
   },
   quickBidGrid: {
     flexDirection: 'row',
     gap: spacing.sm,
+    marginBottom: spacing.sm,
   },
   quickBidBtnWrapper: {
     flex: 1,
@@ -580,6 +748,15 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  primaryRaiseBtn: {
+    width: '100%',
+    marginTop: spacing.xs,
+  },
+  infoBanner: {
+    padding: spacing.md,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
   },
   auctioneerQuickActions: {
     marginBottom: spacing.lg,

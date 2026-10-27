@@ -11,8 +11,9 @@ import {
   TextInput,
   ActivityIndicator,
   Alert,
+  Modal,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import {
   Trophy,
@@ -20,9 +21,6 @@ import {
   Users,
   Activity,
   Zap,
-  Award,
-  Shield,
-  Sparkles,
   MapPin,
   Clock,
   Check,
@@ -34,14 +32,11 @@ import { colors, spacing, typography } from '../../theme';
 import { cricketApi } from '../../api/client';
 import { heroesService } from '../../services/api/heroesService';
 import { matchService } from '../../services/api/matchService';
-import { auctionService } from '../../services/api/auctionService';
 import { teamService } from '../../services/api/teamService';
 import {
   Tournament,
   PointsTableItem,
   MatchFixture,
-  Player,
-  Auction,
   Team,
   LiveMatchState,
 } from '../../types';
@@ -53,9 +48,6 @@ import { LoadingView } from '../../components/feedback/LoadingView';
 import { EmptyState } from '../../components/feedback/EmptyState';
 import {
   formatDate,
-  formatCurrency,
-  getHeroTier,
-  getRoleColor,
   getMatchStatusInfo,
 } from '../../utils/formatters';
 
@@ -65,9 +57,7 @@ type HubTab =
   | 'tournaments'
   | 'matches'
   | 'schedule'
-  | 'scorer'
-  | 'rankings'
-  | 'auctions';
+  | 'scorer';
 
 interface TabDefinition {
   id: HubTab;
@@ -80,8 +70,6 @@ const TABS: TabDefinition[] = [
   { id: 'matches', label: 'Match Center', emoji: '🔴' },
   { id: 'schedule', label: 'Schedule Match', emoji: '⚡' },
   { id: 'scorer', label: 'Live Scorer', emoji: '🏏' },
-  { id: 'rankings', label: 'Hero Rankings', emoji: '⭐' },
-  { id: 'auctions', label: 'Auction Arena', emoji: '🔨' },
 ];
 
 const POPULAR_VENUES = [
@@ -118,6 +106,21 @@ export const TournamentsListScreen: React.FC = () => {
   const [pointsTables, setPointsTables] = useState<{ [id: number]: PointsTableItem[] }>({});
   const [loadingPointsTable, setLoadingPointsTable] = useState(false);
 
+  // Create Tournament Modal State
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [creatingTournament, setCreatingTournament] = useState(false);
+  const [newTournName, setNewTournName] = useState('');
+  const [newTournShortName, setNewTournShortName] = useState('');
+  const [newTournType, setNewTournType] = useState('Franchise');
+  const [newTournFormat, setNewTournFormat] = useState('T20');
+  const [newTournSeason, setNewTournSeason] = useState(new Date().getFullYear().toString());
+  const [newTournDesc, setNewTournDesc] = useState('');
+  const [newTournStartDate, setNewTournStartDate] = useState(new Date().toISOString().split('T')[0]);
+  const [newTournEndDate, setNewTournEndDate] = useState(
+    new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+  );
+  const [selectedTeamIds, setSelectedTeamIds] = useState<number[]>([]);
+
   // Tab 2: Match Center State
   const [matches, setMatches] = useState<MatchFixture[]>([]);
   const [loadingMatches, setLoadingMatches] = useState(false);
@@ -144,15 +147,7 @@ export const TournamentsListScreen: React.FC = () => {
   const [scoringBall, setScoringBall] = useState(false);
   const [scoreNotification, setScoreNotification] = useState<string | null>(null);
 
-  // Tab 5: Hero Rankings State
-  const [rankingsPlayers, setRankingsPlayers] = useState<Player[]>([]);
-  const [rankingRole, setRankingRole] = useState('All');
-  const [loadingRankings, setLoadingRankings] = useState(false);
 
-  // Tab 6: Auctions State
-  const [auctions, setAuctions] = useState<Auction[]>([]);
-  const [auctionFilter, setAuctionFilter] = useState<'ALL' | 'LIVE' | 'UPCOMING' | 'COMPLETED'>('ALL');
-  const [loadingAuctions, setLoadingAuctions] = useState(false);
 
   // -------------------------------------------------------------
   // Data Loaders for each tab
@@ -182,6 +177,44 @@ export const TournamentsListScreen: React.FC = () => {
       setRefreshing(false);
     }
   }, [tournamentSearch, schedTournId]);
+
+  const handleCreateTournament = async () => {
+    if (!newTournName.trim()) {
+      Alert.alert('Required', 'Please enter a tournament name.');
+      return;
+    }
+
+    setCreatingTournament(true);
+    try {
+      const res = await heroesService.createTournament({
+        tournamentName: newTournName.trim(),
+        shortName: newTournShortName.trim() || newTournName.trim().substring(0, 4).toUpperCase(),
+        tournamentType: newTournType,
+        format: newTournFormat,
+        season: newTournSeason,
+        description: newTournDesc.trim(),
+        startDate: new Date(newTournStartDate).toISOString(),
+        endDate: new Date(newTournEndDate).toISOString(),
+        teamIds: selectedTeamIds,
+      });
+
+      if (res.success) {
+        Alert.alert('Tournament Created 🏆', `"${newTournName.trim()}" has been created successfully.`);
+        setShowCreateModal(false);
+        setNewTournName('');
+        setNewTournShortName('');
+        setNewTournDesc('');
+        setSelectedTeamIds([]);
+        fetchTournaments();
+      } else {
+        Alert.alert('Creation Failed', res.message || 'Unable to create tournament.');
+      }
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Failed to create tournament.');
+    } finally {
+      setCreatingTournament(false);
+    }
+  };
 
   // Toggle in-line points table for a tournament
   const togglePointsTable = async (tournamentId: number) => {
@@ -332,59 +365,20 @@ export const TournamentsListScreen: React.FC = () => {
     }
   };
 
-  // 5. Fetch Hero Rankings
-  const fetchHeroRankings = useCallback(async () => {
-    try {
-      setLoadingRankings(true);
-      const roleParam = rankingRole === 'All' ? undefined : rankingRole;
-      const res = await cricketApi.getHeroRankings({
-        role: roleParam,
-        pageSize: 40,
-      });
-
-      if (res.data?.success && res.data?.data) {
-        setRankingsPlayers(res.data.data.items || []);
-      } else {
-        const pRes = await cricketApi.getPlayers({ pageSize: 40 });
-        if (pRes.data?.success && pRes.data?.data) {
-          const items = Array.isArray(pRes.data.data) ? pRes.data.data : (pRes.data.data as any).items || [];
-          setRankingsPlayers(items);
-        }
+  useFocusEffect(
+    useCallback(() => {
+      if (activeTab === 'tournaments') {
+        fetchTournaments();
+      } else if (activeTab === 'matches') {
+        fetchMatches();
+      } else if (activeTab === 'schedule') {
+        fetchTeams();
+        fetchMatches();
+      } else if (activeTab === 'scorer') {
+        fetchMatches();
       }
-    } catch (err) {
-      console.warn('Failed to fetch hero rankings:', err);
-    } finally {
-      setLoadingRankings(false);
-      setRefreshing(false);
-    }
-  }, [rankingRole]);
-
-  // 6. Fetch Auctions
-  const fetchAuctions = useCallback(async () => {
-    try {
-      setLoadingAuctions(true);
-      const res = await auctionService.getAuctions();
-      if (res.success && res.data) {
-        const items = Array.isArray(res.data) ? res.data : (res.data as any)?.items || [];
-        setAuctions(items);
-      }
-    } catch (err) {
-      console.warn('Failed to fetch auctions:', err);
-    } finally {
-      setLoadingAuctions(false);
-      setRefreshing(false);
-    }
-  }, []);
-
-  // -------------------------------------------------------------
-  // Initial & Tab-switch data loading
-  // -------------------------------------------------------------
-  useEffect(() => {
-    // Initial fetch of tournaments and matches
-    fetchTournaments();
-    fetchMatches();
-    fetchTeams();
-  }, [fetchTournaments, fetchMatches, fetchTeams]);
+    }, [activeTab, fetchTournaments, fetchMatches, fetchTeams])
+  );
 
   useEffect(() => {
     if (activeTab === 'tournaments') fetchTournaments();
@@ -394,15 +388,12 @@ export const TournamentsListScreen: React.FC = () => {
       fetchMatches();
     } else if (activeTab === 'scorer') {
       fetchMatches();
-    } else if (activeTab === 'rankings') fetchHeroRankings();
-    else if (activeTab === 'auctions') fetchAuctions();
+    }
   }, [
     activeTab,
     fetchTournaments,
     fetchMatches,
     fetchTeams,
-    fetchHeroRankings,
-    fetchAuctions,
   ]);
 
   const onRefresh = () => {
@@ -415,8 +406,7 @@ export const TournamentsListScreen: React.FC = () => {
     } else if (activeTab === 'scorer') {
       fetchMatches();
       if (selectedMatchId) fetchLiveState(selectedMatchId);
-    } else if (activeTab === 'rankings') fetchHeroRankings();
-    else if (activeTab === 'auctions') fetchAuctions();
+    }
   };
 
   // Submit Schedule Match Form
@@ -478,14 +468,6 @@ export const TournamentsListScreen: React.FC = () => {
     return true;
   });
 
-  const filteredAuctions = auctions.filter((a) => {
-    if (auctionFilter === 'ALL') return true;
-    if (auctionFilter === 'LIVE') return a.status === 6; // AuctionStatus.Live
-    if (auctionFilter === 'UPCOMING') return a.status === 2 || a.status === 3 || a.status === 5;
-    if (auctionFilter === 'COMPLETED') return a.status === 8;
-    return true;
-  });
-
   const currentScorerMatch = scorerMatches.find((m) => m.id === selectedMatchId) || scorerMatches[0];
 
   // -------------------------------------------------------------
@@ -495,12 +477,34 @@ export const TournamentsListScreen: React.FC = () => {
     <View style={styles.tabContentContainer}>
       {/* Search & Filters */}
       <View style={styles.filterSectionCard}>
-        <SearchBar
-          value={tournamentSearch}
-          onChangeText={setTournamentSearch}
-          placeholder="Search leagues, tournaments..."
-          style={styles.searchBar}
-        />
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 10 }}>
+          <View style={{ flex: 1 }}>
+            <SearchBar
+              value={tournamentSearch}
+              onChangeText={setTournamentSearch}
+              placeholder="Search leagues, tournaments..."
+              style={{ marginHorizontal: 0, marginBottom: 0 }}
+            />
+          </View>
+          <TouchableOpacity
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              backgroundColor: '#2563EB',
+              paddingVertical: 10,
+              paddingHorizontal: 14,
+              borderRadius: 10,
+              marginLeft: 10,
+              gap: 6,
+            }}
+            onPress={() => setShowCreateModal(true)}
+            activeOpacity={0.8}
+          >
+            <AppIcon name="plus" size={16} color="#FFFFFF" />
+            <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 13 }}>New League</Text>
+          </TouchableOpacity>
+        </View>
+
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterPillsScroll}>
           {(['ALL', 'ACTIVE', 'UPCOMING', 'COMPLETED'] as const).map((f) => (
             <TouchableOpacity
@@ -549,8 +553,8 @@ export const TournamentsListScreen: React.FC = () => {
                   <View style={styles.cardHeaderInfo}>
                     <Text style={styles.cardTitle}>{item.tournamentName}</Text>
                     <View style={styles.badgeRow}>
-                      <StatusBadge label={item.format || 'T20'} color="#009270" bg="#ECFDF5" size="sm" />
-                      <StatusBadge label={item.tournamentType || 'League'} color="#2563EB" bg="#EFF6FF" size="sm" />
+                      <StatusBadge label={item.format || 'T20'} color="#2563EB" bg="#EFF6FF" size="sm" />
+                      <StatusBadge label={item.tournamentType || 'League'} color="#0F172A" bg="#F1F5F9" size="sm" />
                       {item.season && <StatusBadge label={`Season ${item.season}`} color="#D97706" bg="#FEF3C7" size="sm" />}
                     </View>
                   </View>
@@ -585,7 +589,7 @@ export const TournamentsListScreen: React.FC = () => {
                     style={[styles.outlineBtn, isPointsTableOpen && styles.outlineBtnActive]}
                     onPress={() => togglePointsTable(item.id)}
                   >
-                    <Trophy size={14} color={isPointsTableOpen ? '#009270' : '#475569'} />
+                    <Trophy size={14} color={isPointsTableOpen ? '#2563EB' : '#475569'} />
                     <Text style={[styles.outlineBtnText, isPointsTableOpen && styles.outlineBtnTextActive]}>
                       {isPointsTableOpen ? 'Hide Standings' : 'Points Table'}
                     </Text>
@@ -614,7 +618,7 @@ export const TournamentsListScreen: React.FC = () => {
                     </View>
 
                     {loadingPointsTable && tableData.length === 0 ? (
-                      <ActivityIndicator size="small" color="#009270" style={{ padding: 12 }} />
+                      <ActivityIndicator size="small" color="#2563EB" style={{ padding: 12 }} />
                     ) : tableData.length === 0 ? (
                       <Text style={styles.emptyTableText}>No standings registered for this season yet.</Text>
                     ) : (
@@ -697,8 +701,8 @@ export const TournamentsListScreen: React.FC = () => {
                   </Text>
                   <StatusBadge
                     label={isLive ? '🔴 LIVE' : isDone ? 'COMPLETED' : 'SCHEDULED'}
-                    color={isLive ? '#DC2626' : isDone ? '#16A34A' : '#2563EB'}
-                    bg={isLive ? '#FEF2F2' : isDone ? '#F0FDF4' : '#EFF6FF'}
+                    color={isLive ? '#DC2626' : isDone ? '#2563EB' : '#1D4ED8'}
+                    bg={isLive ? '#FEF2F2' : isDone ? '#EFF6FF' : '#EFF6FF'}
                     size="sm"
                   />
                 </View>
@@ -761,7 +765,7 @@ export const TournamentsListScreen: React.FC = () => {
                   </TouchableOpacity>
 
                   <TouchableOpacity
-                    style={[styles.primaryBtn, { backgroundColor: isLive ? '#DC2626' : '#009270' }]}
+                    style={[styles.primaryBtn, { backgroundColor: isLive ? '#DC2626' : '#2563EB' }]}
                     onPress={() => {
                       setSelectedMatchId(item.id);
                       setActiveTab('scorer');
@@ -872,7 +876,7 @@ export const TournamentsListScreen: React.FC = () => {
               style={[styles.venueChip, schedVenue === v && styles.venueChipActive]}
               onPress={() => setSchedVenue(v)}
             >
-              <MapPin size={12} color={schedVenue === v ? '#009270' : '#64748B'} />
+              <MapPin size={12} color={schedVenue === v ? '#2563EB' : '#64748B'} />
               <Text style={[styles.venueChipText, schedVenue === v && styles.venueChipTextActive]}>{v}</Text>
             </TouchableOpacity>
           ))}
@@ -974,7 +978,7 @@ export const TournamentsListScreen: React.FC = () => {
                   </Text>
                   {isLive && <View style={styles.liveDot} />}
                 </View>
-                <Text style={[styles.pickerChipVenue, isSelected && { color: '#ECFDF5' }]} numberOfLines={1}>
+                <Text style={[styles.pickerChipVenue, isSelected && { color: '#EFF6FF' }]} numberOfLines={1}>
                   {m.matchType || 'T20'} • {m.venue || 'Stadium'}
                 </Text>
               </TouchableOpacity>
@@ -1119,7 +1123,7 @@ export const TournamentsListScreen: React.FC = () => {
             onPress={() => navigation.navigate('LiveScorer', { matchId: currentScorerMatch.id })}
           >
             <Text style={styles.proScorerBtnText}>Open Full Pro Scorer Console</Text>
-            <AppIcon name="external-link" size={14} color="#009270" />
+            <AppIcon name="external-link" size={14} color="#2563EB" />
           </TouchableOpacity>
         </View>
       ) : (
@@ -1133,193 +1137,6 @@ export const TournamentsListScreen: React.FC = () => {
   );
 
   // -------------------------------------------------------------
-  // RENDER: Tab 5 - Hero Rankings
-  // -------------------------------------------------------------
-  const renderRankingsTab = () => (
-    <View style={styles.tabContentContainer}>
-      <View style={styles.filterSectionCard}>
-        {/* Explainer Banner */}
-        <View style={styles.explainerBanner}>
-          <Sparkles size={18} color="#D97706" />
-          <View style={{ marginLeft: 8, flex: 1 }}>
-            <Text style={styles.explainerTitle}>CricHeroes 6-Factor Hero Score™</Text>
-            <Text style={styles.explainerText}>
-              Performance 30% • Consistency 20% • Form 20% • Impact 15% • Awards 10% • BigMatch 5%
-            </Text>
-          </View>
-        </View>
-
-        {/* Roles Filter */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterPillsScroll}>
-          {['All', 'Batsman', 'Bowler', 'AllRounder', 'WicketKeeper'].map((role) => (
-            <TouchableOpacity
-              key={role}
-              style={[styles.filterPill, rankingRole === role && styles.filterPillActive]}
-              onPress={() => setRankingRole(role)}
-            >
-              <Text style={[styles.filterPillText, rankingRole === role && styles.filterPillTextActive]}>
-                {role === 'All'
-                  ? 'All Legends'
-                  : role === 'AllRounder'
-                  ? 'All-Rounders'
-                  : role === 'WicketKeeper'
-                  ? 'Wicket-Keepers'
-                  : `${role}s`}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-      </View>
-
-      {loadingRankings && !refreshing ? (
-        <LoadingView message="Calculating dynamic hero scores..." />
-      ) : (
-        <FlatList
-          data={rankingsPlayers}
-          keyExtractor={(item) => item.id.toString()}
-          contentContainerStyle={styles.cardsList}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
-          ListEmptyComponent={
-            <EmptyState
-              title="No Ranked Players"
-              description="No player profiles found under this role classification."
-              icon={<Award size={44} color={colors.textMuted} />}
-            />
-          }
-          renderItem={({ item, index }) => {
-            const rank = index + 1;
-            const heroScore = item.heroScore || 85 + (15 - Math.min(index * 2, 14));
-            const roleInfo = getRoleColor(item.playingRole);
-
-            return (
-              <TouchableOpacity
-                style={styles.playerCard}
-                onPress={() => navigation.navigate('PlayerDetail', { id: item.id, player: item })}
-                activeOpacity={0.8}
-              >
-                <View style={styles.playerCardLeft}>
-                  <View style={[styles.rankBadge, rank === 1 && styles.rank1, rank === 2 && styles.rank2, rank === 3 && styles.rank3]}>
-                    <Text style={[styles.rankBadgeText, rank <= 3 && { color: '#FFFFFF' }]}>#{rank}</Text>
-                  </View>
-
-                  <View style={styles.playerAvatar}>
-                    <Text style={styles.playerAvatarText}>{(item.fullName || item.name || 'P').charAt(0)}</Text>
-                  </View>
-
-                  <View style={styles.playerDetails}>
-                    <Text style={styles.playerName} numberOfLines={1}>
-                      {item.fullName || item.name}
-                    </Text>
-                    <View style={styles.playerMetaRow}>
-                      <StatusBadge label={roleInfo.label} color={roleInfo.color} bg={roleInfo.bg} size="sm" />
-                      <Text style={styles.playerTeamCode}>
-                        {(item as any).teamName || item.country || 'Franchise'}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-
-                <View style={styles.playerCardRight}>
-                  <View style={styles.heroScorePill}>
-                    <Text style={styles.heroScoreVal}>{heroScore.toFixed(1)}</Text>
-                    <Text style={styles.heroScoreStar}>⭐</Text>
-                  </View>
-                  <Text style={styles.heroScoreLabel}>Hero Score</Text>
-                </View>
-              </TouchableOpacity>
-            );
-          }}
-        />
-      )}
-    </View>
-  );
-
-  // -------------------------------------------------------------
-  // RENDER: Tab 6 - Auction Arena
-  // -------------------------------------------------------------
-  const renderAuctionsTab = () => (
-    <View style={styles.tabContentContainer}>
-      <View style={styles.filterSectionCard}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterPillsScroll}>
-          {(['ALL', 'LIVE', 'UPCOMING', 'COMPLETED'] as const).map((f) => (
-            <TouchableOpacity
-              key={f}
-              style={[styles.filterPill, auctionFilter === f && styles.filterPillActive]}
-              onPress={() => setAuctionFilter(f)}
-            >
-              <Text style={[styles.filterPillText, auctionFilter === f && styles.filterPillTextActive]}>
-                {f === 'ALL' ? 'All Auctions' : f === 'LIVE' ? '🔴 Live Hammer' : f === 'UPCOMING' ? '📅 Upcoming' : '✅ Completed'}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-      </View>
-
-      {loadingAuctions && !refreshing ? (
-        <LoadingView message="Loading auction arena events..." />
-      ) : (
-        <FlatList
-          data={filteredAuctions}
-          keyExtractor={(item) => item.id.toString()}
-          contentContainerStyle={styles.cardsList}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
-          ListEmptyComponent={
-            <EmptyState
-              title="No Auctions Found"
-              description="No franchise player auctions match your selection."
-              icon={<Shield size={44} color={colors.textMuted} />}
-            />
-          }
-          renderItem={({ item }) => {
-            const isLive = item.status === 6; // Live
-            const isDone = item.status === 8; // Completed
-
-            return (
-              <View style={styles.auctionCard}>
-                <View style={styles.auctionHeaderRow}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.auctionTitle}>{item.name}</Text>
-                    <Text style={styles.auctionSeason}>{item.seasonName || 'Franchise Premier League'}</Text>
-                  </View>
-                  <StatusBadge
-                    label={isLive ? '🔴 LIVE BIDDING' : isDone ? 'COMPLETED' : 'SCHEDULED'}
-                    color={isLive ? '#DC2626' : isDone ? '#16A34A' : '#D97706'}
-                    bg={isLive ? '#FEF2F2' : isDone ? '#F0FDF4' : '#FEF3C7'}
-                    size="sm"
-                  />
-                </View>
-
-                <View style={styles.auctionDetailsGrid}>
-                  <View style={styles.auctionDetailBox}>
-                    <Text style={styles.auctionDetailLabel}>CURRENT BID</Text>
-                    <Text style={styles.auctionDetailValue}>
-                      {item.currentBid ? formatCurrency(item.currentBid) : '₹20 L'}
-                    </Text>
-                  </View>
-                  <View style={styles.auctionDetailBox}>
-                    <Text style={styles.auctionDetailLabel}>START DATE</Text>
-                    <Text style={styles.auctionDetailValue}>{formatDate(item.startDate)}</Text>
-                  </View>
-                </View>
-
-                <TouchableOpacity
-                  style={[styles.auctionActionBtn, isLive && { backgroundColor: '#DC2626' }]}
-                  onPress={() => navigation.navigate('LiveAuctionArena', { auctionId: item.id, title: item.name })}
-                >
-                  <Text style={styles.auctionActionBtnText}>
-                    {isLive ? 'Enter Live Auction Room' : 'View Arena Details'}
-                  </Text>
-                  <AppIcon name="chevron-right" size={16} color="#FFFFFF" />
-                </TouchableOpacity>
-              </View>
-            );
-          }}
-        />
-      )}
-    </View>
-  );
-
-  // -------------------------------------------------------------
   // Main Screen View
   // -------------------------------------------------------------
   return (
@@ -1327,6 +1144,26 @@ export const TournamentsListScreen: React.FC = () => {
       <AppHeader
         title="Tournaments & Leagues"
         subtitle="Championship Hub & Live Match Engine"
+        rightElement={
+          <TouchableOpacity
+            style={{
+              backgroundColor: '#EFF6FF',
+              borderWidth: 1,
+              borderColor: '#BFDBFE',
+              paddingHorizontal: 12,
+              paddingVertical: 6,
+              borderRadius: 16,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 4,
+            }}
+            onPress={() => navigation.navigate('SeasonManagement' as any)}
+            activeOpacity={0.8}
+          >
+            <AppIcon name="settings" size={14} color="#2563EB" />
+            <Text style={{ color: '#2563EB', fontSize: 11, fontWeight: '800' }}>Seasons</Text>
+          </TouchableOpacity>
+        }
       />
 
       {/* Horizontal Tab Selector - All items switch views inline below */}
@@ -1356,9 +1193,197 @@ export const TournamentsListScreen: React.FC = () => {
         {activeTab === 'matches' && renderMatchesTab()}
         {activeTab === 'schedule' && renderScheduleMatchTab()}
         {activeTab === 'scorer' && renderLiveScorerTab()}
-        {activeTab === 'rankings' && renderRankingsTab()}
-        {activeTab === 'auctions' && renderAuctionsTab()}
       </View>
+
+      {/* Create Tournament Modal */}
+      <Modal
+        visible={showCreateModal}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setShowCreateModal(false)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.65)', justifyContent: 'flex-end' }}>
+          <View
+            style={{
+              backgroundColor: '#FFFFFF',
+              borderTopLeftRadius: 24,
+              borderTopRightRadius: 24,
+              paddingHorizontal: 20,
+              paddingTop: 20,
+              paddingBottom: 36,
+              maxHeight: '90%',
+            }}
+          >
+            {/* Modal Header */}
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <View>
+                <Text style={{ fontSize: 18, fontWeight: '800', color: '#0F172A' }}>Create Tournament / League</Text>
+                <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>Launch new championship series & standings</Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => setShowCreateModal(false)}
+                style={{ padding: 6, borderRadius: 20, backgroundColor: '#F1F5F9' }}
+              >
+                <AppIcon name="x" size={18} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {/* Tournament Name */}
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#475569', marginBottom: 6 }}>TOURNAMENT NAME *</Text>
+              <TextInput
+                style={{
+                  backgroundColor: '#F8FAFC',
+                  borderWidth: 1,
+                  borderColor: '#E2E8F0',
+                  borderRadius: 12,
+                  paddingHorizontal: 14,
+                  paddingVertical: 12,
+                  fontSize: 14,
+                  color: '#0F172A',
+                  marginBottom: 14,
+                }}
+                placeholder="e.g. Premier Super Cup 2027"
+                placeholderTextColor="#94A3B8"
+                value={newTournName}
+                onChangeText={setNewTournName}
+              />
+
+              {/* Short Code */}
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#475569', marginBottom: 6 }}>SHORT CODE</Text>
+              <TextInput
+                style={{
+                  backgroundColor: '#F8FAFC',
+                  borderWidth: 1,
+                  borderColor: '#E2E8F0',
+                  borderRadius: 12,
+                  paddingHorizontal: 14,
+                  paddingVertical: 12,
+                  fontSize: 14,
+                  color: '#0F172A',
+                  marginBottom: 14,
+                }}
+                placeholder="e.g. PSC-27"
+                placeholderTextColor="#94A3B8"
+                value={newTournShortName}
+                onChangeText={setNewTournShortName}
+                autoCapitalize="characters"
+              />
+
+              {/* Format Selection */}
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#475569', marginBottom: 6 }}>FORMAT</Text>
+              <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
+                {['T20', 'T10', 'The Hundred', 'ODI'].map((f) => (
+                  <TouchableOpacity
+                    key={f}
+                    onPress={() => setNewTournFormat(f)}
+                    style={{
+                      flex: 1,
+                      paddingVertical: 10,
+                      borderRadius: 10,
+                      borderWidth: 1,
+                      borderColor: newTournFormat === f ? '#2563EB' : '#E2E8F0',
+                      backgroundColor: newTournFormat === f ? '#EFF6FF' : '#F8FAFC',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: newTournFormat === f ? '#2563EB' : '#64748B' }}>
+                      {f}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {/* Type Selection */}
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#475569', marginBottom: 6 }}>TOURNAMENT TYPE</Text>
+              <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
+                {['Franchise', 'Grassroots', 'Open', 'Corporate'].map((t) => (
+                  <TouchableOpacity
+                    key={t}
+                    onPress={() => setNewTournType(t)}
+                    style={{
+                      flex: 1,
+                      paddingVertical: 10,
+                      borderRadius: 10,
+                      borderWidth: 1,
+                      borderColor: newTournType === t ? '#2563EB' : '#E2E8F0',
+                      backgroundColor: newTournType === t ? '#EFF6FF' : '#F8FAFC',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <Text style={{ fontSize: 11, fontWeight: '700', color: newTournType === t ? '#2563EB' : '#64748B' }}>
+                      {t}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {/* Description */}
+              <Text style={{ fontSize: 12, fontWeight: '700', color: '#475569', marginBottom: 6 }}>DESCRIPTION</Text>
+              <TextInput
+                style={{
+                  backgroundColor: '#F8FAFC',
+                  borderWidth: 1,
+                  borderColor: '#E2E8F0',
+                  borderRadius: 12,
+                  paddingHorizontal: 14,
+                  paddingVertical: 12,
+                  fontSize: 14,
+                  color: '#0F172A',
+                  marginBottom: 14,
+                  minHeight: 64,
+                }}
+                placeholder="Tournament details, prize pool, or league rules..."
+                placeholderTextColor="#94A3B8"
+                value={newTournDesc}
+                onChangeText={setNewTournDesc}
+                multiline
+              />
+
+              {/* Action Buttons */}
+              <View style={{ flexDirection: 'row', gap: 12, marginTop: 8 }}>
+                <TouchableOpacity
+                  style={{
+                    flex: 1,
+                    paddingVertical: 14,
+                    borderRadius: 12,
+                    backgroundColor: '#F1F5F9',
+                    alignItems: 'center',
+                  }}
+                  onPress={() => setShowCreateModal(false)}
+                >
+                  <Text style={{ fontSize: 14, fontWeight: '700', color: '#64748B' }}>Cancel</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={{
+                    flex: 2,
+                    paddingVertical: 14,
+                    borderRadius: 12,
+                    backgroundColor: '#2563EB',
+                    alignItems: 'center',
+                    flexDirection: 'row',
+                    justifyContent: 'center',
+                    gap: 8,
+                    opacity: creatingTournament ? 0.7 : 1,
+                  }}
+                  onPress={handleCreateTournament}
+                  disabled={creatingTournament}
+                >
+                  {creatingTournament ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <>
+                      <AppIcon name="plus" size={16} color="#FFFFFF" />
+                      <Text style={{ fontSize: 14, fontWeight: '800', color: '#FFFFFF' }}>Create Tournament</Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </ScreenContainer>
   );
 };
@@ -1393,9 +1418,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   hubChipActive: {
-    backgroundColor: '#009270',
-    borderColor: '#009270',
-    shadowColor: '#009270',
+    backgroundColor: '#2563EB',
+    borderColor: '#2563EB',
+    shadowColor: '#2563EB',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 4,
@@ -1443,8 +1468,8 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   filterPillActive: {
-    backgroundColor: '#009270',
-    borderColor: '#009270',
+    backgroundColor: '#2563EB',
+    borderColor: '#2563EB',
   },
   filterPillText: {
     fontSize: 12,
@@ -1560,8 +1585,8 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   outlineBtnActive: {
-    borderColor: '#009270',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#2563EB',
+    backgroundColor: '#EFF6FF',
   },
   outlineBtnText: {
     fontSize: 12,
@@ -1569,7 +1594,7 @@ const styles = StyleSheet.create({
     color: '#475569',
   },
   outlineBtnTextActive: {
-    color: '#009270',
+    color: '#2563EB',
   },
   primaryBtn: {
     flex: 1,
@@ -1578,7 +1603,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 8,
     borderRadius: 8,
-    backgroundColor: '#009270',
+    backgroundColor: '#2563EB',
     gap: 4,
   },
   primaryBtnText: {
@@ -1637,7 +1662,7 @@ const styles = StyleSheet.create({
   },
   ptTopRank: {
     fontWeight: '800',
-    color: '#009270',
+    color: '#2563EB',
   },
   ptPtsHighlight: {
     fontWeight: '800',
@@ -1691,7 +1716,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#009270',
+    backgroundColor: '#2563EB',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 8,
@@ -1778,8 +1803,8 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   formChipActive: {
-    backgroundColor: '#009270',
-    borderColor: '#009270',
+    backgroundColor: '#2563EB',
+    borderColor: '#2563EB',
   },
   formChipText: {
     fontSize: 12,
@@ -1847,15 +1872,15 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   venueChipActive: {
-    borderColor: '#009270',
-    backgroundColor: '#ECFDF5',
+    borderColor: '#2563EB',
+    backgroundColor: '#EFF6FF',
   },
   venueChipText: {
     fontSize: 12,
     color: '#475569',
   },
   venueChipTextActive: {
-    color: '#009270',
+    color: '#2563EB',
     fontWeight: '700',
   },
   dateTimeRow: {
@@ -1883,7 +1908,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#009270',
+    backgroundColor: '#2563EB',
     borderRadius: 10,
     paddingVertical: 12,
     marginTop: 18,
@@ -1959,8 +1984,8 @@ const styles = StyleSheet.create({
     minWidth: 130,
   },
   matchPickerChipActive: {
-    backgroundColor: '#009270',
-    borderColor: '#009270',
+    backgroundColor: '#2563EB',
+    borderColor: '#2563EB',
   },
   pickerChipRow: {
     flexDirection: 'row',
@@ -1988,7 +2013,7 @@ const styles = StyleSheet.create({
     marginLeft: 4,
   },
   toastCard: {
-    backgroundColor: '#009270',
+    backgroundColor: '#2563EB',
     padding: 8,
     borderRadius: 8,
     marginBottom: 10,
@@ -2032,7 +2057,7 @@ const styles = StyleSheet.create({
   bigScore: {
     fontSize: 34,
     fontWeight: '900',
-    color: '#009270',
+    color: '#2563EB',
   },
   oversText: {
     fontSize: 18,
@@ -2066,7 +2091,7 @@ const styles = StyleSheet.create({
   creaseStats: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#009270',
+    color: '#2563EB',
     marginTop: 1,
   },
   keypadTitle: {
@@ -2092,8 +2117,8 @@ const styles = StyleSheet.create({
     borderColor: '#CBD5E1',
   },
   boundaryBtn: {
-    backgroundColor: '#009270',
-    borderColor: '#009270',
+    backgroundColor: '#2563EB',
+    borderColor: '#2563EB',
   },
   keypadBtnText: {
     fontSize: 16,
@@ -2140,190 +2165,15 @@ const styles = StyleSheet.create({
     marginTop: 12,
     paddingVertical: 10,
     borderRadius: 8,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#EFF6FF',
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#BFDBFE',
     gap: 6,
   },
   proScorerBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#009270',
+    color: '#2563EB',
   },
 
-  // 5. Hero Rankings
-  explainerBanner: {
-    flexDirection: 'row',
-    backgroundColor: '#FEF3C7',
-    borderRadius: 8,
-    padding: 10,
-    marginHorizontal: 16,
-    marginBottom: 8,
-    alignItems: 'center',
-  },
-  explainerTitle: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#92400E',
-  },
-  explainerText: {
-    fontSize: 11,
-    color: '#B45309',
-    marginTop: 2,
-  },
-  playerCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  playerCardLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    marginRight: 10,
-  },
-  rankBadge: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: '#F1F5F9',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 8,
-  },
-  rank1: { backgroundColor: '#F59E0B' },
-  rank2: { backgroundColor: '#94A3B8' },
-  rank3: { backgroundColor: '#D97706' },
-  rankBadgeText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#475569',
-  },
-  playerAvatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: '#009270',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
-  },
-  playerAvatarText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  playerDetails: {
-    flex: 1,
-  },
-  playerName: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#0F172A',
-  },
-  playerMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 2,
-  },
-  playerTeamCode: {
-    fontSize: 11,
-    color: '#64748B',
-  },
-  playerCardRight: {
-    alignItems: 'flex-end',
-  },
-  heroScorePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#ECFDF5',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
-    gap: 2,
-  },
-  heroScoreVal: {
-    fontSize: 13,
-    fontWeight: '900',
-    color: '#009270',
-  },
-  heroScoreStar: {
-    fontSize: 10,
-  },
-  heroScoreLabel: {
-    fontSize: 10,
-    color: '#64748B',
-    marginTop: 2,
-  },
-
-  // 6. Auction Arena
-  auctionCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  auctionHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginBottom: 10,
-  },
-  auctionTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#0F172A',
-  },
-  auctionSeason: {
-    fontSize: 12,
-    color: '#64748B',
-    marginTop: 2,
-  },
-  auctionDetailsGrid: {
-    flexDirection: 'row',
-    backgroundColor: '#F8FAFC',
-    borderRadius: 8,
-    padding: 10,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  auctionDetailBox: {
-    flex: 1,
-  },
-  auctionDetailLabel: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#64748B',
-  },
-  auctionDetailValue: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#0F172A',
-    marginTop: 2,
-  },
-  auctionActionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#D97706',
-    borderRadius: 8,
-    paddingVertical: 10,
-    gap: 6,
-  },
-  auctionActionBtnText: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: '#FFFFFF',
-  },
 });

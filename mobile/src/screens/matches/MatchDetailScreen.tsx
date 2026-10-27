@@ -36,29 +36,29 @@ import { formatDate } from '../../utils/dateUtils';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
-// Premium Light Sports Palette matching Cricbuzz
+// Premium Minimalist Navy & Cyber Royal Blue Palette (Midnight Navy #0F172A, Cyber Blue #2563EB, Pure White #FFFFFF)
 const PALETTE = {
   bg: '#F8FAFC',
   cardBg: '#FFFFFF',
   cardMuted: '#F1F5F9',
   border: '#E2E8F0',
   borderLight: '#F1F5F9',
-  cricbuzzGreen: '#009270',
-  greenDark: '#059669',
-  greenMuted: '#ECFDF5',
-  greenBorder: '#A7F3D0',
-  gold: '#D97706',
-  goldMuted: '#FFFBEB',
-  goldBorder: '#FDE68A',
-  blue: '#2563EB',
-  blueDark: '#1D4ED8',
-  blueMuted: '#EFF6FF',
-  purple: '#7C3AED',
-  purpleMuted: '#F5F3FF',
+  cricbuzzGreen: '#2563EB',
+  greenDark: '#1D4ED8',
+  greenMuted: '#EFF6FF',
+  greenBorder: '#BFDBFE',
+  gold: '#2563EB',
+  goldMuted: '#EFF6FF',
+  goldBorder: '#BFDBFE',
+  blue: '#0F172A',
+  blueDark: '#020617',
+  blueMuted: '#F1F5F9',
+  purple: '#1E293B',
+  purpleMuted: '#F1F5F9',
   red: '#EF4444',
   redMuted: '#FEF2F2',
   textPrimary: '#0F172A',
-  textSecondary: '#475569',
+  textSecondary: '#64748B',
   textMuted: '#94A3B8',
 };
 

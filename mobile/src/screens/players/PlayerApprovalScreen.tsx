@@ -19,6 +19,7 @@ import {
   EmptyState,
 } from '../../components';
 import { AppIcon, IconName } from '../../components/ui/AppIcon';
+import { useDialog } from '../../store/DialogContext';
 import { playerService } from '../../services/api/playerService';
 import { teamService } from '../../services/api/teamService';
 import { seasonService } from '../../services/api/seasonService';
@@ -40,27 +41,32 @@ const THEME = {
   background: '#F8FAFC',
   cardBg: '#FFFFFF',
   border: '#E2E8F0',
+  borderLight: '#F1F5F9',
   textPrimary: '#0F172A',
-  textSecondary: '#475569',
+  textSecondary: '#64748B',
   textMuted: '#94A3B8',
-  green: '#10B981',
-  greenDark: '#059669',
-  greenLight: '#ECFDF5',
-  greenBorder: '#A7F3D0',
-  amber: '#F59E0B',
-  amberDark: '#D97706',
-  amberLight: '#FFFBEB',
-  amberBorder: '#FDE68A',
+  green: '#2563EB',
+  greenDark: '#1D4ED8',
+  greenLight: '#EFF6FF',
+  greenBorder: '#BFDBFE',
+  amber: '#2563EB',
+  amberDark: '#1D4ED8',
+  amberLight: '#EFF6FF',
+  amberBorder: '#BFDBFE',
   red: '#EF4444',
   redDark: '#DC2626',
   redLight: '#FEF2F2',
   redBorder: '#FECACA',
-  blue: '#3B82F6',
-  blueDark: '#2563EB',
-  blueLight: '#EFF6FF',
-  blueBorder: '#BFDBFE',
-  purple: '#8B5CF6',
-  purpleLight: '#F5F3FF',
+  blue: '#0F172A',
+  blueDark: '#020617',
+  blueLight: '#F1F5F9',
+  blueBorder: '#CBD5E1',
+  gold: '#2563EB',
+  goldDark: '#1D4ED8',
+  goldLight: '#EFF6FF',
+  goldBorder: '#BFDBFE',
+  purple: '#1E293B',
+  purpleLight: '#F1F5F9',
 };
 
 type DeskTab = 'players' | 'franchises';
@@ -69,6 +75,7 @@ type TeamFilterStatus = 'ALL' | 'PENDING' | 'ACTIVE';
 
 export const PlayerApprovalScreen: React.FC = () => {
   const navigation = useNavigation<any>();
+  const { confirm, showSuccess, showError } = useDialog();
 
   // Active Desk Switcher: Players vs Franchises
   const [activeDesk, setActiveDesk] = useState<DeskTab>('players');
@@ -433,36 +440,30 @@ export const PlayerApprovalScreen: React.FC = () => {
   };
 
   const handleRejectTeam = (team: Team) => {
-    Alert.alert(
-      'Reject Franchise',
-      `Reject and remove the franchise application for '${team.teamName}'?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Reject & Delete',
-          style: 'destructive',
-          onPress: async () => {
-            setActionLoading(true);
-            try {
-              const res = await teamService.rejectFranchise(team.id, true);
-              if (res.success) {
-                setTeams((prev) => prev.filter((t) => t.id !== team.id));
-                Alert.alert(
-                  'Rejected ❌',
-                  `Application for '${team.teamName}' was rejected and removed.`
-                );
-              } else {
-                Alert.alert('Error', res.message || 'Failed to reject franchise.');
-              }
-            } catch {
-              Alert.alert('Error', 'Network error rejecting franchise.');
-            } finally {
-              setActionLoading(false);
-            }
-          },
-        },
-      ]
-    );
+    confirm({
+      title: 'Reject Franchise',
+      message: `Reject and remove the franchise application for '${team.teamName}'?`,
+      confirmText: 'Reject & Delete',
+      cancelText: 'Cancel',
+      type: 'destructive',
+      icon: 'trash-2',
+      onConfirm: async () => {
+        setActionLoading(true);
+        try {
+          const res = await teamService.rejectFranchise(team.id, true);
+          if (res.success) {
+            setTeams((prev) => prev.filter((t) => t.id !== team.id));
+            showSuccess(`Application for '${team.teamName}' was rejected and removed.`, 'Franchise Rejected');
+          } else {
+            showError(res.message || 'Failed to reject franchise.');
+          }
+        } catch {
+          showError('Network error rejecting franchise.');
+        } finally {
+          setActionLoading(false);
+        }
+      },
+    });
   };
 
   // -------------------------------------------------------------
@@ -517,7 +518,7 @@ export const PlayerApprovalScreen: React.FC = () => {
             onPress={() => setPlayerFilter('PENDING')}
           >
             <Text style={[styles.filterPillText, playerFilter === 'PENDING' && styles.filterPillAmberText]}>
-              ⏳ Pending ({pendingPlayersCount})
+              Pending ({pendingPlayersCount})
             </Text>
           </TouchableOpacity>
 
@@ -526,7 +527,7 @@ export const PlayerApprovalScreen: React.FC = () => {
             onPress={() => setPlayerFilter('APPROVED')}
           >
             <Text style={[styles.filterPillText, playerFilter === 'APPROVED' && styles.filterPillGreenText]}>
-              ✅ Approved ({approvedPlayersCount})
+              Approved ({approvedPlayersCount})
             </Text>
           </TouchableOpacity>
 
@@ -535,7 +536,7 @@ export const PlayerApprovalScreen: React.FC = () => {
             onPress={() => setPlayerFilter('REJECTED')}
           >
             <Text style={[styles.filterPillText, playerFilter === 'REJECTED' && styles.filterPillRedText]}>
-              ❌ Rejected ({rejectedPlayersCount})
+              Rejected ({rejectedPlayersCount})
             </Text>
           </TouchableOpacity>
         </ScrollView>
@@ -774,7 +775,7 @@ export const PlayerApprovalScreen: React.FC = () => {
                     onPress={() => handleOpenPlayerApprove(item)}
                     disabled={actionLoading}
                   >
-                    <AppIcon name="repeat" size={14} color={THEME.greenDark} />
+                    <AppIcon name="repeat" size={14} color="#FFFFFF" />
                     <Text style={styles.reApproveBtnText}>Re-Approve Player</Text>
                   </TouchableOpacity>
                 ) : (
@@ -1018,11 +1019,14 @@ export const PlayerApprovalScreen: React.FC = () => {
         >
           <AppIcon
             name="users"
-            size={18}
+            size={16}
             color={activeDesk === 'players' ? '#FFFFFF' : THEME.textSecondary}
           />
-          <Text style={[styles.deskTabBtnText, activeDesk === 'players' && styles.deskTabBtnTextActive]}>
-            Player Registrations
+          <Text
+            style={[styles.deskTabBtnText, activeDesk === 'players' && styles.deskTabBtnTextActive]}
+            numberOfLines={1}
+          >
+            Players
           </Text>
           {pendingPlayersCount > 0 && (
             <View style={[styles.tabBadge, activeDesk === 'players' && styles.tabBadgeActive]}>
@@ -1040,11 +1044,14 @@ export const PlayerApprovalScreen: React.FC = () => {
         >
           <AppIcon
             name="shield"
-            size={18}
+            size={16}
             color={activeDesk === 'franchises' ? '#FFFFFF' : THEME.textSecondary}
           />
-          <Text style={[styles.deskTabBtnText, activeDesk === 'franchises' && styles.deskTabBtnTextActive]}>
-            Franchise Applications
+          <Text
+            style={[styles.deskTabBtnText, activeDesk === 'franchises' && styles.deskTabBtnTextActive]}
+            numberOfLines={1}
+          >
+            Franchises
           </Text>
           {pendingTeamsCount > 0 && (
             <View style={[styles.tabBadge, activeDesk === 'franchises' && styles.tabBadgeActive]}>
@@ -1250,11 +1257,11 @@ const styles = StyleSheet.create({
   deskSelectorContainer: {
     flexDirection: 'row',
     backgroundColor: '#FFFFFF',
-    paddingHorizontal: 16,
+    paddingHorizontal: 12,
     paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: THEME.border,
-    gap: 10,
+    gap: 8,
   },
   deskTabBtn: {
     flex: 1,
@@ -1262,14 +1269,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 10,
-    paddingHorizontal: 12,
+    paddingHorizontal: 8,
     borderRadius: 12,
     backgroundColor: '#F1F5F9',
-    gap: 8,
+    gap: 6,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'transparent',
   },
   deskTabBtnActive: {
-    backgroundColor: '#009270',
-    shadowColor: '#009270',
+    backgroundColor: '#2563EB',
+    borderColor: '#2563EB',
+    shadowColor: '#2563EB',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 4,
@@ -1279,6 +1290,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: THEME.textSecondary,
+    flexShrink: 1,
   },
   deskTabBtnTextActive: {
     color: '#FFFFFF',
@@ -1293,12 +1305,12 @@ const styles = StyleSheet.create({
     borderColor: THEME.amberBorder,
   },
   tabBadgeActive: {
-    backgroundColor: 'rgba(255,255,255,0.25)',
-    borderColor: 'transparent',
+    backgroundColor: 'rgba(255, 255, 255, 0.25)',
+    borderColor: 'rgba(255, 255, 255, 0.4)',
   },
   tabBadgeText: {
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '900',
     color: THEME.amberDark,
   },
   tabBadgeTextActive: {
@@ -1314,13 +1326,13 @@ const styles = StyleSheet.create({
   filterPillsRow: {
     paddingHorizontal: 16,
     gap: 8,
-    marginBottom: 10,
+    marginBottom: 8,
   },
   filterPill: {
     paddingHorizontal: 14,
-    paddingVertical: 6,
+    paddingVertical: 7,
     borderRadius: 20,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#F8FAFC',
     borderWidth: 1,
     borderColor: THEME.border,
   },
@@ -1335,29 +1347,30 @@ const styles = StyleSheet.create({
   },
   filterPillTextActive: {
     color: '#FFFFFF',
+    fontWeight: '800',
   },
   filterPillAmber: {
-    backgroundColor: THEME.amberLight,
-    borderColor: THEME.amberDark,
+    backgroundColor: '#FFFBEB',
+    borderColor: '#F59E0B',
   },
   filterPillAmberText: {
-    color: THEME.amberDark,
+    color: '#D97706',
     fontWeight: '800',
   },
   filterPillGreen: {
-    backgroundColor: THEME.greenLight,
-    borderColor: THEME.greenDark,
+    backgroundColor: '#EFF6FF',
+    borderColor: '#2563EB',
   },
   filterPillGreenText: {
-    color: THEME.greenDark,
+    color: '#1D4ED8',
     fontWeight: '800',
   },
   filterPillRed: {
-    backgroundColor: THEME.redLight,
-    borderColor: THEME.redDark,
+    backgroundColor: '#FEF2F2',
+    borderColor: '#EF4444',
   },
   filterPillRedText: {
-    color: THEME.redDark,
+    color: '#DC2626',
     fontWeight: '800',
   },
   searchRow: {
@@ -1667,12 +1680,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#009270',
+    backgroundColor: '#2563EB',
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 8,
     gap: 6,
-    shadowColor: '#009270',
+    shadowColor: '#2563EB',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.2,
     shadowRadius: 3,
@@ -1720,17 +1733,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: THEME.greenLight,
-    borderWidth: 1,
-    borderColor: THEME.greenBorder,
-    paddingVertical: 8,
+    backgroundColor: THEME.primary,
+    paddingVertical: 10,
     borderRadius: 8,
     gap: 6,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
   },
   reApproveBtnText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '800',
-    color: THEME.greenDark,
+    color: '#FFFFFF',
   },
   approvedNoticeRow: {
     flex: 1,
@@ -1919,8 +1935,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 12,
     borderRadius: 10,
-    backgroundColor: '#009270',
-    shadowColor: '#009270',
+    backgroundColor: '#2563EB',
+    shadowColor: '#2563EB',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 4,

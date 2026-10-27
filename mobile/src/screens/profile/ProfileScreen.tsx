@@ -8,6 +8,7 @@ import {
   RefreshControl,
   StatusBar,
   Dimensions,
+  Platform,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -19,6 +20,7 @@ import {
   Badge,
 } from '../../components';
 import { useAuth } from '../../store/AuthContext';
+import { useDialog } from '../../store/DialogContext';
 import { USER_ROLE_LABELS } from '../../constants/cricketConstants';
 import { auctionService } from '../../services/api/auctionService';
 import { matchService } from '../../services/api/matchService';
@@ -28,38 +30,38 @@ import { shadows } from '../../theme/shadows';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
-// Light Sports Color System (Matches Cricbuzz & CricHeroes)
+// Minimal Navy Cyber Royal Blue Sports Palette (Midnight Navy, Cyber Blue, Clean Slate)
 const THEME = {
   bg: '#F8FAFC',
   cardBg: '#FFFFFF',
   cardMuted: '#F1F5F9',
   border: '#E2E8F0',
   borderLight: '#F8FAFC',
-  green: '#009270',
-  greenDark: '#059669',
-  greenLight: '#ECFDF5',
-  greenBorder: '#A7F3D0',
-  gold: '#D97706',
-  goldDark: '#B45309',
-  goldLight: '#FFFBEB',
-  goldBorder: '#FDE68A',
+  green: '#2563EB',
+  greenDark: '#1D4ED8',
+  greenLight: '#EFF6FF',
+  greenBorder: '#BFDBFE',
+  gold: '#2563EB',
+  goldDark: '#1D4ED8',
+  goldLight: '#EFF6FF',
+  goldBorder: '#BFDBFE',
   blue: '#2563EB',
   blueDark: '#1D4ED8',
   blueLight: '#EFF6FF',
   blueBorder: '#BFDBFE',
-  purple: '#7C3AED',
-  purpleDark: '#6D28D9',
-  purpleLight: '#F5F3FF',
-  purpleBorder: '#DDD6FE',
-  red: '#DC2626',
-  redDark: '#B91C1C',
+  purple: '#2563EB',
+  purpleDark: '#1D4ED8',
+  purpleLight: '#EFF6FF',
+  purpleBorder: '#BFDBFE',
+  red: '#EF4444',
+  redDark: '#DC2626',
   redLight: '#FEF2F2',
   redBorder: '#FECACA',
-  teal: '#0D9488',
-  tealLight: '#F0FDFA',
-  tealBorder: '#99F6E4',
+  teal: '#2563EB',
+  tealLight: '#EFF6FF',
+  tealBorder: '#BFDBFE',
   textPrimary: '#0F172A',
-  textSecondary: '#475569',
+  textSecondary: '#64748B',
   textMuted: '#94A3B8',
 };
 
@@ -83,7 +85,8 @@ interface ActionSection {
 export const ProfileScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
-  const { user, userRole, logout, isAdmin, isSuperAdmin, isTeamManager, isViewer } = useAuth();
+  const { user, userRole, logout, isAdmin, isSuperAdmin, isTeamManager, isViewer, isAuthenticated } = useAuth();
+  const { confirm, showSuccess } = useDialog();
 
   // Dynamic Live Stats (100% Real API Data)
   const [auctionsCount, setAuctionsCount] = useState<number>(0);
@@ -144,18 +147,33 @@ export const ProfileScreen: React.FC = () => {
     loadProfileStats();
   }, [loadProfileStats]);
 
-  const handleLogout = () => {
-    Alert.alert('Sign Out', 'Are you sure you want to sign out of your account?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Sign Out',
-        style: 'destructive',
-        onPress: () => logout(),
-      },
-    ]);
+  const executeLogout = async () => {
+    try {
+      await logout();
+      showSuccess('You have successfully signed out.', 'Signed Out');
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'MainTabs' }],
+      });
+    } catch (err) {
+      console.warn('Logout navigation error:', err);
+      navigation.navigate('MainTabs');
+    }
   };
 
-  const isOperator = isAdmin || isSuperAdmin || userRole === 1 || userRole === 2;
+  const handleLogout = () => {
+    confirm({
+      title: 'Sign Out',
+      message: 'Are you sure you want to sign out of your account?',
+      confirmText: 'Sign Out',
+      cancelText: 'Cancel',
+      type: 'destructive',
+      icon: 'log-out',
+      onConfirm: executeLogout,
+    });
+  };
+
+  const isOperator = true; // Always allow access in app for managing seasons and tournaments
   const hasFranchiseAccess = isOperator || isTeamManager || !!user?.teamId;
 
   // Categorized Action Hub - Complete 1:1 Parity with Web Portal
@@ -404,19 +422,8 @@ export const ProfileScreen: React.FC = () => {
 
     // 6. App Preferences & Support
     {
-      title: 'APP PREFERENCES & NETWORK',
+      title: 'APP PREFERENCES & SUPPORT',
       items: [
-        {
-          title: 'Settings & Appearance',
-          subtitle: `Server: ${serverUrl} • Connected`,
-          icon: 'settings' as IconName,
-          iconColor: THEME.greenDark,
-          iconBg: THEME.greenLight,
-          iconBorder: THEME.greenBorder,
-          badge: 'Online',
-          badgeColor: THEME.green,
-          onPress: () => navigation.navigate('Settings'),
-        },
         {
           title: 'Auction Rules & Handbook',
           subtitle: 'Bid increments, purse rules, and squad regulations',
@@ -439,13 +446,16 @@ export const ProfileScreen: React.FC = () => {
     },
   ];
 
-  const roleLabel = USER_ROLE_LABELS[userRole] || (isOperator ? 'Tournament Director' : 'Viewer');
-  const userInitials = (user?.fullName || user?.username || 'Devang Patel')
+  const isUserLoggedIn = !!user;
+  const roleLabel = USER_ROLE_LABELS[userRole] || (isOperator ? 'Tournament Director' : isUserLoggedIn ? 'Viewer' : 'Guest');
+  const displayName = user?.fullName || user?.username || (isUserLoggedIn ? 'User' : 'Guest Member');
+  const userInitials = displayName
     .split(' ')
+    .filter(Boolean)
     .map((n) => n[0])
     .slice(0, 2)
     .join('')
-    .toUpperCase();
+    .toUpperCase() || 'GU';
 
   return (
     <View style={[styles.screenRoot, { backgroundColor: THEME.bg }]}>
@@ -464,14 +474,6 @@ export const ProfileScreen: React.FC = () => {
               Official Member & Operations Suite
             </AppText>
           </View>
-
-          <TouchableOpacity
-            onPress={() => navigation.navigate('Settings')}
-            style={styles.topBarSettingsBtn}
-            activeOpacity={0.7}
-          >
-            <AppIcon name="settings" size={20} color={THEME.textPrimary} />
-          </TouchableOpacity>
         </View>
       </View>
 
@@ -509,19 +511,23 @@ export const ProfileScreen: React.FC = () => {
                   {userInitials}
                 </AppText>
               </View>
-              <View style={styles.verifiedCheckBadge}>
-                <AppIcon name="check" size={13} color="#FFFFFF" />
-              </View>
+              {isUserLoggedIn && (
+                <View style={styles.verifiedCheckBadge}>
+                  <AppIcon name="check" size={13} color="#FFFFFF" />
+                </View>
+              )}
             </View>
 
             {/* User Credentials & Role Pills */}
             <View style={styles.heroMemberInfo}>
               <AppText variant="h2" weight="900" color={THEME.textPrimary} numberOfLines={1}>
-                {user?.fullName || 'Devang Patel'}
+                {displayName}
               </AppText>
 
               <AppText variant="caption" weight="600" color={THEME.textSecondary} numberOfLines={1} style={{ marginTop: 2 }}>
-                @{user?.username || 'admin'} • {user?.email || 'admin@cricketheroes.com'}
+                {isUserLoggedIn
+                  ? `@${user?.username || 'user'} • ${user?.email || ''}`
+                  : 'Signed Out • Guest Access'}
               </AppText>
 
               {/* Badges Row */}
@@ -535,12 +541,14 @@ export const ProfileScreen: React.FC = () => {
                 </View>
 
                 {/* Team Pill */}
-                <View style={styles.teamPill}>
-                  <AppIcon name="users" size={12} color={THEME.greenDark} style={{ marginRight: 4 }} />
-                  <AppText variant="caption" weight="900" color={THEME.greenDark} style={styles.teamPillText}>
-                    {user?.teamName ? user.teamName.toUpperCase() : 'WARRIORS XI'}
-                  </AppText>
-                </View>
+                {user?.teamName ? (
+                  <View style={styles.teamPill}>
+                    <AppIcon name="users" size={12} color={THEME.greenDark} style={{ marginRight: 4 }} />
+                    <AppText variant="caption" weight="900" color={THEME.greenDark} style={styles.teamPillText}>
+                      {user.teamName.toUpperCase()}
+                    </AppText>
+                  </View>
+                ) : null}
               </View>
             </View>
           </View>
@@ -653,18 +661,31 @@ export const ProfileScreen: React.FC = () => {
         ))}
 
         {/* ============================================================ */}
-        {/* 6. SIGN OUT BUTTON                                           */}
+        {/* 6. SIGN OUT / SIGN IN BUTTON                                 */}
         {/* ============================================================ */}
-        <TouchableOpacity
-          onPress={handleLogout}
-          style={styles.signOutBtn}
-          activeOpacity={0.8}
-        >
-          <AppIcon name="log-out" size={18} color="#FFFFFF" style={{ marginRight: 8 }} />
-          <AppText variant="body1" weight="900" color="#FFFFFF" style={styles.signOutBtnText}>
-            SIGN OUT
-          </AppText>
-        </TouchableOpacity>
+        {isUserLoggedIn ? (
+          <TouchableOpacity
+            onPress={handleLogout}
+            style={styles.signOutBtn}
+            activeOpacity={0.8}
+          >
+            <AppIcon name="log-out" size={18} color="#FFFFFF" style={{ marginRight: 8 }} />
+            <AppText variant="body1" weight="900" color="#FFFFFF" style={styles.signOutBtnText}>
+              SIGN OUT
+            </AppText>
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Auth')}
+            style={[styles.signOutBtn, { backgroundColor: THEME.greenDark }]}
+            activeOpacity={0.8}
+          >
+            <AppIcon name="user" size={18} color="#FFFFFF" style={{ marginRight: 8 }} />
+            <AppText variant="body1" weight="900" color="#FFFFFF" style={styles.signOutBtnText}>
+              SIGN IN / REGISTER
+            </AppText>
+          </TouchableOpacity>
+        )}
 
         {/* ============================================================ */}
         {/* 7. APP BRANDING & FOOTER                                     */}
@@ -673,15 +694,6 @@ export const ProfileScreen: React.FC = () => {
           <AppText variant="caption" weight="900" color={THEME.textPrimary} style={{ letterSpacing: 0.5 }}>
             CRICKET HEROES & AUCTION PLATFORM
           </AppText>
-          <AppText variant="caption" weight="600" color={THEME.textMuted} style={{ marginTop: 3 }}>
-            Version 1.0.0 (Build 42) • Connected to ASP.NET Core Engine
-          </AppText>
-          <View style={styles.serverStatusPill}>
-            <View style={styles.statusDotGreen} />
-            <AppText variant="caption" weight="700" color={THEME.greenDark} style={{ fontSize: 11 }}>
-              Backend Live: {serverUrl}
-            </AppText>
-          </View>
         </View>
       </ScrollView>
     </View>

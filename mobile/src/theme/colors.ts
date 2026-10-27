@@ -104,23 +104,23 @@ export interface ThemeColors {
 }
 
 export const darkColors: ThemeColors = {
-  // Primary (Midnight Blue-Slate)
+  // Primary (Midnight Navy)
   primary: '#0F172A',
   primaryLight: '#1E293B',
   primaryDark: '#020617',
-  primaryMuted: 'rgba(56, 189, 248, 0.12)',
+  primaryMuted: 'rgba(37, 99, 235, 0.12)',
 
-  // Brand Gold
-  gold: '#F59E0B',
-  goldLight: '#FEF3C7',
-  goldDark: '#D97706',
-  goldMuted: 'rgba(245, 158, 11, 0.15)',
+  // Accent Blue
+  gold: '#2563EB',
+  goldLight: '#EFF6FF',
+  goldDark: '#1D4ED8',
+  goldMuted: 'rgba(37, 99, 235, 0.15)',
 
-  // Royal Cyan / Blue
-  accent: '#38BDF8',
-  accentLight: '#7DD3FC',
-  accentDark: '#0284C7',
-  accentMuted: 'rgba(56, 189, 248, 0.15)',
+  // Accent Cyber Royal Blue
+  accent: '#2563EB',
+  accentLight: '#60A5FA',
+  accentDark: '#1D4ED8',
+  accentMuted: 'rgba(37, 99, 235, 0.15)',
 
   secondary: '#94A3B8',
   secondaryLight: '#CBD5E1',
@@ -130,10 +130,10 @@ export const darkColors: ThemeColors = {
   liveIndicator: '#EF4444',
   livePulse: 'rgba(239, 68, 68, 0.3)',
 
-  success: '#10B981',
-  successLight: 'rgba(16, 185, 129, 0.15)',
-  successDark: '#059669',
-  successBorder: '#065F46',
+  success: '#2563EB',
+  successLight: 'rgba(37, 99, 235, 0.15)',
+  successDark: '#1D4ED8',
+  successBorder: '#1E40AF',
 
   warning: '#F59E0B',
   warningLight: 'rgba(245, 158, 11, 0.15)',
@@ -145,14 +145,15 @@ export const darkColors: ThemeColors = {
   dangerDark: '#DC2626',
   dangerBorder: '#991B1B',
 
-  info: '#38BDF8',
-  infoLight: 'rgba(56, 189, 248, 0.15)',
-  infoDark: '#0284C7',
+  info: '#2563EB',
+  infoLight: 'rgba(37, 99, 235, 0.12)',
+  infoDark: '#1D4ED8',
 
-  roleBatsman: '#38BDF8',
-  roleBowler: '#10B981',
-  roleAllRounder: '#A855F7',
-  roleWicketKeeper: '#F59E0B',
+  // Player Roles mapped to minimalist clean accents
+  roleBatsman: '#0F172A',
+  roleBowler: '#2563EB',
+  roleAllRounder: '#1E293B',
+  roleWicketKeeper: '#1D4ED8',
 
   // Dark Canvas Surfaces
   background: '#070C18',
@@ -172,70 +173,70 @@ export const darkColors: ThemeColors = {
   border: '#1E293B',
   borderLight: '#2A3B53',
   borderDark: '#0F172A',
-  borderFocused: '#38BDF8',
+  borderFocused: '#2563EB',
 
   backdrop: 'rgba(2, 6, 23, 0.8)',
   overlay: 'rgba(0, 0, 0, 0.75)',
   shimmer: '#1E293B',
   transparent: 'transparent',
 
-  // Multi-Color Linear Gradient Presets (Dark)
+  // Multi-Color Linear Gradient Presets (Clean 2-tone)
   gradientPrimary: ['#0A0F1D', '#131B2E', '#1E293B'],
-  gradientGold: ['#F59E0B', '#FBBF24', '#D97706'],
-  gradientCyan: ['#38BDF8', '#0EA5E9', '#2563EB'],
+  gradientGold: ['#2563EB', '#1D4ED8'],
+  gradientCyan: ['#2563EB', '#1D4ED8'],
   gradientCard: ['#131B2E', '#0E1626'],
   gradientHero: ['#172440', '#0E1626', '#070C18'],
-  gradientButton: ['#F59E0B', '#D97706'],
+  gradientButton: ['#2563EB', '#1D4ED8'],
   gradientLive: ['#EF4444', '#DC2626', '#991B1B'],
 
   // Compatibility Aliases
   white: '#FFFFFF',
   black: '#000000',
   surfaceCard: '#172440',
-  infoCyan: '#38BDF8',
+  infoCyan: '#2563EB',
   liveRed: '#EF4444',
-  purpleHero: '#A855F7',
-  primarySubtle: 'rgba(56, 189, 248, 0.12)',
-  goldSubtle: 'rgba(245, 158, 11, 0.15)',
+  purpleHero: '#2563EB',
+  primarySubtle: 'rgba(37, 99, 235, 0.12)',
+  goldSubtle: 'rgba(37, 99, 235, 0.15)',
   text: '#F8FAFC',
   surfaceHighlight: '#1F2E4D',
 };
 
 export const lightColors: ThemeColors = {
-  // Primary (Royal Blue / Deep Navy)
-  primary: '#1D4ED8',
-  primaryLight: '#2563EB',
-  primaryDark: '#0F172A',
-  primaryMuted: 'rgba(29, 78, 216, 0.08)',
+  // Primary: Cyber Royal Blue (#2563EB)
+  primary: '#2563EB',
+  primaryLight: '#60A5FA',
+  primaryDark: '#1D4ED8',
+  primaryMuted: 'rgba(108, 116, 133, 0.12)',
 
-  // Brand Gold
-  gold: '#EAB308',
-  goldLight: '#FEF08A',
-  goldDark: '#CA8A04',
-  goldMuted: 'rgba(234, 179, 8, 0.14)',
+  // Brand Accent: Cyber Royal Blue (#2563EB)
+  gold: '#2563EB',
+  goldLight: '#EFF6FF',
+  goldDark: '#1D4ED8',
+  goldMuted: 'rgba(37, 99, 235, 0.12)',
 
-  // Royal Blue / Cyan
+  // Accent: Cyber Royal Blue
   accent: '#2563EB',
   accentLight: '#60A5FA',
   accentDark: '#1D4ED8',
   accentMuted: '#EFF6FF',
 
-  secondary: '#475569',
-  secondaryLight: '#64748B',
-  secondaryDark: '#1E293B',
+  secondary: '#64748B',
+  secondaryLight: '#94A3B8',
+  secondaryDark: '#334155',
   secondaryMuted: '#F1F5F9',
 
   liveIndicator: '#EF4444',
   livePulse: 'rgba(239, 68, 68, 0.25)',
 
-  success: '#059669',
-  successLight: '#ECFDF5',
-  successDark: '#047857',
-  successBorder: '#A7F3D0',
+  success: '#2563EB',
+  successLight: '#EFF6FF',
+  successDark: '#1D4ED8',
+  successBorder: '#BFDBFE',
 
-  warning: '#EAB308',
-  warningLight: '#FEF9C3',
-  warningDark: '#CA8A04',
+  warning: '#F59E0B',
+  warningLight: '#FEF3C7',
+  warningDark: '#D97706',
   warningBorder: '#FDE68A',
 
   danger: '#EF4444',
@@ -243,16 +244,17 @@ export const lightColors: ThemeColors = {
   dangerDark: '#DC2626',
   dangerBorder: '#FECACA',
 
-  info: '#2563EB',
-  infoLight: '#EFF6FF',
-  infoDark: '#1D4ED8',
+  info: '#0F172A',
+  infoLight: '#F1F5F9',
+  infoDark: '#020617',
 
-  roleBatsman: '#2563EB',
-  roleBowler: '#059669',
-  roleAllRounder: '#7C3AED',
-  roleWicketKeeper: '#EAB308',
+  // Minimal Clean Player Roles
+  roleBatsman: '#0F172A',
+  roleBowler: '#2563EB',
+  roleAllRounder: '#1E293B',
+  roleWicketKeeper: '#1D4ED8',
 
-  // Clean Light Canvas Surfaces
+  // Pure White Canvas & Crisp Surfaces
   background: '#F8FAFC',
   backgroundSecondary: '#F1F5F9',
   backgroundTertiary: '#E2E8F0',
@@ -277,24 +279,24 @@ export const lightColors: ThemeColors = {
   shimmer: '#E2E8F0',
   transparent: 'transparent',
 
-  // Multi-Color Linear Gradient Presets (Two-tone Gold to Royal Blue)
-  gradientPrimary: ['#EAB308', '#F59E0B', '#2563EB', '#1D4ED8'],
-  gradientGold: ['#EAB308', '#F59E0B', '#D97706'],
-  gradientCyan: ['#2563EB', '#3B82F6', '#60A5FA'],
+  // Minimal Two-Tone Linear Gradient Presets
+  gradientPrimary: ['#0F172A', '#1E293B'],
+  gradientGold: ['#2563EB', '#1D4ED8'],
+  gradientCyan: ['#2563EB', '#1D4ED8'],
   gradientCard: ['#FFFFFF', '#FFFFFF'],
   gradientHero: ['#FFFFFF', '#F8FAFC'],
-  gradientButton: ['#EAB308', '#F59E0B', '#3B82F6', '#1D4ED8'],
-  gradientLive: ['#EF4444', '#DC2626', '#B91C1C'],
+  gradientButton: ['#0F172A', '#1E293B'],
+  gradientLive: ['#EF4444', '#DC2626'],
 
   // Compatibility Aliases
   white: '#FFFFFF',
   black: '#000000',
   surfaceCard: '#FFFFFF',
-  infoCyan: '#0284C7',
+  infoCyan: '#2563EB',
   liveRed: '#EF4444',
-  purpleHero: '#7C3AED',
-  primarySubtle: 'rgba(29, 78, 216, 0.08)',
-  goldSubtle: 'rgba(234, 179, 8, 0.14)',
+  purpleHero: '#2563EB',
+  primarySubtle: 'rgba(15, 23, 42, 0.06)',
+  goldSubtle: 'rgba(37, 99, 235, 0.12)',
   text: '#0F172A',
   surfaceHighlight: '#F1F5F9',
 };
@@ -303,6 +305,6 @@ export const getThemeColors = (isDark: boolean): ThemeColors => {
   return isDark ? darkColors : lightColors;
 };
 
-// Default export for Light Option 1 (Royal Gold & Sovereign Navy)
+// Default export for Minimal Navy Cyber Blue (Navy #0F172A, Cyber Royal Blue #2563EB, White #FFFFFF)
 export const colors = lightColors;
 export type Colors = ThemeColors;

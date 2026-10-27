@@ -41,6 +41,8 @@ import {
   PlayerType,
   TransactionType,
   Auction,
+  AuctionStatus,
+  AuctionType,
 } from '../../types';
 import { formatCurrency } from '../../utils/currencyFormatter';
 import { PLAYER_TYPE_CONFIG } from '../../constants/cricketConstants';
@@ -49,10 +51,10 @@ const ROLE_BADGE_CONFIG: Record<
   number,
   { label: string; color: string; bgColor: string }
 > = {
-  1: { label: 'BAT', color: '#1D4ED8', bgColor: '#EFF6FF' },
-  2: { label: 'BOWL', color: '#047857', bgColor: '#ECFDF5' },
-  3: { label: 'ALL-ROUNDER', color: '#6D28D9', bgColor: '#F5F3FF' },
-  4: { label: 'WK', color: '#B45309', bgColor: '#FEF3C7' },
+  1: { label: 'BAT', color: '#0F172A', bgColor: '#F1F5F9' },
+  2: { label: 'BOWL', color: '#2563EB', bgColor: '#EFF6FF' },
+  3: { label: 'ALL-ROUNDER', color: '#1E293B', bgColor: '#F1F5F9' },
+  4: { label: 'WK', color: '#1D4ED8', bgColor: '#EFF6FF' },
 };
 
 export const SeasonHubScreen: React.FC = () => {
@@ -89,13 +91,22 @@ export const SeasonHubScreen: React.FC = () => {
   const [teamMaxForeign, setTeamMaxForeign] = useState('8');
   const [approvingTeam, setApprovingTeam] = useState(false);
 
-  // Add Franchise Modal
+  // Add / Edit Franchise Modal
   const [addTeamModalVisible, setAddTeamModalVisible] = useState(false);
+  const [editingTeamInHub, setEditingTeamInHub] = useState<Team | null>(null);
   const [newTeamName, setNewTeamName] = useState('');
   const [newShortCode, setNewShortCode] = useState('');
   const [newOwnerName, setNewOwnerName] = useState('');
+  const [newManagerName, setNewManagerName] = useState('');
   const [newHomeCity, setNewHomeCity] = useState('');
+  const [newPrimaryColor, setNewPrimaryColor] = useState('#1E40AF');
+  const [newSecondaryColor, setNewSecondaryColor] = useState('#F59E0B');
+  const [newLogo, setNewLogo] = useState('');
   const [newInitialPurse, setNewInitialPurse] = useState('1000000000');
+  const [newMaxSquadSize, setNewMaxSquadSize] = useState('25');
+  const [newMinSquadSize, setNewMinSquadSize] = useState('18');
+  const [newMaxForeignPlayers, setNewMaxForeignPlayers] = useState('8');
+  const [newMinDomesticPlayers, setNewMinDomesticPlayers] = useState('10');
   const [savingTeam, setSavingTeam] = useState(false);
 
   // Purse Adjust Modal
@@ -120,14 +131,16 @@ export const SeasonHubScreen: React.FC = () => {
   const [bulkBasePrice, setBulkBasePrice] = useState('200000');
   const [enrollingPlayers, setEnrollingPlayers] = useState(false);
 
+  const [poolSearch, setPoolSearch] = useState('');
+
   const loadHubData = useCallback(async () => {
     try {
       const [seasonRes, auctionsRes, teamsRes, catRes, playersRes] = await Promise.all([
         seasonService.getSeasonById(seasonId),
         auctionService.getAuctions(),
-        teamService.getTeams({ pageSize: 100 }),
+        teamService.getTeams({ seasonId, pageSize: 100 }),
         playerService.getCategories(),
-        playerService.getPlayers({ pageSize: 100 }),
+        playerService.getPlayers({ pageSize: 200 }),
       ]);
 
       if (seasonRes.success && seasonRes.data) {
@@ -146,17 +159,18 @@ export const SeasonHubScreen: React.FC = () => {
       if (teamsRes.success && teamsRes.data) {
         const allTeams: Team[] = Array.isArray(teamsRes.data)
           ? teamsRes.data
-          : (teamsRes.data as any)?.data || (teamsRes.data as any)?.items || [];
-        const seasonTeams = allTeams.filter((t) => t.seasonId === seasonId);
+          : (teamsRes.data as any)?.items || (teamsRes.data as any)?.data || [];
+        // If API already filtered by seasonId, keep them, otherwise filter client-side
+        const seasonTeams = allTeams.filter((t) => !t.seasonId || t.seasonId === seasonId);
         setTeams(seasonTeams);
       }
 
-      // Fetch registrations using matched auction ID if available, otherwise fetch all
+      // Fetch registrations using matched auction ID if available, or fetch all registrations
       const regRes = await playerService.getRegistrations(matchedAuction?.id, { pageSize: 300 });
       if (regRes.success && regRes.data) {
         const allRegs: PlayerRegistration[] = Array.isArray(regRes.data)
           ? regRes.data
-          : (regRes.data as any)?.data || (regRes.data as any)?.items || [];
+          : (regRes.data as any)?.items || (regRes.data as any)?.data || [];
         const seasonRegs = matchedAuction
           ? allRegs.filter((r) => r.auctionId === matchedAuction!.id)
           : allRegs;
@@ -164,11 +178,12 @@ export const SeasonHubScreen: React.FC = () => {
       }
 
       if (catRes.success && catRes.data) {
-        setCategories(catRes.data);
-        if (catRes.data.length > 0) {
-          setApprovedCategory(catRes.data[0].id);
-          setBulkCategory(catRes.data[0].id);
-          setBulkBasePrice(catRes.data[0].defaultBasePrice ? catRes.data[0].defaultBasePrice.toString() : '200000');
+        const catList = Array.isArray(catRes.data) ? catRes.data : [];
+        setCategories(catList);
+        if (catList.length > 0) {
+          setApprovedCategory(catList[0].id);
+          setBulkCategory(catList[0].id);
+          setBulkBasePrice(catList[0].defaultBasePrice ? catList[0].defaultBasePrice.toString() : '200000');
         }
       }
 
@@ -190,7 +205,43 @@ export const SeasonHubScreen: React.FC = () => {
     loadHubData();
   }, [loadHubData]);
 
-  // Add Franchise Handler
+  const handleOpenAddFranchise = () => {
+    setEditingTeamInHub(null);
+    setNewTeamName('');
+    setNewShortCode('');
+    setNewOwnerName('');
+    setNewManagerName('');
+    setNewHomeCity('');
+    setNewPrimaryColor('#1E40AF');
+    setNewSecondaryColor('#F59E0B');
+    setNewLogo('');
+    setNewInitialPurse(season?.franchiseDefaultPurse ? season.franchiseDefaultPurse.toString() : '1000000000');
+    setNewMaxSquadSize('25');
+    setNewMinSquadSize('18');
+    setNewMaxForeignPlayers('8');
+    setNewMinDomesticPlayers('10');
+    setAddTeamModalVisible(true);
+  };
+
+  const handleOpenEditFranchise = (team: Team) => {
+    setEditingTeamInHub(team);
+    setNewTeamName(team.teamName || '');
+    setNewShortCode(team.shortCode || '');
+    setNewOwnerName(team.ownerName || '');
+    setNewManagerName(team.managerName || '');
+    setNewHomeCity(team.homeCity || '');
+    setNewPrimaryColor(team.primaryColor || '#1E40AF');
+    setNewSecondaryColor(team.secondaryColor || '#F59E0B');
+    setNewLogo(team.logo || team.teamLogo || '');
+    setNewInitialPurse(team.initialPurse ? team.initialPurse.toString() : (season?.franchiseDefaultPurse ? season.franchiseDefaultPurse.toString() : '1000000000'));
+    setNewMaxSquadSize((team.maxSquadSize || 25).toString());
+    setNewMinSquadSize((team.minSquadSize || 18).toString());
+    setNewMaxForeignPlayers((team.maxForeignPlayers || 8).toString());
+    setNewMinDomesticPlayers((team.minDomesticPlayers || 10).toString());
+    setAddTeamModalVisible(true);
+  };
+
+  // Add / Edit Franchise Handler
   const handleSaveFranchise = async () => {
     if (!newTeamName.trim() || !newShortCode.trim()) {
       Alert.alert('Validation Error', 'Franchise name and short code are required.');
@@ -200,34 +251,47 @@ export const SeasonHubScreen: React.FC = () => {
     setSavingTeam(true);
     try {
       const purseAmount = parseFloat(newInitialPurse) || (season?.franchiseDefaultPurse || 1000000000);
-      const res = await teamService.createTeam({
+      const payload: Partial<Team> = {
         seasonId,
         teamName: newTeamName.trim(),
         shortCode: newShortCode.trim().toUpperCase(),
         ownerName: newOwnerName.trim() || 'Management',
+        managerName: newManagerName.trim() || '',
         homeCity: newHomeCity.trim() || 'City Arena',
+        primaryColor: newPrimaryColor.trim() || '#1E40AF',
+        secondaryColor: newSecondaryColor.trim() || '#F59E0B',
+        logo: newLogo.trim() || '',
         initialPurse: purseAmount,
-        currentPurse: purseAmount,
-        maxSquadSize: 25,
-        minSquadSize: 18,
-        maxForeignPlayers: 8,
-        minDomesticPlayers: 10,
-        status: true,
-      });
+        currentPurse: editingTeamInHub ? editingTeamInHub.currentPurse : purseAmount,
+        maxSquadSize: parseInt(newMaxSquadSize, 10) || 25,
+        minSquadSize: parseInt(newMinSquadSize, 10) || 18,
+        maxForeignPlayers: parseInt(newMaxForeignPlayers, 10) || 8,
+        minDomesticPlayers: parseInt(newMinDomesticPlayers, 10) || 10,
+        status: editingTeamInHub ? editingTeamInHub.status : true,
+      };
+
+      let res;
+      if (editingTeamInHub) {
+        res = await teamService.updateTeam(editingTeamInHub.id, payload);
+      } else {
+        res = await teamService.createTeam(payload);
+      }
 
       if (res.success) {
-        Alert.alert('Success', `Franchise '${newTeamName.trim()}' added to tournament.`);
+        Alert.alert(
+          'Success',
+          editingTeamInHub
+            ? `Franchise '${newTeamName.trim()}' updated successfully.`
+            : `Franchise '${newTeamName.trim()}' added to tournament.`
+        );
         setAddTeamModalVisible(false);
-        setNewTeamName('');
-        setNewShortCode('');
-        setNewOwnerName('');
-        setNewHomeCity('');
+        setEditingTeamInHub(null);
         loadHubData();
       } else {
-        Alert.alert('Error', res.message || 'Failed to add franchise.');
+        Alert.alert('Error', res.message || 'Failed to save franchise.');
       }
     } catch {
-      Alert.alert('Error', 'Network error adding franchise.');
+      Alert.alert('Error', 'Network error saving franchise.');
     } finally {
       setSavingTeam(false);
     }
@@ -384,9 +448,27 @@ export const SeasonHubScreen: React.FC = () => {
       return;
     }
 
-    const targetAuctionId = auction?.id || seasonId;
     setEnrollingPlayers(true);
     try {
+      let targetAuctionId = auction?.id;
+      if (!targetAuctionId) {
+        // Automatically create auction for this season if one doesn't exist yet
+        const newAucRes = await auctionService.createAuction({
+          seasonId,
+          name: `${season?.name || 'Tournament'} Auction`,
+          description: `Auction for ${season?.name || 'Tournament'}`,
+          auctionType: AuctionType.MegaAuction,
+          startDate: new Date().toISOString(),
+          status: AuctionStatus.Draft,
+        });
+        if (newAucRes.success && newAucRes.data) {
+          targetAuctionId = newAucRes.data.id;
+          setAuction(newAucRes.data);
+        } else {
+          targetAuctionId = seasonId;
+        }
+      }
+
       const res = await playerService.bulkRegisterPlayers(
         targetAuctionId,
         selectedPlayerIds,
@@ -482,12 +564,12 @@ export const SeasonHubScreen: React.FC = () => {
           <AppIcon
             name="users"
             size={18}
-            color={activeTab === 'players' ? '#059669' : colors.textSecondary}
+            color={activeTab === 'players' ? '#2563EB' : colors.textSecondary}
           />
           <AppText
             variant="subtitle2"
             weight="800"
-            color={activeTab === 'players' ? '#059669' : colors.textSecondary}
+            color={activeTab === 'players' ? '#2563EB' : colors.textSecondary}
             style={styles.tabText}
           >
             Players Pool ({registrations.length})
@@ -542,20 +624,20 @@ export const SeasonHubScreen: React.FC = () => {
                   style={[styles.filterChip, franchiseFilter === 'ACTIVE' && styles.filterChipActive]}
                   onPress={() => setFranchiseFilter('ACTIVE')}
                 >
-                  <AppText variant="caption" weight="700" color={franchiseFilter === 'ACTIVE' ? '#059669' : colors.textSecondary}>
-                    ✅ ACTIVE ({activeTeamsCount})
+                  <AppText variant="caption" weight="700" color={franchiseFilter === 'ACTIVE' ? '#2563EB' : colors.textSecondary}>
+                    🔵 ACTIVE ({activeTeamsCount})
                   </AppText>
                 </TouchableOpacity>
               </ScrollView>
 
               <TouchableOpacity
                 style={styles.addFranchiseBtn}
-                onPress={() => setAddTeamModalVisible(true)}
+                onPress={handleOpenAddFranchise}
                 activeOpacity={0.8}
               >
                 <AppIcon name="plus" size={15} color="#FFFFFF" />
                 <AppText variant="caption" weight="800" color="#FFFFFF">
-                  Add Team
+                  Add Franchise
                 </AppText>
               </TouchableOpacity>
             </View>
@@ -592,7 +674,7 @@ export const SeasonHubScreen: React.FC = () => {
                       {!item.status ? (
                         <Badge label="PENDING APPROVAL" color="#D97706" bgColor="#FFFBEB" size="sm" />
                       ) : (
-                        <Badge label="ACTIVE" color="#059669" bgColor="#ECFDF5" size="sm" />
+                        <Badge label="ACTIVE" color="#2563EB" bgColor="#EFF6FF" size="sm" />
                       )}
                     </View>
                     <AppText variant="caption" color={colors.textSecondary}>
@@ -615,7 +697,7 @@ export const SeasonHubScreen: React.FC = () => {
                     <AppText variant="caption" color={colors.textSecondary} weight="700" style={{ fontSize: 10 }}>
                       CURRENT PURSE
                     </AppText>
-                    <AppText variant="subtitle2" weight="800" color="#059669">
+                    <AppText variant="subtitle2" weight="800" color="#2563EB">
                       {formatCurrency(item.currentPurse)}
                     </AppText>
                   </View>
@@ -648,6 +730,14 @@ export const SeasonHubScreen: React.FC = () => {
                   </View>
                 ) : (
                   <View style={styles.teamActionsRow}>
+                    <AppButton
+                      title="Edit"
+                      variant="outline"
+                      size="sm"
+                      onPress={() => handleOpenEditFranchise(item)}
+                      leftIcon="edit"
+                      style={styles.actionBtn}
+                    />
                     <AppButton
                       title="Adjust Purse"
                       variant="outline"
@@ -696,7 +786,7 @@ export const SeasonHubScreen: React.FC = () => {
                 title="No Franchises Enrolled"
                 description="Add franchises to this season to allocate initial auction purses."
                 actionTitle="Add Franchise"
-                onActionPress={() => setAddTeamModalVisible(true)}
+                onActionPress={handleOpenAddFranchise}
               />
             }
           />
@@ -795,8 +885,8 @@ export const SeasonHubScreen: React.FC = () => {
                       <View style={styles.statusRow}>
                         <Badge
                           label={isApproved ? 'APPROVED' : isPending ? 'PENDING APPROVAL' : 'REJECTED'}
-                          color={isApproved ? '#059669' : isPending ? '#D97706' : '#DC2626'}
-                          bgColor={isApproved ? '#ECFDF5' : isPending ? '#FFFBEB' : '#FEF2F2'}
+                          color={isApproved ? '#2563EB' : isPending ? '#D97706' : '#DC2626'}
+                          bgColor={isApproved ? '#EFF6FF' : isPending ? '#FFFBEB' : '#FEF2F2'}
                           size="sm"
                         />
                       </View>
@@ -859,23 +949,30 @@ export const SeasonHubScreen: React.FC = () => {
 
       {/* ==================== MODALS ==================== */}
 
-      {/* 1. Add Franchise Modal */}
+      {/* 1. Add / Edit Franchise Modal */}
       <AppModal
         visible={addTeamModalVisible}
-        onClose={() => setAddTeamModalVisible(false)}
-        title="Add Franchise to Tournament"
+        onClose={() => {
+          setAddTeamModalVisible(false);
+          setEditingTeamInHub(null);
+        }}
+        title={editingTeamInHub ? `Edit Franchise: ${editingTeamInHub.teamName}` : 'Add Franchise to Tournament'}
         subtitle={season?.name}
+        scrollable
         footer={
           <View style={styles.modalFooter}>
             <AppButton
               title="Cancel"
               variant="ghost"
               size="md"
-              onPress={() => setAddTeamModalVisible(false)}
+              onPress={() => {
+                setAddTeamModalVisible(false);
+                setEditingTeamInHub(null);
+              }}
               style={styles.halfBtn}
             />
             <AppButton
-              title="Add Franchise"
+              title={editingTeamInHub ? 'Update Franchise' : 'Create Franchise'}
               variant="primary"
               size="md"
               onPress={handleSaveFranchise}
@@ -887,39 +984,164 @@ export const SeasonHubScreen: React.FC = () => {
       >
         <AppInput
           label="Franchise Team Name"
-          placeholder="e.g. Chennai Super Kings"
+          placeholder="e.g. Royal Challengers Mumbai"
           value={newTeamName}
           onChangeText={setNewTeamName}
           required
         />
         <AppInput
           label="Short Code (2-4 chars)"
-          placeholder="e.g. CSK"
+          placeholder="e.g. RCM"
           value={newShortCode}
           onChangeText={setNewShortCode}
           autoCapitalize="characters"
           required
         />
         <AppInput
-          label="Owner / Management Name"
-          placeholder="e.g. India Cements"
+          label="Owner Name"
+          placeholder="e.g. Rahul Verma"
           value={newOwnerName}
           onChangeText={setNewOwnerName}
+          required
+        />
+        <AppInput
+          label="Manager Name"
+          placeholder="e.g. Vikram Batra"
+          value={newManagerName}
+          onChangeText={setNewManagerName}
         />
         <AppInput
           label="Home City"
-          placeholder="e.g. Chennai"
+          placeholder="e.g. Mumbai"
           value={newHomeCity}
           onChangeText={setNewHomeCity}
         />
+
+        {/* Primary & Secondary Color Palettes */}
+        <AppText variant="caption" weight="700" color={colors.textSecondary} style={{ marginTop: spacing.xs, marginBottom: 4 }}>
+          FRANCHISE COLORS
+        </AppText>
+        <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm }}>
+          <View style={{ flex: 1 }}>
+            <AppInput
+              label="Primary Hex"
+              placeholder="#1E40AF"
+              value={newPrimaryColor}
+              onChangeText={setNewPrimaryColor}
+              autoCapitalize="characters"
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <AppInput
+              label="Secondary Hex"
+              placeholder="#F59E0B"
+              value={newSecondaryColor}
+              onChangeText={setNewSecondaryColor}
+              autoCapitalize="characters"
+            />
+          </View>
+        </View>
+
+        {/* Color Presets */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: spacing.md, flexWrap: 'wrap' }}>
+          {[
+            { name: 'Blue/Gold', primary: '#1E40AF', secondary: '#F59E0B' },
+            { name: 'Red/Black', primary: '#DC2626', secondary: '#1E293B' },
+            { name: 'Yellow/Blue', primary: '#FACC15', secondary: '#1E3A8A' },
+            { name: 'Purple/Gold', primary: '#7C3AED', secondary: '#F59E0B' },
+            { name: 'Teal/Silver', primary: '#0D9488', secondary: '#94A3B8' },
+          ].map((preset) => (
+            <TouchableOpacity
+              key={preset.name}
+              onPress={() => {
+                setNewPrimaryColor(preset.primary);
+                setNewSecondaryColor(preset.secondary);
+              }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                paddingVertical: 4,
+                paddingHorizontal: 8,
+                borderRadius: borderRadius.pill,
+                backgroundColor: '#F1F5F9',
+                borderWidth: 1,
+                borderColor: '#CBD5E1',
+                gap: 5,
+              }}
+            >
+              <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: preset.primary }} />
+              <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: preset.secondary }} />
+              <AppText variant="caption" style={{ fontSize: 11 }} color={colors.textPrimary}>
+                {preset.name}
+              </AppText>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {/* Logo URL */}
         <AppInput
-          label="Initial Purse Budget (₹)"
+          label="Franchise Logo URL"
+          placeholder="https://example.com/logo.png"
+          value={newLogo}
+          onChangeText={setNewLogo}
+          leftIcon="file-text"
+        />
+
+        {/* Purse Budget */}
+        <AppInput
+          label="Purse Budget (INR ₹) *"
           placeholder="1000000000"
           value={newInitialPurse}
           onChangeText={setNewInitialPurse}
           leftIcon="dollar-sign"
           keyboardType="numeric"
+          required
         />
+        <AppText variant="caption" color="#059669" weight="700" style={{ marginTop: -8, marginBottom: spacing.md }}>
+          Purse: {formatCurrency(parseFloat(newInitialPurse) || 0)} (₹{((parseFloat(newInitialPurse) || 0) / 10000000).toFixed(2)} Cr)
+        </AppText>
+
+        {/* Squad Limits Section */}
+        <AppText variant="caption" weight="700" color={colors.textSecondary} style={{ marginBottom: spacing.xs }}>
+          SQUAD SIZE CONFIGURATION
+        </AppText>
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <View style={{ flex: 1 }}>
+            <AppInput
+              label="Min Squad"
+              value={newMinSquadSize}
+              onChangeText={setNewMinSquadSize}
+              keyboardType="numeric"
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <AppInput
+              label="Max Squad"
+              value={newMaxSquadSize}
+              onChangeText={setNewMaxSquadSize}
+              keyboardType="numeric"
+            />
+          </View>
+        </View>
+
+        <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm }}>
+          <View style={{ flex: 1 }}>
+            <AppInput
+              label="Max Foreign Players"
+              value={newMaxForeignPlayers}
+              onChangeText={setNewMaxForeignPlayers}
+              keyboardType="numeric"
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <AppInput
+              label="Min Domestic Players"
+              value={newMinDomesticPlayers}
+              onChangeText={setNewMinDomesticPlayers}
+              keyboardType="numeric"
+            />
+          </View>
+        </View>
       </AppModal>
 
       {/* 2. Adjust Purse Modal */}
@@ -1077,38 +1299,86 @@ export const SeasonHubScreen: React.FC = () => {
           keyboardType="numeric"
         />
 
-        <AppText variant="caption" color={colors.textMuted} weight="700" style={styles.poolLabel}>
-          SELECT PLAYERS ({selectedPlayerIds.length} SELECTED)
-        </AppText>
+        <View style={{ marginTop: spacing.md, marginBottom: spacing.xs }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.xs }}>
+            <AppText variant="caption" color={colors.textMuted} weight="700">
+              SELECT PLAYERS ({selectedPlayerIds.length} SELECTED)
+            </AppText>
+            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+              <TouchableOpacity
+                onPress={() => {
+                  const filteredPool = talentPool.filter((p) => {
+                    if (!poolSearch.trim()) return true;
+                    const q = poolSearch.toLowerCase().trim();
+                    return (
+                      (p.displayName && p.displayName.toLowerCase().includes(q)) ||
+                      (p.firstName && p.firstName.toLowerCase().includes(q)) ||
+                      (p.lastName && p.lastName.toLowerCase().includes(q))
+                    );
+                  });
+                  setSelectedPlayerIds(filteredPool.map((p) => p.id));
+                }}
+              >
+                <AppText variant="caption" weight="800" color="#2563EB">
+                  Select All
+                </AppText>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => setSelectedPlayerIds([])}>
+                <AppText variant="caption" weight="800" color="#DC2626">
+                  Clear
+                </AppText>
+              </TouchableOpacity>
+            </View>
+          </View>
 
-        {talentPool.map((p) => {
-          const isSelected = selectedPlayerIds.includes(p.id);
-          return (
-            <TouchableOpacity
-              key={p.id}
-              onPress={() => {
-                if (isSelected) {
-                  setSelectedPlayerIds((prev) => prev.filter((id) => id !== p.id));
-                } else {
-                  setSelectedPlayerIds((prev) => [...prev, p.id]);
-                }
-              }}
-              style={[styles.playerSelectionRow, isSelected && styles.playerSelectionRowActive]}
-            >
-              <View style={[styles.selectBox, isSelected && styles.selectBoxActive]}>
-                {isSelected && <AppIcon name="check" size={14} color="#FFFFFF" />}
-              </View>
-              <View style={styles.selectInfo}>
-                <AppText variant="subtitle2" weight="700" color={colors.textPrimary}>
-                  {p.displayName || `${p.firstName} ${p.lastName}`}
-                </AppText>
-                <AppText variant="caption" color={colors.textSecondary}>
-                  {p.country} • {PLAYER_TYPE_CONFIG[p.playerType]?.shortLabel || 'BAT'}
-                </AppText>
-              </View>
-            </TouchableOpacity>
-          );
-        })}
+          <AppInput
+            placeholder="Search talent catalog..."
+            value={poolSearch}
+            onChangeText={setPoolSearch}
+            leftIcon="search"
+            clearable
+            containerStyle={{ marginBottom: spacing.xs }}
+          />
+        </View>
+
+        {talentPool
+          .filter((p) => {
+            if (!poolSearch.trim()) return true;
+            const q = poolSearch.toLowerCase().trim();
+            return (
+              (p.displayName && p.displayName.toLowerCase().includes(q)) ||
+              (p.firstName && p.firstName.toLowerCase().includes(q)) ||
+              (p.lastName && p.lastName.toLowerCase().includes(q))
+            );
+          })
+          .map((p) => {
+            const isSelected = selectedPlayerIds.includes(p.id);
+            return (
+              <TouchableOpacity
+                key={p.id}
+                onPress={() => {
+                  if (isSelected) {
+                    setSelectedPlayerIds((prev) => prev.filter((id) => id !== p.id));
+                  } else {
+                    setSelectedPlayerIds((prev) => [...prev, p.id]);
+                  }
+                }}
+                style={[styles.playerSelectionRow, isSelected && styles.playerSelectionRowActive]}
+              >
+                <View style={[styles.selectBox, isSelected && styles.selectBoxActive]}>
+                  {isSelected && <AppIcon name="check" size={14} color="#FFFFFF" />}
+                </View>
+                <View style={styles.selectInfo}>
+                  <AppText variant="subtitle2" weight="700" color={colors.textPrimary}>
+                    {p.displayName || `${p.firstName} ${p.lastName}`}
+                  </AppText>
+                  <AppText variant="caption" color={colors.textSecondary}>
+                    {p.country || 'India'} • {PLAYER_TYPE_CONFIG[p.playerType]?.shortLabel || 'BAT'}
+                  </AppText>
+                </View>
+              </TouchableOpacity>
+            );
+          })}
       </AppModal>
 
       {/* 5. Franchise Approval Modal */}
@@ -1145,7 +1415,7 @@ export const SeasonHubScreen: React.FC = () => {
           keyboardType="numeric"
           required
         />
-        <AppText variant="caption" color="#059669" weight="700" style={{ marginTop: -8, marginBottom: 12 }}>
+        <AppText variant="caption" color="#2563EB" weight="700" style={{ marginTop: -8, marginBottom: 12 }}>
           Purse Budget: {formatCurrency(parseFloat(teamApprovedPurse) || 0)}
         </AppText>
 
@@ -1235,7 +1505,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: 7,
     borderRadius: borderRadius.md,
-    gap: 5,
+    gap: 1,
     flexShrink: 0,
   },
   enrollPlayersBtn: {
@@ -1408,7 +1678,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#059669',
+    backgroundColor: '#2563EB',
     paddingVertical: 10,
     borderRadius: borderRadius.md,
     gap: 6,

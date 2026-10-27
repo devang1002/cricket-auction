@@ -27,6 +27,7 @@ import { teamService } from '../../services/api/teamService';
 import { playerService } from '../../services/api/playerService';
 import { auctionService } from '../../services/api/auctionService';
 import { useTheme } from '../../store/ThemeContext';
+import { useDialog } from '../../store/DialogContext';
 import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { borderRadius } from '../../theme/borderRadius';
@@ -45,6 +46,7 @@ interface SeasonExtended extends Season {
 export const SeasonManagementScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const { colors, isDark } = useTheme();
+  const { confirm, showSuccess, showError } = useDialog();
 
   const [seasons, setSeasons] = useState<SeasonExtended[]>([]);
   const [loading, setLoading] = useState(true);
@@ -223,36 +225,33 @@ export const SeasonManagementScreen: React.FC = () => {
   };
 
   const handleDeleteSeason = (season: Season) => {
-    Alert.alert(
-      'Delete Tournament',
-      `Are you sure you want to delete ${season.name}? This will remove all associated teams and registrations.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              const res = await seasonService.deleteSeason(season.id);
-              if (res.success) {
-                Alert.alert('Deleted', 'Tournament season deleted.');
-                loadSeasonsData();
-              } else {
-                Alert.alert('Error', res.message || 'Failed to delete season.');
-              }
-            } catch {
-              Alert.alert('Error', 'Network error deleting season.');
-            }
-          },
-        },
-      ]
-    );
+    confirm({
+      title: 'Delete Tournament',
+      message: `Are you sure you want to delete ${season.name}? This will remove all associated teams and registrations.`,
+      confirmText: 'Delete',
+      cancelText: 'Cancel',
+      type: 'destructive',
+      icon: 'trash-2',
+      onConfirm: async () => {
+        try {
+          const res = await seasonService.deleteSeason(season.id);
+          if (res.success) {
+            showSuccess(`Tournament season "${season.name}" deleted.`, 'Deleted');
+            loadSeasonsData();
+          } else {
+            showError(res.message || 'Failed to delete season.');
+          }
+        } catch {
+          showError('Network error deleting season.');
+        }
+      },
+    });
   };
 
   const getStatusBadge = (st: SeasonStatus) => {
     switch (st) {
       case SeasonStatus.Active:
-        return { label: 'ACTIVE', color: '#059669', bgColor: '#ECFDF5' };
+        return { label: 'ACTIVE', color: '#2563EB', bgColor: '#EFF6FF' };
       case SeasonStatus.Upcoming:
         return { label: 'UPCOMING', color: '#2563EB', bgColor: '#EFF6FF' };
       case SeasonStatus.Completed:
@@ -284,9 +283,9 @@ export const SeasonManagementScreen: React.FC = () => {
       };
     } else if (now >= start && now <= end) {
       return {
-        label: '🟢 REGISTRATION OPEN',
-        color: '#059669',
-        bgColor: '#ECFDF5',
+        label: '🔵 REGISTRATION OPEN',
+        color: '#2563EB',
+        bgColor: '#EFF6FF',
         isOpen: true,
       };
     } else {
@@ -402,7 +401,7 @@ export const SeasonManagementScreen: React.FC = () => {
             <AppText
               variant="caption"
               weight="700"
-              color={statusFilter === 'ACTIVE' ? '#059669' : colors.textSecondary}
+              color={statusFilter === 'ACTIVE' ? '#2563EB' : colors.textSecondary}
             >
               ACTIVE ({activeCount})
             </AppText>
@@ -512,15 +511,28 @@ export const SeasonManagementScreen: React.FC = () => {
                     <AppText variant="caption" color={colors.textMuted} weight="700" style={styles.metricLabel}>
                       DEFAULT PURSE
                     </AppText>
-                    <AppText variant="subtitle1" weight="800" color="#059669">
+                    <AppText variant="subtitle1" weight="800" color="#2563EB">
                       {formatCurrency(item.franchiseDefaultPurse || 1000000000)}
                     </AppText>
                   </View>
 
-                  <View style={styles.metricCard}>
-                    <AppText variant="caption" color={colors.textMuted} weight="700" style={styles.metricLabel}>
-                      FRANCHISES
-                    </AppText>
+                  <TouchableOpacity
+                    style={styles.metricCard}
+                    activeOpacity={0.7}
+                    onPress={() =>
+                      navigation.navigate('SeasonHub', {
+                        seasonId: item.id,
+                        seasonName: item.name,
+                        initialTab: 'franchises',
+                      })
+                    }
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <AppText variant="caption" color={colors.textMuted} weight="700" style={styles.metricLabel}>
+                        FRANCHISES
+                      </AppText>
+                      <AppIcon name="external-link" size={10} color={colors.accent} />
+                    </View>
                     <View style={styles.metricValueWithBadge}>
                       <AppText variant="subtitle1" weight="800" color={colors.textPrimary}>
                         {item.teamsCount || 0} Teams
@@ -533,16 +545,29 @@ export const SeasonManagementScreen: React.FC = () => {
                         </View>
                       )}
                     </View>
-                  </View>
+                  </TouchableOpacity>
 
-                  <View style={styles.metricCard}>
-                    <AppText variant="caption" color={colors.textMuted} weight="700" style={styles.metricLabel}>
-                      AUCTION POOL
-                    </AppText>
+                  <TouchableOpacity
+                    style={styles.metricCard}
+                    activeOpacity={0.7}
+                    onPress={() =>
+                      navigation.navigate('SeasonHub', {
+                        seasonId: item.id,
+                        seasonName: item.name,
+                        initialTab: 'players',
+                      })
+                    }
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <AppText variant="caption" color={colors.textMuted} weight="700" style={styles.metricLabel}>
+                        AUCTION POOL
+                      </AppText>
+                      <AppIcon name="external-link" size={10} color="#2563EB" />
+                    </View>
                     <AppText variant="subtitle1" weight="800" color={colors.textPrimary}>
                       {item.playersCount || 0} Players
                     </AppText>
-                  </View>
+                  </TouchableOpacity>
                 </View>
 
                 {/* Tournament Dates */}
@@ -636,8 +661,8 @@ export const SeasonManagementScreen: React.FC = () => {
                     style={styles.entityChip}
                     activeOpacity={0.7}
                   >
-                    <View style={[styles.entityIconBox, { backgroundColor: '#ECFDF5' }]}>
-                      <AppIcon name="users" size={16} color="#059669" />
+                    <View style={[styles.entityIconBox, { backgroundColor: '#EFF6FF' }]}>
+                      <AppIcon name="users" size={16} color="#2563EB" />
                     </View>
                     <View style={styles.entityInfo}>
                       <AppText variant="caption" color={colors.textMuted} weight="800" style={{ fontSize: 10 }}>
@@ -647,7 +672,7 @@ export const SeasonManagementScreen: React.FC = () => {
                         {item.playersCount || 0} Players
                       </AppText>
                     </View>
-                    <AppIcon name="arrow-right" size={14} color="#059669" />
+                    <AppIcon name="arrow-right" size={14} color="#2563EB" />
                   </TouchableOpacity>
                 </View>
 

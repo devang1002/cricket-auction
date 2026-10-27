@@ -10,6 +10,7 @@ import { ThemeProvider, useTheme } from './src/store/ThemeContext';
 import { AuthProvider } from './src/store/AuthContext';
 import { AuctionProvider } from './src/store/AuctionContext';
 import { RootNavigator } from './src/navigation/RootNavigator';
+import { DialogProvider } from './src/store/DialogContext';
 
 const MainApp: React.FC = () => {
   const { isDark, colors } = useTheme();
@@ -21,7 +22,9 @@ const MainApp: React.FC = () => {
       />
       <AuthProvider>
         <AuctionProvider>
-          <RootNavigator />
+          <DialogProvider>
+            <RootNavigator />
+          </DialogProvider>
         </AuctionProvider>
       </AuthProvider>
     </>

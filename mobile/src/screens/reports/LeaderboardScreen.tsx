@@ -105,7 +105,7 @@ export const LeaderboardScreen: React.FC = () => {
           ? formatCurrency(item.finalPrice)
           : item.value || '₹0',
         badge: item.country ? (item.isOverseas ? 'Overseas' : 'Domestic') : item.badge,
-        badgeColor: item.isOverseas ? '#2563EB' : '#059669',
+        badgeColor: item.isOverseas ? '#2563EB' : '#1D4ED8',
       }));
     }
 
@@ -153,7 +153,7 @@ export const LeaderboardScreen: React.FC = () => {
             : item.subtitle || 'Purse Balance',
           value: typeof remaining === 'number' ? formatCurrency(remaining) : `${remaining}`,
           badge: typeof remaining === 'number' && remaining < 100000000 ? 'Low Purse' : 'Healthy',
-          badgeColor: typeof remaining === 'number' && remaining < 100000000 ? '#DC2626' : '#059669',
+          badgeColor: typeof remaining === 'number' && remaining < 100000000 ? '#DC2626' : '#2563EB',
         };
       });
     }
@@ -227,7 +227,7 @@ export const LeaderboardScreen: React.FC = () => {
               <AppText
                 variant="caption"
                 weight={isSelected ? '900' : '700'}
-                color={isSelected ? '#059669' : '#64748B'}
+                color={isSelected ? '#2563EB' : '#64748B'}
                 style={styles.tabText}
               >
                 {tab.label}
@@ -252,7 +252,7 @@ export const LeaderboardScreen: React.FC = () => {
                 setRefreshing(true);
                 loadLeaderboard();
               }}
-              colors={['#009270', '#D97706']}
+              colors={['#2563EB', '#D97706']}
             />
           }
           renderItem={({ item }) => {
@@ -307,13 +307,13 @@ export const LeaderboardScreen: React.FC = () => {
 
                   {/* Value and Pill Badge */}
                   <View style={styles.valueCol}>
-                    <AppText variant="subtitle1" weight="900" color="#059669">
+                    <AppText variant="subtitle1" weight="900" color="#2563EB">
                       {item.value}
                     </AppText>
                     {item.badge && (
                       <Badge
                         label={item.badge}
-                        color={item.badgeColor || '#059669'}
+                        color={item.badgeColor || '#2563EB'}
                         variant="subtle"
                         size="sm"
                       />
@@ -379,8 +379,8 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   tabItemActive: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#A7F3D0',
+    backgroundColor: '#EFF6FF',
+    borderColor: '#BFDBFE',
   },
   tabText: {
     fontSize: 11,

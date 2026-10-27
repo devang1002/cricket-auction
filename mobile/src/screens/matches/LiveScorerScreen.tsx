@@ -927,8 +927,8 @@ export const LiveScorerScreen: React.FC = () => {
       {/* Status banner toast */}
       {statusMessage && (
         <View style={styles.statusToast}>
-          <AppIcon name="check-circle" size={14} color="#059669" />
-          <AppText variant="caption" weight="700" color="#065F46">
+          <AppIcon name="check-circle" size={14} color="#2563EB" />
+          <AppText variant="caption" weight="700" color="#1D4ED8">
             {statusMessage}
           </AppText>
         </View>
@@ -1148,8 +1148,8 @@ export const LiveScorerScreen: React.FC = () => {
                   ballBg = '#FAF5FF';
                   ballColor = '#7C3AED';
                 } else if (isFour) {
-                  ballBg = '#ECFDF5';
-                  ballColor = '#059669';
+                  ballBg = '#EFF6FF';
+                  ballColor = '#2563EB';
                 } else if (b.extraType) {
                   ballBg = '#FEF3C7';
                   ballColor = '#D97706';
@@ -1224,8 +1224,8 @@ export const LiveScorerScreen: React.FC = () => {
               style={[styles.scoreButton, styles.fourButton]}
               activeOpacity={0.75}
             >
-              <AppText variant="h2" weight="900" color="#059669">4</AppText>
-              <AppText variant="badge" color="#059669">FOUR</AppText>
+              <AppText variant="h2" weight="900" color="#2563EB">4</AppText>
+              <AppText variant="badge" color="#2563EB">FOUR</AppText>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -1670,7 +1670,7 @@ export const LiveScorerScreen: React.FC = () => {
                     <AppText
                       variant="caption"
                       weight="800"
-                      color={nextStrikePosition === 'Incoming' ? '#0F766E' : '#475569'}
+                      color={nextStrikePosition === 'Incoming' ? '#2563EB' : '#475569'}
                     >
                       {dismissedBatterEnd === 'Striker'
                         ? '🏏 Incoming Batter (Takes Strike)'
@@ -1688,7 +1688,7 @@ export const LiveScorerScreen: React.FC = () => {
                     <AppText
                       variant="caption"
                       weight="800"
-                      color={nextStrikePosition === 'NonStriker' ? '#0F766E' : '#475569'}
+                      color={nextStrikePosition === 'NonStriker' ? '#2563EB' : '#475569'}
                     >
                       {dismissedBatterEnd === 'Striker'
                         ? `🔄 Partner (${liveState?.nonStriker?.playerName || 'Partner'})`
@@ -1766,10 +1766,10 @@ export const LiveScorerScreen: React.FC = () => {
                       setPlayerSearchQuery('');
                       handleChangeBowler(item.id);
                     }}
-                    style={[styles.modalPlayerItem, isCurrent && { backgroundColor: '#F0FDF4' }]}
+                    style={[styles.modalPlayerItem, isCurrent && { backgroundColor: '#EFF6FF' }]}
                   >
                     <View>
-                      <AppText variant="body2" weight="800" color={isCurrent ? '#16A34A' : '#0F172A'}>
+                      <AppText variant="body2" weight="800" color={isCurrent ? '#2563EB' : '#0F172A'}>
                         {item.fullName || item.displayName} {isCurrent ? '⚡ (Current)' : ''}
                       </AppText>
                       <AppText variant="caption" color="#64748B">
@@ -1778,7 +1778,7 @@ export const LiveScorerScreen: React.FC = () => {
                     </View>
                     <View style={{ alignItems: 'flex-end' }}>
                       {prevBowling && (
-                        <AppText variant="caption" weight="700" color="#0F766E">
+                        <AppText variant="caption" weight="700" color="#2563EB">
                           {prevBowling.wickets}-{prevBowling.runsConceded} ({prevBowling.overs} ov)
                         </AppText>
                       )}
@@ -1877,7 +1877,7 @@ export const LiveScorerScreen: React.FC = () => {
                         <AppText
                           variant="caption"
                           weight="700"
-                          color={status.isOut ? '#DC2626' : status.disabled ? '#2563EB' : '#16A34A'}
+                          color={status.isOut ? '#DC2626' : status.disabled ? '#64748B' : '#2563EB'}
                           style={{ fontSize: 10 }}
                         >
                           {status.label}
@@ -1977,8 +1977,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#ECFDF5',
-    borderColor: '#A7F3D0',
+    backgroundColor: '#EFF6FF',
+    borderColor: '#BFDBFE',
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -2090,8 +2090,8 @@ const styles = StyleSheet.create({
   },
   targetBanner: {
     marginTop: spacing.xs,
-    backgroundColor: '#ECFDF5',
-    borderColor: '#A7F3D0',
+    backgroundColor: '#EFF6FF',
+    borderColor: '#BFDBFE',
     borderWidth: 1,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -2244,8 +2244,8 @@ const styles = StyleSheet.create({
     borderColor: '#BFDBFE',
   },
   fourButton: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#A7F3D0',
+    backgroundColor: '#EFF6FF',
+    borderColor: '#BFDBFE',
   },
   sixButton: {
     backgroundColor: '#FAF5FF',
@@ -2387,8 +2387,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFC',
   },
   modalTabBtnActive: {
-    backgroundColor: '#0F766E',
-    borderColor: '#0F766E',
+    backgroundColor: '#2563EB',
+    borderColor: '#2563EB',
   },
   strikeSelectorRow: {
     flexDirection: 'row',
@@ -2408,8 +2408,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8FAFC',
   },
   strikeOptionPillActive: {
-    backgroundColor: '#CCFBF1',
-    borderColor: '#0D9488',
+    backgroundColor: '#EFF6FF',
+    borderColor: '#2563EB',
   },
   statusBadge: {
     paddingHorizontal: 7,
@@ -2426,8 +2426,8 @@ const styles = StyleSheet.create({
     borderColor: '#BFDBFE',
   },
   statusBadgeAvailable: {
-    backgroundColor: '#F0FDF4',
-    borderColor: '#BBF7D0',
+    backgroundColor: '#EFF6FF',
+    borderColor: '#BFDBFE',
   },
 });
 

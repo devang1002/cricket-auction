@@ -63,6 +63,37 @@ export const heroesService = {
     }
   },
 
+  async createTournament(data: {
+    tournamentName: string;
+    shortName: string;
+    tournamentType?: string;
+    format?: string;
+    season?: string;
+    description?: string;
+    startDate: string;
+    endDate: string;
+    teamIds?: number[];
+  }) {
+    try {
+      const res = await apiClient.post<Tournament>('/tournaments', data);
+      if (res.success && res.data) {
+        return wrapResponse(true, res.data, 'Tournament created successfully');
+      }
+      return wrapResponse(false, null as any, res.message || 'Failed to create tournament');
+    } catch (err: any) {
+      return wrapResponse(false, null as any, err?.message || 'Error creating tournament');
+    }
+  },
+
+  async deleteTournament(id: number) {
+    try {
+      const res = await apiClient.delete<any>(`/tournaments/${id}`);
+      return res;
+    } catch (err: any) {
+      return { success: false, message: err?.message || 'Error deleting tournament' };
+    }
+  },
+
   async getPointsTable(tournamentId: number) {
     try {
       const res = await apiClient.get<PointsTableItem[]>(`/tournaments/${tournamentId}/points-table`);

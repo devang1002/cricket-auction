@@ -18,6 +18,7 @@ export type MainTabParamList = {
 };
 
 export type RootStackParamList = {
+  Splash: undefined;
   Auth: NavigatorScreenParams<AuthStackParamList>;
   MainTabs: NavigatorScreenParams<MainTabParamList>;
   LiveAuctionArena: { auctionId: number; title?: string };
@@ -32,7 +33,6 @@ export type RootStackParamList = {
   RegisterFranchise: { seasonId?: number } | undefined;
   NotificationCenter: undefined;
   Profile: undefined;
-  Settings: undefined;
   HelpSupport: undefined;
   RulesGuide: undefined;
   // Administration Operations Suite

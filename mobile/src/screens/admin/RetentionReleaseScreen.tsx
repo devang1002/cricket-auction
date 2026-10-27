@@ -1,10 +1,14 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   StyleSheet,
   FlatList,
   TouchableOpacity,
   Alert,
+  ScrollView,
+  Image,
+  RefreshControl,
+  StatusBar,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import {
@@ -25,12 +29,13 @@ import { seasonService } from '../../services/api/seasonService';
 import { teamService } from '../../services/api/teamService';
 import { playerService } from '../../services/api/playerService';
 import { useTheme } from '../../store/ThemeContext';
-import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { borderRadius } from '../../theme/borderRadius';
-import { Season, Team, TeamSquadMember } from '../../types';
+import { Season, Team, TeamSquadMember, PlayerType } from '../../types';
 import { formatCurrency } from '../../utils/currencyFormatter';
 import { PLAYER_TYPE_CONFIG } from '../../constants/cricketConstants';
+
+type SquadFilter = 'ALL' | 'RETAINED' | 'ROSTER';
 
 export const RetentionReleaseScreen: React.FC = () => {
   const navigation = useNavigation<any>();
@@ -44,6 +49,9 @@ export const RetentionReleaseScreen: React.FC = () => {
   const [selectedTeamId, setSelectedTeamId] = useState<number>(1);
   const [squad, setSquad] = useState<TeamSquadMember[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [squadFilter, setSquadFilter] = useState<SquadFilter>('ALL');
 
   // Retain Modal
   const [retainModalVisible, setRetainModalVisible] = useState(false);
@@ -93,11 +101,14 @@ export const RetentionReleaseScreen: React.FC = () => {
       const squadRes = await teamService.getTeamSquad(selectedTeamId);
       if (squadRes.success && squadRes.data) {
         setSquad(squadRes.data);
+      } else {
+        setSquad([]);
       }
     } catch {
-      // Fallback
+      setSquad([]);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, [selectedTeamId]);
 
@@ -113,7 +124,27 @@ export const RetentionReleaseScreen: React.FC = () => {
     loadSquad();
   }, [loadSquad]);
 
-  const selectedTeam = teams.find((t) => t.id === selectedTeamId);
+  const selectedTeam = useMemo(
+    () => teams.find((t) => t.id === selectedTeamId) || teams[0] || null,
+    [teams, selectedTeamId]
+  );
+
+  const retainedCount = useMemo(() => squad.filter((s) => s.isRetained).length, [squad]);
+  const totalRosterCount = squad.length;
+
+  const filteredSquad = useMemo(() => {
+    return squad.filter((m) => {
+      const matchFilter =
+        squadFilter === 'ALL' ||
+        (squadFilter === 'RETAINED' && m.isRetained) ||
+        (squadFilter === 'ROSTER' && !m.isRetained);
+      const matchSearch =
+        !searchQuery ||
+        m.playerName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        m.country?.toLowerCase().includes(searchQuery.toLowerCase());
+      return matchFilter && matchSearch;
+    });
+  }, [squad, squadFilter, searchQuery]);
 
   const handleOpenRetain = (member: TeamSquadMember) => {
     setTargetMember(member);
@@ -185,6 +216,8 @@ export const RetentionReleaseScreen: React.FC = () => {
 
   return (
     <ScreenContainer scrollable={false} padding={0} backgroundColor={colors.background}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+
       <AppHeader
         title="Retentions & Releases"
         subtitle="Manage pre-auction franchise player retention contracts"
@@ -195,8 +228,8 @@ export const RetentionReleaseScreen: React.FC = () => {
         }
       />
 
-      {/* Selectors Bar */}
-      <View style={styles.selectorsBar}>
+      {/* Top Selectors Bar */}
+      <View style={[styles.selectorsBar, { backgroundColor: colors.surface, borderBottomColor: colors.borderLight }]}>
         {seasons.length > 0 && (
           <View style={styles.dropdownWrap}>
             <AppDropdown
@@ -209,92 +242,200 @@ export const RetentionReleaseScreen: React.FC = () => {
           </View>
         )}
 
+        {/* Horizontal Team Pill Selector */}
         {teams.length > 0 && (
-          <View style={styles.dropdownWrap}>
-            <AppDropdown
-              label="Franchise Team"
-              options={teams.map((t) => ({ label: `${t.teamName} (${t.shortCode})`, value: t.id }))}
-              selectedValue={selectedTeamId}
-              onSelect={(v) => setSelectedTeamId(v as number)}
-              required
-            />
+          <View style={styles.teamCarouselWrap}>
+            <AppText variant="caption" weight="800" color={colors.textSecondary} style={styles.teamSelectLabel}>
+              SELECT FRANCHISE TEAM
+            </AppText>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.teamPillsRow}>
+              {teams.map((t) => {
+                const isSelected = t.id === selectedTeamId;
+                return (
+                  <TouchableOpacity
+                    key={t.id}
+                    onPress={() => setSelectedTeamId(t.id)}
+                    style={[
+                      styles.teamPill,
+                      {
+                        backgroundColor: isSelected ? '#2563EB' : colors.backgroundSecondary,
+                        borderColor: isSelected ? '#2563EB' : colors.borderLight,
+                      },
+                    ]}
+                  >
+                    <AppText
+                      variant="caption"
+                      weight={isSelected ? '800' : '600'}
+                      color={isSelected ? colors.white : colors.textPrimary}
+                    >
+                      {t.shortCode || t.teamName}
+                    </AppText>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
           </View>
         )}
       </View>
 
-      {/* Team Purse Card */}
+      {/* Franchise Purse & Overview Hero Card */}
       {selectedTeam && (
         <View style={styles.purseContainer}>
-          <AppCard variant="filled" padding={spacing.md} style={styles.purseCard}>
+          <AppCard variant="elevated" padding={spacing.md} style={styles.purseHeroCard}>
             <View style={styles.purseRow}>
               <View>
-                <AppText variant="caption" color={colors.textSecondary}>
-                  FRANCHISE PURSE REMAINING
+                <AppText variant="caption" weight="700" color={colors.textSecondary}>
+                  {selectedTeam.teamName.toUpperCase()}
                 </AppText>
-                <AppText variant="h3" color={colors.successDark} weight="800">
+                <AppText variant="h2" color={colors.successDark} weight="800">
                   {formatCurrency(selectedTeam.currentPurse)}
+                </AppText>
+                <AppText variant="caption" color={colors.textSecondary}>
+                  Available Purse for Bidding
                 </AppText>
               </View>
 
-              <Badge
-                label={`${squad.filter((s) => s.isRetained).length} Retained`}
-                color={colors.goldDark}
-                bgColor={colors.goldLight}
-                size="md"
-              />
+              <View style={styles.statsPillGroup}>
+                <View style={[styles.statBadgeItem, { backgroundColor: colors.goldLight, borderColor: colors.goldDark }]}>
+                  <AppText variant="caption" weight="800" color={colors.goldDark}>
+                    {retainedCount} Retained
+                  </AppText>
+                </View>
+
+                <View style={[styles.statBadgeItem, { backgroundColor: colors.backgroundSecondary, borderColor: colors.borderLight }]}>
+                  <AppText variant="caption" weight="800" color={colors.textPrimary}>
+                    {totalRosterCount} Squad Size
+                  </AppText>
+                </View>
+              </View>
             </View>
           </AppCard>
         </View>
       )}
 
+      {/* Filter and Search Bar */}
+      <View style={[styles.filterBar, { backgroundColor: colors.surface, borderBottomColor: colors.borderLight }]}>
+        <AppInput
+          placeholder="Search squad player name or country..."
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          leftIcon="search"
+          clearButtonMode="while-editing"
+          containerStyle={styles.searchInput}
+        />
+
+        <View style={styles.squadFilterRow}>
+          {(['ALL', 'RETAINED', 'ROSTER'] as SquadFilter[]).map((f) => {
+            const isFilterActive = squadFilter === f;
+            const label = f === 'ALL' ? `All (${squad.length})` : f === 'RETAINED' ? `Retained (${retainedCount})` : `Auction Pool (${squad.length - retainedCount})`;
+            return (
+              <TouchableOpacity
+                key={f}
+                onPress={() => setSquadFilter(f)}
+                style={[
+                  styles.filterPill,
+                  {
+                    backgroundColor: isFilterActive ? '#2563EB' : colors.backgroundSecondary,
+                    borderColor: isFilterActive ? '#2563EB' : colors.borderLight,
+                  },
+                ]}
+              >
+                <AppText
+                  variant="caption"
+                  weight={isFilterActive ? '800' : '600'}
+                  color={isFilterActive ? colors.white : colors.textSecondary}
+                >
+                  {label}
+                </AppText>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </View>
+
+      {/* Squad Members List */}
       {loading ? (
         <AppLoader message="Loading squad roster..." />
       ) : (
         <FlatList
-          data={squad}
+          data={filteredSquad}
           keyExtractor={(item) => item.id.toString()}
           contentContainerStyle={[styles.listPadding, { paddingBottom: 60 }]}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => {
+                setRefreshing(true);
+                loadSquad();
+              }}
+            />
+          }
           renderItem={({ item }) => {
-            const roleConfig = PLAYER_TYPE_CONFIG[item.playerType] || PLAYER_TYPE_CONFIG[1];
+            const roleConfig = PLAYER_TYPE_CONFIG[item.playerType as PlayerType] || PLAYER_TYPE_CONFIG[1];
+            const avatarUri = item.playerImage;
 
             return (
-              <AppCard variant="outlined" padding={spacing.md} style={styles.card}>
+              <AppCard variant="elevated" padding={spacing.md} style={styles.memberCard}>
                 <View style={styles.memberRow}>
+                  {/* Player Avatar */}
+                  {avatarUri ? (
+                    <Image source={{ uri: avatarUri }} style={styles.playerAvatar} />
+                  ) : (
+                    <View style={[styles.playerAvatarPlaceholder, { backgroundColor: roleConfig.color || '#2563EB' }]}>
+                      <AppText variant="subtitle2" weight="800" color={colors.white}>
+                        {item.playerName ? item.playerName.charAt(0).toUpperCase() : 'P'}
+                      </AppText>
+                    </View>
+                  )}
+
+                  {/* Player Information */}
                   <View style={styles.memberInfo}>
                     <View style={styles.nameLine}>
-                      <AppText variant="subtitle1" weight="800" color={colors.textPrimary}>
+                      <AppText variant="subtitle1" weight="800" color={colors.textPrimary} numberOfLines={1}>
                         {item.playerName}
                       </AppText>
-                      <Badge label={roleConfig.label} color={roleConfig.color} size="sm" />
-                      {item.isRetained && (
-                        <Badge label="RETAINED" color={colors.goldDark} bgColor={colors.goldLight} size="sm" />
+                      {item.isOverseas && (
+                        <Badge label="OS" color={colors.goldDark} bgColor={colors.goldLight} size="sm" />
                       )}
                     </View>
 
-                    <AppText variant="caption" color={colors.textSecondary}>
+                    <View style={styles.metaRow}>
+                      <Badge label={roleConfig.label} color={roleConfig.color} size="sm" />
+                      <AppText variant="caption" color={colors.textSecondary}>
+                        • {item.country || 'India'}
+                      </AppText>
+                    </View>
+
+                    <AppText variant="caption" weight="700" color={colors.successDark} style={styles.priceText}>
                       Contract Value: {formatCurrency(item.boughtPrice)}
                     </AppText>
                   </View>
 
+                  {/* Retain / Release Action */}
                   <View style={styles.actionsCol}>
-                    {!item.isRetained ? (
-                      <AppButton
-                        title="Retain"
-                        variant="gold"
-                        size="sm"
-                        onPress={() => handleOpenRetain(item)}
-                        leftIcon="shield"
-                        fullWidth={false}
-                      />
+                    {item.isRetained ? (
+                      <View style={styles.retainedActionCluster}>
+                        <Badge label="RETAINED" color={colors.goldDark} bgColor={colors.goldLight} size="sm" />
+                        <TouchableOpacity
+                          style={[styles.releaseBtn, { borderColor: colors.danger }]}
+                          onPress={() => handleReleasePlayer(item)}
+                        >
+                          <AppIcon name="log-out" size={13} color={colors.danger} />
+                          <AppText variant="caption" weight="800" color={colors.danger}>
+                            Release
+                          </AppText>
+                        </TouchableOpacity>
+                      </View>
                     ) : (
-                      <AppButton
-                        title="Release"
-                        variant="danger"
-                        size="sm"
-                        onPress={() => handleReleasePlayer(item)}
-                        leftIcon="log-out"
-                        fullWidth={false}
-                      />
+                      <TouchableOpacity
+                        style={[styles.retainBtn, { backgroundColor: '#2563EB' }]}
+                        onPress={() => handleOpenRetain(item)}
+                      >
+                        <AppIcon name="shield" size={14} color={colors.white} />
+                        <AppText variant="caption" weight="800" color={colors.white}>
+                          Retain
+                        </AppText>
+                      </TouchableOpacity>
                     )}
                   </View>
                 </View>
@@ -305,7 +446,7 @@ export const RetentionReleaseScreen: React.FC = () => {
             <EmptyState
               icon="users"
               title="No Squad Members Found"
-              description="No registered squad members found for this franchise."
+              description="No registered squad members found for this franchise in the current season."
             />
           }
         />
@@ -338,7 +479,7 @@ export const RetentionReleaseScreen: React.FC = () => {
         }
       >
         <AppText variant="body2" color={colors.textSecondary} style={styles.retainDesc}>
-          Retaining this player will deduct the retention contract fee directly from the team's initial purse budget before the auction draft commences.
+          Retaining this player locks their contract for the upcoming tournament and deducts the fee directly from the team's initial purse before the auction starts.
         </AppText>
 
         <AppInput
@@ -356,37 +497,96 @@ export const RetentionReleaseScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   selectorsBar: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    backgroundColor: colors.surface,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: colors.borderLight,
   },
   dropdownWrap: {
     marginBottom: spacing.xs,
   },
+  teamCarouselWrap: {
+    marginTop: 2,
+  },
+  teamSelectLabel: {
+    marginBottom: 6,
+    fontSize: 10,
+    letterSpacing: 0.5,
+  },
+  teamPillsRow: {
+    gap: spacing.xs,
+  },
+  teamPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: borderRadius.round,
+    borderWidth: 1,
+  },
   purseContainer: {
-    paddingHorizontal: spacing.lg,
+    paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
   },
-  purseCard: {
-    borderRadius: borderRadius.md,
+  purseHeroCard: {
+    borderRadius: borderRadius.lg,
   },
   purseRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  listPadding: {
-    padding: spacing.lg,
+  statsPillGroup: {
+    alignItems: 'flex-end',
+    gap: 6,
   },
-  card: {
+  statBadgeItem: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: borderRadius.sm,
+    borderWidth: 1,
+  },
+  filterBar: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.xs,
+    borderBottomWidth: 1,
+  },
+  searchInput: {
     marginBottom: spacing.xs,
+  },
+  squadFilterRow: {
+    flexDirection: 'row',
+    gap: spacing.xs,
+    paddingBottom: 4,
+  },
+  filterPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: borderRadius.round,
+    borderWidth: 1,
+  },
+  listPadding: {
+    padding: spacing.md,
+  },
+  memberCard: {
+    marginBottom: spacing.xs,
+    borderRadius: borderRadius.md,
   },
   memberRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  playerAvatar: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+  },
+  playerAvatarPlaceholder: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   memberInfo: {
     flex: 1,
@@ -394,11 +594,47 @@ const styles = StyleSheet.create({
   nameLine: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
+    gap: 6,
     marginBottom: 2,
   },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 2,
+  },
+  priceText: {
+    marginTop: 4,
+  },
   actionsCol: {
-    marginLeft: spacing.sm,
+    marginLeft: spacing.xs,
+  },
+  retainBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: borderRadius.sm,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.15,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  retainedActionCluster: {
+    alignItems: 'flex-end',
+    gap: 6,
+  },
+  releaseBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: borderRadius.sm,
+    borderWidth: 1,
+    backgroundColor: '#FEF2F2',
   },
   modalFooter: {
     flexDirection: 'row',

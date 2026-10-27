@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { View, StyleSheet, FlatList, Image } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import {
   AppText,
   AppCard,
@@ -25,7 +25,7 @@ export const TeamsDirectoryScreen: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  const loadTeams = async () => {
+  const loadTeams = useCallback(async () => {
     try {
       const res = await teamService.getTeams();
       if (res.success && res.data) {
@@ -38,11 +38,13 @@ export const TeamsDirectoryScreen: React.FC = () => {
       setLoading(false);
       setRefreshing(false);
     }
-  };
-
-  useEffect(() => {
-    loadTeams();
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadTeams();
+    }, [loadTeams])
+  );
 
   const safeTeams = Array.isArray(teams) ? teams : [];
   const filteredTeams = safeTeams.filter(

@@ -304,7 +304,7 @@ export const ScheduleMatchScreen: React.FC = () => {
               </AppText>
               {tossWinnerTarget === 'team1' && (
                 <View style={styles.tossBadgePill}>
-                  <AppText variant="badge" color="#059669">TOSS WINNER</AppText>
+                  <AppText variant="badge" color="#2563EB">TOSS WINNER</AppText>
                 </View>
               )}
             </TouchableOpacity>
@@ -332,7 +332,7 @@ export const ScheduleMatchScreen: React.FC = () => {
               </AppText>
               {tossWinnerTarget === 'team2' && (
                 <View style={styles.tossBadgePill}>
-                  <AppText variant="badge" color="#059669">TOSS WINNER</AppText>
+                  <AppText variant="badge" color="#2563EB">TOSS WINNER</AppText>
                 </View>
               )}
             </TouchableOpacity>
@@ -697,8 +697,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tossBadgePill: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#A7F3D0',
+    backgroundColor: '#EFF6FF',
+    borderColor: '#BFDBFE',
     borderWidth: 1,
     borderRadius: borderRadius.pill,
     paddingHorizontal: 6,

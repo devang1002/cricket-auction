@@ -11,7 +11,7 @@ import {
   StatusBar,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import {
   AppText,
   AppCard,
@@ -21,6 +21,7 @@ import {
   AppLogo,
 } from '../../components';
 import { useAuth } from '../../store/AuthContext';
+import { useDialog } from '../../store/DialogContext';
 import { useTheme } from '../../store/ThemeContext';
 import { seasonService } from '../../services/api/seasonService';
 import { auctionService } from '../../services/api/auctionService';
@@ -62,51 +63,52 @@ const TEAM_CREST_COLORS: Record<string, string> = {
   WAR: '#2563EB',
   IND: '#1D4ED8',
   AUS: '#EAB308',
-  DEV: '#10B981',
-  DEVU: '#10B981',
+  DEV: '#2563EB',
+  DEVU: '#2563EB',
   P_01: '#3B82F6',
   Y_11: '#8B5CF6',
 };
 
-// Premium Clean Light Sports Palette
+// Premium Minimalist Navy & Cyber Royal Blue Palette (Midnight Navy #0F172A, Cyber Blue #2563EB, Crisp White #FFFFFF)
 const LIGHT = {
   bg: '#F8FAFC',
   cardBg: '#FFFFFF',
   cardElevated: '#FFFFFF',
   cardMuted: '#F1F5F9',
   border: '#E2E8F0',
-  borderLight: '#F1F5F9',
-  borderGlow: 'rgba(16, 185, 129, 0.4)',
-  borderGold: 'rgba(217, 119, 6, 0.35)',
-  green: '#10B981',
-  greenDark: '#059669',
-  greenMuted: '#ECFDF5',
-  greenBorder: '#A7F3D0',
-  gold: '#D97706',
-  goldLight: '#F59E0B',
-  goldMuted: '#FFFBEB',
-  goldBorder: '#FDE68A',
+  borderLight: '#F8FAFC',
+  borderGlow: 'rgba(37, 99, 235, 0.25)',
+  borderGold: 'rgba(37, 99, 235, 0.25)',
+  green: '#2563EB',
+  greenDark: '#1D4ED8',
+  greenMuted: '#EFF6FF',
+  greenBorder: '#BFDBFE',
+  gold: '#2563EB',
+  goldLight: '#EFF6FF',
+  goldMuted: '#EFF6FF',
+  goldBorder: '#BFDBFE',
   blue: '#2563EB',
-  blueDark: '#1D4ED8',
-  blueMuted: '#EFF6FF',
-  blueBorder: '#BFDBFE',
-  purple: '#7C3AED',
-  purpleMuted: '#F5F3FF',
-  purpleBorder: '#DDD6FE',
-  orange: '#EA580C',
-  orangeMuted: '#FFF7ED',
+  blueDark: '#020617',
+  blueMuted: '#F1F5F9',
+  blueBorder: '#CBD5E1',
+  purple: '#1E293B',
+  purpleMuted: '#F1F5F9',
+  purpleBorder: '#E2E8F0',
+  orange: '#0F172A',
+  orangeMuted: '#F1F5F9',
   red: '#EF4444',
   redDark: '#DC2626',
   redMuted: '#FEF2F2',
   textPrimary: '#0F172A',
-  textSecondary: '#475569',
+  textSecondary: '#64748B',
   textMuted: '#94A3B8',
 };
 
 export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
-  const { user, isAdmin, isAuctioneer } = useAuth();
+  const { user, isAdmin, isAuctioneer, logout } = useAuth();
+  const { confirm, showSuccess } = useDialog();
   const { colors } = useTheme();
 
   // State: Core Ecosystem
@@ -160,17 +162,20 @@ export const HomeScreen: React.FC = () => {
         }
       }
 
-      let defaultAuctionId = 1;
+      let defaultAuctionId = 9;
       if (auctionRes.success && auctionRes.data) {
         const auctionsList: Auction[] = Array.isArray(auctionRes.data)
           ? auctionRes.data
           : (auctionRes.data as any)?.data || (auctionRes.data as any)?.items || [];
         setAuctions(auctionsList);
         if (auctionsList.length > 0) {
-          const liveOrScheduled =
-            auctionsList.find((a: Auction) => a.status === AuctionStatus.Live) || auctionsList[0];
-          defaultAuctionId = liveOrScheduled.id;
-          setSelectedAuctionId(liveOrScheduled.id);
+          const liveOrActive =
+            auctionsList.find((a: Auction) => (a.status as any) === 6 || (a.status as any) === 'Live' || a.status === AuctionStatus.Live) ||
+            auctionsList.find((a: Auction) => a.id === 9) ||
+            auctionsList.find((a: Auction) => a.id === 8) ||
+            auctionsList[0];
+          defaultAuctionId = liveOrActive.id;
+          setSelectedAuctionId(liveOrActive.id);
         }
       }
 
@@ -236,7 +241,7 @@ export const HomeScreen: React.FC = () => {
           if (lRes.success && lRes.data) {
             setLiveMatchState(lRes.data);
           }
-        }).catch(() => {});
+        }).catch(() => { });
       }
 
       // 5. Live Auction State & Sold Deals
@@ -261,9 +266,11 @@ export const HomeScreen: React.FC = () => {
     }
   }, [selectedSeason, activeMatchIndex]);
 
-  useEffect(() => {
-    loadDashboardData();
-  }, [loadDashboardData]);
+  useFocusEffect(
+    useCallback(() => {
+      loadDashboardData();
+    }, [loadDashboardData])
+  );
 
   // When activeMatch changes, refresh liveState
   useEffect(() => {
@@ -273,7 +280,7 @@ export const HomeScreen: React.FC = () => {
         if (lRes.success && lRes.data) {
           setLiveMatchState(lRes.data);
         }
-      }).catch(() => {});
+      }).catch(() => { });
     }
   }, [activeMatchIndex, matches]);
 
@@ -437,44 +444,56 @@ export const HomeScreen: React.FC = () => {
                 <AppText variant="h3" weight="900" color={LIGHT.textPrimary} style={styles.brandTitle}>
                   Cricket<AppText variant="h3" weight="900" color={LIGHT.gold}>Hub</AppText>
                 </AppText>
-                <View style={styles.livePulseTag}>
-                  <View style={styles.livePulseDot} />
-                  <AppText variant="caption" weight="900" color={LIGHT.greenDark} style={styles.livePulseText}>
-                    PRO
-                  </AppText>
-                </View>
               </View>
-              <AppText variant="caption" weight="600" color={LIGHT.textSecondary} style={styles.welcomeText}>
-                Welcome back, <AppText weight="800" color={LIGHT.textPrimary}>{user?.fullName?.split(' ')[0] || user?.username || 'Admin'}</AppText>
-              </AppText>
             </View>
           </View>
 
           {/* Quick Action Icons */}
           <View style={styles.headerActionsRight}>
-            {/* Notification Bell */}
-            <TouchableOpacity
-              onPress={() => navigation.navigate('NotificationCenter')}
-              style={styles.headerCircleBtn}
-              activeOpacity={0.7}
-            >
-              <AppIcon name="bell" size={18} color={LIGHT.textPrimary} />
-              <View style={styles.headerBellBadge} />
-            </TouchableOpacity>
-
-            {/* Profile Avatar Button */}
-            <TouchableOpacity
-              onPress={() => navigation.navigate('ProfileTab')}
-              style={styles.headerAvatarBtn}
-              activeOpacity={0.75}
-            >
-              <View style={styles.headerAvatarCircle}>
-                <AppText variant="caption" weight="900" color={LIGHT.blueDark} style={styles.headerAvatarInitial}>
-                  {(user?.fullName?.charAt(0) || user?.username?.charAt(0) || 'U').toUpperCase()}
+            {!user ? (
+              <TouchableOpacity
+                onPress={() => navigation.navigate('Auth')}
+                style={{
+                  backgroundColor: '#0F172A',
+                  paddingHorizontal: 12,
+                  paddingVertical: 6,
+                  borderRadius: 16,
+                }}
+                activeOpacity={0.8}
+              >
+                <AppText variant="caption" weight="800" color="#FFFFFF">
+                  Sign In
                 </AppText>
-              </View>
-              {isAdmin && <View style={styles.headerAdminCrownDot} />}
-            </TouchableOpacity>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                onPress={() => {
+                  confirm({
+                    title: 'Sign Out',
+                    message: 'Are you sure you want to log out of your account?',
+                    confirmText: 'Log Out',
+                    cancelText: 'Cancel',
+                    type: 'destructive',
+                    icon: 'log-out',
+                    onConfirm: async () => {
+                      await logout();
+                      showSuccess('You have been logged out.', 'Logged Out');
+                      navigation.reset({
+                        index: 0,
+                        routes: [{ name: 'MainTabs' }],
+                      });
+                    },
+                  });
+                }}
+                style={styles.headerLogoutBtn}
+                activeOpacity={0.8}
+              >
+                <AppIcon name="log-out" size={14} color="#EF4444" style={{ marginRight: 4 }} />
+                <AppText variant="caption" weight="800" color="#EF4444">
+                  Logout
+                </AppText>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
 
@@ -607,16 +626,16 @@ export const HomeScreen: React.FC = () => {
                     {liveMatchState?.battingTeamId === activeMatch.team1Id
                       ? `${liveMatchState.totalRuns}/${liveMatchState.wickets}`
                       : activeMatch.team1Score !== undefined
-                      ? `${activeMatch.team1Score}/${activeMatch.team1Wickets ?? 0}`
-                      : '-'}
+                        ? `${activeMatch.team1Score}/${activeMatch.team1Wickets ?? 0}`
+                        : '-'}
                     <AppText variant="caption" weight="600" color={LIGHT.textSecondary} style={{ fontSize: 11 }}>
                       {' '}
                       (
                       {liveMatchState?.battingTeamId === activeMatch.team1Id
                         ? liveMatchState.overs
                         : activeMatch.team1Overs !== undefined
-                        ? activeMatch.team1Overs
-                        : '0'}
+                          ? activeMatch.team1Overs
+                          : '0'}
                       ov)
                     </AppText>
                   </AppText>
@@ -640,16 +659,16 @@ export const HomeScreen: React.FC = () => {
                     {liveMatchState?.battingTeamId === activeMatch.team2Id
                       ? `${liveMatchState.totalRuns}/${liveMatchState.wickets}`
                       : activeMatch.team2Score !== undefined
-                      ? `${activeMatch.team2Score}/${activeMatch.team2Wickets ?? 0}`
-                      : '-'}
+                        ? `${activeMatch.team2Score}/${activeMatch.team2Wickets ?? 0}`
+                        : '-'}
                     <AppText variant="caption" weight="600" color={LIGHT.textSecondary} style={{ fontSize: 11 }}>
                       {' '}
                       (
                       {liveMatchState?.battingTeamId === activeMatch.team2Id
                         ? liveMatchState.overs
                         : activeMatch.team2Overs !== undefined
-                        ? activeMatch.team2Overs
-                        : '0'}
+                          ? activeMatch.team2Overs
+                          : '0'}
                       ov)
                     </AppText>
                   </AppText>
@@ -956,15 +975,15 @@ export const HomeScreen: React.FC = () => {
                 isAuctionLive
                   ? 'LIVE NOW'
                   : currentAuction?.status === AuctionStatus.Completed
-                  ? 'COMPLETED'
-                  : 'SCHEDULED'
+                    ? 'COMPLETED'
+                    : 'SCHEDULED'
               }
               color={
                 isAuctionLive
                   ? LIGHT.red
                   : currentAuction?.status === AuctionStatus.Completed
-                  ? LIGHT.blue
-                  : LIGHT.gold
+                    ? LIGHT.blue
+                    : LIGHT.gold
               }
               variant="subtle"
               size="sm"
@@ -1462,6 +1481,28 @@ export const HomeScreen: React.FC = () => {
                 </TouchableOpacity>
               ))}
             </ScrollView>
+
+            <TouchableOpacity
+              style={{
+                marginTop: 14,
+                paddingVertical: 12,
+                borderRadius: 12,
+                backgroundColor: LIGHT.blue,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+              }}
+              onPress={() => {
+                setShowSeasonSelector(false);
+                navigation.navigate('SeasonManagement');
+              }}
+            >
+              <AppIcon name="plus" size={16} color="#FFFFFF" />
+              <AppText variant="caption" weight="800" color="#FFFFFF">
+                Create & Manage Seasons
+              </AppText>
+            </TouchableOpacity>
           </View>
         </View>
       </Modal>
@@ -1632,6 +1673,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+  },
+  headerLogoutBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
   },
   headerCircleBtn: {
     width: 38,

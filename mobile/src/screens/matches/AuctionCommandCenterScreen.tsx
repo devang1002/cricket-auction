@@ -182,7 +182,7 @@ export const AuctionCommandCenterScreen: React.FC = () => {
           <AppButton
             title="SCHEDULE MATCHES IN CRICKETHEROES ↗"
             variant="gold"
-            gradientColors={['#10B981', '#059669', '#0284C7', '#1D4ED8']}
+            gradientColors={['#2563EB', '#1D4ED8', '#1E40AF', '#0F172A']}
             size="lg"
             leftIcon="zap"
             onPress={() =>
@@ -272,11 +272,11 @@ export const AuctionCommandCenterScreen: React.FC = () => {
           {/* Launch Match Scorer Button */}
           <TouchableOpacity
             onPress={handleLaunchMatchScorer}
-            style={[styles.launchScorerBtn, { borderColor: '#059669', backgroundColor: '#ECFDF5' }]}
+            style={[styles.launchScorerBtn, { borderColor: '#2563EB', backgroundColor: '#EFF6FF' }]}
             activeOpacity={0.8}
           >
-            <AppIcon name="activity" size={18} color="#059669" style={{ marginRight: 8 }} />
-            <AppText variant="subtitle2" weight="800" color="#059669">
+            <AppIcon name="activity" size={18} color="#2563EB" style={{ marginRight: 8 }} />
+            <AppText variant="subtitle2" weight="800" color="#2563EB">
               Launch Live Match Scorer 🚀
             </AppText>
           </TouchableOpacity>

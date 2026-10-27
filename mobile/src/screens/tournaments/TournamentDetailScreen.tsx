@@ -419,7 +419,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.borderLight,
   },
   playoffRow: {
-    backgroundColor: 'rgba(16, 185, 129, 0.04)',
+    backgroundColor: 'rgba(37, 99, 235, 0.05)',
   },
   playoffPos: {
     color: colors.primary,

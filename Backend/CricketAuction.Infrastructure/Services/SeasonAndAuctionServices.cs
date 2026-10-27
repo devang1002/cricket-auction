@@ -150,6 +150,15 @@ namespace CricketAuction.Infrastructure.Services
 
             season.IsDeleted = true;
             await _unitOfWork.Seasons.UpdateAsync(season);
+
+            // Cascade delete child auctions
+            var childAuctions = await _unitOfWork.Auctions.GetAsync(a => a.SeasonId == id && !a.IsDeleted);
+            foreach (var a in childAuctions)
+            {
+                a.IsDeleted = true;
+                await _unitOfWork.Auctions.UpdateAsync(a);
+            }
+
             await _unitOfWork.SaveChangesAsync();
 
             await _auditService.LogActionAsync("SEASON_DELETED", "Seasons", "Season", season.Id.ToString(), null, $"Season '{season.Name}' deleted");
@@ -182,6 +191,7 @@ namespace CricketAuction.Infrastructure.Services
             var paged = await _unitOfWork.Auctions.GetPagedAsync(
                 pagination,
                 predicate: a => !a.IsDeleted &&
+                                (a.Season == null || !a.Season.IsDeleted) &&
                                 (!seasonId.HasValue || a.SeasonId == seasonId.Value) &&
                                 (string.IsNullOrEmpty(pagination.SearchTerm) || a.Name.Contains(pagination.SearchTerm)),
                 orderBy: q => q.OrderByDescending(a => a.StartDate),

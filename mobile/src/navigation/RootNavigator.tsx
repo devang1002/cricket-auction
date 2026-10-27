@@ -15,7 +15,6 @@ import { PlayerRegistrationScreen } from '../screens/players/PlayerRegistrationS
 import { PlayerApprovalScreen } from '../screens/players/PlayerApprovalScreen';
 import { RegisterFranchiseModal } from '../screens/auth/RegisterFranchiseModal';
 import { NotificationCenterScreen } from '../screens/notifications/NotificationCenterScreen';
-import { SettingsScreen } from '../screens/profile/SettingsScreen';
 import { HelpSupportScreen } from '../screens/profile/HelpSupportScreen';
 import { RulesGuideScreen } from '../screens/profile/RulesGuideScreen';
 import { SeasonManagementScreen } from '../screens/admin/SeasonManagementScreen';
@@ -29,6 +28,7 @@ import { ScheduleMatchScreen } from '../screens/matches/ScheduleMatchScreen';
 import { MatchHubScreen } from '../screens/matches/MatchHubScreen';
 import { MatchDetailScreen } from '../screens/matches/MatchDetailScreen';
 import { LiveScorerScreen } from '../screens/matches/LiveScorerScreen';
+import { GuestScorecardScreen } from '../screens/matches/GuestScorecardScreen';
 import { HeroRankingsScreen } from '../screens/heroes/HeroRankingsScreen';
 import { RankingsScreen } from '../screens/heroes/RankingsScreen';
 import { RecordsScreen } from '../screens/heroes/RecordsScreen';
@@ -37,16 +37,18 @@ import { TournamentDetailScreen } from '../screens/tournaments/TournamentDetailS
 import { NewsListScreen } from '../screens/news/NewsListScreen';
 import { NewsDetailScreen } from '../screens/news/NewsDetailScreen';
 import { LeaderboardScreen } from '../screens/reports/LeaderboardScreen';
+import { SplashScreen } from '../screens/splash/SplashScreen';
 import { AppLoader } from '../components/ui/AppLoader';
 import { RootStackParamList } from '../types/navigation';
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 
 export const RootNavigator: React.FC = () => {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated } = useAuth();
+  const [showSplash, setShowSplash] = React.useState<boolean>(true);
 
-  if (isLoading) {
-    return <AppLoader fullScreen message="Initializing Cricket Auction..." />;
+  if (showSplash) {
+    return <SplashScreen onFinish={() => setShowSplash(false)} />;
   }
 
   return (
@@ -54,14 +56,17 @@ export const RootNavigator: React.FC = () => {
       <RootStack.Navigator
         screenOptions={{
           headerShown: false,
-          animation: 'slide_from_right',
+          animation: 'fade',
         }}
+        initialRouteName="MainTabs"
       >
-        {!isAuthenticated ? (
-          <RootStack.Screen name="Auth" component={AuthNavigator} />
-        ) : (
-          <>
-            <RootStack.Screen name="MainTabs" component={MainTabNavigator} />
+
+        {/* When authenticated, render full MainTabNavigator; when unauthenticated, show only the Scorecard */}
+        <RootStack.Screen
+          name="MainTabs"
+          component={isAuthenticated ? MainTabNavigator : GuestScorecardScreen}
+        />
+        <RootStack.Screen name="Auth" component={AuthNavigator} />
             <RootStack.Screen
               name="LiveAuctionArena"
               component={LiveAuctionArenaScreen}
@@ -89,7 +94,6 @@ export const RootNavigator: React.FC = () => {
               options={{ presentation: 'modal' }}
             />
             <RootStack.Screen name="NotificationCenter" component={NotificationCenterScreen} />
-            <RootStack.Screen name="Settings" component={SettingsScreen} />
             <RootStack.Screen name="HelpSupport" component={HelpSupportScreen} />
             <RootStack.Screen name="RulesGuide" component={RulesGuideScreen} />
             <RootStack.Screen name="SeasonManagement" component={SeasonManagementScreen} />
@@ -112,8 +116,6 @@ export const RootNavigator: React.FC = () => {
             <RootStack.Screen name="NewsList" component={NewsListScreen} />
             <RootStack.Screen name="NewsDetail" component={NewsDetailScreen} />
             <RootStack.Screen name="Leaderboard" component={LeaderboardScreen} />
-          </>
-        )}
       </RootStack.Navigator>
     </NavigationContainer>
   );

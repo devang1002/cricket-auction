@@ -14,7 +14,7 @@ import {
 import { teamService } from '../../services/api/teamService';
 import { seasonService } from '../../services/api/seasonService';
 import { useTheme } from '../../store/ThemeContext';
-import { colors } from '../../theme/colors';
+import { useAuth } from '../../store/AuthContext';
 import { spacing } from '../../theme/spacing';
 import { borderRadius } from '../../theme/borderRadius';
 import { Season } from '../../types';
@@ -27,22 +27,27 @@ const LOGO_PRESETS = [
   { label: 'Fire Tiger', url: 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=150' },
 ];
 
+const COLOR_PRESETS = [
+  '#0F172A', '#2563EB', '#64748B',
+];
+
 export const RegisterFranchiseModal: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { colors, isDark } = useTheme();
+  const { user } = useAuth();
 
   const [seasons, setSeasons] = useState<Season[]>([]);
   const [selectedSeasonId, setSelectedSeasonId] = useState<number>(route.params?.seasonId || 1);
-  const [teamName, setTeamName] = useState('');
-  const [shortCode, setShortCode] = useState('');
+  const [teamName, setTeamName] = useState(user?.teamName || '');
+  const [shortCode, setShortCode] = useState(user?.teamName ? user.teamName.slice(0, 3).toUpperCase() : '');
   const [logo, setLogo] = useState('');
-  const [ownerName, setOwnerName] = useState('');
-  const [ownerEmail, setOwnerEmail] = useState('');
-  const [ownerPhone, setOwnerPhone] = useState('');
+  const [ownerName, setOwnerName] = useState(user?.fullName || user?.username || '');
+  const [ownerEmail, setOwnerEmail] = useState(user?.email || '');
+  const [ownerPhone, setOwnerPhone] = useState(user?.phoneNumber || '');
   const [homeCity, setHomeCity] = useState('');
-  const [primaryColor, setPrimaryColor] = useState('#2563EB');
-  const [secondaryColor, setSecondaryColor] = useState('#F59E0B');
+  const [primaryColor, setPrimaryColor] = useState('#0F172A');
+  const [secondaryColor, setSecondaryColor] = useState('#2563EB');
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -89,7 +94,7 @@ export const RegisterFranchiseModal: React.FC = () => {
         logo: logo.trim() || undefined,
         ownerName: ownerName.trim(),
         ownerEmail: ownerEmail.trim(),
-        ownerPhone: ownerPhone.trim(),
+        ownerPhone: ownerPhone.trim() || undefined,
         homeCity: homeCity.trim(),
         primaryColor,
         secondaryColor,
@@ -107,12 +112,8 @@ export const RegisterFranchiseModal: React.FC = () => {
     }
   };
 
-  const colorPresets = [
-    '#2563EB', '#DC2626', '#F59E0B', '#10B981', '#7C3AED', '#0F172A', '#DB2777', '#0284C7',
-  ];
-
   return (
-    <ScreenContainer scrollable padding={0}>
+    <ScreenContainer scrollable padding={0} backgroundColor={colors.background}>
       <AppHeader
         title="Franchise Registration"
         subtitle="Apply for a League Team Slot"
@@ -121,7 +122,7 @@ export const RegisterFranchiseModal: React.FC = () => {
       />
 
       <View style={styles.content}>
-        <AppCard variant="elevated" padding={spacing.xl}>
+        <AppCard variant="elevated" padding={spacing.lg} style={styles.card}>
           {submitted ? (
             <View style={styles.successBox}>
               <View style={styles.successIconCircle}>
@@ -131,7 +132,11 @@ export const RegisterFranchiseModal: React.FC = () => {
                 Application Received!
               </AppText>
               <AppText variant="body2" color={colors.textSecondary} align="center" style={styles.successText}>
-                Your franchise registration for <AppText variant="body2" weight="700">{teamName} ({shortCode.toUpperCase()})</AppText> has been submitted to League Administration for approval.
+                Your franchise registration for{' '}
+                <AppText variant="body2" weight="700">
+                  {teamName} ({shortCode.toUpperCase()})
+                </AppText>{' '}
+                has been submitted to League Administration for approval.
               </AppText>
               <AppButton
                 title="Done"
@@ -143,6 +148,7 @@ export const RegisterFranchiseModal: React.FC = () => {
             </View>
           ) : (
             <>
+              {/* Target Season Selection */}
               {seasons.length > 0 && (
                 <AppDropdown
                   label="Target Season"
@@ -153,16 +159,23 @@ export const RegisterFranchiseModal: React.FC = () => {
                 />
               )}
 
+              {/* Team Name */}
               <AppInput
                 label="Franchise / Team Name"
                 placeholder="e.g. Chennai Super Kings"
                 value={teamName}
-                onChangeText={setTeamName}
+                onChangeText={(val) => {
+                  setTeamName(val);
+                  if (!shortCode && val.length >= 3) {
+                    setShortCode(val.slice(0, 3).toUpperCase());
+                  }
+                }}
                 error={errors.teamName}
                 leftIcon="shield"
                 required
               />
 
+              {/* Short Code */}
               <AppInput
                 label="Team Short Code (2-4 chars)"
                 placeholder="e.g. CSK"
@@ -171,13 +184,14 @@ export const RegisterFranchiseModal: React.FC = () => {
                 error={errors.shortCode}
                 maxLength={5}
                 autoCapitalize="characters"
+                leftIcon="zap"
                 required
               />
 
               {/* Franchise Logo Picker & Preview */}
               <View style={styles.logoSection}>
-                <AppText variant="caption" weight="800" color={colors.textSecondary} style={{ marginBottom: spacing.xs }}>
-                  FRANCHISE TEAM LOGO (IMAGE / PRESET)
+                <AppText variant="caption" weight="800" color={colors.textSecondary} style={styles.sectionLabel}>
+                  FRANCHISE TEAM LOGO
                 </AppText>
 
                 <View style={styles.logoPreviewRow}>
@@ -214,27 +228,36 @@ export const RegisterFranchiseModal: React.FC = () => {
 
                 {/* Preset Logo Badges */}
                 <View style={styles.presetsRow}>
-                  {LOGO_PRESETS.map((preset) => (
-                    <TouchableOpacity
-                      key={preset.label}
-                      onPress={() => setLogo(preset.url)}
-                      style={[
-                        styles.presetBadge,
-                        {
-                          backgroundColor: logo === preset.url ? colors.goldMuted : colors.backgroundSecondary,
-                          borderColor: logo === preset.url ? colors.gold : colors.border,
-                        },
-                      ]}
-                    >
-                      <Image source={{ uri: preset.url }} style={styles.presetThumb} />
-                      <AppText variant="caption" weight="800" color={colors.textPrimary} style={{ marginLeft: 4 }}>
-                        {preset.label}
-                      </AppText>
-                    </TouchableOpacity>
-                  ))}
+                  {LOGO_PRESETS.map((preset) => {
+                    const isSelected = logo === preset.url;
+                    return (
+                      <TouchableOpacity
+                        key={preset.label}
+                        onPress={() => setLogo(preset.url)}
+                        style={[
+                          styles.presetBadge,
+                          {
+                            backgroundColor: isSelected ? colors.primaryLight : colors.backgroundSecondary,
+                            borderColor: isSelected ? colors.primary : colors.border,
+                          },
+                        ]}
+                      >
+                        <Image source={{ uri: preset.url }} style={styles.presetThumb} />
+                        <AppText
+                          variant="caption"
+                          weight="700"
+                          color={isSelected ? colors.primary : colors.textPrimary}
+                          style={{ marginLeft: 4 }}
+                        >
+                          {preset.label}
+                        </AppText>
+                      </TouchableOpacity>
+                    );
+                  })}
                 </View>
               </View>
 
+              {/* Owner Details */}
               <AppInput
                 label="Owner / Managing Director Name"
                 placeholder="e.g. N. Srinivasan"
@@ -281,19 +304,23 @@ export const RegisterFranchiseModal: React.FC = () => {
                 Primary Jersey Color
               </AppText>
               <View style={styles.colorsRow}>
-                {colorPresets.map((c) => (
+                {COLOR_PRESETS.map((c) => (
                   <TouchableOpacity
                     key={c}
                     onPress={() => setPrimaryColor(c)}
                     style={[
                       styles.colorDot,
-                      { backgroundColor: c },
-                      primaryColor === c && styles.colorDotSelected,
+                      {
+                        backgroundColor: c,
+                        borderColor: primaryColor === c ? colors.textPrimary : colors.border,
+                        transform: [{ scale: primaryColor === c ? 1.15 : 1 }],
+                      },
                     ]}
                   />
                 ))}
               </View>
 
+              {/* Submit Button */}
               <AppButton
                 title="Submit Franchise Application"
                 variant="primary"
@@ -312,7 +339,15 @@ export const RegisterFranchiseModal: React.FC = () => {
 
 const styles = StyleSheet.create({
   content: {
-    padding: spacing.lg,
+    padding: spacing.md,
+  },
+  card: {
+    borderRadius: borderRadius.lg,
+  },
+  sectionLabel: {
+    marginBottom: spacing.xs,
+    fontSize: 11,
+    letterSpacing: 0.5,
   },
   colorLabel: {
     marginBottom: spacing.xs,
@@ -328,12 +363,6 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: borderRadius.round,
     borderWidth: 2,
-    borderColor: colors.border,
-  },
-  colorDotSelected: {
-    borderColor: colors.textPrimary,
-    borderWidth: 3,
-    transform: [{ scale: 1.15 }],
   },
   submitBtn: {
     marginTop: spacing.md,
@@ -343,10 +372,9 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xl,
   },
   successIconCircle: {
-    width: 80,
-    height: 80,
+    width: 72,
+    height: 72,
     borderRadius: borderRadius.round,
-    backgroundColor: colors.successLight,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.md,
@@ -376,7 +404,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     overflow: 'hidden',
     borderWidth: 2,
-    borderColor: '#E2E8F0',
   },
   logoImage: {
     width: '100%',
@@ -393,7 +420,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 8,
-    paddingVertical: 4,
+    paddingVertical: 5,
     borderRadius: borderRadius.pill,
     borderWidth: 1,
   },

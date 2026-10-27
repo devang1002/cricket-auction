@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, StyleSheet, FlatList, TouchableOpacity, Image, ActivityIndicator } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import {
   AppText,
   AppCard,
@@ -85,12 +85,11 @@ export const PlayersDirectoryScreen: React.FC = () => {
     [searchQuery, selectedRole]
   );
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
+  useFocusEffect(
+    useCallback(() => {
       loadPlayers(1);
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [loadPlayers]);
+    }, [loadPlayers])
+  );
 
   const onRefresh = () => {
     setRefreshing(true);
