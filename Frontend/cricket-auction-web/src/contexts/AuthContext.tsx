@@ -70,9 +70,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const isSuperAdmin = Number(user?.roleType) === 1 || user?.roleType === UserRoleType.SuperAdmin || user?.roleName === 'SuperAdmin' || (user as any)?.role === 'SuperAdmin';
   const isAdmin = isSuperAdmin || Number(user?.roleType) === 2 || user?.roleType === UserRoleType.Admin || user?.roleName === 'Admin' || (user as any)?.role === 'Admin';
-  const isAuctioneer = user?.roleType === UserRoleType.Auctioneer || (user as any)?.role === 'Auctioneer';
-  const isTeamManager = user?.roleType === UserRoleType.TeamManager || (user as any)?.role === 'TeamManager';
-  const isViewer = user?.roleType === UserRoleType.Viewer || (user as any)?.role === 'Viewer';
+  const isAuctioneer = Number(user?.roleType) === 3 || user?.roleType === UserRoleType.Auctioneer || user?.roleName === 'Auctioneer' || (user as any)?.role === 'Auctioneer';
+  const isTeamManager = Number(user?.roleType) === 4 || user?.roleType === UserRoleType.TeamManager || user?.roleName === 'TeamManager' || (user as any)?.role === 'TeamManager';
+  const isViewer = Number(user?.roleType) === 5 || user?.roleType === UserRoleType.Viewer || user?.roleName === 'Viewer' || (user as any)?.role === 'Viewer';
   const isMatchOrganizer = user?.roleType === UserRoleType.MatchOrganizer || isAuctioneer || (user as any)?.role === 'MatchOrganizer';
   const hasAdminPrivileges = isSuperAdmin || isAdmin;
   const canOrganizeMatches = hasAdminPrivileges || isMatchOrganizer || isTeamManager;

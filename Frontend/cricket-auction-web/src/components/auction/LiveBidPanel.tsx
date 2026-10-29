@@ -3,7 +3,7 @@ import { LiveAuctionState, UserRoleType, TeamSummary } from '../../types';
 import { formatCurrency } from '../../utils/formatters';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLiveAuction } from '../../contexts/LiveAuctionContext';
-import { Gavel, TrendingUp, AlertTriangle, ShieldCheck, Zap, Clock, Settings, Play, Pause, ChevronDown } from 'lucide-react';
+import { Gavel, TrendingUp, AlertTriangle, ShieldCheck, Zap, Clock, Settings, Play, Pause, ChevronDown, Eye } from 'lucide-react';
 
 interface LiveBidPanelProps {
   state: LiveAuctionState;
@@ -44,15 +44,22 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
     return rawTeamsList.filter((t: any) => t.status === undefined || t.status === true || t.status === 1 || t.status === 'Approved');
   }, [rawTeamsList]);
 
+  // Clean up any stale franchise manual selection if user is not a team manager
+  useEffect(() => {
+    if (!isTeamManager && user) {
+      localStorage.removeItem(`selected_franchise_${state.auctionId}_${user.id}`);
+    }
+  }, [isTeamManager, user, state.auctionId]);
+
   const [manualTeamId, setManualTeamId] = useState<number | null>(() => {
-    if (!user) return null;
+    if (!user || !isTeamManager) return null;
     const saved = localStorage.getItem(`selected_franchise_${state.auctionId}_${user.id}`);
     return saved ? Number(saved) : null;
   });
 
   const handleSetManualTeamId = (id: number | null) => {
     setManualTeamId(id);
-    if (!user) return;
+    if (!user || !isTeamManager) return;
     if (id) {
       localStorage.setItem(`selected_franchise_${state.auctionId}_${user.id}`, String(id));
     } else {
@@ -60,55 +67,40 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
     }
   };
 
-  // Franchise Managers can ONLY bid for their own approved franchise
-  // SuperAdmin/Auctioneer are auction officials and do NOT bid on behalf of franchises
-  const autoMatchedFranchise = useMemo(() => {
-    if (canManageAuction || !user) return null;
+  // ONLY verified Franchise Managers (isTeamManager === true) can bid for their approved franchise
+  // Officials (SuperAdmin/Auctioneer/Admin) and Spectators (Players/Viewers) CANNOT bid
+  const myFranchise = useMemo(() => {
+    if (!isTeamManager || canManageAuction || !user) return null;
 
     const norm = (s?: string | null) => (s || '').trim().toLowerCase().replace(/[\s_-]+/g, '');
     const userFullName = norm(user.fullName);
     const userUsername = norm(user.username);
     const userEmail = norm(user.email);
-    const userEmailPrefix = norm(user.email ? user.email.split('@')[0] : '');
-    const userTeamName = norm((user as any).teamName);
     const userTeamId = user.teamId ? Number(user.teamId) : null;
 
-    return teamsList.find((t: any) => {
+    const matched = teamsList.find((t: any) => {
       const tid = Number(t.teamId || t.id);
       if (userTeamId && tid === userTeamId) return true;
 
-      const teamName = norm(t.teamName);
-      const shortCode = norm(t.shortCode);
       const ownerName = norm(t.ownerName);
       const managerName = norm(t.managerName);
       const ownerEmail = norm(t.ownerEmail);
 
-      if (userTeamName && (teamName === userTeamName || shortCode === userTeamName)) return true;
       if (ownerEmail && userEmail && ownerEmail === userEmail) return true;
-      if (ownerName && (ownerName === userFullName || ownerName === userUsername || ownerName === userEmailPrefix)) return true;
-      if (managerName && (managerName === userFullName || managerName === userUsername || managerName === userEmailPrefix)) return true;
-
-      if (ownerName && userFullName && (userFullName.includes(ownerName) || ownerName.includes(userFullName))) return true;
-      if (managerName && userFullName && (userFullName.includes(managerName) || managerName.includes(userFullName))) return true;
-      if (ownerName && userUsername && (userUsername.includes(ownerName) || ownerName.includes(userUsername))) return true;
-      if (managerName && userUsername && (userUsername.includes(managerName) || managerName.includes(userUsername))) return true;
+      if (ownerName && (ownerName === userFullName || ownerName === userUsername)) return true;
+      if (managerName && (managerName === userFullName || managerName === userUsername)) return true;
 
       return false;
-    }) || null;
-  }, [canManageAuction, teamsList, user]);
+    });
 
-  const myFranchise = useMemo(() => {
-    if (canManageAuction || !user) return null;
-    if (autoMatchedFranchise) return autoMatchedFranchise;
+    if (matched) return matched;
+
     if (manualTeamId) {
       return teamsList.find((t: any) => Number(t.teamId || t.id) === manualTeamId) || null;
     }
-    // If only 1 approved franchise exists in tournament, auto-bind
-    if (teamsList.length === 1 && !canManageAuction) {
-      return teamsList[0];
-    }
+
     return null;
-  }, [canManageAuction, user, autoMatchedFranchise, manualTeamId, teamsList]);
+  }, [isTeamManager, canManageAuction, user, teamsList, manualTeamId]);
 
   const currentTeamSummary = myFranchise;
   const currentTeamId = currentTeamSummary ? Number(currentTeamSummary.teamId || currentTeamSummary.id) : null;
@@ -530,6 +522,21 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
               </div>
             )}
           </div>
+        ) : !isTeamManager ? (
+          /* 2. Registered Player / Guest Spectator: Live Auction Spectator View (NO BIDDING ACCESS) */
+          <div className="text-center py-6 px-4 rounded-2xl bg-slate-950/70 border border-slate-800 text-xs text-slate-300 space-y-2 animate-in fade-in">
+            <div className="font-bold flex items-center justify-center gap-2 text-blue-400 text-sm">
+              <Eye className="w-5 h-5 text-blue-400" />
+              <span>Player / Spectator Live Stream</span>
+            </div>
+            <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
+              {user ? (
+                <>You are tuned in as <strong className="text-white font-mono">{user.fullName || user.username}</strong> ({user.roleName || (Number(user.roleType) === 5 ? 'Registered Player' : user.roleType)}). Real-time bidding is exclusively reserved for approved franchise managers.</>
+              ) : (
+                <>Viewing live auction in spectator mode. Sign in with an approved Franchise Manager account to place live bids.</>
+              )}
+            </p>
+          </div>
         ) : teamsList.length === 0 ? (
           <div className="text-center py-4 px-4 rounded-xl bg-slate-950/60 border border-slate-800 text-xs text-slate-300 space-y-1 animate-in fade-in">
             <div className="font-bold flex items-center justify-center gap-1.5 text-slate-200">
@@ -540,18 +547,15 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
               There are no approved franchises enrolled in <strong>{state.auctionName || 'this tournament'}</strong> yet. Please enroll and approve franchises in the Tournament Console to place live bids.
             </p>
           </div>
-        ) : !user ? (
-          <div className="text-center py-4 px-3 rounded-xl bg-slate-950/60 border border-slate-800 text-xs text-slate-400">
-            <span>Public Live Viewer mode. Sign in with an approved Franchise Manager or Admin account to place real-time bids.</span>
-          </div>
         ) : (
+          /* 3. Verified Franchise Manager whose franchise could not be auto-detected */
           <div className="text-center py-5 px-4 rounded-2xl bg-slate-950/80 border border-slate-800 text-xs text-slate-300 space-y-3 animate-in fade-in">
             <div className="font-bold flex items-center justify-center gap-2 text-blue-400 text-sm">
               <ShieldCheck className="w-5 h-5 text-blue-400" />
               <span>Select Your Approved Franchise</span>
             </div>
             <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
-              You are signed in as <strong className="text-white font-mono">{user.fullName || user.username}</strong>. Choose your franchise in <strong>{state.auctionName || 'this tournament'}</strong> to place live bids:
+              You are signed in as Franchise Manager <strong className="text-white font-mono">{user?.fullName || user?.username}</strong>. Choose your franchise in <strong>{state.auctionName || 'this tournament'}</strong> to place live bids:
             </p>
             <div className="max-w-xs mx-auto">
               <select
