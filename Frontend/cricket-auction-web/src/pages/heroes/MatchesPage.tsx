@@ -27,6 +27,7 @@ export const MatchesPage: React.FC = () => {
   };
 
   const [activeTab, setActiveTab] = useState<MatchTab>(getInitialTab);
+  const [globalLiveCount, setGlobalLiveCount] = useState<number>(0);
   const [matches, setMatches] = useState<Match[]>([]);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -41,13 +42,36 @@ export const MatchesPage: React.FC = () => {
   const [pointsTableTournamentId, setPointsTableTournamentId] = useState<number | null>(null);
   const isFetchingRef = useRef<boolean>(false);
 
-  // Sync tab with URL searchParams
+  // Sync tab if URL searchParams changes externally
+  useEffect(() => {
+    const tabFromUrl = (searchParams.get('tab') || '').toLowerCase();
+    if (tabFromUrl === 'live') setActiveTab('live');
+    else if (tabFromUrl === 'upcoming') setActiveTab('upcoming');
+    else if (tabFromUrl === 'past' || tabFromUrl === 'completed') setActiveTab('past');
+    else if (tabFromUrl === 'all') setActiveTab('all');
+  }, [searchParams]);
+
+  // Sync tab with URL searchParams on tab click
   const handleTabChange = (tab: MatchTab) => {
     setActiveTab(tab);
     const newParams = new URLSearchParams(searchParams);
     newParams.set('tab', tab);
     setSearchParams(newParams);
   };
+
+  // Keep global live matches count updated for the tab badge
+  useEffect(() => {
+    const fetchLiveCount = () => {
+      cricketApi.getLiveMatches().then((res) => {
+        if (res?.data?.success && Array.isArray(res.data.data)) {
+          setGlobalLiveCount(res.data.data.length);
+        }
+      }).catch(() => {});
+    };
+    fetchLiveCount();
+    const interval = setInterval(fetchLiveCount, 10000);
+    return () => clearInterval(interval);
+  }, []);
 
   // Fetch Tournaments for dropdown filter
   useEffect(() => {
@@ -175,9 +199,11 @@ export const MatchesPage: React.FC = () => {
           >
             <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
             <span>Live Matches</span>
-            {liveMatchesCount > 0 && activeTab !== 'live' && (
-              <span className="px-1.5 py-0.2 rounded-full text-[9px] bg-rose-500/30 text-rose-300 font-mono">
-                {liveMatchesCount}
+            {globalLiveCount > 0 && (
+              <span className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold ${
+                activeTab === 'live' ? 'bg-white/20 text-white' : 'bg-rose-500/30 text-rose-300'
+              }`}>
+                {globalLiveCount}
               </span>
             )}
           </button>
