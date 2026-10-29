@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
-import { LiveAuctionState, UserRoleType } from '../../types';
+import React, { useState, useEffect, useMemo } from 'react';
+import { LiveAuctionState, UserRoleType, TeamSummary } from '../../types';
 import { formatCurrency } from '../../utils/formatters';
 import { useAuth } from '../../contexts/AuthContext';
 import { useLiveAuction } from '../../contexts/LiveAuctionContext';
-import { Gavel, TrendingUp, AlertTriangle, ShieldCheck, Zap, Clock, Settings, Play, Pause } from 'lucide-react';
+import { Gavel, TrendingUp, AlertTriangle, ShieldCheck, Zap, Clock, Settings, Play, Pause, ChevronDown } from 'lucide-react';
 
 interface LiveBidPanelProps {
   state: LiveAuctionState;
-  onPlaceBid: (bidAmount: number) => Promise<void>;
+  onPlaceBid: (bidAmount: number, teamId?: number) => Promise<void>;
   timerSeconds: number;
   isTimerPaused: boolean;
 }
@@ -36,16 +36,87 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
     }, 4000);
   };
 
-  const canManageTimer = hasAdminPrivileges || isAuctioneer;
+  const canManageAuction = hasAdminPrivileges || isAuctioneer;
+  const canManageTimer = canManageAuction;
 
-  const teamsList = state.allTeams || state.teamPurses || [];
-  const currentTeamSummary = (user?.teamId && Number(user.teamId) > 0)
-    ? teamsList.find((t: any) => (Number(t.teamId || t.id) === Number(user.teamId)) && (t.status === undefined || t.status === true || t.status === 1))
-    : null;
+  const rawTeamsList = (state.allTeams || state.teamPurses || []) as (TeamSummary | any)[];
+  const teamsList = useMemo(() => {
+    return rawTeamsList.filter((t: any) => t.status === undefined || t.status === true || t.status === 1 || t.status === 'Approved');
+  }, [rawTeamsList]);
+
+  const [manualTeamId, setManualTeamId] = useState<number | null>(() => {
+    if (!user) return null;
+    const saved = localStorage.getItem(`selected_franchise_${state.auctionId}_${user.id}`);
+    return saved ? Number(saved) : null;
+  });
+
+  const handleSetManualTeamId = (id: number | null) => {
+    setManualTeamId(id);
+    if (!user) return;
+    if (id) {
+      localStorage.setItem(`selected_franchise_${state.auctionId}_${user.id}`, String(id));
+    } else {
+      localStorage.removeItem(`selected_franchise_${state.auctionId}_${user.id}`);
+    }
+  };
+
+  // Franchise Managers can ONLY bid for their own approved franchise
+  // SuperAdmin/Auctioneer are auction officials and do NOT bid on behalf of franchises
+  const autoMatchedFranchise = useMemo(() => {
+    if (canManageAuction || !user) return null;
+
+    const norm = (s?: string | null) => (s || '').trim().toLowerCase().replace(/[\s_-]+/g, '');
+    const userFullName = norm(user.fullName);
+    const userUsername = norm(user.username);
+    const userEmail = norm(user.email);
+    const userEmailPrefix = norm(user.email ? user.email.split('@')[0] : '');
+    const userTeamName = norm((user as any).teamName);
+    const userTeamId = user.teamId ? Number(user.teamId) : null;
+
+    return teamsList.find((t: any) => {
+      const tid = Number(t.teamId || t.id);
+      if (userTeamId && tid === userTeamId) return true;
+
+      const teamName = norm(t.teamName);
+      const shortCode = norm(t.shortCode);
+      const ownerName = norm(t.ownerName);
+      const managerName = norm(t.managerName);
+      const ownerEmail = norm(t.ownerEmail);
+
+      if (userTeamName && (teamName === userTeamName || shortCode === userTeamName)) return true;
+      if (ownerEmail && userEmail && ownerEmail === userEmail) return true;
+      if (ownerName && (ownerName === userFullName || ownerName === userUsername || ownerName === userEmailPrefix)) return true;
+      if (managerName && (managerName === userFullName || managerName === userUsername || managerName === userEmailPrefix)) return true;
+
+      if (ownerName && userFullName && (userFullName.includes(ownerName) || ownerName.includes(userFullName))) return true;
+      if (managerName && userFullName && (userFullName.includes(managerName) || managerName.includes(userFullName))) return true;
+      if (ownerName && userUsername && (userUsername.includes(ownerName) || ownerName.includes(userUsername))) return true;
+      if (managerName && userUsername && (userUsername.includes(managerName) || managerName.includes(userUsername))) return true;
+
+      return false;
+    }) || null;
+  }, [canManageAuction, teamsList, user]);
+
+  const myFranchise = useMemo(() => {
+    if (canManageAuction || !user) return null;
+    if (autoMatchedFranchise) return autoMatchedFranchise;
+    if (manualTeamId) {
+      return teamsList.find((t: any) => Number(t.teamId || t.id) === manualTeamId) || null;
+    }
+    // If only 1 approved franchise exists in tournament, auto-bind
+    if (teamsList.length === 1 && !canManageAuction) {
+      return teamsList[0];
+    }
+    return null;
+  }, [canManageAuction, user, autoMatchedFranchise, manualTeamId, teamsList]);
+
+  const currentTeamSummary = myFranchise;
+  const currentTeamId = currentTeamSummary ? Number(currentTeamSummary.teamId || currentTeamSummary.id) : null;
+
   const isWinning = Boolean(
-    user?.teamId &&
+    currentTeamId &&
     state.currentWinningTeamId &&
-    Number(state.currentWinningTeamId) === Number(user.teamId)
+    Number(state.currentWinningTeamId) === currentTeamId
   );
   
   const basePrice = Number(state.currentPlayerRegistration?.basePrice || state.currentRegistration?.basePrice || state.basePrice || 0);
@@ -97,10 +168,14 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
   })();
 
   const handleQuickBid = async (amount: number) => {
+    if (!currentTeamSummary || !currentTeamId) {
+      showBidError('Please select a franchise before placing a bid');
+      return;
+    }
     setBidError(null);
     setIsSubmitting(true);
     try {
-      await onPlaceBid(amount);
+      await onPlaceBid(amount, currentTeamId);
     } catch (err: any) {
       showBidError(err.message || 'Bid was rejected by server');
     } finally {
@@ -286,29 +361,67 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
         )}
       </div>
 
-      {/* Bottom Section: Team Manager Bidding Controls */}
+      {/* Bottom Section: Role-Based Live Desk / Franchise Controls */}
       <div className="mt-6 pt-6 border-t border-slate-800">
-        {isTeamManager && currentTeamSummary ? (
+        {canManageAuction ? (
+          /* 1. SuperAdmin / Admin / Auctioneer: Auction Official Desk */
+          <div className="text-center py-6 px-4 rounded-2xl bg-slate-950/70 border border-slate-800 text-xs text-slate-400 space-y-2 animate-in fade-in">
+            <div className="font-bold flex items-center justify-center gap-2 text-slate-200 text-sm">
+              <ShieldCheck className="w-5 h-5 text-blue-400" />
+              <span>Auction Official / Admin Desk</span>
+            </div>
+            <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
+              You are adjudicating the live auction as <strong className="text-white font-mono">{user?.fullName || user?.username || 'SuperAdmin'}</strong>. Real-time bids are submitted exclusively by registered franchise managers.
+            </p>
+          </div>
+        ) : myFranchise ? (
+          /* 2. Registered Franchise Manager: Bids strictly for THEIR OWN franchise */
           <div>
             {/* User Franchise Status Bar */}
-            <div className="flex items-center justify-between mb-4 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs">
-              <div>
-                <span className="text-slate-400 font-mono">Your Franchise: </span>
-                <span className="font-bold text-white">{currentTeamSummary.teamName}</span>
+            <div className="flex items-center justify-between mb-4 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs">
+              <div className="flex items-center gap-2">
+                {myFranchise.logo ? (
+                  <img src={myFranchise.logo} alt="" className="w-5 h-5 rounded-full object-cover" />
+                ) : (
+                  <div
+                    className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold text-white shadow-inner"
+                    style={{ backgroundColor: myFranchise.primaryColor || '#1E40AF' }}
+                  >
+                    {(myFranchise.shortCode || myFranchise.teamName || 'T').charAt(0)}
+                  </div>
+                )}
+                <div>
+                  <span className="text-slate-400 font-mono text-[11px]">Your Franchise: </span>
+                  <span className="font-bold text-white font-display">{myFranchise.teamName}</span>
+                  {myFranchise.shortCode && (
+                    <span className="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700">
+                      {myFranchise.shortCode}
+                    </span>
+                  )}
+                  {manualTeamId && (
+                    <button
+                      type="button"
+                      onClick={() => handleSetManualTeamId(null)}
+                      className="ml-2 text-[10px] text-blue-400 hover:text-blue-300 underline font-mono"
+                    >
+                      (Switch)
+                    </button>
+                  )}
+                </div>
               </div>
-              <div>
-                <span className="text-slate-400 font-mono">Purse: </span>
-                <span className="font-bold text-blue-400 font-mono">
-                  {formatCurrency(currentTeamSummary.currentPurse)}
+              <div className="flex items-center gap-1.5 font-mono">
+                <span className="text-[11px] text-slate-400">Purse: </span>
+                <span className="font-extrabold text-blue-400 font-mono text-xs">
+                  {formatCurrency(myFranchise.currentPurse ?? 0)}
                 </span>
               </div>
             </div>
 
             {isWinning ? (
-              <div className="p-4 rounded-2xl bg-blue-500/15 border border-blue-500/40 text-center">
+              <div className="p-4 rounded-2xl bg-blue-500/15 border border-blue-500/40 text-center animate-in fade-in">
                 <div className="flex items-center justify-center space-x-2 text-blue-400 font-bold text-sm">
                   <ShieldCheck className="w-5 h-5" />
-                  <span>YOU ARE CURRENTLY HOLDING THE WINNING BID!</span>
+                  <span>{currentTeamSummary.teamName.toUpperCase()} CURRENTLY HOLDS THE WINNING BID!</span>
                 </div>
                 <p className="text-xs text-slate-400 mt-1">Awaiting timer expiration or next counter-bid from other franchises.</p>
               </div>
@@ -329,7 +442,7 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
                     <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
                     <div>
                       <span className="font-bold">Insufficient Purse: </span>
-                      Your franchise has <span className="font-mono text-white font-bold">{formatCurrency(currentTeamSummary.currentPurse)}</span> remaining, but the minimum required bid is <span className="font-mono text-amber-300 font-bold">{formatCurrency(nextMinBid)}</span>.
+                      <span className="font-semibold text-white">{currentTeamSummary.teamName}</span> has <span className="font-mono text-white font-bold">{formatCurrency(currentTeamSummary.currentPurse)}</span> remaining, but the minimum required bid is <span className="font-mono text-amber-300 font-bold">{formatCurrency(nextMinBid)}</span>.
                     </div>
                   </div>
                 )}
@@ -366,7 +479,7 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
                   onClick={() => handleQuickBid(nextMinBid)}
                   title={
                     currentTeamSummary.currentPurse < nextMinBid
-                      ? `Insufficient purse: Required ${formatCurrency(nextMinBid)}, but your team only has ${formatCurrency(currentTeamSummary.currentPurse)}`
+                      ? `Insufficient purse: Required ${formatCurrency(nextMinBid)}, but team only has ${formatCurrency(currentTeamSummary.currentPurse)}`
                       : !isLive
                       ? 'Auction is not live'
                       : !hasPlayer
@@ -417,33 +530,46 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
               </div>
             )}
           </div>
-        ) : isTeamManager && !currentTeamSummary ? (
+        ) : teamsList.length === 0 ? (
           <div className="text-center py-4 px-4 rounded-xl bg-slate-950/60 border border-slate-800 text-xs text-slate-300 space-y-1 animate-in fade-in">
             <div className="font-bold flex items-center justify-center gap-1.5 text-slate-200">
-              <AlertTriangle className="w-4 h-4 text-slate-400" />
-              <span>Franchise Not Registered in this Tournament</span>
+              <AlertTriangle className="w-5 h-5 text-amber-400" />
+              <span>No Approved Franchises Enrolled</span>
             </div>
             <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
-              Your franchise is not registered / approved for <strong>{state.auctionName || 'this tournament'}</strong>. Only registered franchises in this league can place live bids.
+              There are no approved franchises enrolled in <strong>{state.auctionName || 'this tournament'}</strong> yet. Please enroll and approve franchises in the Tournament Console to place live bids.
             </p>
           </div>
-        ) : canManageTimer ? (
-          <div className="text-center py-4 px-3 rounded-xl bg-slate-950/60 border border-slate-800 text-xs text-slate-400 space-y-1 animate-in fade-in">
-            <div className="font-bold flex items-center justify-center gap-1.5 text-slate-200">
-              <ShieldCheck className="w-4 h-4 text-blue-400" />
-              <span>Auction Official / Admin Desk</span>
-            </div>
-            <p className="text-[11px] text-slate-400 max-w-sm mx-auto">
-              You are adjudicating the live auction. Real-time bids are submitted exclusively by registered franchise managers.
-            </p>
+        ) : !user ? (
+          <div className="text-center py-4 px-3 rounded-xl bg-slate-950/60 border border-slate-800 text-xs text-slate-400">
+            <span>Public Live Viewer mode. Sign in with an approved Franchise Manager or Admin account to place real-time bids.</span>
           </div>
         ) : (
-          <div className="text-center py-4 px-3 rounded-xl bg-slate-950/60 border border-slate-800 text-xs text-slate-400">
-            {user ? (
-              <span>Logged in as <strong className="text-slate-200">{user.fullName || user.username}</strong> ({user.roleType}). Only registered & approved Franchise Managers in this auction can submit bids.</span>
-            ) : (
-              <span>Public Live Viewer mode. Sign in with an approved Franchise Manager account to place real-time bids.</span>
-            )}
+          <div className="text-center py-5 px-4 rounded-2xl bg-slate-950/80 border border-slate-800 text-xs text-slate-300 space-y-3 animate-in fade-in">
+            <div className="font-bold flex items-center justify-center gap-2 text-blue-400 text-sm">
+              <ShieldCheck className="w-5 h-5 text-blue-400" />
+              <span>Select Your Approved Franchise</span>
+            </div>
+            <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
+              You are signed in as <strong className="text-white font-mono">{user.fullName || user.username}</strong>. Choose your franchise in <strong>{state.auctionName || 'this tournament'}</strong> to place live bids:
+            </p>
+            <div className="max-w-xs mx-auto">
+              <select
+                value={manualTeamId || ''}
+                onChange={(e) => handleSetManualTeamId(Number(e.target.value) || null)}
+                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500 font-display cursor-pointer"
+              >
+                <option value="">-- Choose Your Franchise --</option>
+                {teamsList.map((t: any) => {
+                  const tid = Number(t.teamId || t.id);
+                  return (
+                    <option key={tid} value={tid}>
+                      {t.teamName} ({t.shortCode}) • Purse: {formatCurrency(t.currentPurse ?? 0)}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
           </div>
         )}
       </div>

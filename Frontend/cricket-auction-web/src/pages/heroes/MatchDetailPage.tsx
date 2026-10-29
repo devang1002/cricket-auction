@@ -639,7 +639,7 @@ export const MatchDetailPage: React.FC = () => {
     if (!id || !selectedNewBowlerId) return;
     try {
       setChangingBowler(true);
-      const targetInnings = liveState?.currentInningsNumber || selectedInnings?.inningsNumber || (match.currentInningsNumber > 0 ? match.currentInningsNumber : 1);
+      const targetInnings = liveState?.currentInningsNumber || selectedInnings?.inningsNumber || ((match.currentInningsNumber ?? 0) > 0 ? (match.currentInningsNumber as number) : 1);
       const res = await cricketApi.changeBowler({
         matchId: Number(id),
         inningsNumber: targetInnings,

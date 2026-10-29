@@ -331,7 +331,7 @@ export const SeasonManagement: React.FC = () => {
             logo: t.logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=150',
             primaryColor: t.primaryColor || '#1E40AF',
             secondaryColor: t.secondaryColor || '#F59E0B',
-            ownerName: t.ownerName || user?.name || 'Franchise Owner',
+            ownerName: t.ownerName || user?.fullName || user?.username || 'Franchise Owner',
             managerName: t.managerName || '',
             homeCity: t.homeCity || '',
             initialPurse: defaultPurse,

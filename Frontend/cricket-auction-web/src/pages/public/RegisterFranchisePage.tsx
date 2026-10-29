@@ -377,6 +377,7 @@ export const RegisterFranchisePage: React.FC = () => {
       // Always submit franchise registrations through publicRegisterFranchise so they are queued as Pending (status: false)
       // and require Tournament Administrator review and approval in the Tournament Console.
       const directTeam = await teamApi.publicRegisterFranchise(payload);
+      const isDirect = Boolean(directTeam?.status);
 
       markFranchiseSeasonAsApplied(targetSeasonId, directTeam || payload);
       await loadLeagues();

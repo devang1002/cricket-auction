@@ -7,7 +7,7 @@ export const biddingApi = {
     return res.data.data!;
   },
 
-  placeBid: async (data: { auctionId: number; playerId: number; bidAmount: number }): Promise<void> => {
+  placeBid: async (data: { auctionId: number; playerId: number; bidAmount: number; teamId?: number }): Promise<void> => {
     const res = await apiClient.post<ApiResponse>('/bids/place', data);
     if (!res.data.success) {
       throw new Error(res.data.message || 'Bid rejected');

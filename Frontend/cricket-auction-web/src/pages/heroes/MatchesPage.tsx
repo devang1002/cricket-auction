@@ -1,30 +1,53 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Radio, Calendar, Trophy, Shield, ArrowRight, Clock, Plus, Zap, Filter } from 'lucide-react';
+import { Radio, Calendar, Trophy, Zap, Search, Layers, RefreshCw } from 'lucide-react';
 import { cricketApi } from '@/services/cricketHeroesApi';
 import { useAuth } from '@/contexts/AuthContext';
 import { Match, Tournament } from '@/types/cricketHeroes';
+import { CricbuzzMatchCard } from '@/components/heroes/CricbuzzMatchCard';
 import { StartMatchModal } from '@/components/heroes/StartMatchModal';
 import { TournamentReportModal } from '@/components/heroes/TournamentReportModal';
-import { MatchCountdown } from '@/components/heroes/MatchCountdown';
+import { TournamentPointsTableModal } from '@/components/heroes/TournamentPointsTableModal';
+
+type MatchTab = 'live' | 'all' | 'upcoming' | 'past';
 
 export const MatchesPage: React.FC = () => {
   const { user, isAdmin, isSuperAdmin } = useAuth();
-  const canCreateMatch = true; // All roles can create and score matches
+  const canCreateMatch = true;
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
+  // Active Tab from URL (default to 'live' if specified, else 'all' or 'live' if active)
+  const activeTabParam = (searchParams.get('tab') || '').toLowerCase();
+  const getInitialTab = (): MatchTab => {
+    if (activeTabParam === 'live') return 'live';
+    if (activeTabParam === 'upcoming') return 'upcoming';
+    if (activeTabParam === 'past' || activeTabParam === 'completed') return 'past';
+    return 'all';
+  };
+
+  const [activeTab, setActiveTab] = useState<MatchTab>(getInitialTab);
   const [matches, setMatches] = useState<Match[]>([]);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
-  const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedTournamentId, setSelectedTournamentId] = useState<number | 'ALL'>(() => {
     const tourneyFromUrl = searchParams.get('tournamentId');
     return tourneyFromUrl ? Number(tourneyFromUrl) : 'ALL';
   });
+
   const [loading, setLoading] = useState<boolean>(true);
   const [showStartMatch, setShowStartMatch] = useState<boolean>(false);
   const [showTournamentReport, setShowTournamentReport] = useState<boolean>(false);
+  const [pointsTableTournamentId, setPointsTableTournamentId] = useState<number | null>(null);
   const isFetchingRef = useRef<boolean>(false);
+
+  // Sync tab with URL searchParams
+  const handleTabChange = (tab: MatchTab) => {
+    setActiveTab(tab);
+    const newParams = new URLSearchParams(searchParams);
+    newParams.set('tab', tab);
+    setSearchParams(newParams);
+  };
 
   // Fetch Tournaments for dropdown filter
   useEffect(() => {
@@ -37,22 +60,40 @@ export const MatchesPage: React.FC = () => {
       .catch(console.error);
   }, []);
 
+  // Map active tab to API status param
+  const getStatusParamForTab = (tab: MatchTab): string | undefined => {
+    switch (tab) {
+      case 'live':
+        return 'Live';
+      case 'upcoming':
+        return 'Upcoming';
+      case 'past':
+        return 'Completed';
+      case 'all':
+      default:
+        return undefined;
+    }
+  };
+
   const fetchMatches = async (isBackground = false) => {
     if (isBackground && document.hidden) return;
     if (isFetchingRef.current) return;
     isFetchingRef.current = true;
     if (!isBackground) setLoading(true);
+
     try {
+      const statusParam = getStatusParamForTab(activeTab);
       const res = await cricketApi.getMatches({
-        status: statusFilter === 'ALL' ? undefined : statusFilter,
+        status: statusParam,
         tournamentId: selectedTournamentId === 'ALL' ? undefined : selectedTournamentId,
         pageSize: 50,
       });
+
       if (res.data.success && res.data.data) {
-        setMatches(res.data.data.items);
+        setMatches(res.data.data.items || []);
       }
     } catch (err) {
-      console.error(err);
+      console.error('Failed to fetch matches:', err);
     } finally {
       if (!isBackground) setLoading(false);
       isFetchingRef.current = false;
@@ -63,293 +104,251 @@ export const MatchesPage: React.FC = () => {
     fetchMatches(false);
     const interval = setInterval(() => {
       fetchMatches(true);
-    }, 15000);
+    }, 12000);
     return () => clearInterval(interval);
-  }, [statusFilter, selectedTournamentId]);
+  }, [activeTab, selectedTournamentId]);
+
+  // Client-side search filtering by team names or tournament name
+  const filteredMatches = matches.filter((m) => {
+    if (!searchQuery.trim()) return true;
+    const query = searchQuery.toLowerCase();
+    return (
+      (m.team1Name || '').toLowerCase().includes(query) ||
+      (m.team1ShortName || '').toLowerCase().includes(query) ||
+      (m.team2Name || '').toLowerCase().includes(query) ||
+      (m.team2ShortName || '').toLowerCase().includes(query) ||
+      (m.tournamentName || '').toLowerCase().includes(query) ||
+      (m.matchNumber || '').toLowerCase().includes(query) ||
+      (m.venue || '').toLowerCase().includes(query)
+    );
+  });
+
+  const liveMatchesCount = matches.filter(m => m.status === 'Live').length;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 animate-fadeIn">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 animate-fadeIn">
+      {/* 1. Header Bar */}
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-4 border-b border-slate-800">
         <div>
-          <h1 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-3">
-            <Radio className="w-8 h-8 text-red-500 animate-pulse" />
-            <span>Match <span className="blue-gradient-text">Center</span></span>
+          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-3 font-display">
+            <Radio className="w-7 h-7 text-rose-500 animate-pulse" />
+            <span>Cricket <span className="text-blue-400">Match Center</span></span>
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Live ball-by-ball scorecards, grassroots match scoring, upcoming fixtures, and results.
+          <p className="text-xs text-slate-400 mt-1 font-mono">
+            Live fixtures, grassroots match scores, upcoming schedules, and completed tournament results.
           </p>
         </div>
 
-        {/* Top Actions: Start Match + Status Filter */}
-        <div className="flex flex-wrap items-center gap-3">
+        {/* Start Match CTA */}
+        <div className="flex items-center gap-2">
           {canCreateMatch && (
             <button
               onClick={() => setShowStartMatch(true)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-400 text-slate-950 font-black text-xs shadow-sm transition cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-sm transition cursor-pointer"
             >
-              <Zap className="w-4 h-4 fill-current" /> Start New Match
+              <Zap className="w-3.5 h-3.5 fill-current" /> Start New Match
             </button>
           )}
 
-          {/* Status Tab Filters */}
-          <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-xs">
-            <button
-              type="button"
-              onClick={() => setStatusFilter('ALL')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                statusFilter === 'ALL' ? 'bg-blue-600 text-slate-950' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              All
-            </button>
-            <button
-              type="button"
-              onClick={() => setStatusFilter('Live')}
-              className={`flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                statusFilter === 'Live' ? 'bg-red-500 text-white' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              <Radio className="w-3 h-3 animate-pulse" /> Live
-            </button>
-            <button
-              type="button"
-              onClick={() => setStatusFilter('Upcoming')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                statusFilter === 'Upcoming' ? 'bg-blue-500 text-white' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Upcoming
-            </button>
-            <button
-              type="button"
-              onClick={() => setStatusFilter('Completed')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                statusFilter === 'Completed' ? 'bg-blue-600 text-slate-950' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              Completed
-            </button>
-          </div>
+          <button
+            onClick={() => fetchMatches(false)}
+            className="p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-400 hover:text-white transition"
+            title="Refresh match scores"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-blue-400' : ''}`} />
+          </button>
         </div>
       </div>
 
-      {/* Tournament-Wise Filter & Quick Report Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-md">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-300">
-            <Trophy className="w-4 h-4 text-amber-400" />
-            <span>Tournament Filter:</span>
+      {/* 2. Primary Four Tabs (Live Matches, All Matches, Upcoming Matches, Past Matches) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 p-1.5 rounded-2xl border border-slate-800">
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar w-full sm:w-auto">
+          {/* Tab 1: Live Matches */}
+          <button
+            type="button"
+            onClick={() => handleTabChange('live')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all whitespace-nowrap cursor-pointer ${
+              activeTab === 'live'
+                ? 'bg-rose-500 text-white shadow-sm ring-1 ring-rose-400/40'
+                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+            }`}
+          >
+            <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
+            <span>Live Matches</span>
+            {liveMatchesCount > 0 && activeTab !== 'live' && (
+              <span className="px-1.5 py-0.2 rounded-full text-[9px] bg-rose-500/30 text-rose-300 font-mono">
+                {liveMatchesCount}
+              </span>
+            )}
+          </button>
+
+          {/* Tab 2: All Matches */}
+          <button
+            type="button"
+            onClick={() => handleTabChange('all')}
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all whitespace-nowrap cursor-pointer ${
+              activeTab === 'all'
+                ? 'bg-blue-600 text-white shadow-sm ring-1 ring-blue-400/40'
+                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+            }`}
+          >
+            <Layers className="w-3.5 h-3.5" />
+            <span>All Matches</span>
+          </button>
+
+          {/* Tab 3: Upcoming Matches */}
+          <button
+            type="button"
+            onClick={() => handleTabChange('upcoming')}
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all whitespace-nowrap cursor-pointer ${
+              activeTab === 'upcoming'
+                ? 'bg-blue-600 text-white shadow-sm ring-1 ring-blue-400/40'
+                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+            }`}
+          >
+            <Calendar className="w-3.5 h-3.5" />
+            <span>Upcoming Matches</span>
+          </button>
+
+          {/* Tab 4: Past Matches */}
+          <button
+            type="button"
+            onClick={() => handleTabChange('past')}
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all whitespace-nowrap cursor-pointer ${
+              activeTab === 'past'
+                ? 'bg-amber-500 text-slate-950 shadow-sm ring-1 ring-amber-400/40'
+                : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
+            }`}
+          >
+            <Trophy className="w-3.5 h-3.5" />
+            <span>Past Matches</span>
+          </button>
+        </div>
+
+        {/* Quick counter */}
+        <span className="text-xs text-slate-400 font-mono hidden sm:block pr-2">
+          {filteredMatches.length} {filteredMatches.length === 1 ? 'match' : 'matches'} listed
+        </span>
+      </div>
+
+      {/* 3. Secondary Search & Tournament Filter Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800">
+        <div className="flex items-center gap-2 flex-1 min-w-[220px] max-w-md bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5">
+          <Search className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search teams, tournament, venue..."
+            className="w-full bg-transparent text-xs text-white placeholder-slate-500 focus:outline-none font-mono"
+          />
+          {searchQuery && (
+            <button
+              onClick={() => setSearchQuery('')}
+              className="text-xs text-slate-400 hover:text-white"
+            >
+              ×
+            </button>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2 text-xs font-mono text-slate-300">
+            <Trophy className="w-3.5 h-3.5 text-amber-400" />
+            <span>Tournament:</span>
           </div>
           <select
             value={selectedTournamentId}
             onChange={(e) => {
               const val = e.target.value === 'ALL' ? 'ALL' : Number(e.target.value);
               setSelectedTournamentId(val);
+              const newParams = new URLSearchParams(searchParams);
               if (val === 'ALL') {
-                searchParams.delete('tournamentId');
+                newParams.delete('tournamentId');
               } else {
-                searchParams.set('tournamentId', val.toString());
+                newParams.set('tournamentId', val.toString());
               }
-              setSearchParams(searchParams);
+              setSearchParams(newParams);
             }}
-            className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-blue-600 cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono font-bold text-white focus:outline-none focus:border-blue-500 cursor-pointer"
           >
             <option value="ALL">All Tournaments & Series</option>
             {tournaments.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.tournamentName} ({t.format} • {t.season || '2026'})
+                {t.tournamentName} ({t.format})
               </option>
             ))}
           </select>
-          <span className="text-xs text-slate-400 font-mono">
-            {matches.length} {matches.length === 1 ? 'match' : 'matches'} found
-          </span>
-        </div>
 
-        {selectedTournamentId !== 'ALL' && (
-          <div className="flex items-center gap-2">
+          {selectedTournamentId !== 'ALL' && (
             <button
               type="button"
               onClick={() => setShowTournamentReport(true)}
-              className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-xs shadow-md transition flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-mono font-bold transition flex items-center gap-1 cursor-pointer"
             >
-              <Trophy className="w-3.5 h-3.5" /> Full Tournament Report
+              <Trophy className="w-3 h-3 text-amber-400" /> Report
             </button>
-            <Link
-              to={`/heroes/tournaments/${selectedTournamentId}`}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-300 hover:text-white font-bold text-xs transition flex items-center gap-1 border border-slate-700"
-            >
-              Points Table →
-            </Link>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
-      {/* Matches Grid */}
+      {/* 4. Matches Grid (Cricbuzz Cards Layout) */}
       {loading ? (
         <div className="py-24 text-center">
-          <div className="w-10 h-10 border-4 border-slate-800 border-t-blue-600 rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-xs text-slate-400">Loading matches from database...</p>
+          <div className="w-10 h-10 border-3 border-slate-800 border-t-blue-500 rounded-full animate-spin mx-auto mb-3" />
+          <p className="text-xs font-mono text-slate-400">Loading matches...</p>
         </div>
-      ) : matches.length === 0 ? (
-        <div className="py-20 text-center rounded-3xl glass-panel bg-slate-900/80 border border-slate-800 space-y-4 shadow-sm">
-          <Calendar className="w-12 h-12 text-slate-600 mx-auto" />
-          <h3 className="text-base font-bold text-white">No matches found</h3>
-          <p className="text-xs text-slate-400">Start a match using our CricHeroes match setup wizard!</p>
-          <button
-            onClick={() => setShowStartMatch(true)}
-            className="px-4 py-2 rounded-xl bg-blue-600 text-slate-950 font-bold text-xs"
-          >
-            Start Match Now
-          </button>
+      ) : filteredMatches.length === 0 ? (
+        <div className="py-20 text-center rounded-3xl bg-slate-900/60 border border-slate-800 space-y-3">
+          <div className="w-12 h-12 mx-auto rounded-2xl bg-slate-800/80 flex items-center justify-center text-slate-400">
+            {activeTab === 'live' ? (
+              <Radio className="w-6 h-6 text-rose-500" />
+            ) : activeTab === 'upcoming' ? (
+              <Calendar className="w-6 h-6 text-blue-400" />
+            ) : (
+              <Trophy className="w-6 h-6 text-amber-400" />
+            )}
+          </div>
+          <h3 className="text-base font-bold text-white font-display">
+            {activeTab === 'live'
+              ? 'No Live Matches Ongoing'
+              : activeTab === 'upcoming'
+              ? 'No Upcoming Matches Scheduled'
+              : activeTab === 'past'
+              ? 'No Past Matches Recorded'
+              : 'No Matches Found'}
+          </h3>
+          <p className="text-xs text-slate-400 font-mono max-w-sm mx-auto">
+            {activeTab === 'live'
+              ? 'There are currently no active ball-by-ball matches in progress. Check upcoming matches or start scoring a new match!'
+              : 'Try selecting a different filter or launch a new match with the button below.'}
+          </p>
+          <div className="pt-2 flex items-center justify-center gap-3">
+            {activeTab === 'live' && (
+              <button
+                onClick={() => handleTabChange('upcoming')}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-mono font-bold"
+              >
+                View Upcoming Matches →
+              </button>
+            )}
+            <button
+              onClick={() => setShowStartMatch(true)}
+              className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-mono font-bold"
+            >
+              Start New Match
+            </button>
+          </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {matches.map((m) => {
-            const isLive = m.status === 'Live';
-            const isScheduled = m.status === 'Scheduled' || m.status === 'Upcoming';
-            const isCompleted = m.status === 'Completed';
-
-            const isTeam1Active = isLive
-              ? (m.currentBattingTeamId === m.team1Id || (!m.currentBattingTeamId && Boolean(m.team1ScoreSummary && !m.team2ScoreSummary)))
-              : isCompleted
-                ? (m.winnerTeamId === m.team1Id)
-                : false;
-
-            const isTeam2Active = isLive
-              ? (m.currentBattingTeamId === m.team2Id || (!m.currentBattingTeamId && Boolean(m.team2ScoreSummary && !m.team1ScoreSummary)))
-              : isCompleted
-                ? (m.winnerTeamId === m.team2Id)
-                : false;
-
-            return (
-              <div
-                key={m.id}
-                className={`p-6 rounded-3xl glass-panel bg-slate-900/80 border transition-all block space-y-4 shadow-md ${
-                  isLive
-                    ? 'border-red-500/50  ring-1 ring-red-500/20'
-                    : isScheduled
-                    ? 'border-blue-600/30 hover:border-blue-600/50 hover:bg-slate-900 '
-                    : 'border-slate-800 hover:border-slate-700 hover:bg-slate-900'
-                }`}
-              >
-                {/* Header */}
-                <div className="flex items-center justify-between text-xs pb-3 border-b border-slate-800">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-white">{m.tournamentName || 'Bilateral Series'}</span>
-                    <span className="text-slate-500">•</span>
-                    <span className="text-blue-400 font-semibold">{m.matchNumber || m.matchType}</span>
-                  </div>
-
-                  <span
-                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                      isLive
-                        ? 'bg-red-500/20 text-red-400 animate-pulse'
-                        : isScheduled
-                        ? 'bg-blue-600/15 text-blue-300 border border-blue-600/30'
-                        : 'bg-slate-800 text-slate-300 border border-slate-700'
-                    }`}
-                  >
-                    {isLive ? '● Live Now' : m.status}
-                  </span>
-                </div>
-
-                {/* Teams & Scores / Countdown */}
-                {isScheduled ? (
-                  <div className="space-y-3 py-1">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-3">
-                          <img src={m.team1Logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100'} alt="" className="w-8 h-8 rounded-xl object-cover border border-slate-700 shrink-0" />
-                          <span className="font-black text-white text-base font-display">{m.team1Name}</span>
-                          <span className="text-[11px] font-mono text-slate-400 font-bold uppercase">{m.team1ShortName}</span>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <img src={m.team2Logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100'} alt="" className="w-8 h-8 rounded-xl object-cover border border-slate-700 shrink-0" />
-                          <span className="font-black text-white text-base font-display">{m.team2Name}</span>
-                          <span className="text-[11px] font-mono text-slate-400 font-bold uppercase">{m.team2ShortName}</span>
-                        </div>
-                      </div>
-
-                      <MatchCountdown
-                        matchDate={m.matchDate}
-                        startTime={m.startTime}
-                        status={m.status}
-                        variant="pill"
-                        onCountdownComplete={() => fetchMatches()}
-                      />
-                    </div>
-
-                    {(m.tossWinnerName || m.tossWinnerId) && (
-                      <div className="pt-2 border-t border-slate-800/60 text-[11px] font-semibold text-amber-300 flex items-center gap-1.5 font-sans">
-                        <span className="font-bold">Toss:</span>
-                        <span>{m.tossWinnerName || (m.tossWinnerId === m.team1Id ? m.team1Name : m.team2Name)} elected to {m.tossDecision?.toLowerCase() || 'bat'}</span>
-                      </div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="space-y-3 py-1">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <img src={m.team1Logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100'} alt="" className="w-9 h-9 rounded-xl object-cover border border-slate-700" />
-                        <span className={`font-bold text-base ${isTeam1Active ? 'text-white' : 'text-slate-300'}`}>{m.team1Name}</span>
-                        {isLive && isTeam1Active && (
-                          <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" title="Batting Now" />
-                        )}
-                      </div>
-                      <span className={`font-mono text-base ${isTeam1Active ? 'font-black text-blue-400' : 'font-bold text-slate-300'}`}>
-                        {m.team1ScoreSummary || 'Yet to bat'}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <img src={m.team2Logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100'} alt="" className="w-9 h-9 rounded-xl object-cover border border-slate-700" />
-                        <span className={`font-bold text-base ${isTeam2Active ? 'text-white' : 'text-slate-300'}`}>{m.team2Name}</span>
-                        {isLive && isTeam2Active && (
-                          <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" title="Batting Now" />
-                        )}
-                      </div>
-                      <span className={`font-mono text-base ${isTeam2Active ? 'font-black text-blue-400' : 'font-bold text-slate-300'}`}>
-                        {m.team2ScoreSummary || 'Yet to bat'}
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {/* Footer Details & Action Buttons */}
-                <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-xs">
-                  <div className="truncate text-slate-400 max-w-[55%]">
-                    {m.resultSummary ? (
-                      <span className="text-amber-400 font-bold">{m.resultSummary}</span>
-                    ) : (
-                      <span>Venue: {m.venue}</span>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    {((user && (m.createdByUserId == user.id || Number(m.createdByUserId) === Number(user.id))) || isAdmin || isSuperAdmin) && m.status !== 'Completed' && (
-                      <Link
-                        to={`/heroes/admin/scorer?matchId=${m.id}`}
-                        className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-400 text-slate-950 font-black text-xs transition flex items-center gap-1 shadow-sm cursor-pointer"
-                        title="Authorized Match Scorer"
-                      >
-                        <Radio className="w-3 h-3 animate-pulse" />
-                        <span>Score Live</span>
-                      </Link>
-                    )}
-                    <Link
-                      to={`/heroes/matches/${m.id}`}
-                      className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition border border-slate-700 cursor-pointer"
-                    >
-                      {isLive ? 'View Live Score →' : isScheduled ? 'Match Center →' : 'Scorecard →'}
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredMatches.map((m) => (
+            <CricbuzzMatchCard
+              key={m.id}
+              match={m}
+              showPointsTableModal={(tId) => setPointsTableTournamentId(tId)}
+            />
+          ))}
         </div>
       )}
 
@@ -363,6 +362,18 @@ export const MatchesPage: React.FC = () => {
           fetchMatches();
           navigate(`/heroes/admin/scorer?matchId=${newMatchId}`);
         }}
+      />
+
+      {/* Points Table Modal */}
+      <TournamentPointsTableModal
+        isOpen={Boolean(pointsTableTournamentId)}
+        onClose={() => setPointsTableTournamentId(null)}
+        tournamentId={pointsTableTournamentId}
+        tournamentName={
+          pointsTableTournamentId
+            ? tournaments.find(t => t.id === pointsTableTournamentId)?.tournamentName
+            : undefined
+        }
       />
 
       {/* Tournament Report Modal */}
@@ -381,4 +392,3 @@ export const MatchesPage: React.FC = () => {
 };
 
 export default MatchesPage;
-

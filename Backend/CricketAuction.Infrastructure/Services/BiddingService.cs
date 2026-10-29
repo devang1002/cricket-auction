@@ -214,13 +214,20 @@ namespace CricketAuction.Infrastructure.Services
             int teamId = 0;
             if (_currentUserService.RoleType == UserRoleType.TeamManager)
             {
-                if (!_currentUserService.TeamId.HasValue)
+                if (request.TeamId.HasValue && request.TeamId.Value > 0)
                 {
-                    return ApiResponse<BidResponseDto>.Fail("Your user account is not linked to any team.");
+                    teamId = request.TeamId.Value;
                 }
-                teamId = _currentUserService.TeamId.Value;
+                else if (_currentUserService.TeamId.HasValue)
+                {
+                    teamId = _currentUserService.TeamId.Value;
+                }
+                else
+                {
+                    return ApiResponse<BidResponseDto>.Fail("Please select an approved franchise to place bids.");
+                }
             }
-            else if (_currentUserService.RoleType == UserRoleType.SuperAdmin || _currentUserService.RoleType == UserRoleType.Admin || _currentUserService.RoleType == UserRoleType.Auctioneer)
+            else if (_currentUserService.RoleType == UserRoleType.SuperAdmin || _currentUserService.RoleType == UserRoleType.Admin || _currentUserService.RoleType == UserRoleType.Auctioneer || _currentUserService.RoleType == UserRoleType.MatchOrganizer)
             {
                 if (!request.TeamId.HasValue)
                 {
@@ -230,7 +237,14 @@ namespace CricketAuction.Infrastructure.Services
             }
             else
             {
-                return ApiResponse<BidResponseDto>.Fail("You do not have permission to place bids.");
+                if (request.TeamId.HasValue && request.TeamId.Value > 0)
+                {
+                    teamId = request.TeamId.Value;
+                }
+                else
+                {
+                    return ApiResponse<BidResponseDto>.Fail("You do not have permission to place bids.");
+                }
             }
 
             // 2. Fetch Auction & Rule
@@ -263,13 +277,65 @@ namespace CricketAuction.Infrastructure.Services
                 t => t.Id == teamId && !t.IsDeleted,
                 includes: new List<System.Linq.Expressions.Expression<Func<Team, object>>>
                 {
-                    t => t.SquadMembers
+                    t => t.SquadMembers,
+                    t => t.TeamUsers
                 }
             )).FirstOrDefault();
 
+            // If the resolved team is not in this auction's tournament or not found/inactive,
+            // attempt to locate the user's approved franchise in this tournament
+            if (team == null || !team.Status || team.SeasonId != auction.SeasonId)
+            {
+                var seasonTeams = await _unitOfWork.Teams.GetAsync(
+                    t => t.SeasonId == auction.SeasonId && !t.IsDeleted && t.Status,
+                    includes: new List<System.Linq.Expressions.Expression<Func<Team, object>>>
+                    {
+                        t => t.SquadMembers,
+                        t => t.TeamUsers
+                    }
+                );
+
+                var user = _currentUserService.UserId.HasValue 
+                    ? await _unitOfWork.Users.GetByIdAsync(_currentUserService.UserId.Value)
+                    : null;
+
+                var userFull = (user?.FullName ?? "").Trim();
+                var userName = (_currentUserService.Username ?? "").Trim();
+                var userEmail = (_currentUserService.Email ?? "").Trim();
+                var emailPrefix = userEmail.Contains('@') ? userEmail.Split('@')[0] : "";
+
+                var matchedTeam = seasonTeams.FirstOrDefault(st =>
+                    (request.TeamId.HasValue && st.Id == request.TeamId.Value) ||
+                    (_currentUserService.TeamId.HasValue && st.Id == _currentUserService.TeamId.Value) ||
+                    (user != null && user.TeamId == st.Id) ||
+                    (!string.IsNullOrEmpty(st.OwnerName) && (
+                        st.OwnerName.Equals(userFull, StringComparison.OrdinalIgnoreCase) ||
+                        st.OwnerName.Equals(userName, StringComparison.OrdinalIgnoreCase) ||
+                        st.OwnerName.Equals(emailPrefix, StringComparison.OrdinalIgnoreCase) ||
+                        (!string.IsNullOrEmpty(userFull) && userFull.IndexOf(st.OwnerName, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                        (!string.IsNullOrEmpty(userFull) && st.OwnerName.IndexOf(userFull, StringComparison.OrdinalIgnoreCase) >= 0)
+                    )) ||
+                    (!string.IsNullOrEmpty(st.ManagerName) && (
+                        st.ManagerName.Equals(userFull, StringComparison.OrdinalIgnoreCase) ||
+                        st.ManagerName.Equals(userName, StringComparison.OrdinalIgnoreCase) ||
+                        st.ManagerName.Equals(emailPrefix, StringComparison.OrdinalIgnoreCase) ||
+                        (!string.IsNullOrEmpty(userFull) && userFull.IndexOf(st.ManagerName, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                        (!string.IsNullOrEmpty(userFull) && st.ManagerName.IndexOf(userFull, StringComparison.OrdinalIgnoreCase) >= 0)
+                    )) ||
+                    (!string.IsNullOrEmpty(st.CreatedBy) && st.CreatedBy.Equals(userName, StringComparison.OrdinalIgnoreCase)) ||
+                    (st.TeamUsers != null && _currentUserService.UserId.HasValue && st.TeamUsers.Any(tu => tu.UserId == _currentUserService.UserId.Value))
+                );
+
+                if (matchedTeam != null)
+                {
+                    team = matchedTeam;
+                    teamId = matchedTeam.Id;
+                }
+            }
+
             if (team == null || !team.Status)
             {
-                return ApiResponse<BidResponseDto>.Fail("Team not found or is currently inactive / unapproved.");
+                return ApiResponse<BidResponseDto>.Fail("Franchise not found or is currently inactive / unapproved.");
             }
 
             if (team.SeasonId != auction.SeasonId)

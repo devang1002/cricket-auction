@@ -174,7 +174,9 @@ export const AppRoutes: React.FC = () => {
         {/* CRICHEROES MODULE - PUBLIC & SPECTATOR ROUTES           */}
         {/* ======================================================== */}
         <Route path="/heroes/matches" element={<MatchesPage />} />
+        <Route path="/matches" element={<MatchesPage />} />
         <Route path="/heroes/matches/:id" element={<MatchDetailPage />} />
+        <Route path="/matches/:id" element={<MatchDetailPage />} />
         <Route path="/heroes/tournaments" element={<TournamentsPage />} />
         <Route path="/heroes/tournaments/:id" element={<TournamentDetailPage />} />
         <Route path="/heroes/teams" element={<TeamsPage />} />

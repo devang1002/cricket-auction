@@ -13,7 +13,7 @@ interface LiveAuctionContextType {
   latestSoldResult: AuctionResult | null;
   latestUnsoldResult: AuctionResult | null;
   loadAuction: (id: number) => Promise<void>;
-  placeBid: (bidAmount: number) => Promise<void>;
+  placeBid: (bidAmount: number, teamId?: number) => Promise<void>;
   clearCelebration: () => void;
   timerSeconds: number;
   isTimerPaused: boolean;
@@ -67,6 +67,9 @@ export const LiveAuctionProvider: React.FC<{ children: React.ReactNode }> = ({ c
       overseasCount: t.overseasCount ?? t.foreignPlayersCount ?? t.foreignCount ?? 0,
       maxForeign: t.maxForeignPlayers ?? t.maxForeign ?? 8,
       maxForeignPlayers: t.maxForeignPlayers ?? t.maxForeign ?? 8,
+      ownerName: t.ownerName || '',
+      managerName: t.managerName || '',
+      status: t.status !== undefined ? t.status : true,
       isPurseLow: (t.currentPurse ?? 0) < 50000000
     }));
 
@@ -441,14 +444,15 @@ export const LiveAuctionProvider: React.FC<{ children: React.ReactNode }> = ({ c
     localStorage.setItem('cricket_auction_auto_advance', String(nextVal));
   };
 
-  const placeBid = async (bidAmount: number) => {
+  const placeBid = async (bidAmount: number, teamId?: number) => {
     if (!auctionId || !state?.currentPlayer) return;
 
     try {
       const res = await biddingApi.placeBid({
         auctionId,
         playerId: state.currentPlayer.id,
-        bidAmount
+        bidAmount,
+        teamId
       });
       setTimerSeconds(20);
       setIsTimerPaused(false);

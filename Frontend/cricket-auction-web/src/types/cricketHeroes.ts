@@ -294,8 +294,12 @@ export interface Match {
   winnerTeamName?: string;
   resultSummary?: string;
   playerOfMatchName?: string;
+  playerOfMatchId?: number | null;
+  currentInningsNumber?: number;
   team1ScoreSummary?: string;
   team2ScoreSummary?: string;
+  team1Score?: string;
+  team2Score?: string;
   currentBattingTeamId?: number;
   liveMatchStatusText?: string;
   createdByUserId?: number | null;
