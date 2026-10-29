@@ -7,7 +7,7 @@ import {
   Alert,
   ScrollView,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import {
   AppText,
   AppCard,
@@ -28,6 +28,7 @@ import { playerService } from '../../services/api/playerService';
 import { auctionService } from '../../services/api/auctionService';
 import { useTheme } from '../../store/ThemeContext';
 import { useDialog } from '../../store/DialogContext';
+import { useAuth } from '../../store/AuthContext';
 import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { borderRadius } from '../../theme/borderRadius';
@@ -45,8 +46,10 @@ interface SeasonExtended extends Season {
 
 export const SeasonManagementScreen: React.FC = () => {
   const navigation = useNavigation<any>();
+  const route = useRoute<any>();
   const { colors, isDark } = useTheme();
   const { confirm, showSuccess, showError } = useDialog();
+  const { hasAdminPrivileges } = useAuth();
 
   const [seasons, setSeasons] = useState<SeasonExtended[]>([]);
   const [loading, setLoading] = useState(true);
@@ -137,6 +140,12 @@ export const SeasonManagementScreen: React.FC = () => {
   useEffect(() => {
     loadSeasonsData();
   }, [loadSeasonsData]);
+
+  useEffect(() => {
+    if (route.params?.autoOpenCreate) {
+      handleOpenCreateModal();
+    }
+  }, [route.params?.autoOpenCreate]);
 
   const handleOpenCreateModal = () => {
     setEditingSeason(null);
@@ -350,16 +359,18 @@ export const SeasonManagementScreen: React.FC = () => {
           </AppText>
         </View>
 
-        <TouchableOpacity
-          style={styles.createSeasonBtn}
-          onPress={handleOpenCreateModal}
-          activeOpacity={0.8}
-        >
-          <AppIcon name="plus" size={16} color="#000000" />
-          <AppText variant="caption" weight="800" color="#000000">
-            Create Season
-          </AppText>
-        </TouchableOpacity>
+        {hasAdminPrivileges && (
+          <TouchableOpacity
+            style={styles.createSeasonBtn}
+            onPress={handleOpenCreateModal}
+            activeOpacity={0.8}
+          >
+            <AppIcon name="plus" size={16} color="#000000" />
+            <AppText variant="caption" weight="800" color="#000000">
+              Create Season
+            </AppText>
+          </TouchableOpacity>
+        )}
       </View>
 
       {/* Search Bar */}
@@ -694,21 +705,25 @@ export const SeasonManagementScreen: React.FC = () => {
                     </AppText>
                   </TouchableOpacity>
 
-                  <TouchableOpacity
-                    onPress={() => handleOpenEditModal(item)}
-                    style={styles.iconActionBtn}
-                    accessibilityLabel="Edit Season"
-                  >
-                    <AppIcon name="edit" size={18} color={colors.textSecondary} />
-                  </TouchableOpacity>
+                  {hasAdminPrivileges && (
+                    <>
+                      <TouchableOpacity
+                        onPress={() => handleOpenEditModal(item)}
+                        style={styles.iconActionBtn}
+                        accessibilityLabel="Edit Season"
+                      >
+                        <AppIcon name="edit" size={18} color={colors.textSecondary} />
+                      </TouchableOpacity>
 
-                  <TouchableOpacity
-                    onPress={() => handleDeleteSeason(item)}
-                    style={[styles.iconActionBtn, styles.deleteActionBtn]}
-                    accessibilityLabel="Delete Season"
-                  >
-                    <AppIcon name="trash-2" size={18} color="#DC2626" />
-                  </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={() => handleDeleteSeason(item)}
+                        style={[styles.iconActionBtn, styles.deleteActionBtn]}
+                        accessibilityLabel="Delete Season"
+                      >
+                        <AppIcon name="trash-2" size={18} color="#DC2626" />
+                      </TouchableOpacity>
+                    </>
+                  )}
                 </View>
               </AppCard>
             );

@@ -193,7 +193,9 @@ namespace CricketAuction.Infrastructure.Services
 
         public async Task<ApiResponse<BidResponseDto>> PlaceBidAsync(PlaceBidRequestDto request)
         {
-            // 1. Resolve Team Id
+            try
+            {
+                // 1. Resolve Team Id
             int teamId = 0;
             if (_currentUserService.RoleType == UserRoleType.TeamManager)
             {
@@ -327,7 +329,10 @@ namespace CricketAuction.Infrastructure.Services
             // Check Overseas Player Limit
             if (player.IsOverseas)
             {
-                var overseasSquadCount = squadMembers.Count(sm => sm.Player != null && sm.Player.IsOverseas);
+                var squadPlayerIds = squadMembers.Select(sm => sm.PlayerId).ToList();
+                var overseasSquadCount = squadPlayerIds.Any()
+                    ? await _unitOfWork.Players.CountAsync(p => squadPlayerIds.Contains(p.Id) && p.IsOverseas)
+                    : 0;
                 var maxOverseas = rule?.MaxOverseasPlayers ?? team.MaxForeignPlayers;
                 if (overseasSquadCount >= maxOverseas)
                 {
@@ -358,6 +363,7 @@ namespace CricketAuction.Infrastructure.Services
 
             // Validate Increment
             decimal increment = CalculateIncrement(currentBidToUse, rule);
+            if (increment <= 0) increment = 1000;
             if (auction.CurrentWinningTeamId.HasValue && (request.BidAmount - auction.CurrentBid) % increment != 0 && request.BidAmount < requiredMinBid)
             {
                 string incFormatted = increment >= 10000000m ? $"₹{(increment / 10000000m):F2} Cr" : (increment >= 100000m ? $"₹{(increment / 100000m):F2} Lakh" : $"₹{increment:N0}");
@@ -385,7 +391,7 @@ namespace CricketAuction.Infrastructure.Services
             // Update Auction State
             auction.CurrentBid = request.BidAmount;
             auction.CurrentWinningTeamId = teamId;
-            auction.CurrentWinningTeam = team;
+            auction.CurrentWinningTeam = null;
             auction.RemainingTimerSeconds = rule?.DefaultBidTimerSeconds ?? 20;
             auction.IsTimerPaused = false;
 
@@ -412,22 +418,42 @@ namespace CricketAuction.Infrastructure.Services
             };
 
             // Broadcast via SignalR to ALL viewers & teams
-            await _broadcaster.BroadcastBidPlacedAsync(auction.Id, responseDto);
+            try
+            {
+                await _broadcaster.BroadcastBidPlacedAsync(auction.Id, responseDto);
+            }
+            catch (Exception bEx)
+            {
+                Console.WriteLine($"[BiddingService] Broadcast error: {bEx.Message}");
+            }
 
             // Notify outbid team if previous bidder existed
             if (previousWinningTeamId.HasValue && previousWinningTeamId.Value != teamId)
             {
-                await _notificationService.CreateNotificationAsync(
-                    userId: null,
-                    teamId: previousWinningTeamId.Value,
-                    title: "Outbid Alert!",
-                    message: $"Your team was outbid by {team.TeamName} with a new bid of ₹{(request.BidAmount / 10000000m):F2} Cr for {player.DisplayName}.",
-                    type: NotificationType.OutBid,
-                    referenceId: player.Id.ToString()
-                );
+                try
+                {
+                    await _notificationService.CreateNotificationAsync(
+                        userId: null,
+                        teamId: previousWinningTeamId.Value,
+                        title: "Outbid Alert!",
+                        message: $"Your team was outbid by {team.TeamName} with a new bid of ₹{(request.BidAmount / 10000000m):F2} Cr for {player.DisplayName}.",
+                        type: NotificationType.OutBid,
+                        referenceId: player.Id.ToString()
+                    );
+                }
+                catch (Exception nEx)
+                {
+                    Console.WriteLine($"[BiddingService] Outbid notification error: {nEx.Message}");
+                }
             }
 
-            return ApiResponse<BidResponseDto>.Ok(responseDto);
+                return ApiResponse<BidResponseDto>.Ok(responseDto);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[BiddingService.PlaceBidAsync] Error: {ex.Message}\n{ex.StackTrace}");
+                return ApiResponse<BidResponseDto>.Fail($"Unable to place bid: {ex.Message}");
+            }
         }
 
         public async Task<ApiResponse<List<BidHistoryDto>>> GetBidHistoryAsync(int auctionId, int? playerId = null)

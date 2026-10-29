@@ -490,18 +490,36 @@ export const TournamentsListScreen: React.FC = () => {
             style={{
               flexDirection: 'row',
               alignItems: 'center',
+              backgroundColor: '#10B981',
+              paddingVertical: 10,
+              paddingHorizontal: 12,
+              borderRadius: 10,
+              marginLeft: 8,
+              gap: 5,
+            }}
+            onPress={() => (navigation as any).navigate('TournamentsFranchiseRegistration')}
+            activeOpacity={0.8}
+          >
+            <AppIcon name="award" size={15} color="#FFFFFF" />
+            <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 12 }}>Franchise Reg.</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
               backgroundColor: '#2563EB',
               paddingVertical: 10,
-              paddingHorizontal: 14,
+              paddingHorizontal: 12,
               borderRadius: 10,
-              marginLeft: 10,
-              gap: 6,
+              marginLeft: 6,
+              gap: 5,
             }}
             onPress={() => setShowCreateModal(true)}
             activeOpacity={0.8}
           >
-            <AppIcon name="plus" size={16} color="#FFFFFF" />
-            <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 13 }}>New League</Text>
+            <AppIcon name="plus" size={15} color="#FFFFFF" />
+            <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 12 }}>New League</Text>
           </TouchableOpacity>
         </View>
 

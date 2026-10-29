@@ -37,8 +37,8 @@ const { width } = Dimensions.get('window');
 export const AuctionScheduleScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const { colors, isDark } = useTheme();
-  const { isAuctioneer, isAdmin, isSuperAdmin } = useAuth();
-  const isOperator = isAuctioneer || isAdmin || isSuperAdmin;
+  const { isAuctioneer, hasAdminPrivileges, canOrganizeMatches } = useAuth();
+  const isOperator = isAuctioneer || hasAdminPrivileges;
 
   const [auctions, setAuctions] = useState<Auction[]>([]);
   const [selectedFilter, setSelectedFilter] = useState<'ALL' | 'LIVE' | 'UPCOMING' | 'COMPLETED'>('ALL');
@@ -159,16 +159,28 @@ export const AuctionScheduleScreen: React.FC = () => {
         withGradient
         rightElement={
           isOperator ? (
-            <TouchableOpacity
-              style={styles.adminActionPill}
-              onPress={() => navigation.navigate('AuctionManagement')}
-              activeOpacity={0.8}
-            >
-              <AppIcon name="settings" size={13} color="#FFFFFF" />
-              <AppText variant="caption" weight="800" color="#FFFFFF">
-                Console
-              </AppText>
-            </TouchableOpacity>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <TouchableOpacity
+                style={[styles.adminActionPill, { backgroundColor: '#10B981' }]}
+                onPress={() => navigation.navigate('AuctionManagement', { autoOpenCreate: true })}
+                activeOpacity={0.8}
+              >
+                <AppIcon name="plus" size={13} color="#FFFFFF" />
+                <AppText variant="caption" weight="800" color="#FFFFFF">
+                  Create
+                </AppText>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.adminActionPill}
+                onPress={() => navigation.navigate('AuctionManagement')}
+                activeOpacity={0.8}
+              >
+                <AppIcon name="settings" size={13} color="#FFFFFF" />
+                <AppText variant="caption" weight="800" color="#FFFFFF">
+                  Console
+                </AppText>
+              </TouchableOpacity>
+            </View>
           ) : undefined
         }
       />
@@ -368,21 +380,23 @@ export const AuctionScheduleScreen: React.FC = () => {
                         </AppText>
                       </TouchableOpacity>
 
-                      <TouchableOpacity
-                        style={styles.scheduleMatchBtn}
-                        onPress={() =>
-                          navigation.navigate('ScheduleMatch', {
-                            auctionId: item.id,
-                            tournamentId: item.seasonId || 1,
-                          })
-                        }
-                        activeOpacity={0.8}
-                      >
-                        <AppIcon name="calendar" size={15} color="#1D4ED8" />
-                        <AppText variant="caption" weight="900" color="#1D4ED8">
-                          Schedule Match
-                        </AppText>
-                      </TouchableOpacity>
+                      {canOrganizeMatches && (
+                        <TouchableOpacity
+                          style={styles.scheduleMatchBtn}
+                          onPress={() =>
+                            navigation.navigate('ScheduleMatch', {
+                              auctionId: item.id,
+                              tournamentId: item.seasonId || 1,
+                            })
+                          }
+                          activeOpacity={0.8}
+                        >
+                          <AppIcon name="calendar" size={15} color="#1D4ED8" />
+                          <AppText variant="caption" weight="900" color="#1D4ED8">
+                            Schedule Match
+                          </AppText>
+                        </TouchableOpacity>
+                      )}
                     </View>
                   ) : (
                     <View style={styles.dualButtonRow}>
@@ -421,13 +435,23 @@ export const AuctionScheduleScreen: React.FC = () => {
             );
           }}
           ListEmptyComponent={
-            <EmptyState
-              icon="calendar"
-              title="No Auctions Matching Filter"
-              description="No scheduled tournaments or bidding events found in this category."
-              actionTitle="View All Auctions"
-              onActionPress={() => setSelectedFilter('ALL')}
-            />
+            safeAuctions.length === 0 && isOperator ? (
+              <EmptyState
+                icon="gavel"
+                title="No Auctions Created Yet"
+                description="Get started by creating your first player draft or mega auction event."
+                actionTitle="+ Create Auction"
+                onActionPress={() => navigation.navigate('AuctionManagement', { autoOpenCreate: true })}
+              />
+            ) : (
+              <EmptyState
+                icon="calendar"
+                title="No Auctions Matching Filter"
+                description="No scheduled tournaments or bidding events found in this category."
+                actionTitle="View All Auctions"
+                onActionPress={() => setSelectedFilter('ALL')}
+              />
+            )
           }
         />
       )}

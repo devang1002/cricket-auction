@@ -18,9 +18,12 @@ import { useTheme } from '../../store/ThemeContext';
 import { spacing } from '../../theme/spacing';
 import { borderRadius } from '../../theme/borderRadius';
 
+import { useDialog } from '../../store/DialogContext';
+
 export const SettingsScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const { mode, setThemeMode, colors, isDark } = useTheme();
+  const { showSuccess, showError } = useDialog();
 
   const [apiUrl, setApiUrl] = useState('');
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -39,7 +42,7 @@ export const SettingsScreen: React.FC = () => {
   const handleSaveUrl = async (urlToSave?: string) => {
     const target = (urlToSave || apiUrl).trim();
     if (!target) {
-      Alert.alert('Error', 'API Server URL cannot be empty');
+      showError('API Server URL cannot be empty');
       return;
     }
 
@@ -48,9 +51,9 @@ export const SettingsScreen: React.FC = () => {
       await storageService.setApiUrl(target);
       apiClient.setBaseUrl(target);
       setApiUrl(target);
-      Alert.alert('Settings Saved', `API server configured to: ${target}`);
+      showSuccess(`API server configured to: ${target}`, 'Settings Saved');
     } catch {
-      Alert.alert('Error', 'Failed to save settings');
+      showError('Failed to save settings');
     } finally {
       setSaving(false);
     }

@@ -21,8 +21,8 @@ export interface AuctionContextType {
   clearResults: () => void;
   joinAuctionRoom: (auctionId: number, teamId?: number) => Promise<void>;
   leaveAuctionRoom: () => Promise<void>;
-  placeBid: (auctionId: number, playerId: number, amount: number, teamId?: number) => Promise<{ success: boolean; message?: string }>;
-  placeQuickBid: (auctionId: number, playerId: number, amount: number, teamId?: number) => Promise<{ success: boolean; message?: string }>;
+  placeBid: (auctionId: number, playerId: number, amount: number, teamId?: number) => Promise<{ success: boolean; message?: string; errors?: string[] }>;
+  placeQuickBid: (auctionId: number, playerId: number, amount: number, teamId?: number) => Promise<{ success: boolean; message?: string; errors?: string[] }>;
   startAuction: (auctionId: number) => Promise<boolean>;
   pauseAuction: (auctionId: number) => Promise<boolean>;
   resumeAuction: (auctionId: number) => Promise<boolean>;
@@ -248,12 +248,12 @@ export const AuctionProvider: React.FC<{ children: React.ReactNode }> = ({ child
     playerId: number,
     amount: number,
     teamId?: number
-  ): Promise<{ success: boolean; message?: string }> => {
+  ): Promise<{ success: boolean; message?: string; errors?: string[] }> => {
     const res = await auctionService.placeBid({ auctionId, playerId, bidAmount: amount, teamId });
     if (res.success) {
       setRemainingSeconds(20);
     }
-    return { success: res.success, message: res.message };
+    return { success: res.success, message: res.message, errors: res.errors };
   }, []);
 
   const placeQuickBid = useCallback(async (
@@ -261,7 +261,7 @@ export const AuctionProvider: React.FC<{ children: React.ReactNode }> = ({ child
     playerId: number,
     amount: number,
     teamId?: number
-  ): Promise<{ success: boolean; message?: string }> => {
+  ): Promise<{ success: boolean; message?: string; errors?: string[] }> => {
     const res = await auctionService.placeQuickBid({
       auctionId,
       playerId,
@@ -271,7 +271,7 @@ export const AuctionProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (res.success) {
       setRemainingSeconds(20);
     }
-    return { success: res.success, message: res.message };
+    return { success: res.success, message: res.message, errors: res.errors };
   }, []);
 
   // Auctioneer Hammer Controls

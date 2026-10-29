@@ -34,7 +34,7 @@ export const AuctionCommandCenterScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { colors, isDark } = useTheme();
-  const { isAdmin, isAuctioneer } = useAuth();
+  const { canOrganizeMatches } = useAuth();
 
   const auctionId = route.params?.auctionId || 1;
   const initialAuctionName = route.params?.auctionName || 'Auction Tournament';
@@ -179,20 +179,22 @@ export const AuctionCommandCenterScreen: React.FC = () => {
         {/* Primary Action Buttons (Matching Screenshot) */}
         <View style={styles.actionButtonGroup}>
           {/* ⚡ Schedule Matches in CricketHeroes Button */}
-          <AppButton
-            title="SCHEDULE MATCHES IN CRICKETHEROES ↗"
-            variant="gold"
-            gradientColors={['#2563EB', '#1D4ED8', '#1E40AF', '#0F172A']}
-            size="lg"
-            leftIcon="zap"
-            onPress={() =>
-              navigation.navigate('ScheduleMatch', {
-                auctionId,
-                tournamentId: auction?.seasonId || 1,
-              })
-            }
-            style={styles.scheduleBtn}
-          />
+          {canOrganizeMatches && (
+            <AppButton
+              title="SCHEDULE MATCHES IN CRICKETHEROES ↗"
+              variant="gold"
+              gradientColors={['#2563EB', '#1D4ED8', '#1E40AF', '#0F172A']}
+              size="lg"
+              leftIcon="zap"
+              onPress={() =>
+                navigation.navigate('ScheduleMatch', {
+                  auctionId,
+                  tournamentId: auction?.seasonId || 1,
+                })
+              }
+              style={styles.scheduleBtn}
+            />
+          )}
 
           {/* Secondary Action Row: View Final Rosters & Leaderboard */}
           <View style={styles.secondaryActionRow}>

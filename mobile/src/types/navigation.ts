@@ -5,6 +5,7 @@ export type AuthStackParamList = {
   Register: undefined;
   ForgotPassword: undefined;
   RegisterFranchise: { seasonId?: number } | undefined;
+  TournamentsFranchiseRegistration: { seasonId?: number } | undefined;
   PlayerRegistration: { seasonId?: number; auctionId?: number } | undefined;
 };
 
@@ -31,6 +32,7 @@ export type RootStackParamList = {
   PlayerRegistration: { seasonId?: number; auctionId?: number } | undefined;
   PlayerApproval: undefined;
   RegisterFranchise: { seasonId?: number } | undefined;
+  TournamentsFranchiseRegistration: { seasonId?: number } | undefined;
   NotificationCenter: undefined;
   Profile: undefined;
   HelpSupport: undefined;
@@ -42,12 +44,15 @@ export type RootStackParamList = {
   RetentionRelease: { seasonId?: number } | undefined;
   AuctionRulesConfig: { auctionId?: number } | undefined;
   AuditLogs: undefined;
+  RolePermissionManagement: undefined;
+  PlayerProfileHub: undefined;
   // CricketHeroes Suite
   HeroRankings: { role?: string } | undefined;
   Rankings: { category?: string; format?: string } | undefined;
   Records: { category?: string; format?: string } | undefined;
   TournamentsList: undefined;
   TournamentDetail: { id: number; tournamentId?: number; tournament?: any; tournamentName?: string };
+
   NewsList: { category?: string } | undefined;
   NewsDetail: { slug: string; newsId?: number; news?: any; title?: string };
   AuctionCommandCenter: { auctionId: number; auctionName?: string };

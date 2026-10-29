@@ -136,3 +136,24 @@ export function formatNumber(val?: number): string {
   if (val === undefined || val === null || isNaN(val)) return '0';
   return val.toLocaleString('en-IN');
 }
+
+export function formatRoleType(role: any): string {
+  if (typeof role === 'string') return role;
+  switch (role) {
+    case 1:
+      return 'SuperAdmin';
+    case 2:
+      return 'Admin';
+    case 3:
+      return 'Auctioneer';
+    case 4:
+      return 'TeamManager';
+    case 5:
+      return 'Viewer';
+    case 6:
+      return 'MatchOrganizer';
+    default:
+      return 'User';
+  }
+}
+

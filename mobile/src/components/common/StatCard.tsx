@@ -39,7 +39,7 @@ export const StatCard: React.FC<StatCardProps> = ({
   const content = (
     <View style={[styles.innerContent, !withGradient && { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1 }]}>
       <View style={styles.topRow}>
-        <AppText variant="caption" color={colors.textSecondary} weight="700">
+        <AppText variant="caption" color={colors.textSecondary} weight="700" numberOfLines={1} style={{ flex: 1, marginRight: 4 }}>
           {label.toUpperCase()}
         </AppText>
         {icon && (
@@ -86,17 +86,22 @@ const styles = StyleSheet.create({
     ...shadows.sm,
   },
   gradientContainer: {
+    flex: 1,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.08)',
   },
   innerContent: {
+    flex: 1,
     borderRadius: borderRadius.lg,
     padding: spacing.md,
+    justifyContent: 'space-between',
+    minHeight: 92,
   },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    minHeight: 30,
     marginBottom: spacing.xs,
   },
   iconBox: {

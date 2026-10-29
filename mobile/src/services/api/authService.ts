@@ -57,4 +57,37 @@ export const authService = {
       newPassword,
     });
   },
+
+  async getRoles(): Promise<ApiResponse<any[]>> {
+    return apiClient.get<any[]>('/api/auth/roles');
+  },
+
+  async getRolePermissions(roleId: number): Promise<ApiResponse<any[]>> {
+    return apiClient.get<any[]>(`/api/auth/roles/${roleId}/permissions`);
+  },
+
+  async getPermissions(): Promise<ApiResponse<any[]>> {
+    return apiClient.get<any[]>('/api/auth/permissions');
+  },
+
+  async createPermission(data: { name: string; code: string; module: string; description?: string; assignToRoleId?: number }): Promise<ApiResponse<any>> {
+    return apiClient.post<any>('/api/auth/permissions', data);
+  },
+
+  async updateRolePermissions(data: { roleId: number; permissionIds: number[] }): Promise<ApiResponse<any>> {
+    return apiClient.put<any>('/api/auth/roles/permissions', data);
+  },
+
+  async getUsers(pageNumber: number = 1, pageSize: number = 100, role?: number): Promise<ApiResponse<any>> {
+    return apiClient.get<any>('/api/users', { pageNumber, pageSize, role });
+  },
+
+  async updateUser(id: number, data: any): Promise<ApiResponse<User>> {
+    return apiClient.put<User>(`/api/users/${id}`, data);
+  },
+
+  async deleteUser(id: number): Promise<ApiResponse<any>> {
+    return apiClient.delete(`/api/users/${id}`);
+  },
 };
+

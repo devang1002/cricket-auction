@@ -60,12 +60,25 @@ namespace CricketAuction.Persistence.Repositories
                 query = query.Where(predicate);
             }
 
-            if (orderBy != null)
+            try
             {
-                return await orderBy(query).ToListAsync();
-            }
+                if (orderBy != null)
+                {
+                    return await orderBy(query).ToListAsync();
+                }
 
-            return await query.ToListAsync();
+                return await query.ToListAsync();
+            }
+            catch (InvalidOperationException) when (includes != null && includes.Any())
+            {
+                // MongoDB EF Core does not support Including across non-embedded collections.
+                // Fallback: run query without unsupported includes so data fetch succeeds.
+                IQueryable<T> fallbackQuery = _dbSet;
+                if (disableTracking) fallbackQuery = fallbackQuery.AsNoTracking();
+                if (predicate != null) fallbackQuery = fallbackQuery.Where(predicate);
+                if (orderBy != null) return await orderBy(fallbackQuery).ToListAsync();
+                return await fallbackQuery.ToListAsync();
+            }
         }
 
         public virtual async Task<PagedResponse<T>> GetPagedAsync(
@@ -91,33 +104,50 @@ namespace CricketAuction.Persistence.Repositories
                 query = includes.Aggregate(query, (current, include) => current.Include(include));
             }
 
-            // For Page 1: fetch PageSize + 1 items. If count <= PageSize, we don't need a separate CountAsync query to remote MongoDB
-            if (paginationParams.PageNumber == 1)
+            try
             {
-                var fetched = await query.Take(paginationParams.PageSize + 1).ToListAsync();
-                if (fetched.Count <= paginationParams.PageSize)
+                // For Page 1: fetch PageSize + 1 items. If count <= PageSize, we don't need a separate CountAsync query to remote MongoDB
+                if (paginationParams.PageNumber == 1)
                 {
-                    return new PagedResponse<T>(fetched, fetched.Count, 1, paginationParams.PageSize);
+                    var fetched = await query.Take(paginationParams.PageSize + 1).ToListAsync();
+                    if (fetched.Count <= paginationParams.PageSize)
+                    {
+                        return new PagedResponse<T>(fetched, fetched.Count, 1, paginationParams.PageSize);
+                    }
+
+                    IQueryable<T> countQuery = _dbSet.AsNoTracking();
+                    if (predicate != null) countQuery = countQuery.Where(predicate);
+                    var total = await countQuery.CountAsync();
+
+                    return new PagedResponse<T>(fetched.Take(paginationParams.PageSize).ToList(), total, 1, paginationParams.PageSize);
                 }
 
-                IQueryable<T> countQuery = _dbSet.AsNoTracking();
-                if (predicate != null) countQuery = countQuery.Where(predicate);
-                var total = await countQuery.CountAsync();
+                // For subsequent pages (> 1)
+                IQueryable<T> countLater = _dbSet.AsNoTracking();
+                if (predicate != null) countLater = countLater.Where(predicate);
+                var totalCount = await countLater.CountAsync();
 
-                return new PagedResponse<T>(fetched.Take(paginationParams.PageSize).ToList(), total, 1, paginationParams.PageSize);
+                var items = await query
+                    .Skip((paginationParams.PageNumber - 1) * paginationParams.PageSize)
+                    .Take(paginationParams.PageSize)
+                    .ToListAsync();
+
+                return new PagedResponse<T>(items, totalCount, paginationParams.PageNumber, paginationParams.PageSize);
             }
+            catch (InvalidOperationException) when (includes != null && includes.Any())
+            {
+                IQueryable<T> fallbackQuery = _dbSet.AsNoTracking();
+                if (predicate != null) fallbackQuery = fallbackQuery.Where(predicate);
+                if (orderBy != null) fallbackQuery = orderBy(fallbackQuery);
 
-            // For subsequent pages (> 1)
-            IQueryable<T> countLater = _dbSet.AsNoTracking();
-            if (predicate != null) countLater = countLater.Where(predicate);
-            var totalCount = await countLater.CountAsync();
+                var totalCount = await fallbackQuery.CountAsync();
+                var items = await fallbackQuery
+                    .Skip((paginationParams.PageNumber - 1) * paginationParams.PageSize)
+                    .Take(paginationParams.PageSize)
+                    .ToListAsync();
 
-            var items = await query
-                .Skip((paginationParams.PageNumber - 1) * paginationParams.PageSize)
-                .Take(paginationParams.PageSize)
-                .ToListAsync();
-
-            return new PagedResponse<T>(items, totalCount, paginationParams.PageNumber, paginationParams.PageSize);
+                return new PagedResponse<T>(items, totalCount, paginationParams.PageNumber, paginationParams.PageSize);
+            }
         }
 
         public virtual async Task<bool> AnyAsync(Expression<Func<T, bool>> predicate)

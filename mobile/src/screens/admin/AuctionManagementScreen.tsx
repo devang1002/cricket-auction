@@ -31,6 +31,7 @@ import { seasonService } from '../../services/api/seasonService';
 import { playerService } from '../../services/api/playerService';
 import { useTheme } from '../../store/ThemeContext';
 import { useDialog } from '../../store/DialogContext';
+import { useAuth } from '../../store/AuthContext';
 import { spacing } from '../../theme/spacing';
 import { borderRadius } from '../../theme/borderRadius';
 import { Auction, AuctionQueueItem, AuctionStatus, AuctionType, Season, PlayerType, PlayerAuctionStatus } from '../../types';
@@ -45,6 +46,7 @@ export const AuctionManagementScreen: React.FC = () => {
   const route = useRoute<any>();
   const { colors, isDark } = useTheme();
   const { confirm, showSuccess, showError } = useDialog();
+  const { hasAdminPrivileges, isAuctioneer } = useAuth();
   const initialSeasonId = route.params?.seasonId;
 
   // Active view tab
@@ -231,6 +233,12 @@ export const AuctionManagementScreen: React.FC = () => {
     setAuctionType(AuctionType.MegaAuction);
     setModalVisible(true);
   };
+
+  useEffect(() => {
+    if (route.params?.autoOpenCreate) {
+      handleOpenCreate();
+    }
+  }, [route.params?.autoOpenCreate]);
 
   const handleOpenEdit = (auction: Auction) => {
     setEditingAuction(auction);
@@ -463,16 +471,18 @@ export const AuctionManagementScreen: React.FC = () => {
               </AppText>
             </View>
 
-            <TouchableOpacity
-              style={[styles.createAuctionCompactBtn, { backgroundColor: colors.goldDark }]}
-              onPress={handleOpenCreate}
-              activeOpacity={0.8}
-            >
-              <AppIcon name="plus" size={13} color={colors.white} />
-              <AppText variant="caption" weight="800" color={colors.white}>
-                New Auction
-              </AppText>
-            </TouchableOpacity>
+            {hasAdminPrivileges && (
+              <TouchableOpacity
+                style={[styles.createAuctionCompactBtn, { backgroundColor: colors.goldDark }]}
+                onPress={handleOpenCreate}
+                activeOpacity={0.8}
+              >
+                <AppIcon name="plus" size={13} color={colors.white} />
+                <AppText variant="caption" weight="800" color={colors.white}>
+                  New Auction
+                </AppText>
+              </TouchableOpacity>
+            )}
           </View>
 
           {loading ? (
@@ -566,57 +576,68 @@ export const AuctionManagementScreen: React.FC = () => {
                       </TouchableOpacity>
                     </View>
 
-                    {/* 4 Primary Action Tiles */}
+                    {/* Action Tiles */}
                     <View style={styles.grid2x2}>
+                      {(isAuctioneer || hasAdminPrivileges) && (
+                        <TouchableOpacity
+                          style={[styles.tileBtn, { backgroundColor: colors.primary }]}
+                          onPress={() =>
+                            navigation.navigate('AuctioneerConsole', {
+                              auctionId: item.id,
+                              title: item.name,
+                            })
+                          }
+                        >
+                          <AppIcon name="gavel" size={16} color={colors.white} />
+                          <AppText variant="caption" weight="800" color={colors.white}>
+                            Hammer Desk
+                          </AppText>
+                        </TouchableOpacity>
+                      )}
+
+                      {hasAdminPrivileges && (
+                        <>
+                          <TouchableOpacity
+                            style={[styles.tileBtn, { backgroundColor: colors.backgroundSecondary, borderColor: colors.borderLight, borderWidth: 1 }]}
+                            onPress={() =>
+                              navigation.navigate('AuctionRulesConfig', {
+                                auctionId: item.id,
+                              })
+                            }
+                          >
+                            <AppIcon name="settings" size={16} color={colors.textPrimary} />
+                            <AppText variant="caption" weight="800" color={colors.textPrimary}>
+                              Rules Engine
+                            </AppText>
+                          </TouchableOpacity>
+
+                          <TouchableOpacity
+                            style={[styles.tileBtn, { backgroundColor: colors.backgroundSecondary, borderColor: colors.borderLight, borderWidth: 1 }]}
+                            onPress={() => {
+                              setTargetAuctionForQueue(item);
+                              setQueueModalVisible(true);
+                            }}
+                          >
+                            <AppIcon name="layers" size={16} color={colors.goldDark} />
+                            <AppText variant="caption" weight="800" color={colors.goldDark}>
+                              Generate Sets
+                            </AppText>
+                          </TouchableOpacity>
+                        </>
+                      )}
+
                       <TouchableOpacity
-                        style={[styles.tileBtn, { backgroundColor: colors.primary }]}
+                        style={[styles.tileBtn, { backgroundColor: colors.backgroundSecondary, borderColor: colors.borderLight, borderWidth: 1 }]}
                         onPress={() =>
-                          navigation.navigate('AuctioneerConsole', {
+                          navigation.navigate('LiveAuctionArena', {
                             auctionId: item.id,
                             title: item.name,
                           })
                         }
                       >
-                        <AppIcon name="gavel" size={16} color={colors.white} />
-                        <AppText variant="caption" weight="800" color={colors.white}>
-                          Hammer Desk
-                        </AppText>
-                      </TouchableOpacity>
-
-                      <TouchableOpacity
-                        style={[styles.tileBtn, { backgroundColor: colors.backgroundSecondary, borderColor: colors.borderLight, borderWidth: 1 }]}
-                        onPress={() =>
-                          navigation.navigate('AuctionRulesConfig', {
-                            auctionId: item.id,
-                          })
-                        }
-                      >
-                        <AppIcon name="settings" size={16} color={colors.textPrimary} />
-                        <AppText variant="caption" weight="800" color={colors.textPrimary}>
-                          Rules Engine
-                        </AppText>
-                      </TouchableOpacity>
-
-                      <TouchableOpacity
-                        style={[styles.tileBtn, { backgroundColor: colors.backgroundSecondary, borderColor: colors.borderLight, borderWidth: 1 }]}
-                        onPress={() => {
-                          setTargetAuctionForQueue(item);
-                          setQueueModalVisible(true);
-                        }}
-                      >
-                        <AppIcon name="layers" size={16} color={colors.goldDark} />
-                        <AppText variant="caption" weight="800" color={colors.goldDark}>
-                          Generate Sets
-                        </AppText>
-                      </TouchableOpacity>
-
-                      <TouchableOpacity
-                        style={[styles.tileBtn, { backgroundColor: colors.backgroundSecondary, borderColor: colors.borderLight, borderWidth: 1 }]}
-                        onPress={() => handleSyncCricketHeroes(item)}
-                      >
-                        <AppIcon name="refresh-cw" size={16} color={colors.textSecondary} />
+                        <AppIcon name="eye" size={16} color={colors.textSecondary} />
                         <AppText variant="caption" weight="800" color={colors.textSecondary}>
-                          MatchHub Sync
+                          Preview Floor
                         </AppText>
                       </TouchableOpacity>
                     </View>

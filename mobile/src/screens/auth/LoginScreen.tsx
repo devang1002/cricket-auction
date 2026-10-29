@@ -247,7 +247,7 @@ export const LoginScreen: React.FC = () => {
               activeOpacity={0.7}
             >
               <AppText variant="caption" weight="600" color="#64748B">
-                Forgot password
+                Forgot password?
               </AppText>
             </TouchableOpacity>
           </View>
@@ -579,3 +579,4 @@ const styles = StyleSheet.create({
     padding: 12,
   },
 });
+

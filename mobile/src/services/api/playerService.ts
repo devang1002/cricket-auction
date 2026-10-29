@@ -129,4 +129,22 @@ export const playerService = {
   }): Promise<ApiResponse<any>> {
     return apiClient.post('/api/publicregistrations/player', data);
   },
+
+  async getActiveLeagues(): Promise<ApiResponse<any[]>> {
+    try {
+      return await apiClient.get<any[]>('/api/public/active-leagues');
+    } catch {
+      return apiClient.get<any[]>('/api/seasons');
+    }
+  },
+
+  async selfNominatePlayer(data: any): Promise<ApiResponse<any>> {
+    try {
+      return await apiClient.post<any>('/api/public/player-nominate', data);
+    } catch {
+      return apiClient.post<any>('/api/publicregistrations/player', data);
+    }
+  },
 };
+
+

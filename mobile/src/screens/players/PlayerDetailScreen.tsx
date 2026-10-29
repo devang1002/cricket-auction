@@ -64,6 +64,17 @@ export const PlayerDetailScreen: React.FC = () => {
     ? PLAYER_TYPE_CONFIG[player.playerType]
     : PLAYER_TYPE_CONFIG[PlayerType.Batsman];
 
+  const rawEcon = player?.careerStats?.bowlingEconomy;
+  const hasBowled = (player?.careerStats?.wickets ?? 0) > 0 || (rawEcon != null && rawEcon > 0);
+  const bowlingEconomy = hasBowled && rawEcon != null
+    ? Number(rawEcon).toFixed(2)
+    : '—';
+
+  const rawAvg = player?.careerStats?.bowlingAverage;
+  const bowlingAverage = (rawAvg != null && rawAvg > 0)
+    ? Number(rawAvg).toFixed(2)
+    : '—';
+
   const stats = {
     matches: player?.careerStats?.matches ?? 0,
     runs: player?.careerStats?.runs ?? 0,
@@ -72,8 +83,8 @@ export const PlayerDetailScreen: React.FC = () => {
     hundreds: player?.careerStats?.hundreds ?? 0,
     fifties: player?.careerStats?.fifties ?? 0,
     wickets: player?.careerStats?.wickets ?? 0,
-    bowlingEconomy: player?.careerStats?.bowlingEconomy != null ? player.careerStats.bowlingEconomy.toFixed(2) : '—',
-    bowlingAverage: player?.careerStats?.bowlingAverage != null ? player.careerStats.bowlingAverage.toFixed(2) : '—',
+    bowlingEconomy,
+    bowlingAverage,
     catches: player?.careerStats?.catches ?? 0,
     stumpings: player?.careerStats?.stumpings ?? 0,
   };
@@ -175,14 +186,52 @@ export const PlayerDetailScreen: React.FC = () => {
         </View>
 
         <View style={styles.statsGrid}>
-          <StatCard label="Wickets" value={stats.wickets} icon="disc" iconColor={colors.roleBowler} />
-          <StatCard label="Economy" value={stats.bowlingEconomy} />
+          <StatCard
+            label="Wickets"
+            value={stats.wickets}
+            icon="disc"
+            iconColor={colors.roleBowler}
+            iconBgColor={isDark ? 'rgba(37, 99, 235, 0.15)' : '#EFF6FF'}
+          />
+          <StatCard
+            label="Economy"
+            value={stats.bowlingEconomy}
+            icon="target"
+            iconColor="#10B981"
+            iconBgColor={isDark ? 'rgba(16, 185, 129, 0.15)' : '#ECFDF5'}
+            sublabel={stats.bowlingEconomy !== '—' ? 'Runs / Over' : undefined}
+          />
         </View>
 
         <View style={styles.statsGrid}>
-          <StatCard label="Catches Taken" value={stats.catches} />
-          <StatCard label="Stumpings" value={stats.stumpings} />
+          <StatCard
+            label="Bowling Avg"
+            value={stats.bowlingAverage}
+            icon="activity"
+            iconColor="#8B5CF6"
+            iconBgColor={isDark ? 'rgba(139, 92, 246, 0.15)' : '#F5F3FF'}
+          />
+          <StatCard
+            label="Catches Taken"
+            value={stats.catches}
+            icon="shield"
+            iconColor="#F59E0B"
+            iconBgColor={isDark ? 'rgba(245, 158, 11, 0.15)' : '#FEF3C7'}
+          />
         </View>
+
+        {(stats.stumpings > 0 || player?.isWicketKeeper) && (
+          <View style={styles.statsGrid}>
+            <StatCard
+              label="Stumpings"
+              value={stats.stumpings}
+              icon="award"
+              iconColor="#EC4899"
+              iconBgColor={isDark ? 'rgba(236, 72, 153, 0.15)' : '#FDF2F8'}
+            />
+            <View style={{ flex: 1 }} />
+          </View>
+        )}
 
         {/* Biography / Notes */}
         {player?.biography && (

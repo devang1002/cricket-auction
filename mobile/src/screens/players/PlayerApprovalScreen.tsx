@@ -5,7 +5,6 @@ import {
   StyleSheet,
   FlatList,
   TouchableOpacity,
-  Alert,
   TextInput,
   RefreshControl,
   ScrollView,
@@ -20,6 +19,7 @@ import {
 } from '../../components';
 import { AppIcon, IconName } from '../../components/ui/AppIcon';
 import { useDialog } from '../../store/DialogContext';
+import { useAuth } from '../../store/AuthContext';
 import { playerService } from '../../services/api/playerService';
 import { teamService } from '../../services/api/teamService';
 import { seasonService } from '../../services/api/seasonService';
@@ -76,6 +76,7 @@ type TeamFilterStatus = 'ALL' | 'PENDING' | 'ACTIVE';
 export const PlayerApprovalScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const { confirm, showSuccess, showError } = useDialog();
+  const { hasAdminPrivileges } = useAuth();
 
   // Active Desk Switcher: Players vs Franchises
   const [activeDesk, setActiveDesk] = useState<DeskTab>('players');
@@ -207,12 +208,12 @@ export const PlayerApprovalScreen: React.FC = () => {
         setRegistrations((prev) =>
           prev.map((r) => (r.id === reg.id ? { ...r, registrationStatus: RegistrationStatus.Approved } : r))
         );
-        Alert.alert('Approved ✅', `${reg.playerName} is now approved for the auction pool.`);
+        showSuccess(`${reg.playerName} is now approved for the auction pool.`, 'Approved ✅');
       } else {
-        Alert.alert('Error', res.message || 'Failed to approve player.');
+        showError(res.message || 'Failed to approve player.', 'Error');
       }
     } catch {
-      Alert.alert('Error', 'Network error approving player.');
+      showError('Network error approving player.', 'Error');
     } finally {
       setActionLoading(false);
     }
@@ -244,43 +245,43 @@ export const PlayerApprovalScreen: React.FC = () => {
           )
         );
         setPlayerModalVisible(false);
-        Alert.alert('Approved ✅', `${selectedReg.playerName} approved for auction pool.`);
+        showSuccess(`${selectedReg.playerName} approved for auction pool.`, 'Approved ✅');
       } else {
-        Alert.alert('Error', res.message || 'Failed to approve player.');
+        showError(res.message || 'Failed to approve player.', 'Error');
       }
     } catch {
-      Alert.alert('Error', 'Network error occurred.');
+      showError('Network error occurred.', 'Error');
     } finally {
       setActionLoading(false);
     }
   };
 
   const handleRejectPlayer = (reg: PlayerRegistration) => {
-    Alert.alert('Reject Player', `Reject registration application for ${reg.playerName}?`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Reject',
-        style: 'destructive',
-        onPress: async () => {
-          setActionLoading(true);
-          try {
-            const res = await playerService.rejectRegistration(reg.id, 'Does not meet eligibility');
-            if (res.success) {
-              setRegistrations((prev) =>
-                prev.map((r) => (r.id === reg.id ? { ...r, registrationStatus: RegistrationStatus.Rejected } : r))
-              );
-              Alert.alert('Rejected ❌', `${reg.playerName} registration was rejected.`);
-            } else {
-              Alert.alert('Error', res.message || 'Failed to reject registration.');
-            }
-          } catch {
-            Alert.alert('Error', 'Network error rejecting player.');
-          } finally {
-            setActionLoading(false);
+    confirm({
+      title: 'Reject Player',
+      message: `Reject registration application for ${reg.playerName}?`,
+      confirmText: 'Reject',
+      cancelText: 'Cancel',
+      type: 'destructive',
+      onConfirm: async () => {
+        setActionLoading(true);
+        try {
+          const res = await playerService.rejectRegistration(reg.id, 'Does not meet eligibility');
+          if (res.success) {
+            setRegistrations((prev) =>
+              prev.map((r) => (r.id === reg.id ? { ...r, registrationStatus: RegistrationStatus.Rejected } : r))
+            );
+            showSuccess(`${reg.playerName} registration was rejected.`, 'Rejected ❌');
+          } else {
+            showError(res.message || 'Failed to reject registration.');
           }
-        },
+        } catch {
+          showError('Network error rejecting player.');
+        } finally {
+          setActionLoading(false);
+        }
       },
-    ]);
+    });
   };
 
   // Bulk Player Actions
@@ -297,85 +298,78 @@ export const PlayerApprovalScreen: React.FC = () => {
 
   const handleBulkApprovePlayers = async () => {
     if (selectedRegIds.length === 0) return;
-    Alert.alert(
-      'Bulk Approve',
-      `Approve ${selectedRegIds.length} selected players for the auction pool?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: `Approve (${selectedRegIds.length})`,
-          onPress: async () => {
-            setActionLoading(true);
-            try {
-              const res = await playerService.bulkUpdateRegistrations({
-                registrationIds: selectedRegIds,
-                isApproved: true,
-              });
-              if (res.success) {
-                setRegistrations((prev) =>
-                  prev.map((r) =>
-                    selectedRegIds.includes(r.id)
-                      ? { ...r, registrationStatus: RegistrationStatus.Approved }
-                      : r
-                  )
-                );
-                setSelectedRegIds([]);
-                setSelectionMode(false);
-                Alert.alert('Success ✅', `${selectedRegIds.length} players approved.`);
-              } else {
-                Alert.alert('Error', res.message || 'Failed bulk approval.');
-              }
-            } catch {
-              Alert.alert('Error', 'Network error performing bulk approval.');
-            } finally {
-              setActionLoading(false);
-            }
-          },
-        },
-      ]
-    );
+    confirm({
+      title: 'Bulk Approve',
+      message: `Approve ${selectedRegIds.length} selected players for the auction pool?`,
+      confirmText: `Approve (${selectedRegIds.length})`,
+      cancelText: 'Cancel',
+      type: 'primary',
+      onConfirm: async () => {
+        setActionLoading(true);
+        try {
+          const res = await playerService.bulkUpdateRegistrations({
+            registrationIds: selectedRegIds,
+            isApproved: true,
+          });
+          if (res.success) {
+            setRegistrations((prev) =>
+              prev.map((r) =>
+                selectedRegIds.includes(r.id)
+                  ? { ...r, registrationStatus: RegistrationStatus.Approved }
+                  : r
+              )
+            );
+            setSelectedRegIds([]);
+            setSelectionMode(false);
+            showSuccess(`${selectedRegIds.length} players approved.`, 'Success ✅');
+          } else {
+            showError(res.message || 'Failed bulk approval.');
+          }
+        } catch {
+          showError('Network error performing bulk approval.');
+        } finally {
+          setActionLoading(false);
+        }
+      },
+    });
   };
 
   const handleBulkRejectPlayers = async () => {
     if (selectedRegIds.length === 0) return;
-    Alert.alert(
-      'Bulk Reject',
-      `Reject ${selectedRegIds.length} selected player registrations?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: `Reject (${selectedRegIds.length})`,
-          style: 'destructive',
-          onPress: async () => {
-            setActionLoading(true);
-            try {
-              const res = await playerService.bulkUpdateRegistrations({
-                registrationIds: selectedRegIds,
-                isApproved: false,
-              });
-              if (res.success) {
-                setRegistrations((prev) =>
-                  prev.map((r) =>
-                    selectedRegIds.includes(r.id)
-                      ? { ...r, registrationStatus: RegistrationStatus.Rejected }
-                      : r
-                  )
-                );
-                setSelectedRegIds([]);
-                setSelectionMode(false);
-                Alert.alert('Notice', `${selectedRegIds.length} registrations rejected.`);
-              } else {
-                Alert.alert('Error', res.message || 'Failed bulk rejection.');
-              }
-            } catch {
-              Alert.alert('Error', 'Network error performing bulk rejection.');
-            } finally {
-              setActionLoading(false);
-            }
-          },
-        },
-      ]
-    );
+    confirm({
+      title: 'Bulk Reject',
+      message: `Reject ${selectedRegIds.length} selected player registrations?`,
+      confirmText: `Reject (${selectedRegIds.length})`,
+      cancelText: 'Cancel',
+      type: 'destructive',
+      onConfirm: async () => {
+        setActionLoading(true);
+        try {
+          const res = await playerService.bulkUpdateRegistrations({
+            registrationIds: selectedRegIds,
+            isApproved: false,
+          });
+          if (res.success) {
+            setRegistrations((prev) =>
+              prev.map((r) =>
+                selectedRegIds.includes(r.id)
+                  ? { ...r, registrationStatus: RegistrationStatus.Rejected }
+                  : r
+              )
+            );
+            setSelectedRegIds([]);
+            setSelectionMode(false);
+            showSuccess(`${selectedRegIds.length} registrations rejected.`, 'Notice');
+          } else {
+            showError(res.message || 'Failed bulk rejection.');
+          }
+        } catch {
+          showError('Network error performing bulk rejection.');
+        } finally {
+          setActionLoading(false);
+        }
+      },
+    });
   };
 
   // -------------------------------------------------------------
@@ -425,15 +419,15 @@ export const PlayerApprovalScreen: React.FC = () => {
           )
         );
         setTeamModalVisible(false);
-        Alert.alert(
-          'Franchise Activated ✅',
-          `Franchise '${selectedTeam.teamName}' is now APPROVED with purse ${formatCurrency(purseVal)}.`
+        showSuccess(
+          `Franchise '${selectedTeam.teamName}' is now APPROVED with purse ${formatCurrency(purseVal)}.`,
+          'Franchise Activated ✅'
         );
       } else {
-        Alert.alert('Error', res.message || 'Failed to approve franchise.');
+        showError(res.message || 'Failed to approve franchise.', 'Error');
       }
     } catch {
-      Alert.alert('Error', 'Network error activating franchise.');
+      showError('Network error activating franchise.', 'Error');
     } finally {
       setActionLoading(false);
     }
@@ -739,60 +733,62 @@ export const PlayerApprovalScreen: React.FC = () => {
               </View>
 
               {/* Action Buttons Row */}
-              <View style={styles.cardActionsRow}>
-                {isPending ? (
-                  <>
+              {hasAdminPrivileges && (
+                <View style={styles.cardActionsRow}>
+                  {isPending ? (
+                    <>
+                      <TouchableOpacity
+                        style={styles.approveBtn}
+                        onPress={() => handleOpenPlayerApprove(item)}
+                        disabled={actionLoading}
+                      >
+                        <AppIcon name="check" size={16} color="#FFFFFF" />
+                        <Text style={styles.approveBtnText}>Accept / Set Price</Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        style={styles.quickApproveBtn}
+                        onPress={() => handleQuickApprovePlayer(item)}
+                        disabled={actionLoading}
+                      >
+                        <AppIcon name="zap" size={14} color={THEME.greenDark} />
+                        <Text style={styles.quickApproveBtnText}>1-Tap</Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        style={styles.rejectBtn}
+                        onPress={() => handleRejectPlayer(item)}
+                        disabled={actionLoading}
+                      >
+                        <AppIcon name="x" size={16} color={THEME.redDark} />
+                        <Text style={styles.rejectBtnText}>Reject</Text>
+                      </TouchableOpacity>
+                    </>
+                  ) : isRejected ? (
                     <TouchableOpacity
-                      style={styles.approveBtn}
+                      style={styles.reApproveBtn}
                       onPress={() => handleOpenPlayerApprove(item)}
                       disabled={actionLoading}
                     >
-                      <AppIcon name="check" size={16} color="#FFFFFF" />
-                      <Text style={styles.approveBtnText}>Accept / Set Price</Text>
+                      <AppIcon name="repeat" size={14} color="#FFFFFF" />
+                      <Text style={styles.reApproveBtnText}>Re-Approve Player</Text>
                     </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={styles.quickApproveBtn}
-                      onPress={() => handleQuickApprovePlayer(item)}
-                      disabled={actionLoading}
-                    >
-                      <AppIcon name="zap" size={14} color={THEME.greenDark} />
-                      <Text style={styles.quickApproveBtnText}>1-Tap</Text>
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={styles.rejectBtn}
-                      onPress={() => handleRejectPlayer(item)}
-                      disabled={actionLoading}
-                    >
-                      <AppIcon name="x" size={16} color={THEME.redDark} />
-                      <Text style={styles.rejectBtnText}>Reject</Text>
-                    </TouchableOpacity>
-                  </>
-                ) : isRejected ? (
-                  <TouchableOpacity
-                    style={styles.reApproveBtn}
-                    onPress={() => handleOpenPlayerApprove(item)}
-                    disabled={actionLoading}
-                  >
-                    <AppIcon name="repeat" size={14} color="#FFFFFF" />
-                    <Text style={styles.reApproveBtnText}>Re-Approve Player</Text>
-                  </TouchableOpacity>
-                ) : (
-                  <View style={styles.approvedNoticeRow}>
-                    <Text style={styles.approvedNoticeText}>
-                      ✓ In Auction Pool ({item.categoryName || 'Ready'})
-                    </Text>
-                    <TouchableOpacity
-                      style={styles.withdrawSmallBtn}
-                      onPress={() => handleRejectPlayer(item)}
-                      disabled={actionLoading}
-                    >
-                      <Text style={styles.withdrawSmallBtnText}>Withdraw</Text>
-                    </TouchableOpacity>
-                  </View>
-                )}
-              </View>
+                  ) : (
+                    <View style={styles.approvedNoticeRow}>
+                      <Text style={styles.approvedNoticeText}>
+                        ✓ In Auction Pool ({item.categoryName || 'Ready'})
+                      </Text>
+                      <TouchableOpacity
+                        style={styles.withdrawSmallBtn}
+                        onPress={() => handleRejectPlayer(item)}
+                        disabled={actionLoading}
+                      >
+                        <Text style={styles.withdrawSmallBtnText}>Withdraw</Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
+                </View>
+              )}
             </TouchableOpacity>
           );
         }}
@@ -940,46 +936,48 @@ export const PlayerApprovalScreen: React.FC = () => {
               </View>
 
               {/* Action Buttons Row */}
-              <View style={styles.cardActionsRow}>
-                {isPending ? (
-                  <>
-                    <TouchableOpacity
-                      style={styles.approveBtn}
-                      onPress={() => handleOpenApproveTeam(item)}
-                      disabled={actionLoading}
-                    >
-                      <AppIcon name="check" size={16} color="#FFFFFF" />
-                      <Text style={styles.approveBtnText}>Accept Franchise</Text>
-                    </TouchableOpacity>
+              {hasAdminPrivileges && (
+                <View style={styles.cardActionsRow}>
+                  {isPending ? (
+                    <>
+                      <TouchableOpacity
+                        style={styles.approveBtn}
+                        onPress={() => handleOpenApproveTeam(item)}
+                        disabled={actionLoading}
+                      >
+                        <AppIcon name="check" size={16} color="#FFFFFF" />
+                        <Text style={styles.approveBtnText}>Accept Franchise</Text>
+                      </TouchableOpacity>
 
-                    <TouchableOpacity
-                      style={styles.rejectBtn}
-                      onPress={() => handleRejectTeam(item)}
-                      disabled={actionLoading}
-                    >
-                      <AppIcon name="x" size={16} color={THEME.redDark} />
-                      <Text style={styles.rejectBtnText}>Reject Application</Text>
-                    </TouchableOpacity>
-                  </>
-                ) : (
-                  <View style={styles.activeTeamActionRow}>
-                    <TouchableOpacity
-                      style={styles.secondaryActionBtn}
-                      onPress={() => handleOpenApproveTeam(item)}
-                    >
-                      <AppIcon name="dollar-sign" size={14} color={THEME.textPrimary} />
-                      <Text style={styles.secondaryActionBtnText}>Edit Purse</Text>
-                    </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.rejectBtn}
+                        onPress={() => handleRejectTeam(item)}
+                        disabled={actionLoading}
+                      >
+                        <AppIcon name="x" size={16} color={THEME.redDark} />
+                        <Text style={styles.rejectBtnText}>Reject Application</Text>
+                      </TouchableOpacity>
+                    </>
+                  ) : (
+                    <View style={styles.activeTeamActionRow}>
+                      <TouchableOpacity
+                        style={styles.secondaryActionBtn}
+                        onPress={() => handleOpenApproveTeam(item)}
+                      >
+                        <AppIcon name="dollar-sign" size={14} color={THEME.textPrimary} />
+                        <Text style={styles.secondaryActionBtnText}>Edit Purse</Text>
+                      </TouchableOpacity>
 
-                    <TouchableOpacity
-                      style={styles.rejectSmallBtn}
-                      onPress={() => handleRejectTeam(item)}
-                    >
-                      <Text style={styles.rejectSmallBtnText}>Deactivate / Remove</Text>
-                    </TouchableOpacity>
-                  </View>
-                )}
-              </View>
+                      <TouchableOpacity
+                        style={styles.rejectSmallBtn}
+                        onPress={() => handleRejectTeam(item)}
+                      >
+                        <Text style={styles.rejectSmallBtnText}>Deactivate / Remove</Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
+                </View>
+              )}
             </View>
           );
         }}

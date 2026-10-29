@@ -89,4 +89,6 @@ export const USER_ROLE_LABELS: Record<UserRoleType, string> = {
   [UserRoleType.Auctioneer]: 'Auctioneer',
   [UserRoleType.TeamManager]: 'Team Owner / Manager',
   [UserRoleType.Viewer]: 'Viewer / Player',
+  [UserRoleType.MatchOrganizer]: 'Match Organizer',
 };
+

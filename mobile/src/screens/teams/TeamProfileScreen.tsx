@@ -14,6 +14,7 @@ import {
 } from '../../components';
 import { teamService } from '../../services/api/teamService';
 import { useTheme } from '../../store/ThemeContext';
+import { useAuth } from '../../store/AuthContext';
 import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { borderRadius } from '../../theme/borderRadius';
@@ -26,6 +27,7 @@ export const TeamProfileScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { colors, isDark } = useTheme();
+  const { user, isTeamManager, hasAdminPrivileges } = useAuth();
   const teamId = route.params?.teamId || 1;
   const teamNameParam = route.params?.teamName || 'Team Profile';
 
@@ -169,6 +171,21 @@ export const TeamProfileScreen: React.FC = () => {
               style={styles.halfBtn}
             />
           </View>
+
+          {/* Franchise War-Room Live Action (Matching Web Franchise Portal) */}
+          {(isTeamManager || hasAdminPrivileges) && (
+            <View style={{ marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border }}>
+              <AppButton
+                title="Enter Live Auction War-Room"
+                variant="primary"
+                size="md"
+                onPress={() => navigation.navigate('LiveAuctionArena', { auctionId: (team as any)?.auctionId || route.params?.auctionId })}
+                leftIcon="gavel"
+                style={{ backgroundColor: colors.goldDark }}
+                textStyle={{ color: '#0F172A', fontWeight: '900' }}
+              />
+            </View>
+          )}
         </AppCard>
 
         {/* Squad Composition Breakdown */}

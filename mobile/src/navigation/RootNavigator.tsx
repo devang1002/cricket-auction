@@ -13,7 +13,7 @@ import { PurseHistoryScreen } from '../screens/teams/PurseHistoryScreen';
 import { PlayerDetailScreen } from '../screens/players/PlayerDetailScreen';
 import { PlayerRegistrationScreen } from '../screens/players/PlayerRegistrationScreen';
 import { PlayerApprovalScreen } from '../screens/players/PlayerApprovalScreen';
-import { RegisterFranchiseModal } from '../screens/auth/RegisterFranchiseModal';
+import { TournamentsFranchiseRegistrationScreen } from '../screens/tournaments/TournamentsFranchiseRegistrationScreen';
 import { NotificationCenterScreen } from '../screens/notifications/NotificationCenterScreen';
 import { HelpSupportScreen } from '../screens/profile/HelpSupportScreen';
 import { RulesGuideScreen } from '../screens/profile/RulesGuideScreen';
@@ -23,13 +23,14 @@ import { AuctionManagementScreen } from '../screens/admin/AuctionManagementScree
 import { RetentionReleaseScreen } from '../screens/admin/RetentionReleaseScreen';
 import { AuctionRulesScreen } from '../screens/admin/AuctionRulesScreen';
 import { AuditLogsScreen } from '../screens/admin/AuditLogsScreen';
+import { RolePermissionManagementScreen } from '../screens/admin/RolePermissionManagementScreen';
+import { PlayerProfileHubScreen } from '../screens/players/PlayerProfileHubScreen';
 import { AuctionCommandCenterScreen } from '../screens/matches/AuctionCommandCenterScreen';
 import { ScheduleMatchScreen } from '../screens/matches/ScheduleMatchScreen';
 import { MatchHubScreen } from '../screens/matches/MatchHubScreen';
 import { MatchDetailScreen } from '../screens/matches/MatchDetailScreen';
 import { LiveScorerScreen } from '../screens/matches/LiveScorerScreen';
 import { GuestScorecardScreen } from '../screens/matches/GuestScorecardScreen';
-import { HeroRankingsScreen } from '../screens/heroes/HeroRankingsScreen';
 import { RankingsScreen } from '../screens/heroes/RankingsScreen';
 import { RecordsScreen } from '../screens/heroes/RecordsScreen';
 import { TournamentsListScreen } from '../screens/tournaments/TournamentsListScreen';
@@ -90,8 +91,11 @@ export const RootNavigator: React.FC = () => {
             <RootStack.Screen name="PlayerApproval" component={PlayerApprovalScreen} />
             <RootStack.Screen
               name="RegisterFranchise"
-              component={RegisterFranchiseModal}
-              options={{ presentation: 'modal' }}
+              component={TournamentsFranchiseRegistrationScreen}
+            />
+            <RootStack.Screen
+              name="TournamentsFranchiseRegistration"
+              component={TournamentsFranchiseRegistrationScreen}
             />
             <RootStack.Screen name="NotificationCenter" component={NotificationCenterScreen} />
             <RootStack.Screen name="HelpSupport" component={HelpSupportScreen} />
@@ -102,13 +106,15 @@ export const RootNavigator: React.FC = () => {
             <RootStack.Screen name="RetentionRelease" component={RetentionReleaseScreen} />
             <RootStack.Screen name="AuctionRulesConfig" component={AuctionRulesScreen} />
             <RootStack.Screen name="AuditLogs" component={AuditLogsScreen} />
+            <RootStack.Screen name="RolePermissionManagement" component={RolePermissionManagementScreen} />
+            <RootStack.Screen name="PlayerProfileHub" component={PlayerProfileHubScreen} />
             {/* CricketHeroes Match Engine, Tournaments & Intelligence */}
             <RootStack.Screen name="AuctionCommandCenter" component={AuctionCommandCenterScreen} />
             <RootStack.Screen name="MatchHub" component={MatchHubScreen} />
             <RootStack.Screen name="ScheduleMatch" component={ScheduleMatchScreen} />
             <RootStack.Screen name="MatchDetail" component={MatchDetailScreen} />
             <RootStack.Screen name="LiveScorer" component={LiveScorerScreen} />
-            <RootStack.Screen name="HeroRankings" component={HeroRankingsScreen} />
+            <RootStack.Screen name="HeroRankings" component={RankingsScreen} />
             <RootStack.Screen name="Rankings" component={RankingsScreen} />
             <RootStack.Screen name="Records" component={RecordsScreen} />
             <RootStack.Screen name="TournamentsList" component={TournamentsListScreen} />

@@ -3,7 +3,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { LoginScreen } from '../screens/auth/LoginScreen';
 import { RegisterScreen } from '../screens/auth/RegisterScreen';
 import { ForgotPasswordScreen } from '../screens/auth/ForgotPasswordScreen';
-import { RegisterFranchiseModal } from '../screens/auth/RegisterFranchiseModal';
+import { TournamentsFranchiseRegistrationScreen } from '../screens/tournaments/TournamentsFranchiseRegistrationScreen';
 import { PlayerRegistrationScreen } from '../screens/players/PlayerRegistrationScreen';
 import { AuthStackParamList } from '../types/navigation';
 
@@ -15,7 +15,8 @@ export const AuthNavigator: React.FC = () => {
       <Stack.Screen name="Login" component={LoginScreen} />
       <Stack.Screen name="Register" component={RegisterScreen} />
       <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
-      <Stack.Screen name="RegisterFranchise" component={RegisterFranchiseModal} />
+      <Stack.Screen name="RegisterFranchise" component={TournamentsFranchiseRegistrationScreen} />
+      <Stack.Screen name="TournamentsFranchiseRegistration" component={TournamentsFranchiseRegistrationScreen} />
       <Stack.Screen name="PlayerRegistration" component={PlayerRegistrationScreen} />
     </Stack.Navigator>
   );

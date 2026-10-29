@@ -5,14 +5,32 @@ import { CONFIG } from '../../constants/config';
 
 class ApiClient {
   private customBaseUrl: string | null = null;
+  private cachedToken: string | null = null;
+  private cachedBaseUrl: string | null = null;
+  private requestCache: Map<string, { data: any; expiry: number }> = new Map();
+  private inFlightRequests: Map<string, Promise<any>> = new Map();
 
   public setBaseUrl(url: string) {
     this.customBaseUrl = url.replace(/\/+$/, '');
+    this.cachedBaseUrl = this.customBaseUrl;
+    this.requestCache.clear();
+    this.inFlightRequests.clear();
+  }
+
+  public setCachedToken(token: string | null) {
+    this.cachedToken = token;
+  }
+
+  public clearCache() {
+    this.requestCache.clear();
+    this.inFlightRequests.clear();
   }
 
   public async getBaseUrl(): Promise<string> {
     if (this.customBaseUrl) return this.customBaseUrl;
-    return await storageService.getApiUrl();
+    if (this.cachedBaseUrl) return this.cachedBaseUrl;
+    this.cachedBaseUrl = await storageService.getApiUrl();
+    return this.cachedBaseUrl;
   }
 
   public formatUrl(baseUrl: string, endpoint: string): string {
@@ -32,7 +50,10 @@ class ApiClient {
       const baseUrl = await this.getBaseUrl();
       const url = this.formatUrl(baseUrl, endpoint);
 
-      const token = await storageService.getToken();
+      if (!this.cachedToken) {
+        this.cachedToken = await storageService.getToken();
+      }
+      const token = this.cachedToken;
 
       const headers: Record<string, string> = {
         'Content-Type': 'application/json',
@@ -45,7 +66,7 @@ class ApiClient {
       }
 
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), CONFIG.API_TIMEOUT_MS);
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
 
       const response = await fetch(url, {
         ...options,
@@ -101,8 +122,6 @@ class ApiClient {
         };
       }
 
-
-
       return {
         success: false,
         message: error?.message || 'Network connection failed',
@@ -110,7 +129,11 @@ class ApiClient {
     }
   }
 
-  public async get<T>(endpoint: string, params?: Record<string, any>): Promise<ApiResponse<T>> {
+  public async get<T>(
+    endpoint: string,
+    params?: Record<string, any>,
+    options?: { ttlMs?: number; skipCache?: boolean }
+  ): Promise<ApiResponse<T>> {
     let url = endpoint;
     if (params) {
       const query = Object.entries(params)
@@ -121,10 +144,56 @@ class ApiClient {
         url += (url.includes('?') ? '&' : '?') + query;
       }
     }
-    return this.request<T>(url, { method: 'GET' });
+
+    const ttl = options?.ttlMs ?? 60000; // 60s memory cache for instant screen transitions
+    if (!options?.skipCache && ttl > 0) {
+      const cached = this.requestCache.get(url);
+      if (cached) {
+        const isFresh = Date.now() < cached.expiry;
+        if (isFresh) {
+          return cached.data as ApiResponse<T>;
+        }
+        // Stale-while-revalidate: return cached instantly and revalidate in background
+        if (!this.inFlightRequests.has(url)) {
+          const bgPromise = this.request<T>(url, { method: 'GET' })
+            .then((res) => {
+              if (res.success && ttl > 0) {
+                this.requestCache.set(url, { data: res, expiry: Date.now() + ttl });
+              }
+              return res;
+            })
+            .catch(() => null)
+            .finally(() => {
+              this.inFlightRequests.delete(url);
+            });
+          this.inFlightRequests.set(url, bgPromise);
+        }
+        return cached.data as ApiResponse<T>;
+      }
+    }
+
+    // Deduplicate in-flight requests for identical URL
+    if (this.inFlightRequests.has(url)) {
+      return this.inFlightRequests.get(url);
+    }
+
+    const fetchPromise = this.request<T>(url, { method: 'GET' })
+      .then((res) => {
+        if (res.success && ttl > 0) {
+          this.requestCache.set(url, { data: res, expiry: Date.now() + ttl });
+        }
+        return res;
+      })
+      .finally(() => {
+        this.inFlightRequests.delete(url);
+      });
+
+    this.inFlightRequests.set(url, fetchPromise);
+    return fetchPromise;
   }
 
   public async post<T>(endpoint: string, body?: any): Promise<ApiResponse<T>> {
+    this.requestCache.clear();
     return this.request<T>(endpoint, {
       method: 'POST',
       body: body ? JSON.stringify(body) : undefined,
@@ -132,6 +201,7 @@ class ApiClient {
   }
 
   public async put<T>(endpoint: string, body?: any): Promise<ApiResponse<T>> {
+    this.requestCache.clear();
     return this.request<T>(endpoint, {
       method: 'PUT',
       body: body ? JSON.stringify(body) : undefined,
@@ -139,6 +209,7 @@ class ApiClient {
   }
 
   public async delete<T>(endpoint: string): Promise<ApiResponse<T>> {
+    this.requestCache.clear();
     return this.request<T>(endpoint, { method: 'DELETE' });
   }
 }

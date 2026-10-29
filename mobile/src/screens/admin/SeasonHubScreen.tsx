@@ -28,6 +28,7 @@ import { teamService } from '../../services/api/teamService';
 import { playerService } from '../../services/api/playerService';
 import { auctionService } from '../../services/api/auctionService';
 import { useTheme } from '../../store/ThemeContext';
+import { useAuth } from '../../store/AuthContext';
 import { colors } from '../../theme/colors';
 import { spacing } from '../../theme/spacing';
 import { borderRadius } from '../../theme/borderRadius';
@@ -61,6 +62,7 @@ export const SeasonHubScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { colors, isDark } = useTheme();
+  const { user, hasAdminPrivileges, isTeamManager } = useAuth();
 
   const seasonId = Number(route.params?.seasonId || 1);
   const seasonNameParam = route.params?.seasonName || 'Tournament Hub';
@@ -630,16 +632,18 @@ export const SeasonHubScreen: React.FC = () => {
                 </TouchableOpacity>
               </ScrollView>
 
-              <TouchableOpacity
-                style={styles.addFranchiseBtn}
-                onPress={handleOpenAddFranchise}
-                activeOpacity={0.8}
-              >
-                <AppIcon name="plus" size={15} color="#FFFFFF" />
-                <AppText variant="caption" weight="800" color="#FFFFFF">
-                  Add Franchise
-                </AppText>
-              </TouchableOpacity>
+              {hasAdminPrivileges && (
+                <TouchableOpacity
+                  style={styles.addFranchiseBtn}
+                  onPress={handleOpenAddFranchise}
+                  activeOpacity={0.8}
+                >
+                  <AppIcon name="plus" size={15} color="#FFFFFF" />
+                  <AppText variant="caption" weight="800" color="#FFFFFF">
+                    Add Franchise
+                  </AppText>
+                </TouchableOpacity>
+              )}
             </View>
           </View>
 
@@ -705,51 +709,57 @@ export const SeasonHubScreen: React.FC = () => {
 
                 {/* Action Buttons */}
                 {!item.status ? (
-                  <View style={styles.franchiseApprovalRow}>
-                    <TouchableOpacity
-                      style={styles.franchiseApproveBtn}
-                      onPress={() => handleOpenApproveFranchise(item)}
-                      activeOpacity={0.8}
-                    >
-                      <AppIcon name="check" size={16} color="#FFFFFF" />
-                      <AppText variant="caption" weight="800" color="#FFFFFF">
-                        Accept Franchise
-                      </AppText>
-                    </TouchableOpacity>
+                  hasAdminPrivileges ? (
+                    <View style={styles.franchiseApprovalRow}>
+                      <TouchableOpacity
+                        style={styles.franchiseApproveBtn}
+                        onPress={() => handleOpenApproveFranchise(item)}
+                        activeOpacity={0.8}
+                      >
+                        <AppIcon name="check" size={16} color="#FFFFFF" />
+                        <AppText variant="caption" weight="800" color="#FFFFFF">
+                          Accept Franchise
+                        </AppText>
+                      </TouchableOpacity>
 
-                    <TouchableOpacity
-                      style={styles.franchiseRejectBtn}
-                      onPress={() => handleRejectFranchise(item)}
-                      activeOpacity={0.8}
-                    >
-                      <AppIcon name="x" size={16} color="#DC2626" />
-                      <AppText variant="caption" weight="800" color="#DC2626">
-                        Reject
-                      </AppText>
-                    </TouchableOpacity>
-                  </View>
+                      <TouchableOpacity
+                        style={styles.franchiseRejectBtn}
+                        onPress={() => handleRejectFranchise(item)}
+                        activeOpacity={0.8}
+                      >
+                        <AppIcon name="x" size={16} color="#DC2626" />
+                        <AppText variant="caption" weight="800" color="#DC2626">
+                          Reject
+                        </AppText>
+                      </TouchableOpacity>
+                    </View>
+                  ) : null
                 ) : (
                   <View style={styles.teamActionsRow}>
-                    <AppButton
-                      title="Edit"
-                      variant="outline"
-                      size="sm"
-                      onPress={() => handleOpenEditFranchise(item)}
-                      leftIcon="edit"
-                      style={styles.actionBtn}
-                    />
-                    <AppButton
-                      title="Adjust Purse"
-                      variant="outline"
-                      size="sm"
-                      onPress={() => {
-                        setSelectedTeamForPurse(item);
-                        setAdjustAmount('10000000');
-                        setAdjustModalVisible(true);
-                      }}
-                      leftIcon="dollar-sign"
-                      style={styles.actionBtn}
-                    />
+                    {hasAdminPrivileges && (
+                      <>
+                        <AppButton
+                          title="Edit"
+                          variant="outline"
+                          size="sm"
+                          onPress={() => handleOpenEditFranchise(item)}
+                          leftIcon="edit"
+                          style={styles.actionBtn}
+                        />
+                        <AppButton
+                          title="Adjust Purse"
+                          variant="outline"
+                          size="sm"
+                          onPress={() => {
+                            setSelectedTeamForPurse(item);
+                            setAdjustAmount('10000000');
+                            setAdjustModalVisible(true);
+                          }}
+                          leftIcon="dollar-sign"
+                          style={styles.actionBtn}
+                        />
+                      </>
+                    )}
                     <AppButton
                       title="Squad"
                       variant="ghost"
@@ -832,16 +842,18 @@ export const SeasonHubScreen: React.FC = () => {
                 ))}
               </ScrollView>
 
-              <TouchableOpacity
-                style={styles.enrollPlayersBtn}
-                onPress={() => setBulkModalVisible(true)}
-                activeOpacity={0.8}
-              >
-                <AppIcon name="user-plus" size={15} color="#000000" />
-                <AppText variant="caption" weight="800" color="#000000">
-                  Enroll Players
-                </AppText>
-              </TouchableOpacity>
+              {hasAdminPrivileges && (
+                <TouchableOpacity
+                  style={styles.enrollPlayersBtn}
+                  onPress={() => setBulkModalVisible(true)}
+                  activeOpacity={0.8}
+                >
+                  <AppIcon name="user-plus" size={15} color="#000000" />
+                  <AppText variant="caption" weight="800" color="#000000">
+                    Enroll Players
+                  </AppText>
+                </TouchableOpacity>
+              )}
             </View>
           </View>
 
@@ -892,43 +904,45 @@ export const SeasonHubScreen: React.FC = () => {
                       </View>
                     </View>
 
-                    {isPending ? (
-                      <View style={styles.playerActionsCol}>
-                        <AppButton
-                          title="Approve"
-                          variant="success"
-                          size="sm"
-                          onPress={() => handleOpenApproveModal(item)}
-                          fullWidth={false}
-                        />
-                        <AppButton
-                          title="Reject"
-                          variant="ghost"
-                          size="sm"
-                          onPress={() => handleRejectPlayer(item)}
-                          fullWidth={false}
-                        />
-                      </View>
-                    ) : item.registrationStatus === 3 ? (
-                      <View style={styles.playerActionsCol}>
-                        <AppButton
-                          title="Re-Approve"
-                          variant="success"
-                          size="sm"
-                          onPress={() => handleOpenApproveModal(item)}
-                          fullWidth={false}
-                        />
-                      </View>
-                    ) : (
-                      <View style={styles.playerActionsCol}>
-                        <AppButton
-                          title="Withdraw"
-                          variant="ghost"
-                          size="sm"
-                          onPress={() => handleRejectPlayer(item)}
-                          fullWidth={false}
-                        />
-                      </View>
+                    {hasAdminPrivileges && (
+                      isPending ? (
+                        <View style={styles.playerActionsCol}>
+                          <AppButton
+                            title="Approve"
+                            variant="success"
+                            size="sm"
+                            onPress={() => handleOpenApproveModal(item)}
+                            fullWidth={false}
+                          />
+                          <AppButton
+                            title="Reject"
+                            variant="ghost"
+                            size="sm"
+                            onPress={() => handleRejectPlayer(item)}
+                            fullWidth={false}
+                          />
+                        </View>
+                      ) : item.registrationStatus === 3 ? (
+                        <View style={styles.playerActionsCol}>
+                          <AppButton
+                            title="Re-Approve"
+                            variant="success"
+                            size="sm"
+                            onPress={() => handleOpenApproveModal(item)}
+                            fullWidth={false}
+                          />
+                        </View>
+                      ) : (
+                        <View style={styles.playerActionsCol}>
+                          <AppButton
+                            title="Withdraw"
+                            variant="ghost"
+                            size="sm"
+                            onPress={() => handleRejectPlayer(item)}
+                            fullWidth={false}
+                          />
+                        </View>
+                      )
                     )}
                   </View>
                 </AppCard>

@@ -7,6 +7,7 @@ export enum UserRoleType {
   Auctioneer = 3,
   TeamManager = 4,
   Viewer = 5,
+  MatchOrganizer = 6,
 }
 
 export interface User {
@@ -155,6 +156,7 @@ export interface Team {
   primaryColor?: string;
   secondaryColor?: string;
   ownerName?: string;
+  ownerEmail?: string;
   managerName?: string;
   homeCity?: string;
   homeGround?: string;

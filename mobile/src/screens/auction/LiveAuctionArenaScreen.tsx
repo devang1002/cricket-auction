@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import {
   View,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Alert,
   Image,
+  TextInput,
+  Modal,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import {
@@ -25,6 +26,7 @@ import {
 import { useAuction } from '../../store/AuctionContext';
 import { useAuth } from '../../store/AuthContext';
 import { useTheme } from '../../store/ThemeContext';
+import { useDialog } from '../../store/DialogContext';
 import { spacing } from '../../theme/spacing';
 import { borderRadius } from '../../theme/borderRadius';
 import { shadows } from '../../theme/shadows';
@@ -34,16 +36,24 @@ import {
   BATTING_STYLE_LABELS,
   BOWLING_STYLE_LABELS,
 } from '../../constants/cricketConstants';
-import { PlayerType, BattingStyle, BowlingStyle, AuctionStatus } from '../../types';
+import { PlayerType, BattingStyle, BowlingStyle, AuctionStatus, Auction } from '../../types';
+import { auctionService } from '../../services/api/auctionService';
 
 export const LiveAuctionArenaScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
-  const auctionId = route.params?.auctionId || 1;
-  const auctionTitle = route.params?.title || 'Live Auction Arena';
+  const initialAuctionId = route.params?.auctionId ? Number(route.params.auctionId) : 0;
+  const initialTitle = route.params?.title || 'Live Auction Arena';
 
-  const { user, isAuctioneer, isAdmin, isTeamManager } = useAuth();
+  const [currentAuctionId, setCurrentAuctionId] = useState<number>(initialAuctionId);
+  const [auctions, setAuctions] = useState<Auction[]>([]);
+  const [loadingAuctions, setLoadingAuctions] = useState<boolean>(true);
+  const [auctionSelectorVisible, setAuctionSelectorVisible] = useState<boolean>(false);
+  const [auctioneerActionLoading, setAuctioneerActionLoading] = useState<string | null>(null);
+
+  const { user, isAuctioneer, isAdmin, isSuperAdmin, isTeamManager } = useAuth();
   const { colors, isDark } = useTheme();
+  const { showSuccess, showError, showToast } = useDialog();
   const {
     liveState,
     isConnected,
@@ -62,17 +72,104 @@ export const LiveAuctionArenaScreen: React.FC = () => {
     nextPlayer,
     pauseAuction,
     resumeAuction,
+    startAuction,
   } = useAuction();
 
   const [queueModalVisible, setQueueModalVisible] = useState(false);
   const [biddingLoading, setBiddingLoading] = useState(false);
+  const [customBidAmount, setCustomBidAmount] = useState('');
 
+  // 1. Fetch available auctions & auto-detect Live Auction (Exact parity with web useAuctionStatus)
   useEffect(() => {
-    joinAuctionRoom(auctionId, user?.teamId);
+    let isMounted = true;
+    const fetchAuctions = async () => {
+      try {
+        setLoadingAuctions(true);
+        const res = await auctionService.getAuctions();
+        if (isMounted && res.success && res.data) {
+          const list: Auction[] = Array.isArray(res.data) ? res.data : (res.data as any)?.data || [];
+          setAuctions(list);
+
+          // Find live or active auction
+          const liveAuction = list.find(
+            (a: Auction) => (a as any).isDeleted !== true && ((a.status as any) === 6 || (a.status as any) === 'Live' || a.status === AuctionStatus.Live)
+          );
+          const scheduledOrActive = list.find(
+            (a: Auction) => (a as any).isDeleted !== true && a.status !== AuctionStatus.Completed && (a.status as any) !== 8 && (a.status as any) !== 'Completed'
+          );
+          const target = liveAuction || (currentAuctionId > 0 && list.find(a => a.id === currentAuctionId)) || scheduledOrActive || list[0];
+
+          // If currentAuctionId is 0 or if the passed auction is not live while another auction IS live, switch to live auction!
+          const isPassedAuctionLive = list.some(a => a.id === currentAuctionId && ((a.status as any) === 6 || (a.status as any) === 'Live' || a.status === AuctionStatus.Live));
+          if (!currentAuctionId || (liveAuction && currentAuctionId !== liveAuction.id && !isPassedAuctionLive)) {
+            if (target) {
+              setCurrentAuctionId(target.id);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Failed to fetch auctions in LiveAuctionArena:', err);
+      } finally {
+        if (isMounted) setLoadingAuctions(false);
+      }
+    };
+
+    fetchAuctions();
+    return () => { isMounted = false; };
+  }, []);
+
+  // 2. Find franchise info (matching teamId, teamName, ownerEmail, ownerName - exact web-parity)
+  const teamsList = liveState?.allTeams || liveState?.teamPurses || [];
+  const currentTeamSummary = (() => {
+    if (user?.teamId && Number(user.teamId) > 0) {
+      const match = teamsList.find((t: any) => Number(t.teamId || t.id) === Number(user.teamId));
+      if (match) return match;
+    }
+    const userEmail = (user?.email || '').trim().toLowerCase();
+    const userTeam = (user?.teamName || '').trim().toLowerCase();
+    const userFull = (user?.fullName || '').trim().toLowerCase();
+    const userName = (user?.username || '').trim().toLowerCase();
+
+    return teamsList.find((t: any) => {
+      if (userTeam && (t.teamName || '').trim().toLowerCase() === userTeam) return true;
+      if (userEmail && (t.ownerEmail || '').trim().toLowerCase() === userEmail) return true;
+      if (userFull && (t.ownerName || '').trim().toLowerCase() === userFull) return true;
+      if (userName && (t.ownerName || '').trim().toLowerCase() === userName) return true;
+      return false;
+    }) || null;
+  })();
+
+  const effectiveTeamId = currentTeamSummary?.teamId || currentTeamSummary?.id || user?.teamId;
+
+  // 3. Connect to SignalR Room & Join Auction
+  useEffect(() => {
+    if (currentAuctionId > 0) {
+      joinAuctionRoom(currentAuctionId, effectiveTeamId);
+    }
     return () => {
       leaveAuctionRoom();
     };
-  }, [auctionId, user?.teamId, joinAuctionRoom, leaveAuctionRoom]);
+  }, [currentAuctionId, effectiveTeamId, joinAuctionRoom, leaveAuctionRoom]);
+
+  const currentAuctionItem = auctions.find(a => a.id === currentAuctionId);
+  const auctionTitle = liveState?.auctionName || currentAuctionItem?.name || initialTitle;
+  const currentStatus = liveState?.status ?? currentAuctionItem?.status;
+
+  const isAuctionLive = Boolean(
+    (currentStatus as any) === 6 ||
+    (currentStatus as any) === 'Live' ||
+    currentStatus === AuctionStatus.Live
+  );
+  const isAuctionPaused = Boolean(
+    (currentStatus as any) === 7 ||
+    (currentStatus as any) === 'Paused' ||
+    currentStatus === AuctionStatus.Paused
+  );
+  const isAuctionCompleted = Boolean(
+    (currentStatus as any) === 8 ||
+    (currentStatus as any) === 'Completed' ||
+    currentStatus === AuctionStatus.Completed
+  );
 
   const currentPlayer = liveState?.currentPlayer;
   const currentRegistration = liveState?.currentRegistration || liveState?.currentPlayerRegistration;
@@ -83,28 +180,34 @@ export const LiveAuctionArenaScreen: React.FC = () => {
     : (basePrice > 0 ? basePrice : Number(liveState?.currentBid || 0));
 
   const winningTeamName = liveState?.currentWinningTeamName || 'None';
-  const isAuctionLive = (liveState?.status as any) === 6 || (liveState?.status as any) === 'Live' || (liveState?.status as any) === 8;
   const isBiddingOpen = liveState?.isBiddingOpen !== false && !!currentPlayer;
 
-  // Find franchise info
-  const teamsList = liveState?.allTeams || liveState?.teamPurses || [];
-  const currentTeamSummary = (user?.teamId && Number(user.teamId) > 0)
-    ? teamsList.find((t: any) => Number(t.teamId || t.id) === Number(user.teamId))
-    : null;
   const isWinning = Boolean(
-    user?.teamId &&
-    liveState?.currentWinningTeamId &&
-    Number(liveState.currentWinningTeamId) === Number(user.teamId)
+    (effectiveTeamId && liveState?.currentWinningTeamId && Number(liveState.currentWinningTeamId) === Number(effectiveTeamId))
   );
 
+  // Exact Web-Parity Dynamic Increment Ladder & Auction Rules
   const getDynamicIncrement = (val: number) => {
-    if (val < 100000) return 10000;          // < 1 Lakh => +10k
-    if (val < 1000000) return 50000;         // 1 - 10 Lakh => +50k
-    if (val < 5000000) return 200000;        // 10 - 50 Lakh => +2 Lakh
-    if (val < 10000000) return 500000;       // 50 Lakh - 1 Cr => +5 Lakh
-    if (val < 50000000) return 2500000;      // 1-5 Cr => +25 Lakh
-    if (val < 100000000) return 5000000;     // 5-10 Cr => +50 Lakh
-    return 10000000;                         // 10+ Cr => +1 Cr
+    const customTiers = (liveState as any)?.auctionRule?.bidIncrementRules || (liveState as any)?.bidIncrementRules;
+    if (Array.isArray(customTiers) && customTiers.length > 0) {
+      const match = customTiers.find((t: any) => val >= Number(t.minPrice) && val < Number(t.maxPrice));
+      if (match && Number(match.incrementAmount) > 0) return Number(match.incrementAmount);
+      const sorted = [...customTiers].sort((a: any, b: any) => Number(b.minPrice) - Number(a.minPrice));
+      if (sorted[0] && val >= Number(sorted[0].minPrice) && Number(sorted[0].incrementAmount) > 0) {
+        return Number(sorted[0].incrementAmount);
+      }
+    }
+
+    if (val < 5000) return 500;              // < ₹5,000 => +₹500
+    if (val < 25000) return 1000;            // ₹5k - ₹25k => +₹1,000
+    if (val < 50000) return 2500;            // ₹25k - ₹50k => +₹2,500
+    if (val < 100000) return 5000;           // ₹50k - ₹1 Lakh => +₹5,000
+    if (val < 500000) return 10000;          // ₹1 Lakh - ₹5 Lakh => +₹10,000
+    if (val < 2000000) return 25000;         // ₹5 Lakh - ₹20 Lakh => +₹25,000
+    if (val < 5000000) return 50000;         // ₹20 Lakh - ₹50 Lakh => +₹50,000
+    if (val < 10000000) return 100000;       // ₹50 Lakh - 1 Cr => +₹1 Lakh
+    if (val < 50000000) return 500000;       // 1-5 Cr => +5 Lakh
+    return 1000000;                          // 5+ Cr => +10 Lakh
   };
 
   const increment = getDynamicIncrement(currentPrice);
@@ -115,7 +218,7 @@ export const LiveAuctionArenaScreen: React.FC = () => {
 
   const quickBidOptions = (() => {
     if (liveState?.quickBidOptions && liveState.quickBidOptions.length > 0) {
-      return liveState.quickBidOptions;
+      return liveState.quickBidOptions.map(Number);
     }
     const opts = [nextMinBid];
     let cur = nextMinBid;
@@ -130,51 +233,115 @@ export const LiveAuctionArenaScreen: React.FC = () => {
     ? PLAYER_TYPE_CONFIG[currentPlayer.playerType]
     : PLAYER_TYPE_CONFIG[PlayerType.Batsman];
 
+  // Official Auctioneer Quick Actions
+  const handleAuctioneerAction = async (actionLabel: string, actionFn: () => Promise<boolean | any>) => {
+    setAuctioneerActionLoading(actionLabel);
+    try {
+      const ok = await actionFn();
+      if (ok) {
+        showToast(`${actionLabel} completed ⚡`);
+      } else {
+        showError(`Could not perform ${actionLabel}. Please check auction state.`);
+      }
+    } catch (err: any) {
+      showError(err?.message || `Failed to perform ${actionLabel}`);
+    } finally {
+      setAuctioneerActionLoading(null);
+    }
+  };
+
+  // Place Bids (Strictly restricted to approved franchise team managers; admins/superadmins conduct only)
   const handleQuickBid = async (targetBidAmount: number) => {
     if (!currentPlayer?.id) {
-      Alert.alert('No Player', 'There is no active player on the spotlight floor.');
+      showError('There is no active player on the spotlight floor.', 'No Player on Stage');
       return;
     }
 
-    if (!user?.teamId && !isAdmin && !isAuctioneer) {
-      Alert.alert('Bidding Restricted', 'You must be logged in as an approved Franchise Team Manager to place bids.');
+    if (!isTeamManager) {
+      showError(
+        'Real-time bidding is reserved exclusively for registered Franchise Team Managers. Superadmins and Auctioneers conduct the auction floor using Sold/Unsold hammer controls.',
+        'Bidding Restricted'
+      );
       return;
     }
 
-    if (currentTeamSummary && currentTeamSummary.currentPurse < targetBidAmount) {
-      Alert.alert('Insufficient Purse', `Your franchise purse (${formatCurrency(currentTeamSummary.currentPurse)}) cannot cover bid of ${formatCurrency(targetBidAmount)}.`);
+    const biddingTeamId = Number(user?.teamId || currentTeamSummary?.id || currentTeamSummary?.teamId || 0);
+    if (!biddingTeamId) {
+      showError('Your manager account is not linked to an approved franchise team in this tournament.', 'Franchise Not Linked');
+      return;
+    }
+
+    // Verify franchise purse
+    if (currentTeamSummary && Number(currentTeamSummary.currentPurse) < targetBidAmount) {
+      showError(
+        `Franchise purse (${formatCurrency(currentTeamSummary.currentPurse)}) cannot cover bid of ${formatCurrency(targetBidAmount)}.`,
+        'Insufficient Purse'
+      );
       return;
     }
 
     setBiddingLoading(true);
     try {
-      const res = await placeQuickBid(auctionId, currentPlayer.id, targetBidAmount, user?.teamId);
-      if (!res.success) {
-        Alert.alert('Bid Rejected', res.message || 'Your bid could not be placed. Please check room status.');
+      const res = await placeQuickBid(currentAuctionId, currentPlayer.id, targetBidAmount, biddingTeamId);
+      if (res.success) {
+        showSuccess(`Bid placed: ${formatCurrency(targetBidAmount)}`, 'Bid Submitted! ⚡');
+      } else {
+        const errorMsg = (res.errors && res.errors.length > 0)
+          ? (Array.isArray(res.errors) ? res.errors.join('. ') : String(res.errors))
+          : (res.message || 'Your bid could not be placed. Please check room status.');
+        showError(errorMsg, 'Bid Rejected');
       }
     } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Network error placing bid');
+      showError(err?.message || 'Network error placing bid', 'Bidding Error');
     } finally {
       setBiddingLoading(false);
     }
   };
 
+  const handleCustomBidSubmit = async () => {
+    const parsed = parseFloat(customBidAmount.replace(/,/g, ''));
+    if (isNaN(parsed) || parsed < nextMinBid) {
+      showError(`Minimum bid must be at least ${formatCurrency(nextMinBid)}`, 'Invalid Amount');
+      return;
+    }
+    await handleQuickBid(parsed);
+    setCustomBidAmount('');
+  };
+
   return (
     <ScreenContainer scrollable={false} padding={0} backgroundColor={colors.background}>
-      {/* Top Header */}
+      {/* Top Header with Auction Switcher Pill & Live Indicator */}
       <AppHeader
-        title={liveState?.auctionName || auctionTitle}
-        subtitle={isConnected ? 'REAL-TIME ARENA CONNECTED' : 'CONNECTING TO ARENA...'}
+        title={auctionTitle}
+        subtitle={
+          isAuctionLive
+            ? '🔴 LIVE AUCTION ARENA'
+            : isAuctionPaused
+            ? '⏸ AUCTION PAUSED'
+            : isAuctionCompleted
+            ? '✅ AUCTION COMPLETED'
+            : '📅 AUCTION STANDBY'
+        }
         showBack
         onBack={() => navigation.goBack()}
         rightElement={
           <View style={styles.headerRight}>
             <View style={[styles.liveDot, { backgroundColor: isConnected ? colors.success : colors.danger }]} />
             <TouchableOpacity
+              onPress={() => setAuctionSelectorVisible(true)}
+              style={[styles.switcherHeaderBtn, { backgroundColor: colors.surface, borderColor: colors.gold }]}
+              activeOpacity={0.8}
+            >
+              <AppText variant="caption" weight="800" color={colors.gold} style={{ fontSize: 11 }}>
+                Switch ▾
+              </AppText>
+            </TouchableOpacity>
+            <TouchableOpacity
               onPress={() => setQueueModalVisible(true)}
               style={[styles.queueBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
+              activeOpacity={0.8}
             >
-              <AppIcon name="users" size={18} color={colors.textPrimary} />
+              <AppIcon name="users" size={17} color={colors.textPrimary} />
               <AppText variant="caption" weight="800" style={styles.queueCount}>
                 {upcomingQueue.length}
               </AppText>
@@ -191,7 +358,110 @@ export const LiveAuctionArenaScreen: React.FC = () => {
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-          {/* Main Stage / Spotlight Card with Dynamic Gradient */}
+          {/* Integrated Auctioneer Action Strip (Admins, SuperAdmin, Auctioneers) */}
+          {(isAdmin || isSuperAdmin || isAuctioneer) && (
+            <View style={[styles.auctioneerBar, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <View style={styles.auctioneerBarHeader}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <AppIcon name="shield" size={15} color={colors.gold} />
+                  <AppText variant="caption" weight="900" color={colors.textPrimary}>
+                    AUCTIONEER DESK CONTROLS
+                  </AppText>
+                </View>
+                <TouchableOpacity
+                  onPress={() => navigation.navigate('AuctioneerConsole', { auctionId: currentAuctionId, title: auctionTitle })}
+                  activeOpacity={0.8}
+                  style={styles.fullDeskLink}
+                >
+                  <AppText variant="caption" weight="800" color="#2563EB" style={{ fontSize: 11 }}>
+                    Full Console ↗
+                  </AppText>
+                </TouchableOpacity>
+              </View>
+
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.controlPillScroll}>
+                {!isAuctionLive ? (
+                  <TouchableOpacity
+                    style={[styles.controlPill, { backgroundColor: colors.success }]}
+                    onPress={() => handleAuctioneerAction('Start Auction', () => startAuction(currentAuctionId))}
+                    disabled={!!auctioneerActionLoading}
+                  >
+                    <AppIcon name="play" size={13} color="#FFFFFF" />
+                    <AppText variant="caption" weight="900" color="#FFFFFF">
+                      START AUCTION
+                    </AppText>
+                  </TouchableOpacity>
+                ) : isAuctionPaused ? (
+                  <TouchableOpacity
+                    style={[styles.controlPill, { backgroundColor: colors.success }]}
+                    onPress={() => handleAuctioneerAction('Resume Auction', () => resumeAuction(currentAuctionId))}
+                    disabled={!!auctioneerActionLoading}
+                  >
+                    <AppIcon name="play" size={13} color="#FFFFFF" />
+                    <AppText variant="caption" weight="900" color="#FFFFFF">
+                      RESUME
+                    </AppText>
+                  </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity
+                    style={[styles.controlPill, { backgroundColor: colors.warning }]}
+                    onPress={() => handleAuctioneerAction('Pause Auction', () => pauseAuction(currentAuctionId))}
+                    disabled={!!auctioneerActionLoading}
+                  >
+                    <AppIcon name="pause" size={13} color="#070C18" />
+                    <AppText variant="caption" weight="900" color="#070C18">
+                      PAUSE
+                    </AppText>
+                  </TouchableOpacity>
+                )}
+
+                <TouchableOpacity
+                  style={[styles.controlPill, { backgroundColor: '#2563EB' }]}
+                  onPress={() => handleAuctioneerAction('Next Player', () => nextPlayer(currentAuctionId))}
+                  disabled={!!auctioneerActionLoading}
+                >
+                  <AppIcon name="chevron-right" size={14} color="#FFFFFF" />
+                  <AppText variant="caption" weight="900" color="#FFFFFF">
+                    NEXT PLAYER
+                  </AppText>
+                </TouchableOpacity>
+
+                {currentPlayer && (
+                  <>
+                    <TouchableOpacity
+                      style={[
+                        styles.controlPill,
+                        {
+                          backgroundColor: liveState?.currentWinningTeamId ? colors.gold : colors.backgroundSecondary,
+                          opacity: liveState?.currentWinningTeamId ? 1 : 0.6,
+                        },
+                      ]}
+                      onPress={() => handleAuctioneerAction('Hammer Sold', () => hammerSold(currentAuctionId))}
+                      disabled={!!auctioneerActionLoading || !liveState?.currentWinningTeamId}
+                    >
+                      <AppIcon name="award" size={13} color={liveState?.currentWinningTeamId ? '#070C18' : colors.textSecondary} />
+                      <AppText variant="caption" weight="900" color={liveState?.currentWinningTeamId ? '#070C18' : colors.textSecondary}>
+                        HAMMER SOLD
+                      </AppText>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={[styles.controlPill, { backgroundColor: colors.danger }]}
+                      onPress={() => handleAuctioneerAction('Hammer Unsold', () => hammerUnsold(currentAuctionId))}
+                      disabled={!!auctioneerActionLoading}
+                    >
+                      <AppIcon name="x-circle" size={13} color="#FFFFFF" />
+                      <AppText variant="caption" weight="900" color="#FFFFFF">
+                        UNSOLD
+                      </AppText>
+                    </TouchableOpacity>
+                  </>
+                )}
+              </ScrollView>
+            </View>
+          )}
+
+          {/* Main Stage: Player Spotlight Card OR Idle Standby */}
           {currentPlayer ? (
             <AppCard
               variant="gradient"
@@ -270,20 +540,20 @@ export const LiveAuctionArenaScreen: React.FC = () => {
                 </View>
                 <View style={styles.statCol}>
                   <AppText variant="caption" color={colors.textSecondary} weight="700">RUNS</AppText>
-                  <AppText variant="subtitle1" weight="800" color={colors.accent}>
+                  <AppText variant="subtitle1" weight="800" color={colors.gold}>
                     {currentPlayer.careerStats?.runs ?? 0}
                   </AppText>
                 </View>
                 <View style={styles.statCol}>
-                  <AppText variant="caption" color={colors.textSecondary} weight="700">AVG / SR</AppText>
-                  <AppText variant="subtitle1" weight="800" color={colors.textPrimary}>
-                    {currentPlayer.careerStats?.battingAverage ? currentPlayer.careerStats.battingAverage.toFixed(1) : '—'} / {currentPlayer.careerStats?.strikeRate ? currentPlayer.careerStats.strikeRate.toFixed(1) : '—'}
+                  <AppText variant="caption" color={colors.textSecondary} weight="700">WICKETS</AppText>
+                  <AppText variant="subtitle1" weight="800" color={colors.accent}>
+                    {currentPlayer.careerStats?.wickets ?? 0}
                   </AppText>
                 </View>
                 <View style={styles.statCol}>
-                  <AppText variant="caption" color={colors.textSecondary} weight="700">WKTS</AppText>
-                  <AppText variant="subtitle1" weight="800" color={colors.success}>
-                    {currentPlayer.careerStats?.wickets ?? 0}
+                  <AppText variant="caption" color={colors.textSecondary} weight="700">STRIKE RATE</AppText>
+                  <AppText variant="subtitle1" weight="800" color={colors.textPrimary}>
+                    {currentPlayer.careerStats?.strikeRate ? Number(currentPlayer.careerStats.strikeRate).toFixed(1) : (currentPlayer.careerStats as any)?.battingStrikeRate ? Number((currentPlayer.careerStats as any).battingStrikeRate).toFixed(1) : '—'}
                   </AppText>
                 </View>
               </View>
@@ -321,24 +591,65 @@ export const LiveAuctionArenaScreen: React.FC = () => {
             <AppCard variant="outlined" padding={spacing.xl} style={[styles.stageCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
               <View style={styles.waitingStageBox}>
                 <AppGradient
-                  colors={colors.gradientGold}
+                  colors={isAuctionCompleted ? ['#059669', '#10B981'] : colors.gradientGold}
                   borderRadius={borderRadius.round}
                   style={styles.waitingIconCircle}
                 >
-                  <AppIcon name="gavel" size={36} color="#070C18" />
+                  <AppIcon name={isAuctionCompleted ? 'award' : 'gavel'} size={36} color="#070C18" />
                 </AppGradient>
+
                 <AppText variant="h3" weight="800" color={colors.textPrimary} align="center">
-                  Stage Idle — Waiting for Next Player
+                  {isAuctionCompleted ? 'AUCTION CONCLUDED' : isAuctionLive ? 'Stage Standing By — Call Next Player' : 'Auction Floor Standing By'}
                 </AppText>
                 <AppText variant="body2" color={colors.textSecondary} align="center" style={styles.waitingDesc}>
-                  The auctioneer will call the next player to the stage shortly. Watch the queue or check team purse balances.
+                  {isAuctionCompleted
+                    ? 'All scheduled players for this auction have been auctioned to franchise rosters!'
+                    : isAuctionLive
+                    ? 'The auction floor is active and awaiting the next queued lot. Call next player to resume bidding.'
+                    : 'The official bidding session is scheduled. The auctioneer will bring the first lot to stage shortly.'}
                 </AppText>
-                <Badge
-                  label={upcomingQueue.length > 0 ? `${upcomingQueue.length} Players in Queue` : 'Queue Empty'}
-                  color={colors.accent}
-                  bgColor={colors.accentMuted}
-                  size="md"
-                />
+
+                <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', marginBottom: spacing.md }}>
+                  <Badge
+                    label={upcomingQueue.length > 0 ? `${upcomingQueue.length} Players in Queue` : 'Queue Empty'}
+                    color={colors.accent}
+                    bgColor={colors.accentMuted}
+                    size="md"
+                  />
+                  <TouchableOpacity
+                    onPress={() => setAuctionSelectorVisible(true)}
+                    style={[styles.switchArenaBadge, { borderColor: colors.gold }]}
+                  >
+                    <AppText variant="caption" weight="800" color={colors.gold}>
+                      Switch Tournament ▾
+                    </AppText>
+                  </TouchableOpacity>
+                </View>
+
+                {/* Prominent Call to Action for Admin / Auctioneer when floor is idle */}
+                {(isAdmin || isSuperAdmin || isAuctioneer) && (
+                  <View style={{ width: '100%', gap: 10, marginTop: spacing.xs }}>
+                    {!isAuctionLive ? (
+                      <AppButton
+                        title="START AUCTION SESSION ▶"
+                        variant="primary"
+                        size="md"
+                        loading={!!auctioneerActionLoading}
+                        onPress={() => handleAuctioneerAction('Start Auction', () => startAuction(currentAuctionId))}
+                        leftIcon="play"
+                      />
+                    ) : (
+                      <AppButton
+                        title="CALL NEXT PLAYER TO STAGE ⚡"
+                        variant="primary"
+                        size="md"
+                        loading={!!auctioneerActionLoading}
+                        onPress={() => handleAuctioneerAction('Next Player', () => nextPlayer(currentAuctionId))}
+                        leftIcon="chevron-right"
+                      />
+                    )}
+                  </View>
+                )}
               </View>
             </AppCard>
           )}
@@ -377,9 +688,24 @@ export const LiveAuctionArenaScreen: React.FC = () => {
                   </View>
                 ) : (
                   <View>
-                    <AppText variant="subtitle2" color={colors.textPrimary} weight="800" style={styles.bidActionTitle}>
-                      QUICK BID INCREMENTS (NEXT: {formatCurrency(nextMinBid)})
-                    </AppText>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xs }}>
+                      <AppText variant="subtitle2" color={colors.textPrimary} weight="800">
+                        QUICK BID INCREMENTS
+                      </AppText>
+                      <AppText variant="caption" color={colors.gold} weight="800">
+                        Step: +{formatCurrency(increment)}
+                      </AppText>
+                    </View>
+
+                    {/* Insufficient Purse Alert */}
+                    {currentTeamSummary.currentPurse < nextMinBid && (
+                      <View style={[styles.insufficientBanner, { backgroundColor: colors.danger + '15', borderColor: colors.danger }]}>
+                        <AppIcon name="alert-triangle" size={16} color={colors.danger} />
+                        <AppText variant="caption" color={colors.danger} weight="700" style={{ flex: 1, marginLeft: 6 }}>
+                          Insufficient purse balance ({formatCurrency(currentTeamSummary.currentPurse)}). Minimum required bid is {formatCurrency(nextMinBid)}.
+                        </AppText>
+                      </View>
+                    )}
 
                     {/* Quick Bid Button Grid */}
                     <View style={styles.quickBidGrid}>
@@ -428,38 +754,81 @@ export const LiveAuctionArenaScreen: React.FC = () => {
                       leftIcon="gavel"
                       style={styles.primaryRaiseBtn}
                     />
+
+                    {/* Custom Bid Row (Web Parity) */}
+                    <View style={styles.customBidContainer}>
+                      <View style={[styles.customBidInputBox, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                        <AppText variant="caption" weight="800" color={colors.textSecondary} style={styles.currencyPrefix}>
+                          ₹
+                        </AppText>
+                        <TextInput
+                          style={[styles.customBidInput, { color: colors.textPrimary }]}
+                          placeholder={`Custom (min ${formatCurrency(nextMinBid)})`}
+                          placeholderTextColor={colors.textSecondary}
+                          keyboardType="numeric"
+                          value={customBidAmount}
+                          onChangeText={setCustomBidAmount}
+                          editable={!biddingLoading && isBiddingOpen}
+                        />
+                      </View>
+                      <TouchableOpacity
+                        style={[
+                          styles.customBidSubmitBtn,
+                          {
+                            backgroundColor:
+                              !customBidAmount || parseFloat(customBidAmount) < nextMinBid || biddingLoading
+                                ? colors.backgroundSecondary
+                                : colors.gold,
+                          },
+                        ]}
+                        disabled={!customBidAmount || parseFloat(customBidAmount) < nextMinBid || biddingLoading}
+                        onPress={handleCustomBidSubmit}
+                      >
+                        <AppText
+                          variant="caption"
+                          weight="800"
+                          color={
+                            !customBidAmount || parseFloat(customBidAmount) < nextMinBid
+                              ? colors.textSecondary
+                              : '#070C18'
+                          }
+                        >
+                          Custom Bid
+                        </AppText>
+                      </TouchableOpacity>
+                    </View>
                   </View>
                 )}
               </View>
             ) : isTeamManager && !currentTeamSummary ? (
               <View style={[styles.infoBanner, { backgroundColor: colors.warning + '15', borderColor: colors.warning }]}>
                 <AppText variant="subtitle2" color={colors.warning} weight="800" align="center">
-                  Franchise Not Enrolled in this League
+                  Franchise Not Registered in this Tournament
                 </AppText>
                 <AppText variant="caption" color={colors.textSecondary} align="center" style={{ marginTop: 4 }}>
-                  Your team is not registered for {liveState?.auctionName || 'this tournament'}. Only enrolled teams can submit live bids.
+                  Your team is not registered for {auctionTitle}. Switch to an enrolled tournament or register your franchise.
                 </AppText>
+                <TouchableOpacity
+                  onPress={() => setAuctionSelectorVisible(true)}
+                  style={{ alignSelf: 'center', marginTop: 10, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, backgroundColor: colors.warning }}
+                >
+                  <AppText variant="caption" weight="900" color="#070C18">
+                    Switch Tournament ▾
+                  </AppText>
+                </TouchableOpacity>
               </View>
-            ) : (isAdmin || isAuctioneer) ? (
-              <View style={[styles.infoBanner, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                <AppText variant="subtitle2" color={colors.accent} weight="800" align="center">
-                  Auctioneer & Official Desk
+            ) : (isAdmin || isSuperAdmin || isAuctioneer) ? (
+              /* Official Auction Conductor & Adjudication Floor Banner */
+              <View style={[styles.infoBanner, { backgroundColor: colors.surface, borderColor: colors.border, padding: spacing.md }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: 6 }}>
+                  <AppIcon name="shield" size={18} color="#2563EB" />
+                  <AppText variant="subtitle2" color={colors.textPrimary} weight="800">
+                    Auction Conductor & Floor Adjudication Desk
+                  </AppText>
+                </View>
+                <AppText variant="caption" color={colors.textSecondary} align="center" style={{ lineHeight: 18 }}>
+                  You are adjudicating the live auction. Real-time bids are submitted exclusively by registered franchise team managers. Use the floor controls above to conduct bidding, advance lots, and hammer <AppText variant="caption" weight="800" color={colors.success}>SOLD</AppText> or <AppText variant="caption" weight="800" color={colors.danger}>UNSOLD</AppText>.
                 </AppText>
-                <AppText variant="caption" color={colors.textSecondary} align="center" style={{ marginTop: 4 }}>
-                  Logged in as Auction Official. Manage players, timers, and hammer decisions using the Hammer Console below.
-                </AppText>
-                {isBiddingOpen && (
-                  <View style={{ marginTop: spacing.md }}>
-                    <AppButton
-                      title={`Official Bid: ${formatCurrency(nextMinBid)}`}
-                      variant="secondary"
-                      size="sm"
-                      loading={biddingLoading}
-                      onPress={() => handleQuickBid(nextMinBid)}
-                      leftIcon="check-circle"
-                    />
-                  </View>
-                )}
               </View>
             ) : (
               <View style={[styles.infoBanner, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -472,25 +841,6 @@ export const LiveAuctionArenaScreen: React.FC = () => {
               </View>
             )}
           </View>
-
-          {/* Hammer Console Shortcut for Auctioneers */}
-          {(isAuctioneer || isAdmin) && (
-            <View style={styles.auctioneerQuickActions}>
-              <AppButton
-                title="Open Hammer Desk Console"
-                variant="primary"
-                size="md"
-                onPress={() =>
-                  navigation.navigate('AuctioneerConsole', {
-                    auctionId,
-                    title: liveState?.auctionName || auctionTitle,
-                  })
-                }
-                leftIcon="gavel"
-                style={styles.hammerDeskBtn}
-              />
-            </View>
-          )}
 
           {/* Recent Bid Stream */}
           <View style={styles.recentBidsSection}>
@@ -515,16 +865,18 @@ export const LiveAuctionArenaScreen: React.FC = () => {
                         #{idx + 1}
                       </AppText>
                     </View>
+
                     <View style={styles.bidTeamInfo}>
                       <AppText variant="subtitle2" weight="800" color={colors.textPrimary}>
-                        {bid.teamName || 'Team'}
+                        {bid.teamName || 'Franchise'}
                       </AppText>
-                      <AppText variant="caption" color={colors.textSecondary}>
-                        {bid.bidTime ? new Date(bid.bidTime).toLocaleTimeString() : 'Live'}
+                      <AppText variant="caption" color={colors.textSecondary} style={{ fontSize: 10 }}>
+                        {new Date(bid.bidTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
                       </AppText>
                     </View>
+
                     <View style={styles.bidAmountBox}>
-                      <AppText variant="subtitle1" weight="800" color={idx === 0 ? colors.gold : colors.textPrimary}>
+                      <AppText variant="subtitle1" weight="800" color={colors.gold}>
                         {formatCurrency(bid.bidAmount)}
                       </AppText>
                     </View>
@@ -532,9 +884,9 @@ export const LiveAuctionArenaScreen: React.FC = () => {
                 </AppCard>
               ))
             ) : (
-              <AppCard variant="filled" padding={spacing.md}>
-                <AppText variant="body2" color={colors.textSecondary} align="center">
-                  No bids placed for this player yet. Starting at {formatCurrency(basePrice)}.
+              <AppCard variant="outlined" padding={spacing.md} style={{ backgroundColor: colors.surface, borderColor: colors.border }}>
+                <AppText variant="caption" color={colors.textSecondary} align="center">
+                  No bids recorded for current lot. Bids will update live automatically.
                 </AppText>
               </AppCard>
             )}
@@ -542,16 +894,80 @@ export const LiveAuctionArenaScreen: React.FC = () => {
         </ScrollView>
       )}
 
+      {/* Switch Auction Arena Modal (Exact web parity switcher) */}
+      <AppModal
+        visible={auctionSelectorVisible}
+        onClose={() => setAuctionSelectorVisible(false)}
+        title="Select Auction Arena"
+      >
+        <ScrollView style={{ maxHeight: 380 }} showsVerticalScrollIndicator={false}>
+          <AppText variant="caption" color={colors.textSecondary} style={{ marginBottom: spacing.md }}>
+            Select an active or upcoming auction room to monitor real-time bidding:
+          </AppText>
+          {loadingAuctions ? (
+            <AppLoader message="Loading available auctions..." />
+          ) : auctions.length === 0 ? (
+            <EmptyState title="No Auctions Found" description="There are currently no active auctions scheduled." />
+          ) : (
+            auctions.map((item) => {
+              const isSelected = item.id === currentAuctionId;
+              const isItemLive = (item.status as any) === 6 || (item.status as any) === 'Live' || item.status === AuctionStatus.Live;
+              const isItemPaused = (item.status as any) === 7 || (item.status as any) === 'Paused' || item.status === AuctionStatus.Paused;
+              const isItemCompleted = (item.status as any) === 8 || (item.status as any) === 'Completed' || item.status === AuctionStatus.Completed;
+
+              const badgeColor = isItemLive ? colors.danger : isItemPaused ? colors.warning : isItemCompleted ? colors.success : colors.gold;
+              const badgeLabel = isItemLive ? '🔴 LIVE' : isItemPaused ? '⏸ PAUSED' : isItemCompleted ? '✅ COMPLETED' : '📅 SCHEDULED';
+
+              return (
+                <TouchableOpacity
+                  key={item.id}
+                  style={[
+                    styles.auctionSelectItem,
+                    {
+                      backgroundColor: isSelected ? (colors.goldMuted || colors.surface) : colors.backgroundSecondary,
+                      borderColor: isSelected ? colors.gold : colors.border,
+                      borderWidth: isSelected ? 1.5 : 1,
+                    },
+                  ]}
+                  onPress={() => {
+                    if (item.id !== currentAuctionId) {
+                      setCurrentAuctionId(item.id);
+                    }
+                    setAuctionSelectorVisible(false);
+                  }}
+                  activeOpacity={0.8}
+                >
+                  <View style={{ flex: 1, marginRight: spacing.sm }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                      <AppText variant="subtitle1" weight="800" color={isSelected ? colors.gold : colors.textPrimary}>
+                        {item.name}
+                      </AppText>
+                      <Badge label={badgeLabel} color={badgeColor} size="sm" />
+                    </View>
+                    <AppText variant="caption" color={colors.textSecondary} style={{ marginTop: 2 }}>
+                      {item.seasonName || `Season #${item.seasonId || 1}`} • {(item as any).registeredPlayersCount || 0} Players
+                    </AppText>
+                  </View>
+                  {isSelected && (
+                    <AppIcon name="check-circle" size={20} color={colors.gold} />
+                  )}
+                </TouchableOpacity>
+              );
+            })
+          )}
+        </ScrollView>
+      </AppModal>
+
+
       {/* Queue Modal */}
       <AppModal
         visible={queueModalVisible}
         onClose={() => setQueueModalVisible(false)}
-        title="Upcoming Player Queue"
-        subtitle={`${upcomingQueue.length} players waiting for auction stage`}
+        title={`Upcoming Lots Queue (${upcomingQueue.length})`}
       >
-        <ScrollView style={styles.queueModalList}>
+        <ScrollView style={styles.queueModalList} showsVerticalScrollIndicator={false}>
           {upcomingQueue.map((item, idx) => {
-            const role = PLAYER_TYPE_CONFIG[item.playerType] || PLAYER_TYPE_CONFIG[1];
+            const role = PLAYER_TYPE_CONFIG[item.playerType ?? PlayerType.Batsman];
             return (
               <View
                 key={item.id}
@@ -584,11 +1000,71 @@ export const LiveAuctionArenaScreen: React.FC = () => {
           })}
         </ScrollView>
       </AppModal>
+
+      {/* Sold / Unsold Celebration Modal (Web Parity) */}
+      <Modal
+        visible={Boolean(soldResult || unsoldResult)}
+        transparent
+        animationType="fade"
+        onRequestClose={clearResults}
+      >
+        <View style={styles.celebrationOverlay}>
+          <View style={[styles.celebrationCard, { backgroundColor: colors.surface, borderColor: soldResult ? colors.gold : colors.danger }]}>
+            <View style={[styles.celebrationIconCircle, { backgroundColor: soldResult ? colors.goldMuted : colors.danger + '20' }]}>
+              <AppIcon
+                name={soldResult ? 'award' : 'x-circle'}
+                size={38}
+                color={soldResult ? colors.gold : colors.danger}
+              />
+            </View>
+
+            <AppText variant="h2" weight="800" color={soldResult ? colors.gold : colors.danger} align="center">
+              {soldResult ? '🎉 PLAYER SOLD!' : '❌ PLAYER UNSOLD'}
+            </AppText>
+
+            <View style={styles.celebrationPlayerBox}>
+              <AppText variant="h3" weight="800" color={colors.textPrimary} align="center">
+                {soldResult?.playerName || unsoldResult?.playerName || currentPlayer?.displayName || 'Player'}
+              </AppText>
+              {((soldResult as any)?.winningTeamName || (soldResult as any)?.teamName) && (
+                <View style={[styles.soldToBadge, { backgroundColor: colors.success + '20' }]}>
+                  <AppText variant="caption" weight="800" color={colors.success}>
+                    ACQUIRED BY: {((soldResult as any)?.winningTeamName || (soldResult as any)?.teamName).toUpperCase()}
+                  </AppText>
+                </View>
+              )}
+              {((soldResult as any)?.finalPrice || (soldResult as any)?.soldPrice) && (
+                <AppText variant="h1" weight="900" color={colors.gold} align="center" style={{ marginTop: 8 }}>
+                  {formatCurrency((soldResult as any)?.finalPrice || (soldResult as any)?.soldPrice)}
+                </AppText>
+              )}
+            </View>
+
+            <AppButton
+              title="Next Player In Queue"
+              variant="primary"
+              size="md"
+              onPress={() => {
+                clearResults();
+                if (isAdmin || isSuperAdmin || isAuctioneer) {
+                  nextPlayer(currentAuctionId);
+                }
+              }}
+              style={{ width: '100%', marginTop: spacing.md }}
+            />
+          </View>
+        </View>
+      </Modal>
     </ScreenContainer>
   );
 };
 
 const styles = StyleSheet.create({
+  switcherSubtitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 2,
+  },
   headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -599,11 +1075,18 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     marginRight: spacing.sm,
   },
+  switcherHeaderBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    marginRight: spacing.xs,
+  },
   queueBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
+    paddingVertical: 5,
     borderRadius: borderRadius.md,
     borderWidth: 1,
   },
@@ -616,6 +1099,35 @@ const styles = StyleSheet.create({
   scrollContent: {
     padding: spacing.lg,
     paddingBottom: spacing.xxxl,
+  },
+  auctioneerBar: {
+    borderRadius: borderRadius.lg,
+    borderWidth: 1,
+    padding: spacing.md,
+    marginBottom: spacing.lg,
+  },
+  auctioneerBarHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: spacing.sm,
+  },
+  fullDeskLink: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  controlPillScroll: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingVertical: 2,
+  },
+  controlPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: borderRadius.md,
   },
   stageCard: {
     marginBottom: spacing.lg,
@@ -705,7 +1217,13 @@ const styles = StyleSheet.create({
   waitingDesc: {
     marginVertical: spacing.md,
     lineHeight: 20,
-    maxWidth: 280,
+    maxWidth: 290,
+  },
+  switchArenaBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: borderRadius.pill,
+    borderWidth: 1,
   },
   bidActionsSection: {
     marginBottom: spacing.lg,
@@ -730,8 +1248,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  bidActionTitle: {
-    marginBottom: spacing.xs,
+  insufficientBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: spacing.sm,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    marginBottom: spacing.sm,
+  },
+  changeTeamPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+    backgroundColor: 'rgba(255,255,255,0.06)',
   },
   quickBidGrid: {
     flexDirection: 'row',
@@ -757,12 +1286,6 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     borderRadius: borderRadius.md,
     borderWidth: 1,
-  },
-  auctioneerQuickActions: {
-    marginBottom: spacing.lg,
-  },
-  hammerDeskBtn: {
-    width: '100%',
   },
   recentBidsSection: {
     marginBottom: spacing.xl,
@@ -818,5 +1341,80 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.xs,
     marginTop: 2,
+  },
+  customBidContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  customBidInputBox: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    paddingHorizontal: spacing.sm,
+    height: 44,
+  },
+  currencyPrefix: {
+    marginRight: 4,
+    fontSize: 14,
+  },
+  customBidInput: {
+    flex: 1,
+    height: 44,
+    fontSize: 13,
+    fontWeight: '700',
+    padding: 0,
+  },
+  customBidSubmitBtn: {
+    paddingHorizontal: spacing.md,
+    height: 44,
+    borderRadius: borderRadius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  auctionSelectItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: spacing.md,
+    borderRadius: borderRadius.md,
+    marginBottom: spacing.sm,
+  },
+  celebrationOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.75)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: spacing.xl,
+  },
+  celebrationCard: {
+    width: '100%',
+    maxWidth: 360,
+    borderRadius: borderRadius.xl,
+    borderWidth: 2,
+    padding: spacing.xl,
+    alignItems: 'center',
+  },
+  celebrationIconCircle: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.md,
+  },
+  celebrationPlayerBox: {
+    marginVertical: spacing.md,
+    alignItems: 'center',
+    width: '100%',
+  },
+  soldToBadge: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 4,
+    borderRadius: borderRadius.pill,
+    marginTop: spacing.xs,
   },
 });

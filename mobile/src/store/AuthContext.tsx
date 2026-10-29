@@ -14,6 +14,9 @@ export interface AuthContextType {
   isAuctioneer: boolean;
   isTeamManager: boolean;
   isViewer: boolean;
+  isMatchOrganizer: boolean;
+  hasAdminPrivileges: boolean;
+  canOrganizeMatches: boolean;
   login: (credentials: LoginDto) => Promise<ApiResponse<AuthResponse>>;
   signup: (data: SignupDto) => Promise<ApiResponse<AuthResponse>>;
   logout: () => Promise<void>;
@@ -40,6 +43,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (storedToken && storedUser) {
         setToken(storedToken);
         setUser(storedUser);
+
+        // Verify and refresh latest user role from server (matches web AuthContext verifyUser pattern)
+        authService.getCurrentUser().then(async (res) => {
+          if (res.success && res.data) {
+            setUser(res.data);
+            await storageService.setUser(res.data);
+          }
+        }).catch(() => {});
       }
     } catch (error) {
       console.warn('Failed to load auth session:', error);
@@ -110,10 +121,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const userRole = user?.roleType ?? UserRoleType.Viewer;
   const isSuperAdmin = userRole === UserRoleType.SuperAdmin;
-  const isAdmin = isSuperAdmin || userRole === UserRoleType.Admin;
+  const isAdmin = userRole === UserRoleType.Admin;
   const isAuctioneer = userRole === UserRoleType.Auctioneer;
   const isTeamManager = userRole === UserRoleType.TeamManager;
   const isViewer = userRole === UserRoleType.Viewer;
+  const isMatchOrganizer = userRole === UserRoleType.MatchOrganizer || isAuctioneer;
+  const hasAdminPrivileges = isSuperAdmin || isAdmin;
+  const canOrganizeMatches = hasAdminPrivileges || isMatchOrganizer || isTeamManager;
 
   const contextValue = useMemo(
     () => ({
@@ -122,11 +136,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       isAuthenticated: !!token && !!user,
       isLoading,
       userRole,
-      isAdmin,
+      isAdmin: hasAdminPrivileges,
       isSuperAdmin,
       isAuctioneer,
       isTeamManager,
       isViewer,
+      isMatchOrganizer,
+      hasAdminPrivileges,
+      canOrganizeMatches,
       login,
       signup,
       logout,
@@ -137,11 +154,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       token,
       isLoading,
       userRole,
-      isAdmin,
+      hasAdminPrivileges,
       isSuperAdmin,
       isAuctioneer,
       isTeamManager,
       isViewer,
+      isMatchOrganizer,
+      canOrganizeMatches,
       login,
       signup,
       logout,

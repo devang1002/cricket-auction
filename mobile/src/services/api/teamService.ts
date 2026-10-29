@@ -3,7 +3,7 @@ import { ApiResponse, Team, TeamSquadMember, TeamPurseTransaction } from '../../
 
 export const teamService = {
   async getTeams(params?: { seasonId?: number; status?: boolean; pageNumber?: number; pageSize?: number }): Promise<ApiResponse<Team[]>> {
-    return apiClient.get<Team[]>('/api/teams', { pageSize: 100, ...params });
+    return apiClient.get<Team[]>('/api/teams', { pageSize: 30, ...params });
   },
 
   async getTeamById(id: number): Promise<ApiResponse<Team>> {
@@ -63,20 +63,59 @@ export const teamService = {
     ownerName: string;
     ownerEmail: string;
     ownerPhone?: string;
+    managerName?: string;
     homeCity?: string;
     primaryColor?: string;
     secondaryColor?: string;
     password?: string;
     requestedPurse?: number;
+    applicationNotes?: string;
   }): Promise<ApiResponse<any>> {
-    try {
-      return await apiClient.post('/api/public/franchise-register', {
-        ...data,
-        requestedPurse: data.requestedPurse || 1000000000,
-        teamCode: data.shortCode,
-      });
-    } catch {
-      return apiClient.post('/api/publicregistrations/franchise', data);
+    const purse = data.requestedPurse || 1000000000;
+    const payload = {
+      seasonId: data.seasonId,
+      teamName: (data.teamName || '').trim(),
+      shortCode: (data.shortCode || '').trim().toUpperCase(),
+      teamCode: (data.shortCode || '').trim().toUpperCase(),
+      logo: data.logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=150',
+      ownerName: (data.ownerName || '').trim(),
+      ownerEmail: (data.ownerEmail || '').trim(),
+      ownerPhone: (data.ownerPhone || '').trim(),
+      managerName: (data.managerName || data.ownerName || '').trim(),
+      homeCity: (data.homeCity || 'India').trim(),
+      primaryColor: data.primaryColor || '#1E40AF',
+      secondaryColor: data.secondaryColor || '#F59E0B',
+      requestedPurse: purse,
+      totalBudget: purse,
+      purseBudget: purse,
+      password: data.password || undefined,
+      applicationNotes: data.applicationNotes || 'Submitted via Mobile App',
+    };
+
+    const res = await apiClient.post<any>('/api/public/franchise-register', payload);
+    if (!res.success) {
+      // Fallback try secondary endpoint without failing silently
+      const fallbackRes = await apiClient.post<any>('/api/publicregistrations/franchise', payload);
+      if (fallbackRes.success) {
+        return fallbackRes;
+      }
     }
+    return res;
+  },
+
+  async directAddSquadPlayer(teamId: number, data: { playerId: number; boughtPrice?: number; deductFromPurse?: boolean; reason?: string }): Promise<ApiResponse<TeamSquadMember>> {
+    return apiClient.post<TeamSquadMember>(`/api/teams/${teamId}/squad/direct-add`, { teamId, ...data });
+  },
+
+  async getAvailablePlayers(teamId: number, search?: string): Promise<ApiResponse<any[]>> {
+    return apiClient.get<any[]>(`/api/teams/${teamId}/available-players`, { search });
+  },
+
+  async removeSquadMember(squadId: number): Promise<ApiResponse<void>> {
+    return apiClient.delete<void>(`/api/teams/squad/${squadId}`);
+  },
+
+  async assignCaptaincy(teamId: number, data: { captainPlayerId?: number; viceCaptainPlayerId?: number }): Promise<ApiResponse<void>> {
+    return apiClient.post<void>(`/api/teams/${teamId}/squad/assign-roles`, { teamId, ...data });
   },
 };

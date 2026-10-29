@@ -3,6 +3,7 @@ import { StyleSheet, Platform } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HomeScreen } from '../screens/dashboard/HomeScreen';
+import { PlayerProfileHubScreen } from '../screens/players/PlayerProfileHubScreen';
 import { AuctionScheduleScreen } from '../screens/auction/AuctionScheduleScreen';
 import { TournamentsListScreen } from '../screens/tournaments/TournamentsListScreen';
 import { TeamsDirectoryScreen } from '../screens/teams/TeamsDirectoryScreen';
@@ -11,6 +12,7 @@ import { ProfileScreen } from '../screens/profile/ProfileScreen';
 import { AppIcon } from '../components/ui/AppIcon';
 import { AppText } from '../components/ui/AppText';
 import { useTheme } from '../store/ThemeContext';
+import { useAuth } from '../store/AuthContext';
 import { MainTabParamList } from '../types/navigation';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -18,7 +20,10 @@ const Tab = createBottomTabNavigator<MainTabParamList>();
 export const MainTabNavigator: React.FC = () => {
   const insets = useSafeAreaInsets();
   const { colors, isDark } = useTheme();
+  const { isViewer, user } = useAuth();
   const bottomInset = Math.max(insets.bottom, Platform.OS === 'android' ? 10 : 20);
+
+  const PlayerHome = React.useCallback(() => <PlayerProfileHubScreen hideBack={true} />, []);
 
   return (
     <Tab.Navigator
@@ -44,7 +49,7 @@ export const MainTabNavigator: React.FC = () => {
     >
       <Tab.Screen
         name="HomeTab"
-        component={HomeScreen}
+        component={isViewer ? PlayerHome : HomeScreen}
         options={{
           tabBarLabel: ({ focused, color }) => (
             <AppText
@@ -53,11 +58,11 @@ export const MainTabNavigator: React.FC = () => {
               weight={focused ? '800' : '500'}
               style={styles.tabLabel}
             >
-              Home
+              {isViewer ? 'My Hub' : 'Home'}
             </AppText>
           ),
           tabBarIcon: ({ color, focused }) => (
-            <AppIcon name="home" size={focused ? 23 : 21} color={color} />
+            <AppIcon name={isViewer ? 'award' : 'home'} size={focused ? 23 : 21} color={color} />
           ),
         }}
       />

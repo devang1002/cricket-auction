@@ -25,6 +25,7 @@ import { USER_ROLE_LABELS } from '../../constants/cricketConstants';
 import { auctionService } from '../../services/api/auctionService';
 import { matchService } from '../../services/api/matchService';
 import { teamService } from '../../services/api/teamService';
+import { seasonService } from '../../services/api/seasonService';
 import { apiClient } from '../../services/api/client';
 import { shadows } from '../../theme/shadows';
 
@@ -85,13 +86,13 @@ interface ActionSection {
 export const ProfileScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
-  const { user, userRole, logout, isAdmin, isSuperAdmin, isTeamManager, isViewer, isAuthenticated } = useAuth();
+  const { user, userRole, logout, hasAdminPrivileges, isAdmin, isSuperAdmin, isTeamManager, isAuctioneer, isViewer, canOrganizeMatches, isAuthenticated } = useAuth();
   const { confirm, showSuccess } = useDialog();
 
   // Dynamic Live Stats (100% Real API Data)
   const [auctionsCount, setAuctionsCount] = useState<number>(0);
   const [matchesCount, setMatchesCount] = useState<number>(0);
-  const [franchisePurse, setFranchisePurse] = useState<string>('₹100 Cr');
+  const [tournamentsCount, setTournamentsCount] = useState<number>(0);
   const [serverUrl, setServerUrl] = useState<string>('localhost:5000');
   const [refreshing, setRefreshing] = useState<boolean>(false);
 
@@ -103,9 +104,10 @@ export const ProfileScreen: React.FC = () => {
         setServerUrl(url.replace(/^https?:\/\//, '').replace(/\/$/, ''));
       }
 
-      const [auctionsRes, matchesRes] = await Promise.all([
+      const [auctionsRes, matchesRes, seasonsRes] = await Promise.all([
         auctionService.getAuctions().catch(() => ({ success: false, data: [] })),
         matchService.getMatches().catch(() => ({ success: false, data: [] })),
+        seasonService.getSeasons().catch(() => ({ success: false, data: [] })),
       ]);
 
       if (auctionsRes.success && auctionsRes.data) {
@@ -120,28 +122,18 @@ export const ProfileScreen: React.FC = () => {
           : (matchesRes.data as any)?.data || (matchesRes.data as any)?.items || [];
         setMatchesCount(mList.length);
       }
-
-      // If user is tied to a team, fetch team's remaining purse
-      if (user?.teamId) {
-        teamService.getTeamById(user.teamId).then((res) => {
-          if (res.success && res.data) {
-            const purse = res.data.currentPurse ?? res.data.initialPurse ?? 0;
-            if (purse >= 10000000) {
-              setFranchisePurse(`₹${(purse / 10000000).toFixed(1)} Cr`);
-            } else if (purse >= 100000) {
-              setFranchisePurse(`₹${(purse / 100000).toFixed(1)} L`);
-            } else if (purse > 0) {
-              setFranchisePurse(`₹${purse.toLocaleString('en-IN')}`);
-            }
-          }
-        }).catch(() => {});
+      if (seasonsRes.success && seasonsRes.data) {
+        const sList = Array.isArray(seasonsRes.data)
+          ? seasonsRes.data
+          : (seasonsRes.data as any)?.data || (seasonsRes.data as any)?.items || [];
+        setTournamentsCount(sList.length);
       }
     } catch (err) {
       console.warn('Error loading profile stats:', err);
     } finally {
       setRefreshing(false);
     }
-  }, [user?.teamId]);
+  }, []);
 
   useEffect(() => {
     loadProfileStats();
@@ -173,12 +165,13 @@ export const ProfileScreen: React.FC = () => {
     });
   };
 
-  const isOperator = true; // Always allow access in app for managing seasons and tournaments
-  const hasFranchiseAccess = isOperator || isTeamManager || !!user?.teamId;
+  // Strictly Role-Based Access Control (Direct parity with web portal RBAC)
+  const isOperator = Boolean(hasAdminPrivileges);
+  const canScoreMatches = Boolean(hasAdminPrivileges || isAuctioneer);
 
-  // Categorized Action Hub - Complete 1:1 Parity with Web Portal
+  // Categorized Action Hub - Strictly Role-Based
   const actionSections: ActionSection[] = [
-    // 1. Administration & Operations (Admins / Operators)
+    // 1. Administration & Operations (Only SuperAdmin & Admin)
     ...(isOperator
       ? [
           {
@@ -218,15 +211,6 @@ export const ProfileScreen: React.FC = () => {
                 onPress: () => navigation.navigate('PlayerApproval'),
               },
               {
-                title: 'Retentions & Contract Releases',
-                subtitle: 'Manage franchise player retentions and purse deductions',
-                icon: 'users' as IconName,
-                iconColor: THEME.purple,
-                iconBg: THEME.purpleLight,
-                iconBorder: THEME.purpleBorder,
-                onPress: () => navigation.navigate('RetentionRelease'),
-              },
-              {
                 title: 'Auction Rules Engine',
                 subtitle: 'Configure bid brackets, squad limits & purse thresholds',
                 icon: 'sliders' as IconName,
@@ -236,12 +220,32 @@ export const ProfileScreen: React.FC = () => {
                 onPress: () => navigation.navigate('AuctionRulesConfig'),
               },
               {
+                title: 'Roles & User Permissions',
+                subtitle: 'Manage user role assignments & system permission matrix',
+                icon: 'shield' as IconName,
+                iconColor: THEME.purpleDark,
+                iconBg: THEME.purpleLight,
+                iconBorder: THEME.purpleBorder,
+                badge: isSuperAdmin ? 'SUPERADMIN' : 'RBAC',
+                badgeColor: THEME.purple,
+                onPress: () => navigation.navigate('RolePermissionManagement'),
+              },
+              {
+                title: 'Retention & Release Console',
+                subtitle: 'Manage squad contracts, player retentions & release allocations',
+                icon: 'user-check' as IconName,
+                iconColor: THEME.blueDark,
+                iconBg: THEME.blueLight,
+                iconBorder: THEME.blueBorder,
+                onPress: () => navigation.navigate('RetentionRelease'),
+              },
+              {
                 title: 'System Audit Logs',
-                subtitle: 'Track bid logs, purse adjustments, and audit trail',
-                icon: 'activity' as IconName,
-                iconColor: THEME.redDark,
-                iconBg: THEME.redLight,
-                iconBorder: THEME.redBorder,
+                subtitle: 'Inspect administrative audit trails & security logs',
+                icon: 'file-text' as IconName,
+                iconColor: THEME.goldDark,
+                iconBg: THEME.goldLight,
+                iconBorder: THEME.goldBorder,
                 onPress: () => navigation.navigate('AuditLogs'),
               },
             ],
@@ -249,109 +253,69 @@ export const ProfileScreen: React.FC = () => {
         ]
       : []),
 
-    // 2. Franchise Console (Team Management)
-    ...(hasFranchiseAccess
-      ? [
-          {
-            title: 'FRANCHISE CONSOLE (TEAM OPERATIONS)',
-            items: [
-              {
-                title: 'Franchise Purse & Ledger',
-                subtitle: 'Real-time purse balance, bid expenditure & transaction logs',
-                icon: 'dollar-sign' as IconName,
-                iconColor: THEME.goldDark,
-                iconBg: THEME.goldLight,
-                iconBorder: THEME.goldBorder,
-                badge: franchisePurse,
-                badgeColor: THEME.gold,
-                onPress: () =>
-                  navigation.navigate('PurseTransactions', {
-                    teamId: user?.teamId || 1,
-                    teamName: user?.teamName || 'Franchise Purse',
-                  }),
-              },
-              {
-                title: 'Squad Roster & Captaincy',
-                subtitle: 'Manage squad players, foreign player limits & captain designation',
-                icon: 'users' as IconName,
-                iconColor: THEME.greenDark,
-                iconBg: THEME.greenLight,
-                iconBorder: THEME.greenBorder,
-                onPress: () =>
-                  navigation.navigate('SquadManagement', {
-                    teamId: user?.teamId || 1,
-                    teamName: user?.teamName || 'Squad Roster',
-                  }),
-              },
-              {
-                title: 'Apply for New Franchise',
-                subtitle: 'Submit a new team franchise registration application',
-                icon: 'shield' as IconName,
-                iconColor: THEME.blueDark,
-                iconBg: THEME.blueLight,
-                iconBorder: THEME.blueBorder,
-                badge: 'APPLY',
-                badgeColor: THEME.blue,
-                onPress: () => navigation.navigate('RegisterFranchise'),
-              },
-            ],
-          },
-        ]
-      : []),
-
-    // 3. Player Portal & Nominations
+    // 2. Tournaments & Franchise Portal
     {
-      title: 'PLAYER PORTAL & NOMINATIONS',
+      title: 'TOURNAMENTS & FRANCHISE PORTAL',
       items: [
         {
-          title: 'Player League Registration',
-          subtitle: 'Nominate player profile for upcoming auction drafts',
-          icon: 'user-plus' as IconName,
-          iconColor: THEME.teal,
-          iconBg: THEME.tealLight,
-          iconBorder: THEME.tealBorder,
-          badge: 'NOMINATE',
-          badgeColor: THEME.teal,
-          onPress: () => navigation.navigate('PlayerRegistration'),
+          title: 'Tournaments & Franchise Registration',
+          subtitle: 'Apply for upcoming tournaments & inspect franchise squads',
+          icon: 'award' as IconName,
+          iconColor: THEME.goldDark,
+          iconBg: THEME.goldLight,
+          iconBorder: THEME.goldBorder,
+          badge: 'FEATURED',
+          badgeColor: THEME.gold,
+          onPress: () => navigation.navigate('TournamentsFranchiseRegistration'),
         },
         {
-          title: 'Players Pool & Directory',
-          subtitle: 'Explore registered players, auction lots & profiles',
-          icon: 'users' as IconName,
+          title: 'Player Profile & Squad Hub',
+          subtitle: 'Inspect signed team squad, career stats & edit athlete profile',
+          icon: 'user-check' as IconName,
           iconColor: THEME.blueDark,
           iconBg: THEME.blueLight,
           iconBorder: THEME.blueBorder,
-          onPress: () => navigation.navigate('MainTabs', { screen: 'PlayersTab' }),
+          badge: 'MY HUB',
+          badgeColor: THEME.blue,
+          onPress: () => navigation.navigate('PlayerProfileHub'),
         },
       ],
     },
 
-    // 4. CricHeroes Match Engine & Scoring
+    // 3. Match Engine & Scoring
     {
       title: 'MATCH ENGINE & LIVE SCORING',
       items: [
-        {
-          title: 'Live Match Scorer Console',
-          subtitle: 'Real-time ball-by-ball match scoring desk',
-          icon: 'zap' as IconName,
-          iconColor: THEME.greenDark,
-          iconBg: THEME.greenLight,
-          iconBorder: THEME.greenBorder,
-          badge: 'LIVE',
-          badgeColor: THEME.red,
-          onPress: () => navigation.navigate('LiveScorer'),
-        },
-        {
-          title: 'Create & Schedule Match',
-          subtitle: 'Organize tournament fixtures and ground venues',
-          icon: 'plus-circle' as IconName,
-          iconColor: THEME.purpleDark,
-          iconBg: THEME.purpleLight,
-          iconBorder: THEME.purpleBorder,
-          badge: 'CREATE',
-          badgeColor: THEME.purple,
-          onPress: () => navigation.navigate('ScheduleMatch'),
-        },
+        ...(canScoreMatches
+          ? [
+              {
+                title: 'Live Match Scorer Console',
+                subtitle: 'Real-time ball-by-ball match scoring desk',
+                icon: 'zap' as IconName,
+                iconColor: THEME.greenDark,
+                iconBg: THEME.greenLight,
+                iconBorder: THEME.greenBorder,
+                badge: 'LIVE',
+                badgeColor: THEME.red,
+                onPress: () => navigation.navigate('LiveScorer'),
+              },
+            ]
+          : []),
+        ...(canOrganizeMatches
+          ? [
+              {
+                title: 'Create & Schedule Match',
+                subtitle: 'Organize tournament fixtures and ground venues',
+                icon: 'plus-circle' as IconName,
+                iconColor: THEME.purpleDark,
+                iconBg: THEME.purpleLight,
+                iconBorder: THEME.purpleBorder,
+                badge: 'CREATE',
+                badgeColor: THEME.purple,
+                onPress: () => navigation.navigate('ScheduleMatch'),
+              },
+            ]
+          : []),
         {
           title: 'Tournaments Hub & Fixtures',
           subtitle: 'Fixtures, points tables, squads and schedules',
@@ -375,7 +339,7 @@ export const ProfileScreen: React.FC = () => {
       ],
     },
 
-    // 5. Leaderboard, Stats & Media
+    // 4. Leaderboard, Stats & Media
     {
       title: 'LEADERBOARD, STATS & NEWS',
       items: [
@@ -447,7 +411,7 @@ export const ProfileScreen: React.FC = () => {
   ];
 
   const isUserLoggedIn = !!user;
-  const roleLabel = USER_ROLE_LABELS[userRole] || (isOperator ? 'Tournament Director' : isUserLoggedIn ? 'Viewer' : 'Guest');
+  const roleLabel = USER_ROLE_LABELS[userRole] || (isSuperAdmin ? 'Super Admin' : isAdmin ? 'Administrator' : isUserLoggedIn ? 'Viewer' : 'Guest');
   const displayName = user?.fullName || user?.username || (isUserLoggedIn ? 'User' : 'Guest Member');
   const userInitials = displayName
     .split(' ')
@@ -573,17 +537,17 @@ export const ProfileScreen: React.FC = () => {
             </View>
           </View>
 
-          {/* Stat 2: Franchise Purse */}
+          {/* Stat 2: Tournaments */}
           <View style={styles.statPillCard}>
             <View style={[styles.statIconBox, { backgroundColor: THEME.blueLight, borderColor: THEME.blueBorder }]}>
-              <AppIcon name="dollar-sign" size={16} color={THEME.blueDark} />
+              <AppIcon name="award" size={16} color={THEME.blueDark} />
             </View>
             <View style={styles.statContentCol}>
               <AppText variant="caption" weight="700" color={THEME.textSecondary} style={{ fontSize: 10 }}>
-                Franchise Purse
+                Tournaments
               </AppText>
               <AppText variant="h3" weight="900" color={THEME.textPrimary}>
-                {franchisePurse}
+                {tournamentsCount}
               </AppText>
             </View>
           </View>
