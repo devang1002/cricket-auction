@@ -174,6 +174,11 @@ namespace CricketHeroes.Infrastructure.Data
             // Matches
             modelBuilder.Entity<Match>(entity =>
             {
+                entity.HasIndex(m => m.Status);
+                entity.HasIndex(m => m.TournamentId);
+                entity.HasIndex(m => m.MatchDate);
+                entity.HasIndex(m => new { m.Status, m.TournamentId });
+
                 entity.HasOne(m => m.Tournament)
                       .WithMany(t => t.Matches)
                       .HasForeignKey(m => m.TournamentId)
@@ -203,6 +208,9 @@ namespace CricketHeroes.Infrastructure.Data
             // MatchInnings
             modelBuilder.Entity<MatchInnings>(entity =>
             {
+                entity.HasIndex(i => i.MatchId);
+                entity.HasIndex(i => new { i.MatchId, i.InningsNumber });
+
                 entity.HasOne(i => i.Match)
                       .WithMany(m => m.Innings)
                       .HasForeignKey(i => i.MatchId)
@@ -222,13 +230,17 @@ namespace CricketHeroes.Infrastructure.Data
             // BattingPerformances
             modelBuilder.Entity<BattingPerformance>(entity =>
             {
+                entity.HasIndex(b => b.InningsId);
+                entity.HasIndex(b => b.MatchId);
+                entity.HasIndex(b => b.PlayerId);
+
                 entity.HasOne(b => b.Innings)
                       .WithMany(i => i.BattingPerformances)
                       .HasForeignKey(b => b.InningsId)
                       .OnDelete(DeleteBehavior.Cascade);
 
                 entity.HasOne(b => b.Match)
-                      .WithMany()
+                      .WithMany(m => m.BattingPerformances)
                       .HasForeignKey(b => b.MatchId)
                       .OnDelete(DeleteBehavior.Restrict);
 
@@ -251,13 +263,17 @@ namespace CricketHeroes.Infrastructure.Data
             // BowlingPerformances
             modelBuilder.Entity<BowlingPerformance>(entity =>
             {
+                entity.HasIndex(b => b.InningsId);
+                entity.HasIndex(b => b.MatchId);
+                entity.HasIndex(b => b.PlayerId);
+
                 entity.HasOne(b => b.Innings)
                       .WithMany(i => i.BowlingPerformances)
                       .HasForeignKey(b => b.InningsId)
                       .OnDelete(DeleteBehavior.Cascade);
 
                 entity.HasOne(b => b.Match)
-                      .WithMany()
+                      .WithMany(m => m.BowlingPerformances)
                       .HasForeignKey(b => b.MatchId)
                       .OnDelete(DeleteBehavior.Restrict);
 
@@ -270,8 +286,11 @@ namespace CricketHeroes.Infrastructure.Data
             // FieldingPerformances
             modelBuilder.Entity<FieldingPerformance>(entity =>
             {
+                entity.HasIndex(f => f.MatchId);
+                entity.HasIndex(f => f.PlayerId);
+
                 entity.HasOne(f => f.Match)
-                      .WithMany()
+                      .WithMany(m => m.FieldingPerformances)
                       .HasForeignKey(f => f.MatchId)
                       .OnDelete(DeleteBehavior.Cascade);
 
@@ -284,13 +303,16 @@ namespace CricketHeroes.Infrastructure.Data
             // BallByBall
             modelBuilder.Entity<BallByBall>(entity =>
             {
+                entity.HasIndex(b => b.InningsId);
+                entity.HasIndex(b => b.MatchId);
+
                 entity.HasOne(b => b.Innings)
                       .WithMany(i => i.BallByBalls)
                       .HasForeignKey(b => b.InningsId)
                       .OnDelete(DeleteBehavior.Cascade);
 
                 entity.HasOne(b => b.Match)
-                      .WithMany()
+                      .WithMany(m => m.BallByBalls)
                       .HasForeignKey(b => b.MatchId)
                       .OnDelete(DeleteBehavior.Restrict);
 
@@ -318,13 +340,16 @@ namespace CricketHeroes.Infrastructure.Data
             // Partnerships
             modelBuilder.Entity<Partnership>(entity =>
             {
+                entity.HasIndex(p => p.InningsId);
+                entity.HasIndex(p => p.MatchId);
+
                 entity.HasOne(p => p.Innings)
                       .WithMany(i => i.Partnerships)
                       .HasForeignKey(p => p.InningsId)
                       .OnDelete(DeleteBehavior.Cascade);
 
                 entity.HasOne(p => p.Match)
-                      .WithMany()
+                      .WithMany(m => m.Partnerships)
                       .HasForeignKey(p => p.MatchId)
                       .OnDelete(DeleteBehavior.Restrict);
 

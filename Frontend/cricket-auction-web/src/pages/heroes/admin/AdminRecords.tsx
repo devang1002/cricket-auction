@@ -76,14 +76,14 @@ export default function AdminRecords() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <h1 className="text-2xl font-black text-white flex items-center gap-2 font-display">
-            <BookOpen className="w-6 h-6 text-teal-400" /> World Cricket Records Registry
+            <BookOpen className="w-6 h-6 text-blue-400" /> World Cricket Records Registry
           </h1>
           <p className="text-xs text-slate-400 font-mono">Maintain historic statistical benchmarks, all-time records, and world honors</p>
         </div>
 
         <button
           onClick={() => setIsModalOpen(true)}
-          className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-teal-500/20 cursor-pointer transition-all font-mono"
+          className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-400 hover:to-blue-400 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-sm cursor-pointer transition-all font-mono"
         >
           <Plus className="w-4 h-4" /> Add Record Entry
         </button>
@@ -93,7 +93,7 @@ export default function AdminRecords() {
         <div
           className={`p-4 rounded-xl text-xs font-mono font-bold flex items-center gap-2 shadow-lg ${
             message.type === 'success'
-              ? 'bg-teal-500/10 border border-teal-500/30 text-teal-400'
+              ? 'bg-blue-500/10 border border-blue-500/30 text-blue-400'
               : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'
           }`}
         >
@@ -135,7 +135,7 @@ export default function AdminRecords() {
                     <td className="py-3.5 px-5 font-bold text-white text-sm">{r.title}</td>
 
                     <td className="py-3.5 px-4">
-                      <span className="px-2.5 py-0.5 rounded-full bg-slate-950 text-teal-400 font-mono font-bold text-[11px] border border-teal-500/30">
+                      <span className="px-2.5 py-0.5 rounded-full bg-slate-950 text-blue-400 font-mono font-bold text-[11px] border border-blue-500/30">
                         {r.category} ({r.format})
                       </span>
                     </td>
@@ -171,7 +171,7 @@ export default function AdminRecords() {
           <div className="w-full max-w-md glass-panel bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-5 shadow-2xl text-white">
             <div className="flex items-center justify-between border-b border-slate-800 pb-4">
               <h3 className="text-lg font-black text-white flex items-center gap-2 font-display">
-                <BookOpen className="w-5 h-5 text-teal-400" />
+                <BookOpen className="w-5 h-5 text-blue-400" />
                 Register World Record
               </h3>
               <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-white p-1">
@@ -188,7 +188,7 @@ export default function AdminRecords() {
                   placeholder="e.g. Most Centuries in ODI Cricket"
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:border-teal-500 transition-colors"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors"
                 />
               </div>
 
@@ -198,7 +198,7 @@ export default function AdminRecords() {
                   <select
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono focus:outline-none focus:border-teal-500 transition-colors"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono focus:outline-none focus:border-blue-500 transition-colors"
                   >
                     <option value="Batting">Batting</option>
                     <option value="Bowling">Bowling</option>
@@ -212,7 +212,7 @@ export default function AdminRecords() {
                   <select
                     value={formData.format}
                     onChange={(e) => setFormData({ ...formData, format: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono focus:outline-none focus:border-teal-500 transition-colors"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono focus:outline-none focus:border-blue-500 transition-colors"
                   >
                     <option value="ODI">ODI</option>
                     <option value="T20">T20</option>
@@ -231,7 +231,7 @@ export default function AdminRecords() {
                     placeholder="Virat Kohli"
                     value={formData.recordHolder}
                     onChange={(e) => setFormData({ ...formData, recordHolder: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:border-teal-500 transition-colors"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors"
                   />
                 </div>
 
@@ -243,7 +243,7 @@ export default function AdminRecords() {
                     placeholder="50 Centuries"
                     value={formData.recordValue}
                     onChange={(e) => setFormData({ ...formData, recordValue: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:border-teal-500 transition-colors"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors"
                   />
                 </div>
               </div>
@@ -255,7 +255,7 @@ export default function AdminRecords() {
                   placeholder="Context or opposition..."
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:border-teal-500 transition-colors"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors"
                 />
               </div>
 
@@ -270,7 +270,7 @@ export default function AdminRecords() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg shadow-teal-500/20 cursor-pointer transition-all disabled:opacity-50 font-mono"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-400 hover:to-blue-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-sm cursor-pointer transition-all disabled:opacity-50 font-mono"
                 >
                   {saving ? 'Saving...' : 'Add Record'}
                 </button>

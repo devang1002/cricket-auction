@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using CricketAuction.Application.Common;
 using CricketAuction.Application.DTOs.Player;
 using CricketAuction.Application.DTOs.RetentionAndRelease;
@@ -20,21 +21,29 @@ namespace CricketAuction.Infrastructure.Services
         private readonly IMapper _mapper;
         private readonly IAuditService _auditService;
         private readonly ICurrentUserService _currentUserService;
+        private readonly Microsoft.Extensions.Caching.Memory.IMemoryCache? _cache;
 
         public PlayerService(
             IUnitOfWork unitOfWork,
             IMapper mapper,
             IAuditService auditService,
-            ICurrentUserService currentUserService)
+            ICurrentUserService currentUserService,
+            Microsoft.Extensions.Caching.Memory.IMemoryCache? cache = null)
         {
             _unitOfWork = unitOfWork;
             _mapper = mapper;
             _auditService = auditService;
             _currentUserService = currentUserService;
+            _cache = cache;
         }
 
         public async Task<ApiResponse<PagedResponse<PlayerDto>>> GetPlayersAsync(PaginationParams pagination, PlayerType? playerType = null, bool? isOverseas = null, string? country = null)
         {
+            string cacheKey = $"auction_players_{pagination.PageNumber}_{pagination.PageSize}_{pagination.SearchTerm}_{playerType}_{isOverseas}_{country}";
+            if (_cache != null && _cache.TryGetValue(cacheKey, out ApiResponse<PagedResponse<PlayerDto>>? cachedRes) && cachedRes != null)
+            {
+                return cachedRes;
+            }
             var search = pagination.SearchTerm?.Trim().ToLower();
             var countryFilter = country?.Trim();
 
@@ -69,7 +78,9 @@ namespace CricketAuction.Infrastructure.Services
                   );
 
             var dtos = _mapper.Map<List<PlayerDto>>(paged.Items);
-            return ApiResponse<PagedResponse<PlayerDto>>.Ok(new PagedResponse<PlayerDto>(dtos, paged.TotalRecords, pagination.PageNumber, pagination.PageSize));
+            var response = ApiResponse<PagedResponse<PlayerDto>>.Ok(new PagedResponse<PlayerDto>(dtos, paged.TotalRecords, pagination.PageNumber, pagination.PageSize));
+            _cache?.Set(cacheKey, response, TimeSpan.FromSeconds(20));
+            return response;
         }
 
         public async Task<ApiResponse<PlayerDetailDto>> GetPlayerByIdAsync(int id)

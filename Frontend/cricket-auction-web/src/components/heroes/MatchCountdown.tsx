@@ -11,6 +11,7 @@ interface MatchCountdownProps {
   venue?: string | null;
   city?: string | null;
   className?: string;
+  onCountdownComplete?: () => void;
 }
 
 /**
@@ -74,7 +75,9 @@ export const MatchCountdown: React.FC<MatchCountdownProps> = ({
   venue,
   city,
   className = '',
+  onCountdownComplete,
 }) => {
+  const firedRef = React.useRef(false);
   const [timeLeft, setTimeLeft] = useState<{
     days: number;
     hours: number;
@@ -91,6 +94,10 @@ export const MatchCountdown: React.FC<MatchCountdownProps> = ({
 
       if (diff <= 0) {
         setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0, totalMs: diff });
+        if (!firedRef.current && onCountdownComplete) {
+          firedRef.current = true;
+          onCountdownComplete();
+        }
       } else {
         const days = Math.floor(diff / (1000 * 60 * 60 * 24));
         const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
@@ -103,7 +110,7 @@ export const MatchCountdown: React.FC<MatchCountdownProps> = ({
     calculateTime();
     const timer = setInterval(calculateTime, 1000);
     return () => clearInterval(timer);
-  }, [matchDate, startTime]);
+  }, [matchDate, startTime, onCountdownComplete]);
 
   const scheduleText = formatMatchSchedule(matchDate, startTime);
   const isImminent = timeLeft.totalMs <= 0;
@@ -113,13 +120,13 @@ export const MatchCountdown: React.FC<MatchCountdownProps> = ({
     return (
       <div className={`flex flex-col items-end gap-1 font-mono ${className}`}>
         {isImminent ? (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[11px] font-bold animate-pulse">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-500/20 text-amber-300 border border-slate-800 text-[11px] font-bold animate-pulse">
             <Clock className="w-3.5 h-3.5 text-amber-400" />
             <span>Match Starting Soon</span>
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 text-[11px] font-extrabold shadow-sm">
-            <Clock className="w-3.5 h-3.5 text-cyan-400 animate-spin" style={{ animationDuration: '6s' }} />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-blue-600/15 text-blue-300 border border-blue-600/30 text-[11px] font-extrabold shadow-sm">
+            <Clock className="w-3.5 h-3.5 text-blue-400 animate-spin" style={{ animationDuration: '6s' }} />
             <span>
               Starts in {timeLeft.days > 0 ? `${timeLeft.days}d ` : ''}
               {String(timeLeft.hours).padStart(2, '0')}h : {String(timeLeft.minutes).padStart(2, '0')}m :{' '}
@@ -139,8 +146,8 @@ export const MatchCountdown: React.FC<MatchCountdownProps> = ({
     <div className={`w-full py-4 text-center animate-fadeIn space-y-4 ${className}`}>
       {/* Top Countdown Label */}
       <div className="flex items-center justify-center gap-2">
-        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 font-mono text-xs font-black uppercase tracking-widest shadow-inner">
-          <Clock className="w-3.5 h-3.5 text-cyan-400" />
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-600/10 border border-blue-600/30 text-blue-300 font-mono text-xs font-black uppercase tracking-widest shadow-inner">
+          <Clock className="w-3.5 h-3.5 text-blue-400" />
           <span>{isImminent ? 'Match Commencing • Toss / First Ball' : 'Match Starts In'}</span>
         </span>
       </div>
@@ -151,7 +158,7 @@ export const MatchCountdown: React.FC<MatchCountdownProps> = ({
           {timeLeft.days > 0 && (
             <>
               <div className="flex flex-col items-center">
-                <div className="w-14 sm:w-16 h-14 sm:h-16 rounded-2xl bg-slate-950/90 border border-slate-700/80 shadow-2xl flex items-center justify-center text-2xl sm:text-3xl font-black text-cyan-400">
+                <div className="w-14 sm:w-16 h-14 sm:h-16 rounded-2xl bg-slate-950/90 border border-slate-700/80 shadow-2xl flex items-center justify-center text-2xl sm:text-3xl font-black text-blue-400">
                   {String(timeLeft.days).padStart(2, '0')}
                 </div>
                 <span className="text-[9px] uppercase tracking-wider text-slate-400 font-bold mt-1.5">Days</span>
@@ -179,10 +186,10 @@ export const MatchCountdown: React.FC<MatchCountdownProps> = ({
           <span className="text-xl sm:text-2xl font-black text-slate-600 pb-4">:</span>
 
           <div className="flex flex-col items-center">
-            <div className="w-14 sm:w-16 h-14 sm:h-16 rounded-2xl bg-slate-950/90 border border-cyan-500/50 shadow-[0_0_20px_rgba(6,182,212,0.25)] flex items-center justify-center text-2xl sm:text-3xl font-black text-cyan-400">
+            <div className="w-14 sm:w-16 h-14 sm:h-16 rounded-2xl bg-slate-950/90 border border-blue-600/50  flex items-center justify-center text-2xl sm:text-3xl font-black text-blue-400">
               {String(timeLeft.seconds).padStart(2, '0')}
             </div>
-            <span className="text-[9px] uppercase tracking-wider text-cyan-400 font-bold mt-1.5">Seconds</span>
+            <span className="text-[9px] uppercase tracking-wider text-blue-400 font-bold mt-1.5">Seconds</span>
           </div>
         </div>
       ) : (
@@ -196,7 +203,7 @@ export const MatchCountdown: React.FC<MatchCountdownProps> = ({
       {/* Meta Strip: Schedule & Toss Info */}
       <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6 text-xs text-slate-300 font-sans pt-1">
         <div className="flex items-center gap-1.5 text-slate-300">
-          <Calendar className="w-3.5 h-3.5 text-cyan-400" />
+          <Calendar className="w-3.5 h-3.5 text-blue-400" />
           <span className="font-semibold">{scheduleText} (Local Time)</span>
         </div>
 

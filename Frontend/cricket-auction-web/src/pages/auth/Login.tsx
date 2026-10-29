@@ -282,7 +282,7 @@ export const Login: React.FC = () => {
                 onClick={() => { setActiveTab('login'); setError(null); }}
                 className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   activeTab === 'login'
-                    ? 'bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 font-black shadow-lg shadow-amber-500/25 scale-[1.02]'
+                    ? 'bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 font-black shadow-sm scale-[1.02]'
                     : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
                 }`}
               >
@@ -295,7 +295,7 @@ export const Login: React.FC = () => {
                 onClick={() => { setActiveTab('franchise'); setError(null); }}
                 className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   activeTab === 'franchise'
-                    ? 'bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 font-black shadow-lg shadow-amber-500/25 scale-[1.02]'
+                    ? 'bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 font-black shadow-sm scale-[1.02]'
                     : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
                 }`}
               >
@@ -308,7 +308,7 @@ export const Login: React.FC = () => {
                 onClick={() => { setActiveTab('player'); setError(null); }}
                 className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   activeTab === 'player'
-                    ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black shadow-lg shadow-emerald-500/25 scale-[1.02]'
+                    ? 'bg-gradient-to-r from-blue-400 to-blue-600 text-slate-950 font-black shadow-sm scale-[1.02]'
                     : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
                 }`}
               >
@@ -319,7 +319,7 @@ export const Login: React.FC = () => {
           </div>
 
           {/* MAIN GLASSMORPHIC CARD */}
-          <div className="relative rounded-3xl p-6 sm:p-9 bg-slate-950/85 backdrop-blur-2xl border border-slate-800 shadow-[0_25px_70px_rgba(0,0,0,0.7)] transition-all duration-300 text-slate-100 overflow-hidden">
+          <div className="relative rounded-3xl p-6 sm:p-9 bg-slate-950/85  border border-slate-800 shadow-[0_25px_70px_rgba(0,0,0,0.7)] transition-all duration-300 text-slate-100 overflow-hidden">
             
             {/* Top ambient highlight line */}
             <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-amber-400/30 to-transparent pointer-events-none" />
@@ -334,8 +334,8 @@ export const Login: React.FC = () => {
 
             {/* Success Message Banner */}
             {success && (
-              <div className="mb-5 p-3.5 rounded-2xl bg-emerald-950/60 border border-emerald-800/80 text-emerald-300 text-xs flex items-center gap-2.5 animate-in fade-in shadow-md">
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+              <div className="mb-5 p-3.5 rounded-2xl bg-blue-950/60 border border-blue-800/80 text-blue-300 text-xs flex items-center gap-2.5 animate-in fade-in shadow-md">
+                <CheckCircle2 className="w-4 h-4 shrink-0 text-blue-400" />
                 <span className="font-medium">{success}</span>
               </div>
             )}
@@ -348,7 +348,7 @@ export const Login: React.FC = () => {
                 
                 {/* Header */}
                 <div className="text-center space-y-1.5 pb-2">
-                  <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mx-auto text-amber-400 shadow-lg shadow-amber-500/10">
+                  <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mx-auto text-amber-400 shadow-sm">
                     <Trophy className="w-6 h-6" />
                   </div>
                   <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-display">
@@ -423,7 +423,7 @@ export const Login: React.FC = () => {
                     <button
                       type="submit"
                       disabled={loading}
-                      className="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-amber-500/20 active:scale-[0.99] transition-all disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
+                      className="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-xs sm:text-sm uppercase tracking-wider shadow-sm active:scale-[0.99] transition-all disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
                     >
                       {loading ? (
                         <>
@@ -455,7 +455,7 @@ export const Login: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => { setLoginIdentifier('superadmin'); setLoginPassword('SuperAdmin@123'); }}
-                        className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-amber-500/40 text-left transition cursor-pointer"
+                        className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 text-left transition cursor-pointer"
                       >
                         <div className="font-bold text-amber-400">👑 SuperAdmin</div>
                         <div className="text-slate-400 text-[10px] truncate">superadmin</div>
@@ -483,7 +483,7 @@ export const Login: React.FC = () => {
                 
                 {/* Header */}
                 <div className="text-center space-y-1.5 pb-2">
-                  <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mx-auto text-amber-400 shadow-lg shadow-amber-500/10">
+                  <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mx-auto text-amber-400 shadow-sm">
                     <Crown className="w-6 h-6" />
                   </div>
                   <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-display">
@@ -778,7 +778,7 @@ export const Login: React.FC = () => {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black uppercase tracking-wider text-xs sm:text-sm shadow-xl shadow-amber-500/25 transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
+                    className="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black uppercase tracking-wider text-xs sm:text-sm shadow-sm transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
                   >
                     {loading ? (
                       <>
@@ -805,7 +805,7 @@ export const Login: React.FC = () => {
                 
                 {/* Header */}
                 <div className="text-center space-y-1.5 pb-2">
-                  <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mx-auto text-emerald-400 shadow-lg shadow-emerald-500/10">
+                  <div className="w-12 h-12 rounded-2xl bg-blue-600/10 border border-slate-800 flex items-center justify-center mx-auto text-blue-400 shadow-sm">
                     <UserPlus className="w-6 h-6" />
                   </div>
                   <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-display">
@@ -818,40 +818,16 @@ export const Login: React.FC = () => {
 
                 <form onSubmit={handlePlayerSubmit} className="space-y-5">
                   
-                  {/* Fieldset 1: Tournament Target */}
-                  <div className="space-y-4 p-4 rounded-2xl bg-slate-900/50 border border-slate-800/80">
-                    <div className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider font-mono flex items-center gap-1.5">
-                      <Trophy className="w-3.5 h-3.5" /> 1. Target League Draft
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label className="block text-xs font-semibold text-slate-300">
-                        Season & Auction <span className="text-emerald-400">*</span>
-                      </label>
-                      <select
-                        value={playerForm.auctionId}
-                        onChange={(e) => setPlayerForm({ ...playerForm, auctionId: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400 transition shadow-inner"
-                      >
-                        {leagues.map((l) => (
-                          <option key={l.auctionId || l.seasonId} value={l.auctionId} className="bg-slate-900 text-white">
-                            🏆 {l.leagueName} ({l.seasonCode}) {l.auctionName ? `• ${l.auctionName}` : ''}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  {/* Fieldset 2: Player Identity */}
+                  {/* Fieldset 1: Player Identity */}
                   <div className="space-y-3.5 p-4 rounded-2xl bg-slate-900/50 border border-slate-800/80">
-                    <div className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider font-mono flex items-center gap-1.5">
-                      <UserIcon className="w-3.5 h-3.5" /> 2. Personal & Contact Details
+                    <div className="text-[11px] font-bold text-blue-400 uppercase tracking-wider font-mono flex items-center gap-1.5">
+                      <UserIcon className="w-3.5 h-3.5" /> 1. Personal & Contact Details
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1.5">
                         <label className="block text-xs font-semibold text-slate-300">
-                          First Name <span className="text-emerald-400">*</span>
+                          First Name <span className="text-blue-400">*</span>
                         </label>
                         <input
                           type="text"
@@ -859,13 +835,13 @@ export const Login: React.FC = () => {
                           placeholder="e.g. Virat"
                           value={playerForm.firstName}
                           onChange={(e) => setPlayerForm({ ...playerForm, firstName: e.target.value })}
-                          className="w-full py-2.5 px-3.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs sm:text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400 transition"
+                          className="w-full py-2.5 px-3.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs sm:text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-500 transition"
                         />
                       </div>
 
                       <div className="space-y-1.5">
                         <label className="block text-xs font-semibold text-slate-300">
-                          Last Name <span className="text-emerald-400">*</span>
+                          Last Name <span className="text-blue-400">*</span>
                         </label>
                         <input
                           type="text"
@@ -873,7 +849,7 @@ export const Login: React.FC = () => {
                           placeholder="e.g. Sharma"
                           value={playerForm.lastName}
                           onChange={(e) => setPlayerForm({ ...playerForm, lastName: e.target.value })}
-                          className="w-full py-2.5 px-3.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs sm:text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400 transition"
+                          className="w-full py-2.5 px-3.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs sm:text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-500 transition"
                         />
                       </div>
                     </div>
@@ -881,7 +857,7 @@ export const Login: React.FC = () => {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1.5">
                         <label className="block text-xs font-semibold text-slate-300">
-                          Email Address <span className="text-emerald-400">*</span>
+                          Email Address <span className="text-blue-400">*</span>
                         </label>
                         <div className="relative">
                           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
@@ -893,14 +869,14 @@ export const Login: React.FC = () => {
                             placeholder="player@example.com"
                             value={playerForm.email}
                             onChange={(e) => setPlayerForm({ ...playerForm, email: e.target.value })}
-                            className="w-full py-2.5 pl-9 pr-3 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs sm:text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400 transition"
+                            className="w-full py-2.5 pl-9 pr-3 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs sm:text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-500 transition"
                           />
                         </div>
                       </div>
 
                       <div className="space-y-1.5">
                         <label className="block text-xs font-semibold text-slate-300">
-                          Phone Number <span className="text-emerald-400">*</span>
+                          Phone Number <span className="text-blue-400">*</span>
                         </label>
                         <div className="relative">
                           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
@@ -912,23 +888,23 @@ export const Login: React.FC = () => {
                             placeholder="9898012345"
                             value={playerForm.phoneNumber}
                             onChange={(e) => setPlayerForm({ ...playerForm, phoneNumber: e.target.value })}
-                            className="w-full py-2.5 pl-9 pr-3 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs sm:text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400 transition"
+                            className="w-full py-2.5 pl-9 pr-3 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs sm:text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-500 transition"
                           />
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  {/* Fieldset 3: Security */}
+                  {/* Fieldset 2: Security */}
                   <div className="space-y-3.5 p-4 rounded-2xl bg-slate-900/50 border border-slate-800/80">
-                    <div className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider font-mono flex items-center gap-1.5">
-                      <Lock className="w-3.5 h-3.5" /> 3. Portal Security Password
+                    <div className="text-[11px] font-bold text-blue-400 uppercase tracking-wider font-mono flex items-center gap-1.5">
+                      <Lock className="w-3.5 h-3.5" /> 2. Portal Security Password
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="space-y-1.5">
                         <label className="block text-xs font-semibold text-slate-300">
-                          Create Password <span className="text-emerald-400">*</span>
+                          Create Password <span className="text-blue-400">*</span>
                         </label>
                         <div className="relative">
                           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
@@ -940,7 +916,7 @@ export const Login: React.FC = () => {
                             placeholder="Min 6 characters"
                             value={playerForm.password}
                             onChange={(e) => setPlayerForm({ ...playerForm, password: e.target.value })}
-                            className="w-full py-2.5 pl-9 pr-10 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs sm:text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400 transition"
+                            className="w-full py-2.5 pl-9 pr-10 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs sm:text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-500 transition"
                           />
                           <button
                             type="button"
@@ -954,7 +930,7 @@ export const Login: React.FC = () => {
 
                       <div className="space-y-1.5">
                         <label className="block text-xs font-semibold text-slate-300">
-                          Confirm Password <span className="text-emerald-400">*</span>
+                          Confirm Password <span className="text-blue-400">*</span>
                         </label>
                         <div className="relative">
                           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-500">
@@ -966,7 +942,7 @@ export const Login: React.FC = () => {
                             placeholder="Re-enter password"
                             value={playerForm.confirmPassword}
                             onChange={(e) => setPlayerForm({ ...playerForm, confirmPassword: e.target.value })}
-                            className="w-full py-2.5 pl-9 pr-10 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs sm:text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-400 transition"
+                            className="w-full py-2.5 pl-9 pr-10 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs sm:text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600/30 focus:border-blue-500 transition"
                           />
                         </div>
                       </div>
@@ -977,7 +953,7 @@ export const Login: React.FC = () => {
                   <button
                     type="submit"
                     disabled={loading}
-                    className="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black uppercase tracking-wider text-xs sm:text-sm shadow-xl shadow-emerald-500/25 transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
+                    className="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-blue-600 via-blue-400 to-blue-600 hover:from-blue-400 hover:to-blue-300 text-slate-950 font-black uppercase tracking-wider text-xs sm:text-sm shadow-sm transition-all active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2"
                   >
                     {loading ? (
                       <>
@@ -1010,7 +986,7 @@ export const Login: React.FC = () => {
             <span>•</span>
             <span>CricHeroes Integration</span>
             <span>•</span>
-            <span className="text-emerald-400 font-bold">SignalR Low Latency</span>
+            <span className="text-blue-400 font-bold">SignalR Low Latency</span>
           </div>
         </div>
       </footer>
@@ -1039,7 +1015,7 @@ export const Login: React.FC = () => {
 
             {forgotSubmitted ? (
               <div className="space-y-4">
-                <div className="p-3 rounded-2xl bg-emerald-950/50 border border-emerald-800 text-emerald-300 text-xs text-center">
+                <div className="p-3 rounded-2xl bg-blue-950/50 border border-blue-800 text-blue-300 text-xs text-center">
                   Password reset link has been dispatched to your email address.
                 </div>
                 <button

@@ -263,7 +263,7 @@ export const TeamsGallery: React.FC = () => {
           {hasAdminPrivileges ? (
             <Link
               to="/admin/teams"
-              className="px-3.5 py-1.5 rounded-xl text-xs font-black bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 transition flex items-center space-x-1.5 shadow-lg shadow-amber-500/20 active:scale-95 cursor-pointer"
+              className="px-3.5 py-1.5 rounded-xl text-xs font-black bg-amber-600 hover:bg-amber-700 text-white transition flex items-center space-x-1.5 shadow-sm active:scale-95 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add New Franchise</span>
@@ -309,7 +309,7 @@ export const TeamsGallery: React.FC = () => {
       {/* View-Only or Admin/Franchise Management Bar */}
       <div className="glass-panel p-4 rounded-2xl border border-slate-800 bg-slate-900/70 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center space-x-3">
-          <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
+          <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-slate-800 flex items-center justify-center text-amber-400">
             <Trophy className="w-4 h-4" />
           </div>
           <div>
@@ -345,10 +345,10 @@ export const TeamsGallery: React.FC = () => {
 
           <div className={`flex items-center space-x-1.5 px-3 py-1 rounded-xl text-xs font-mono border ${
             hasAdminPrivileges 
-              ? 'bg-purple-500/10 border-purple-500/30 text-purple-400' 
+              ? 'bg-purple-500/10 border-slate-800 text-purple-400' 
               : isTeamManager 
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-              : 'bg-cyan-500/10 border-cyan-500/30 text-cyan-400'
+              ? 'bg-blue-600/10 border-blue-600/30 text-blue-400'
+              : 'bg-blue-600/10 border-blue-600/30 text-blue-400'
           }`}>
             {hasAdminPrivileges ? (
               <>
@@ -385,7 +385,7 @@ export const TeamsGallery: React.FC = () => {
           {hasAdminPrivileges && (
             <Link
               to="/admin/teams"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-extrabold text-xs shadow-lg shadow-amber-500/25 transition active:scale-95 cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs shadow-sm transition active:scale-95 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Add New Franchise</span>
@@ -403,8 +403,8 @@ export const TeamsGallery: React.FC = () => {
             return (
               <div
                 key={team.id}
-                className={`glass-panel rounded-3xl p-6 border bg-slate-900/60 flex flex-col justify-between hover:border-amber-500/40 transition group shadow-xl relative overflow-hidden ${
-                  isMyTeam ? 'border-emerald-500/50 shadow-emerald-500/10 ring-1 ring-emerald-500/30' : 'border-slate-800'
+                className={`glass-panel rounded-3xl p-6 border bg-slate-900/60 flex flex-col justify-between hover:border-slate-700 transition group shadow-xl relative overflow-hidden ${
+                  isMyTeam ? 'border-blue-600/50 shadow-sm ' : 'border-slate-800'
                 }`}
               >
                 {/* Team accent border top */}
@@ -423,7 +423,7 @@ export const TeamsGallery: React.FC = () => {
                       {team.shortCode || (team.teamName || 'TM').slice(0, 3)}
                     </span>
                     {isMyTeam ? (
-                      <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono text-[10px] font-bold">
+                      <span className="px-2.5 py-0.5 rounded-full bg-blue-600/15 text-blue-300 border border-blue-600/30 font-mono text-[10px] font-bold">
                         ⭐ YOUR TEAM
                       </span>
                     ) : (
@@ -456,7 +456,7 @@ export const TeamsGallery: React.FC = () => {
                   <div className="mt-4 p-3.5 rounded-2xl bg-slate-950 border border-slate-800/80 space-y-2.5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-slate-400 font-mono">Remaining Purse:</span>
-                      <span className="font-extrabold text-emerald-400 font-mono text-sm">
+                      <span className="font-extrabold text-blue-400 font-mono text-sm">
                         {formatCurrency(team.currentPurse)}
                       </span>
                     </div>
@@ -495,7 +495,7 @@ export const TeamsGallery: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => openDirectAddModal(team)}
-                      className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-xs uppercase tracking-wider transition flex items-center justify-center space-x-1.5 shadow-md shadow-emerald-500/20 cursor-pointer active:scale-95"
+                      className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase tracking-wider transition flex items-center justify-center space-x-1.5 shadow-md shadow-sm cursor-pointer active:scale-95"
                     >
                       <UserPlus className="w-3.5 h-3.5" />
                       <span>+ Add Player (Without Auction)</span>
@@ -591,7 +591,7 @@ export const TeamsGallery: React.FC = () => {
                       <div className="flex items-center space-x-4 text-xs font-mono">
                         <div>
                           <span className="text-slate-400">Purse Left: </span>
-                          <strong className="text-emerald-400 text-sm">{formatCurrency(team.currentPurse)}</strong>
+                          <strong className="text-blue-400 text-sm">{formatCurrency(team.currentPurse)}</strong>
                         </div>
                         <div>
                           <span className="text-slate-400">Spent: </span>
@@ -607,7 +607,7 @@ export const TeamsGallery: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => openDirectAddModal(team)}
-                          className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-xs uppercase tracking-wider flex items-center space-x-1.5 shadow-md shadow-emerald-500/20 cursor-pointer active:scale-95"
+                          className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase tracking-wider flex items-center space-x-1.5 shadow-md shadow-sm cursor-pointer active:scale-95"
                         >
                           <UserPlus className="w-3.5 h-3.5" />
                           <span>+ Add Player (Without Auction)</span>
@@ -622,7 +622,7 @@ export const TeamsGallery: React.FC = () => {
                       {filteredSquad.map((player) => (
                         <div
                           key={player.id}
-                          className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800/80 hover:border-amber-500/40 transition flex items-center justify-between"
+                          className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800/80 hover:border-slate-700 transition flex items-center justify-between"
                         >
                           <div className="flex items-center space-x-3 overflow-hidden">
                             <img
@@ -688,10 +688,10 @@ export const TeamsGallery: React.FC = () => {
       >
         <div className="space-y-4">
           {selectedTeam && canManageTeam(selectedTeam) && (
-            <div className="p-3.5 rounded-2xl bg-gradient-to-r from-emerald-950/40 to-slate-900 border border-emerald-500/30 flex items-center justify-between shadow-md">
+            <div className="p-3.5 rounded-2xl bg-slate-900 border border-blue-600/30 flex items-center justify-between shadow-md">
               <div>
                 <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                  <UserPlus className="w-4 h-4 text-emerald-400" />
+                  <UserPlus className="w-4 h-4 text-blue-400" />
                   <span>Direct Squad Additions (Without Auction)</span>
                 </span>
                 <p className="text-[10px] text-slate-400 font-mono mt-0.5">
@@ -704,7 +704,7 @@ export const TeamsGallery: React.FC = () => {
                   setIsSquadModalOpen(false);
                   openDirectAddModal(selectedTeam);
                 }}
-                className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-md shadow-emerald-500/20 cursor-pointer active:scale-95"
+                className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-md shadow-sm cursor-pointer active:scale-95"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>+ Direct Add</span>
@@ -788,8 +788,8 @@ export const TeamsGallery: React.FC = () => {
           )}
 
           {directAddSuccess && (
-            <div className="p-3 rounded-xl bg-emerald-950/60 border border-emerald-800 text-emerald-300 text-xs flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+            <div className="p-3 rounded-xl bg-blue-950/60 border border-blue-800 text-blue-300 text-xs flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-blue-400" />
               <span>{directAddSuccess}</span>
             </div>
           )}
@@ -804,7 +804,7 @@ export const TeamsGallery: React.FC = () => {
                 placeholder="Search by player name or country..."
                 value={searchPlayerQuery}
                 onChange={(e) => setSearchPlayerQuery(e.target.value)}
-                className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-600/40"
               />
             </div>
             <p className="text-[10px] text-slate-500 mt-1">
@@ -816,7 +816,7 @@ export const TeamsGallery: React.FC = () => {
           <div className="max-h-[220px] overflow-y-auto space-y-1.5 pr-1 border border-slate-800 rounded-xl p-2 bg-slate-950/50">
             {isLoadingAvailablePlayers ? (
               <div className="text-center py-6 text-slate-500 flex items-center justify-center gap-2">
-                <Loader2 className="w-4 h-4 animate-spin text-emerald-400" />
+                <Loader2 className="w-4 h-4 animate-spin text-blue-400" />
                 <span>Checking available players...</span>
               </div>
             ) : filteredAvailablePlayers.length === 0 ? (
@@ -832,7 +832,7 @@ export const TeamsGallery: React.FC = () => {
                     onClick={() => handleSelectPlayerForDirectAdd(p)}
                     className={`p-2.5 rounded-xl border flex items-center justify-between cursor-pointer transition ${
                       isSelected
-                        ? 'bg-emerald-500/15 border-emerald-500 text-white shadow-md'
+                        ? 'bg-blue-600/15 border-blue-600 text-white shadow-md'
                         : 'bg-slate-900/60 border-slate-800 hover:border-slate-700 text-slate-300'
                     }`}
                   >
@@ -859,7 +859,7 @@ export const TeamsGallery: React.FC = () => {
                       <div className="text-xs font-mono font-bold text-amber-400">
                         {formatCurrency(p.basePrice || 20000000)}
                       </div>
-                      <span className={`text-[10px] font-bold ${isSelected ? 'text-emerald-400' : 'text-slate-500'}`}>
+                      <span className={`text-[10px] font-bold ${isSelected ? 'text-blue-400' : 'text-slate-500'}`}>
                         {isSelected ? '✓ SELECTED' : 'Click to select'}
                       </span>
                     </div>
@@ -879,7 +879,7 @@ export const TeamsGallery: React.FC = () => {
                 </div>
                 <div className="text-right">
                   <div className="text-slate-400 text-[10px] uppercase font-mono">Role:</div>
-                  <div className="text-xs font-bold text-emerald-400">{formatPlayerType(selectedPlayerForDirectAdd.playerType)}</div>
+                  <div className="text-xs font-bold text-blue-400">{formatPlayerType(selectedPlayerForDirectAdd.playerType)}</div>
                 </div>
               </div>
 
@@ -893,7 +893,7 @@ export const TeamsGallery: React.FC = () => {
                     step={100000}
                     value={directPrice}
                     onChange={(e) => setDirectPrice(Number(e.target.value))}
-                    className="w-full pl-8 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500/40"
+                    className="w-full pl-8 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:outline-none focus:ring-2 focus:ring-blue-600/40"
                   />
                 </div>
                 <div className="text-[10px] text-slate-400 mt-1 font-mono">
@@ -907,7 +907,7 @@ export const TeamsGallery: React.FC = () => {
                   id="deductPurseCheck"
                   checked={deductFromPurse}
                   onChange={(e) => setDeductFromPurse(e.target.checked)}
-                  className="rounded border-slate-700 text-emerald-500 focus:ring-emerald-400 h-4 w-4"
+                  className="rounded border-slate-700 text-blue-600 focus:ring-blue-400 h-4 w-4"
                 />
                 <label htmlFor="deductPurseCheck" className="text-slate-300 font-medium cursor-pointer">
                   Deduct signing fee from Franchise Purse
@@ -925,7 +925,7 @@ export const TeamsGallery: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSubmittingDirectAdd}
-                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold uppercase tracking-wider shadow-lg shadow-emerald-500/20 disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                  className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold uppercase tracking-wider shadow-sm disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
                 >
                   {isSubmittingDirectAdd && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>{isSubmittingDirectAdd ? 'Signing to Squad...' : 'Confirm Direct Signing'}</span>

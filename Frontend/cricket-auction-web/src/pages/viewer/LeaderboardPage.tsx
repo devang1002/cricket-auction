@@ -102,7 +102,7 @@ export const LeaderboardPage: React.FC = () => {
     <div className="glass-panel rounded-3xl p-6 border border-slate-800 bg-slate-900/70 shadow-2xl flex flex-col justify-between">
       <div>
         <div className="flex items-center space-x-2.5 pb-4 border-b border-slate-800 mb-4">
-          <div className="p-2 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/30">
+          <div className="p-2 rounded-xl bg-amber-500/15 text-amber-400 border border-slate-800">
             {icon}
           </div>
           <div>
@@ -118,7 +118,7 @@ export const LeaderboardPage: React.FC = () => {
                 key={index}
                 className={`p-3 rounded-2xl border transition-all flex items-center justify-between ${
                   index === 0
-                    ? 'bg-gradient-to-r from-amber-500/15 via-amber-500/5 to-transparent border-amber-500/40 shadow-md'
+                    ? 'bg-slate-900 border-amber-500/40 shadow-md'
                     : 'bg-slate-950/80 border-slate-800/80'
                 }`}
               >
@@ -126,7 +126,7 @@ export const LeaderboardPage: React.FC = () => {
                   <div
                     className={`w-7 h-7 rounded-xl font-mono font-black text-xs flex items-center justify-center ${
                       index === 0
-                        ? 'bg-amber-400 text-black shadow-lg shadow-amber-500/30'
+                        ? 'bg-amber-400 text-black shadow-sm'
                         : index === 1
                         ? 'bg-slate-300 text-black'
                         : index === 2
@@ -149,7 +149,7 @@ export const LeaderboardPage: React.FC = () => {
                 <div className="text-right font-mono">
                   <div className="text-sm font-black text-amber-400">{entry.value}</div>
                   {entry.badge && (
-                    <span className="text-[9px] font-bold text-emerald-400 uppercase">
+                    <span className="text-[9px] font-bold text-blue-400 uppercase">
                       {entry.badge}
                     </span>
                   )}
@@ -174,15 +174,15 @@ export const LeaderboardPage: React.FC = () => {
         badge="STANDINGS"
       >
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold font-mono">
-            <Radio className="w-3.5 h-3.5 animate-pulse text-emerald-400" />
+          <div className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-blue-600/10 border border-blue-600/30 text-blue-400 text-xs font-bold font-mono">
+            <Radio className="w-3.5 h-3.5 animate-pulse text-blue-400" />
             <span>LIVE DYNAMIC SYNC</span>
           </div>
 
           <select
             value={selectedAuctionId}
             onChange={(e) => setSelectedAuctionId(Number(e.target.value))}
-            className="px-3.5 py-2 rounded-xl bg-slate-900 border border-amber-500/40 text-xs font-bold text-amber-300 focus:outline-none"
+            className="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-amber-300 focus:outline-none"
           >
             {auctions.map((a) => (
               <option key={a.id} value={a.id}>
@@ -212,14 +212,14 @@ export const LeaderboardPage: React.FC = () => {
 
         {renderLeaderboardCard(
           'Franchise Spending Leaderboard',
-          <Coins className="w-5 h-5 text-emerald-400" />,
+          <Coins className="w-5 h-5 text-blue-400" />,
           topSpendersEntries,
-          'emerald'
+          'sky'
         )}
 
         {renderLeaderboardCard(
           'Most Players Acquired',
-          <Users className="w-5 h-5 text-cyan-400" />,
+          <Users className="w-5 h-5 text-blue-400" />,
           mostBoughtEntries,
           'cyan'
         )}

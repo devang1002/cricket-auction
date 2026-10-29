@@ -49,7 +49,7 @@ export const TeamsPage: React.FC = () => {
         <div>
           <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight flex items-center gap-3">
             <Shield className="w-8 h-8 text-amber-400 shrink-0" />
-            <span>Teams & <span className="emerald-gradient-text">Franchises</span></span>
+            <span>Teams & <span className="blue-gradient-text">Franchises</span></span>
           </h1>
           <p className="text-sm text-slate-400 mt-1">Explore national teams, IPL franchises, and domestic cricket clubs</p>
         </div>
@@ -65,14 +65,14 @@ export const TeamsPage: React.FC = () => {
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && fetchTeams()}
             placeholder="Search team name..."
-            className="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none"
+            className="w-full bg-slate-950 border border-slate-800 focus:border-blue-600 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none"
           />
         </div>
 
         <select
           value={teamType}
           onChange={(e) => setTeamType(e.target.value)}
-          className="bg-slate-950 border border-slate-800 text-slate-200 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500 cursor-pointer"
+          className="bg-slate-950 border border-slate-800 text-slate-200 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:border-blue-600 cursor-pointer"
         >
           <option value="ALL" className="bg-slate-950 text-white">All Team Types</option>
           <option value="International" className="bg-slate-950 text-white">International Teams</option>
@@ -83,7 +83,7 @@ export const TeamsPage: React.FC = () => {
         <select
           value={countryId ?? ''}
           onChange={(e) => setCountryId(e.target.value ? Number(e.target.value) : undefined)}
-          className="bg-slate-950 border border-slate-800 text-slate-200 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500 cursor-pointer"
+          className="bg-slate-950 border border-slate-800 text-slate-200 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:border-blue-600 cursor-pointer"
         >
           <option value="" className="bg-slate-950 text-white">All Countries</option>
           {countries.map((c) => (
@@ -95,7 +95,7 @@ export const TeamsPage: React.FC = () => {
       {/* Grid of Teams */}
       {loading ? (
         <div className="py-24 text-center">
-          <div className="w-10 h-10 border-4 border-emerald-500/20 border-t-emerald-500 rounded-full animate-spin mx-auto mb-3" />
+          <div className="w-10 h-10 border-4 border-slate-800 border-t-blue-600 rounded-full animate-spin mx-auto mb-3" />
           <p className="text-xs text-slate-400 font-mono">Loading teams...</p>
         </div>
       ) : teams.length === 0 ? (
@@ -109,7 +109,7 @@ export const TeamsPage: React.FC = () => {
             <Link
               key={t.id}
               to={`/teams/${t.id}`}
-              className="group p-6 rounded-3xl glass-panel bg-slate-900/80 hover:bg-slate-900/95 border border-slate-800/90 hover:border-emerald-500/50 shadow-xl transition-all block space-y-5"
+              className="group p-6 rounded-3xl glass-panel bg-slate-900/80 hover:bg-slate-900/95 border border-slate-800/90 hover:border-blue-600/50 shadow-xl transition-all block space-y-5"
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -117,10 +117,10 @@ export const TeamsPage: React.FC = () => {
                     <img src={t.teamLogo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100'} alt="" className="w-full h-full object-cover rounded-xl" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-white group-hover:text-emerald-400 font-display transition-colors line-clamp-1">
+                    <h3 className="text-base font-bold text-white group-hover:text-blue-400 font-display transition-colors line-clamp-1">
                       {t.teamName}
                     </h3>
-                    <span className="text-xs font-mono font-bold text-emerald-400 uppercase tracking-wider">{t.shortName}</span>
+                    <span className="text-xs font-mono font-bold text-blue-400 uppercase tracking-wider">{t.shortName}</span>
                     <p className="text-[11px] text-slate-400 font-mono">{t.teamType} • {t.countryName || 'Global'}</p>
                   </div>
                 </div>
@@ -136,14 +136,14 @@ export const TeamsPage: React.FC = () => {
                 )}
                 {t.homeGround && (
                   <p className="flex items-center gap-1 text-slate-400 truncate">
-                    <MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <MapPin className="w-3.5 h-3.5 text-blue-400 shrink-0" />
                     <span className="truncate">{t.homeGround}</span>
                   </p>
                 )}
               </div>
 
               {/* View Squad CTA */}
-              <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs font-bold text-emerald-400 font-mono">
+              <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs font-bold text-blue-400 font-mono">
                 <span>Explore Squad & Fixtures</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </div>

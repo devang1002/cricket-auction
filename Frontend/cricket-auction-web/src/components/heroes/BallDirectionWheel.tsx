@@ -22,10 +22,10 @@ export const BALL_DIRECTIONS: BallDirection[] = [
     name: 'Straight',
     angle: 0,
     label: 'Straight (0°)',
-    color: '#10B981', // Green
-    bgClass: 'bg-emerald-500',
-    borderClass: 'border-emerald-500',
-    textClass: 'text-emerald-400',
+    color: '#2563eb', // Green
+    bgClass: 'bg-blue-600',
+    borderClass: 'border-blue-600',
+    textClass: 'text-blue-400',
     arrow: '↑',
     arrowSymbol: '⬆️',
     dx: 0,
@@ -92,10 +92,10 @@ export const BALL_DIRECTIONS: BallDirection[] = [
     name: 'Cover',
     angle: 225,
     label: 'Cover (225°)',
-    color: '#06B6D4', // Cyan
-    bgClass: 'bg-cyan-500',
-    borderClass: 'border-cyan-500',
-    textClass: 'text-cyan-400',
+    color: '#2563eb', // Cyan
+    bgClass: 'bg-blue-600',
+    borderClass: 'border-blue-600',
+    textClass: 'text-blue-400',
     arrow: '↙',
     arrowSymbol: '↙️',
     dx: -0.707,
@@ -155,7 +155,7 @@ export const BallDirectionWheel: React.FC<BallDirectionWheelProps> = ({
       {/* Header & Controls */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-teal-500/10 text-teal-400 border border-teal-500/20">
+          <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20">
             <Compass className="w-4 h-4" />
           </div>
           <div>
@@ -209,7 +209,7 @@ export const BallDirectionWheel: React.FC<BallDirectionWheelProps> = ({
               </span>
             </div>
           </div>
-          <span className="px-2 py-0.5 rounded-md bg-teal-500 text-slate-950 font-black text-[10px] flex items-center gap-1 font-mono">
+          <span className="px-2 py-0.5 rounded-md bg-blue-500 text-slate-950 font-black text-[10px] flex items-center gap-1 font-mono">
             <Check className="w-3 h-3" /> Selected
           </span>
         </div>
@@ -222,7 +222,7 @@ export const BallDirectionWheel: React.FC<BallDirectionWheelProps> = ({
 
       {/* Interactive Cricket Ground SVG Visual (Exact match of the user's diagram) */}
       {showGroundGraphic && (
-        <div className="relative flex items-center justify-center p-2 bg-slate-100/70 dark:bg-gradient-to-b dark:from-teal-950/20 dark:via-slate-950/50 dark:to-teal-950/20 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <div className="relative flex items-center justify-center p-2 bg-slate-100/70 dark:bg-gradient-to-b dark:from-blue-950/20 dark:via-slate-950/50 dark:to-blue-950/20 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
           <svg
             viewBox="0 0 320 320"
             className="w-64 h-64 sm:w-72 sm:h-72 max-w-full drop-shadow-2xl select-none"
@@ -372,7 +372,7 @@ export const BallDirectionWheel: React.FC<BallDirectionWheelProps> = ({
             <circle cx={cx + 3} cy={cy + 24} r="1" fill="#5d4037" />
 
             {/* Batsman & Bowler Dots */}
-            <circle cx={cx} cy={cy + 18} r="3" fill="#ffffff" stroke="#10b981" strokeWidth="1">
+            <circle cx={cx} cy={cy + 18} r="3" fill="#ffffff" stroke="#2563eb" strokeWidth="1">
               <title>Striker</title>
             </circle>
             <circle cx={cx} cy={cy - 18} r="3" fill="#ffffff" stroke="#3b82f6" strokeWidth="1">
@@ -415,8 +415,8 @@ export const BallDirectionWheel: React.FC<BallDirectionWheelProps> = ({
               onClick={() => onSelectDirection(isSelected ? null : dir)}
               className={`p-2.5 rounded-xl font-mono font-bold text-xs flex items-center justify-between transition-all active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer border ${
                 isSelected
-                  ? `${dir.bgClass} text-slate-950 border-teal-500 shadow-lg scale-[1.02] font-black`
-                  : 'bg-slate-950 hover:bg-slate-900 text-slate-300 border-slate-800 hover:border-teal-500/50 shadow-xs'
+                  ? `${dir.bgClass} text-slate-950 border-blue-500 shadow-lg scale-[1.02] font-black`
+                  : 'bg-slate-950 hover:bg-slate-900 text-slate-300 border-slate-800 hover:border-blue-500/50 shadow-xs'
               }`}
             >
               <div className="flex items-center gap-1.5 truncate">

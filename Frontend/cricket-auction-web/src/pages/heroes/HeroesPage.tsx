@@ -50,13 +50,13 @@ export const HeroesPage: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10 pb-24">
       {/* Header Banner */}
-      <div className="p-8 rounded-3xl bg-gradient-to-r from-emerald-950/60 via-slate-900 to-slate-900 border border-emerald-500/30 shadow-2xl relative overflow-hidden">
+      <div className="p-8 rounded-3xl bg-gradient-to-r from-blue-950/60 via-slate-900 to-slate-900 border border-blue-600/30 shadow-2xl relative overflow-hidden">
         <div className="max-w-3xl space-y-3 relative z-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-bold border border-emerald-500/30">
-            <Flame className="w-3.5 h-3.5 fill-emerald-400" /> Proprietary 0–100 Performance Score
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-600/15 text-blue-400 text-xs font-bold border border-blue-600/30">
+            <Flame className="w-3.5 h-3.5 fill-blue-400" /> Proprietary 0–100 Performance Score
           </div>
           <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
-            Cricket <span className="emerald-gradient-text">Hero Scores</span>
+            Cricket <span className="blue-gradient-text">Hero Scores</span>
           </h1>
           <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
             Every cricket player receives a dynamically computed Hero Score calculated using active administrative weightings across career averages, centuries, wickets, strike rate, match impact, and historic trophies.
@@ -67,7 +67,7 @@ export const HeroesPage: React.FC = () => {
       {/* Formula Factor Explainer Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
         <div className="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-center">
-          <span className="text-[10px] uppercase font-bold text-emerald-400">Performance</span>
+          <span className="text-[10px] uppercase font-bold text-blue-400">Performance</span>
           <span className="block text-xl font-black text-white mt-0.5">30%</span>
           <span className="text-[10px] text-slate-500">Runs & Wickets</span>
         </div>
@@ -107,7 +107,7 @@ export const HeroesPage: React.FC = () => {
               setRole(e.target.value);
               setPage(1);
             }}
-            className="bg-slate-950 border border-slate-800 text-slate-200 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500"
+            className="bg-slate-950 border border-slate-800 text-slate-200 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:border-blue-600"
           >
             <option value="ALL">All Playing Roles</option>
             <option value="Batsman">Batsmen</option>
@@ -122,7 +122,7 @@ export const HeroesPage: React.FC = () => {
               setCountryId(e.target.value ? Number(e.target.value) : undefined);
               setPage(1);
             }}
-            className="bg-slate-950 border border-slate-800 text-slate-200 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500"
+            className="bg-slate-950 border border-slate-800 text-slate-200 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:border-blue-600"
           >
             <option value="">All Countries</option>
             {countries.map((c) => (
@@ -135,7 +135,7 @@ export const HeroesPage: React.FC = () => {
       {/* Grid of Heroes */}
       {loading ? (
         <div className="py-24 text-center">
-          <div className="w-10 h-10 border-4 border-emerald-500/20 border-t-emerald-500 rounded-full animate-spin mx-auto mb-3" />
+          <div className="w-10 h-10 border-4 border-slate-800 border-t-blue-600 rounded-full animate-spin mx-auto mb-3" />
           <p className="text-xs text-slate-400">Computing hero rankings...</p>
         </div>
       ) : heroes.length === 0 ? (

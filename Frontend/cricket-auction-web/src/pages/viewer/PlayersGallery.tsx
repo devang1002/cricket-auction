@@ -136,7 +136,7 @@ export const PlayersGallery: React.FC = () => {
             setFormSuccess(null);
             setIsAddModalOpen(true);
           }}
-          className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-emerald-500/25 transition cursor-pointer"
+          className="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-600 hover:from-blue-400 hover:to-blue-600 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>Add Player</span>
@@ -196,11 +196,11 @@ export const PlayersGallery: React.FC = () => {
           <div
             key={player.id}
             onClick={() => setSelectedPlayer(player)}
-            className="glass-panel rounded-2xl p-4 border border-slate-800 bg-slate-900/60 hover:border-amber-500/40 cursor-pointer transition flex flex-col justify-between group shadow-lg"
+            className="glass-panel rounded-2xl p-4 border border-slate-800 bg-slate-900/60 hover:border-slate-700 cursor-pointer transition flex flex-col justify-between group shadow-lg"
           >
             <div>
               <div className="flex items-start space-x-3">
-                <div className="w-14 h-14 rounded-xl overflow-hidden bg-slate-950 border border-slate-700 shrink-0 group-hover:border-amber-400 transition">
+                <div className="w-14 h-14 rounded-xl overflow-hidden bg-slate-950 border border-slate-700 shrink-0 group-hover:border-slate-700 transition">
                   <img
                     src={player.profileImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100&auto=format&fit=crop&q=80'}
                     alt={player.displayName}
@@ -219,7 +219,7 @@ export const PlayersGallery: React.FC = () => {
                     {formatPlayerType(player.playerType)}
                   </div>
                   <div className="text-[10px] text-slate-400 flex items-center space-x-1 mt-0.5">
-                    <Globe className="w-3 h-3 text-cyan-400" />
+                    <Globe className="w-3 h-3 text-blue-400" />
                     <span>{player.country}</span>
                     {player.isOverseas && <span className="text-amber-400 font-bold">(O)</span>}
                   </div>
@@ -234,7 +234,7 @@ export const PlayersGallery: React.FC = () => {
                   </div>
                   <div className="p-1.5 rounded-lg bg-slate-950">
                     <div className="text-slate-500">SR</div>
-                    <div className="font-bold text-cyan-400 mt-0.5">{player.careerStats.strikeRate.toFixed(1)}</div>
+                    <div className="font-bold text-blue-400 mt-0.5">{player.careerStats.strikeRate.toFixed(1)}</div>
                   </div>
                   <div className="p-1.5 rounded-lg bg-slate-950">
                     <div className="text-slate-500">WKTS</div>
@@ -290,7 +290,7 @@ export const PlayersGallery: React.FC = () => {
         {selectedPlayer && (
           <div className="space-y-4">
             <div className="flex items-center space-x-4 pb-4 border-b border-slate-800">
-              <div className="w-20 h-20 rounded-2xl overflow-hidden border-2 border-amber-500/40 bg-slate-950 p-0.5 shrink-0">
+              <div className="w-20 h-20 rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 p-0.5 shrink-0">
                 <img
                   src={selectedPlayer.profileImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=200&auto=format&fit=crop&q=80'}
                   alt={selectedPlayer.displayName}
@@ -332,11 +332,11 @@ export const PlayersGallery: React.FC = () => {
                   </div>
                   <div className="p-2 bg-slate-900 rounded-lg">
                     <div className="text-[10px] text-slate-500">BAT AVG</div>
-                    <div className="font-bold text-emerald-400 mt-0.5">{selectedPlayer.careerStats.battingAverage.toFixed(1)}</div>
+                    <div className="font-bold text-blue-400 mt-0.5">{selectedPlayer.careerStats.battingAverage.toFixed(1)}</div>
                   </div>
                   <div className="p-2 bg-slate-900 rounded-lg">
                     <div className="text-[10px] text-slate-500">SR</div>
-                    <div className="font-bold text-cyan-400 mt-0.5">{selectedPlayer.careerStats.strikeRate.toFixed(1)}</div>
+                    <div className="font-bold text-blue-400 mt-0.5">{selectedPlayer.careerStats.strikeRate.toFixed(1)}</div>
                   </div>
                   <div className="p-2 bg-slate-900 rounded-lg">
                     <div className="text-[10px] text-slate-500">WKTS</div>
@@ -372,8 +372,8 @@ export const PlayersGallery: React.FC = () => {
           )}
 
           {formSuccess && (
-            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400" />
+            <div className="p-3 rounded-xl bg-blue-600/10 border border-blue-600/30 text-blue-300 flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-blue-400" />
               <span>{formSuccess}</span>
             </div>
           )}
@@ -391,7 +391,7 @@ export const PlayersGallery: React.FC = () => {
                   const newDisplay = val && formData.lastName ? `${val} ${formData.lastName}` : (val || formData.lastName);
                   setFormData({ ...formData, firstName: val, displayName: newDisplay });
                 }}
-                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-blue-600"
               />
             </div>
 
@@ -407,7 +407,7 @@ export const PlayersGallery: React.FC = () => {
                   const newDisplay = formData.firstName && val ? `${formData.firstName} ${val}` : (formData.firstName || val);
                   setFormData({ ...formData, lastName: val, displayName: newDisplay });
                 }}
-                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-blue-600"
               />
             </div>
           </div>
@@ -420,7 +420,7 @@ export const PlayersGallery: React.FC = () => {
                 placeholder="Auto-generated or custom display name"
                 value={formData.displayName}
                 onChange={(e) => setFormData({ ...formData, displayName: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 font-bold"
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-blue-600 font-bold"
               />
             </div>
 
@@ -436,7 +436,7 @@ export const PlayersGallery: React.FC = () => {
                   const isOverseas = country.trim().toLowerCase() !== 'india' && country.trim().length > 0;
                   setFormData({ ...formData, country, nationality: country, isOverseas });
                 }}
-                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-blue-600"
               />
             </div>
           </div>
@@ -457,7 +457,7 @@ export const PlayersGallery: React.FC = () => {
                         : BowlingStyle.None
                     });
                   }}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500 text-xs font-semibold"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-blue-600 text-xs font-semibold"
                 >
                   <option value={PlayerType.Batsman}>🏏 Batsman</option>
                   <option value={PlayerType.Bowler}>🎯 Bowler</option>
@@ -473,7 +473,7 @@ export const PlayersGallery: React.FC = () => {
                   <select
                     value={formData.battingStyle}
                     onChange={(e) => setFormData({ ...formData, battingStyle: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500 text-xs"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-blue-600 text-xs"
                   >
                     <option value={BattingStyle.RightHand}>Right Hand</option>
                     <option value={BattingStyle.LeftHand}>Left Hand</option>
@@ -488,7 +488,7 @@ export const PlayersGallery: React.FC = () => {
                   <select
                     value={formData.bowlingStyle === BowlingStyle.None ? BowlingStyle.RightArmMedium : formData.bowlingStyle}
                     onChange={(e) => setFormData({ ...formData, bowlingStyle: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-emerald-500 text-xs font-semibold"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-blue-600 text-xs font-semibold"
                   >
                     <option value={BowlingStyle.RightArmFast}>Right Arm Fast</option>
                     <option value={BowlingStyle.LeftArmFast}>Left Arm Fast</option>
@@ -510,7 +510,7 @@ export const PlayersGallery: React.FC = () => {
                 placeholder="https://... image link"
                 value={formData.profileImage}
                 onChange={(e) => setFormData({ ...formData, profileImage: e.target.value })}
-                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 text-xs"
+                className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-blue-600 text-xs"
               />
             </div>
 
@@ -609,7 +609,7 @@ export const PlayersGallery: React.FC = () => {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-white font-bold transition flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 cursor-pointer disabled:opacity-50"
+              className="px-5 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-600 hover:from-blue-400 hover:to-blue-600 text-white font-bold transition flex items-center gap-1.5 shadow-sm cursor-pointer disabled:opacity-50"
             >
               {isSubmitting ? 'Adding...' : 'Add Player to Pool'}
             </button>

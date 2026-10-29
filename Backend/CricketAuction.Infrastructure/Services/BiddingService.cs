@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using CricketAuction.Application.Common;
 using CricketAuction.Application.DTOs.Bidding;
 using CricketAuction.Application.DTOs.Player;
@@ -24,6 +25,7 @@ namespace CricketAuction.Infrastructure.Services
         private readonly IAuctionBroadcaster _broadcaster;
         private readonly INotificationService _notificationService;
         private readonly IAuditService _auditService;
+        private readonly IMemoryCache? _cache;
 
         public BiddingService(
             IUnitOfWork unitOfWork,
@@ -31,7 +33,8 @@ namespace CricketAuction.Infrastructure.Services
             ICurrentUserService currentUserService,
             IAuctionBroadcaster broadcaster,
             INotificationService notificationService,
-            IAuditService auditService)
+            IAuditService auditService,
+            IMemoryCache? cache = null)
         {
             _unitOfWork = unitOfWork;
             _mapper = mapper;
@@ -39,10 +42,21 @@ namespace CricketAuction.Infrastructure.Services
             _broadcaster = broadcaster;
             _notificationService = notificationService;
             _auditService = auditService;
+            _cache = cache;
+        }
+
+        private void InvalidateAuctionCache(int auctionId)
+        {
+            _cache?.Remove($"auction_live_state_{auctionId}");
         }
 
         public async Task<ApiResponse<LiveAuctionStateDto>> GetLiveAuctionStateAsync(int auctionId)
         {
+            string cacheKey = $"auction_live_state_{auctionId}";
+            if (_cache != null && _cache.TryGetValue(cacheKey, out ApiResponse<LiveAuctionStateDto>? cached) && cached != null)
+            {
+                return cached;
+            }
             var auctions = await _unitOfWork.Auctions.GetAsync(
                 a => a.Id == auctionId && !a.IsDeleted,
                 includes: new List<System.Linq.Expressions.Expression<Func<Auction, object>>>
@@ -188,22 +202,32 @@ namespace CricketAuction.Infrastructure.Services
             state.TotalRemainingInQueue = queue.Count;
             state.TotalSpent = results.Where(r => r.ResultType == AuctionResultType.Sold).Sum(r => r.FinalPrice);
 
-            return ApiResponse<LiveAuctionStateDto>.Ok(state);
+            var response = ApiResponse<LiveAuctionStateDto>.Ok(state);
+            _cache?.Set(cacheKey, response, TimeSpan.FromSeconds(2.0));
+            return response;
         }
 
         public async Task<ApiResponse<BidResponseDto>> PlaceBidAsync(PlaceBidRequestDto request)
         {
+            InvalidateAuctionCache(request.AuctionId);
             // 1. Resolve Team Id
             int teamId = 0;
             if (_currentUserService.RoleType == UserRoleType.TeamManager)
             {
-                if (!_currentUserService.TeamId.HasValue)
+                if (request.TeamId.HasValue && request.TeamId.Value > 0)
                 {
-                    return ApiResponse<BidResponseDto>.Fail("Your user account is not linked to any team.");
+                    teamId = request.TeamId.Value;
                 }
-                teamId = _currentUserService.TeamId.Value;
+                else if (_currentUserService.TeamId.HasValue)
+                {
+                    teamId = _currentUserService.TeamId.Value;
+                }
+                else
+                {
+                    return ApiResponse<BidResponseDto>.Fail("Please select an approved franchise to place bids.");
+                }
             }
-            else if (_currentUserService.RoleType == UserRoleType.SuperAdmin || _currentUserService.RoleType == UserRoleType.Admin || _currentUserService.RoleType == UserRoleType.Auctioneer)
+            else if (_currentUserService.RoleType == UserRoleType.SuperAdmin || _currentUserService.RoleType == UserRoleType.Admin || _currentUserService.RoleType == UserRoleType.Auctioneer || _currentUserService.RoleType == UserRoleType.MatchOrganizer)
             {
                 if (!request.TeamId.HasValue)
                 {
@@ -213,7 +237,14 @@ namespace CricketAuction.Infrastructure.Services
             }
             else
             {
-                return ApiResponse<BidResponseDto>.Fail("You do not have permission to place bids.");
+                if (request.TeamId.HasValue && request.TeamId.Value > 0)
+                {
+                    teamId = request.TeamId.Value;
+                }
+                else
+                {
+                    return ApiResponse<BidResponseDto>.Fail("You do not have permission to place bids.");
+                }
             }
 
             // 2. Fetch Auction & Rule
@@ -246,13 +277,65 @@ namespace CricketAuction.Infrastructure.Services
                 t => t.Id == teamId && !t.IsDeleted,
                 includes: new List<System.Linq.Expressions.Expression<Func<Team, object>>>
                 {
-                    t => t.SquadMembers
+                    t => t.SquadMembers,
+                    t => t.TeamUsers
                 }
             )).FirstOrDefault();
 
+            // If the resolved team is not in this auction's tournament or not found/inactive,
+            // attempt to locate the user's approved franchise in this tournament
+            if (team == null || !team.Status || team.SeasonId != auction.SeasonId)
+            {
+                var seasonTeams = await _unitOfWork.Teams.GetAsync(
+                    t => t.SeasonId == auction.SeasonId && !t.IsDeleted && t.Status,
+                    includes: new List<System.Linq.Expressions.Expression<Func<Team, object>>>
+                    {
+                        t => t.SquadMembers,
+                        t => t.TeamUsers
+                    }
+                );
+
+                var user = _currentUserService.UserId.HasValue 
+                    ? await _unitOfWork.Users.GetByIdAsync(_currentUserService.UserId.Value)
+                    : null;
+
+                var userFull = (user?.FullName ?? "").Trim();
+                var userName = (_currentUserService.Username ?? "").Trim();
+                var userEmail = (_currentUserService.Email ?? "").Trim();
+                var emailPrefix = userEmail.Contains('@') ? userEmail.Split('@')[0] : "";
+
+                var matchedTeam = seasonTeams.FirstOrDefault(st =>
+                    (request.TeamId.HasValue && st.Id == request.TeamId.Value) ||
+                    (_currentUserService.TeamId.HasValue && st.Id == _currentUserService.TeamId.Value) ||
+                    (user != null && user.TeamId == st.Id) ||
+                    (!string.IsNullOrEmpty(st.OwnerName) && (
+                        st.OwnerName.Equals(userFull, StringComparison.OrdinalIgnoreCase) ||
+                        st.OwnerName.Equals(userName, StringComparison.OrdinalIgnoreCase) ||
+                        st.OwnerName.Equals(emailPrefix, StringComparison.OrdinalIgnoreCase) ||
+                        (!string.IsNullOrEmpty(userFull) && userFull.IndexOf(st.OwnerName, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                        (!string.IsNullOrEmpty(userFull) && st.OwnerName.IndexOf(userFull, StringComparison.OrdinalIgnoreCase) >= 0)
+                    )) ||
+                    (!string.IsNullOrEmpty(st.ManagerName) && (
+                        st.ManagerName.Equals(userFull, StringComparison.OrdinalIgnoreCase) ||
+                        st.ManagerName.Equals(userName, StringComparison.OrdinalIgnoreCase) ||
+                        st.ManagerName.Equals(emailPrefix, StringComparison.OrdinalIgnoreCase) ||
+                        (!string.IsNullOrEmpty(userFull) && userFull.IndexOf(st.ManagerName, StringComparison.OrdinalIgnoreCase) >= 0) ||
+                        (!string.IsNullOrEmpty(userFull) && st.ManagerName.IndexOf(userFull, StringComparison.OrdinalIgnoreCase) >= 0)
+                    )) ||
+                    (!string.IsNullOrEmpty(st.CreatedBy) && st.CreatedBy.Equals(userName, StringComparison.OrdinalIgnoreCase)) ||
+                    (st.TeamUsers != null && _currentUserService.UserId.HasValue && st.TeamUsers.Any(tu => tu.UserId == _currentUserService.UserId.Value))
+                );
+
+                if (matchedTeam != null)
+                {
+                    team = matchedTeam;
+                    teamId = matchedTeam.Id;
+                }
+            }
+
             if (team == null || !team.Status)
             {
-                return ApiResponse<BidResponseDto>.Fail("Team not found or is currently inactive / unapproved.");
+                return ApiResponse<BidResponseDto>.Fail("Franchise not found or is currently inactive / unapproved.");
             }
 
             if (team.SeasonId != auction.SeasonId)
@@ -447,6 +530,7 @@ namespace CricketAuction.Infrastructure.Services
 
         public async Task<ApiResponse<LiveAuctionStateDto>> StartAuctionAsync(int auctionId)
         {
+            InvalidateAuctionCache(auctionId);
             var auction = await _unitOfWork.Auctions.GetByIdAsync(auctionId);
             if (auction == null)
             {
@@ -469,6 +553,7 @@ namespace CricketAuction.Infrastructure.Services
 
         public async Task<ApiResponse<LiveAuctionStateDto>> PauseAuctionAsync(int auctionId)
         {
+            InvalidateAuctionCache(auctionId);
             var auction = await _unitOfWork.Auctions.GetByIdAsync(auctionId);
             if (auction == null)
             {
@@ -486,6 +571,7 @@ namespace CricketAuction.Infrastructure.Services
 
         public async Task<ApiResponse<LiveAuctionStateDto>> ResumeAuctionAsync(int auctionId)
         {
+            InvalidateAuctionCache(auctionId);
             var auction = await _unitOfWork.Auctions.GetByIdAsync(auctionId);
             if (auction == null)
             {
@@ -503,6 +589,7 @@ namespace CricketAuction.Infrastructure.Services
 
         public async Task<ApiResponse<LiveAuctionStateDto>> CompleteAuctionAsync(int auctionId)
         {
+            InvalidateAuctionCache(auctionId);
             var auction = await _unitOfWork.Auctions.GetByIdAsync(auctionId);
             if (auction == null)
             {
@@ -525,6 +612,7 @@ namespace CricketAuction.Infrastructure.Services
 
         public async Task<ApiResponse<LiveAuctionStateDto>> NextPlayerAsync(int auctionId, int? specificPlayerId = null)
         {
+            InvalidateAuctionCache(auctionId);
             var auction = (await _unitOfWork.Auctions.GetAsync(
                 a => a.Id == auctionId,
                 includes: new List<System.Linq.Expressions.Expression<Func<Auction, object>>> { a => a.Rule! }
@@ -1081,6 +1169,7 @@ namespace CricketAuction.Infrastructure.Services
 
         public async Task<ApiResponse> UpdateTimerAsync(int auctionId, int secondsRemaining, bool isPaused, bool? isDisabled = null)
         {
+            InvalidateAuctionCache(auctionId);
             var auction = await _unitOfWork.Auctions.GetByIdAsync(auctionId);
             if (auction != null)
             {

@@ -6,7 +6,7 @@ interface StatCardProps {
   value: string | number;
   subtitle?: string;
   icon: LucideIcon;
-  color?: 'amber' | 'emerald' | 'blue' | 'purple' | 'red' | 'cyan';
+  color?: 'amber' | 'emerald' | 'sky' | 'blue' | 'purple' | 'red' | 'cyan';
   trend?: string;
   trendPositive?: boolean;
 }
@@ -22,11 +22,12 @@ export const StatCard: React.FC<StatCardProps> = ({
 }) => {
   const colorMap = {
     amber: 'from-amber-500/20 to-amber-500/10 text-amber-400 border-amber-500/30',
-    emerald: 'from-emerald-500/20 to-emerald-500/10 text-emerald-400 border-emerald-500/30',
+    emerald: 'from-blue-600/20 to-blue-600/10 text-blue-400 border-blue-600/30',
+    sky: 'from-blue-600/20 to-blue-600/10 text-blue-400 border-blue-600/30',
     blue: 'from-blue-500/20 to-blue-500/10 text-blue-400 border-blue-500/30',
-    purple: 'from-purple-500/20 to-purple-500/10 text-purple-400 border-purple-500/30',
+    purple: 'from-purple-500/20 to-purple-500/10 text-purple-400 border-slate-800',
     red: 'from-rose-500/20 to-rose-500/10 text-rose-400 border-rose-500/30',
-    cyan: 'from-cyan-500/20 to-cyan-500/10 text-cyan-400 border-cyan-500/30'
+    cyan: 'from-blue-600/20 to-blue-600/10 text-blue-400 border-blue-600/30'
   };
 
   return (
@@ -50,7 +51,7 @@ export const StatCard: React.FC<StatCardProps> = ({
         <div className="mt-3 pt-3 border-t border-slate-800/80 flex items-center text-xs">
           <span className={`px-2 py-0.5 rounded-full font-bold mr-2 text-[10px] font-mono ${
             trendPositive 
-              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' 
+              ? 'bg-blue-600/15 text-blue-300 border border-blue-600/30' 
               : 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
           }`}>
             {trend}

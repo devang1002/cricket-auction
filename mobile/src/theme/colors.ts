@@ -108,7 +108,7 @@ export const darkColors: ThemeColors = {
   primary: '#0F172A',
   primaryLight: '#1E293B',
   primaryDark: '#020617',
-  primaryMuted: 'rgba(56, 189, 248, 0.12)',
+  primaryMuted: 'rgba(37, 99, 235, 0.12)',
 
   // Brand Gold
   gold: '#F59E0B',
@@ -117,10 +117,10 @@ export const darkColors: ThemeColors = {
   goldMuted: 'rgba(245, 158, 11, 0.15)',
 
   // Royal Cyan / Blue
-  accent: '#38BDF8',
-  accentLight: '#7DD3FC',
-  accentDark: '#0284C7',
-  accentMuted: 'rgba(56, 189, 248, 0.15)',
+  accent: '#2563EB',
+  accentLight: '#60A5FA',
+  accentDark: '#1D4ED8',
+  accentMuted: 'rgba(37, 99, 235, 0.15)',
 
   secondary: '#94A3B8',
   secondaryLight: '#CBD5E1',
@@ -130,10 +130,10 @@ export const darkColors: ThemeColors = {
   liveIndicator: '#EF4444',
   livePulse: 'rgba(239, 68, 68, 0.3)',
 
-  success: '#10B981',
-  successLight: 'rgba(16, 185, 129, 0.15)',
-  successDark: '#059669',
-  successBorder: '#065F46',
+  success: '#2563EB',
+  successLight: 'rgba(37, 99, 235, 0.15)',
+  successDark: '#1D4ED8',
+  successBorder: '#172554',
 
   warning: '#F59E0B',
   warningLight: 'rgba(245, 158, 11, 0.15)',
@@ -145,12 +145,12 @@ export const darkColors: ThemeColors = {
   dangerDark: '#DC2626',
   dangerBorder: '#991B1B',
 
-  info: '#38BDF8',
-  infoLight: 'rgba(56, 189, 248, 0.15)',
-  infoDark: '#0284C7',
+  info: '#2563EB',
+  infoLight: 'rgba(37, 99, 235, 0.15)',
+  infoDark: '#1D4ED8',
 
-  roleBatsman: '#38BDF8',
-  roleBowler: '#10B981',
+  roleBatsman: '#2563EB',
+  roleBowler: '#2563EB',
   roleAllRounder: '#A855F7',
   roleWicketKeeper: '#F59E0B',
 
@@ -172,7 +172,7 @@ export const darkColors: ThemeColors = {
   border: '#1E293B',
   borderLight: '#2A3B53',
   borderDark: '#0F172A',
-  borderFocused: '#38BDF8',
+  borderFocused: '#2563EB',
 
   backdrop: 'rgba(2, 6, 23, 0.8)',
   overlay: 'rgba(0, 0, 0, 0.75)',
@@ -182,7 +182,7 @@ export const darkColors: ThemeColors = {
   // Multi-Color Linear Gradient Presets (Dark)
   gradientPrimary: ['#0A0F1D', '#131B2E', '#1E293B'],
   gradientGold: ['#F59E0B', '#FBBF24', '#D97706'],
-  gradientCyan: ['#38BDF8', '#0EA5E9', '#2563EB'],
+  gradientCyan: ['#2563EB', '#0EA5E9', '#2563EB'],
   gradientCard: ['#131B2E', '#0E1626'],
   gradientHero: ['#172440', '#0E1626', '#070C18'],
   gradientButton: ['#F59E0B', '#D97706'],
@@ -192,10 +192,10 @@ export const darkColors: ThemeColors = {
   white: '#FFFFFF',
   black: '#000000',
   surfaceCard: '#172440',
-  infoCyan: '#38BDF8',
+  infoCyan: '#2563EB',
   liveRed: '#EF4444',
   purpleHero: '#A855F7',
-  primarySubtle: 'rgba(56, 189, 248, 0.12)',
+  primarySubtle: 'rgba(37, 99, 235, 0.12)',
   goldSubtle: 'rgba(245, 158, 11, 0.15)',
   text: '#F8FAFC',
   surfaceHighlight: '#1F2E4D',
@@ -228,10 +228,10 @@ export const lightColors: ThemeColors = {
   liveIndicator: '#EF4444',
   livePulse: 'rgba(239, 68, 68, 0.25)',
 
-  success: '#059669',
-  successLight: '#ECFDF5',
-  successDark: '#047857',
-  successBorder: '#A7F3D0',
+  success: '#1D4ED8',
+  successLight: '#EFF6FF',
+  successDark: '#1E40AF',
+  successBorder: '#BFDBFE',
 
   warning: '#EAB308',
   warningLight: '#FEF9C3',
@@ -248,7 +248,7 @@ export const lightColors: ThemeColors = {
   infoDark: '#1D4ED8',
 
   roleBatsman: '#2563EB',
-  roleBowler: '#059669',
+  roleBowler: '#2563EB',
   roleAllRounder: '#7C3AED',
   roleWicketKeeper: '#EAB308',
 
@@ -290,7 +290,7 @@ export const lightColors: ThemeColors = {
   white: '#FFFFFF',
   black: '#000000',
   surfaceCard: '#FFFFFF',
-  infoCyan: '#0284C7',
+  infoCyan: '#1D4ED8',
   liveRed: '#EF4444',
   purpleHero: '#7C3AED',
   primarySubtle: 'rgba(29, 78, 216, 0.08)',

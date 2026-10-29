@@ -223,7 +223,7 @@ export const CreateTeamModal: React.FC<CreateTeamModalProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-500 text-white font-bold text-sm shadow-lg shadow-blue-500/20 hover:brightness-110 active:scale-95 transition disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-500 text-white font-bold text-sm shadow-sm hover:brightness-110 active:scale-95 transition disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {loading ? (
                 <span>Creating Team...</span>

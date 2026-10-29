@@ -50,7 +50,7 @@ export const TournamentDetailPage: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center">
-        <div className="w-10 h-10 border-4 border-emerald-500/20 border-t-emerald-500 rounded-full animate-spin mb-3" />
+        <div className="w-10 h-10 border-4 border-slate-800 border-t-blue-600 rounded-full animate-spin mb-3" />
         <p className="text-xs text-slate-400">Loading tournament standings & fixtures...</p>
       </div>
     );
@@ -61,7 +61,7 @@ export const TournamentDetailPage: React.FC = () => {
       <div className="max-w-md mx-auto py-24 text-center space-y-4">
         <Trophy className="w-12 h-12 text-slate-600 mx-auto" />
         <h2 className="text-xl font-bold text-white">Tournament Not Found</h2>
-        <Link to="/heroes/tournaments" className="inline-block px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs">
+        <Link to="/heroes/tournaments" className="inline-block px-4 py-2 rounded-xl bg-blue-600 text-slate-950 font-bold text-xs">
           Back to Tournaments
         </Link>
       </div>
@@ -79,7 +79,7 @@ export const TournamentDetailPage: React.FC = () => {
 
           <div className="flex flex-col sm:flex-row items-center sm:items-start justify-between gap-6">
             <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
-              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-slate-900 border-2 border-emerald-500/40 p-3 flex items-center justify-center shrink-0 shadow-2xl">
+              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-slate-900 border-2 border-blue-600/30 p-3 flex items-center justify-center shrink-0 shadow-2xl">
                 <img
                   src={tournament.logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=200'}
                   alt=""
@@ -88,7 +88,7 @@ export const TournamentDetailPage: React.FC = () => {
               </div>
 
               <div className="text-center sm:text-left space-y-2 flex-1">
-                <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 text-xs font-bold uppercase tracking-wider">
+                <span className="px-3 py-1 rounded-full bg-blue-600/15 text-blue-400 text-xs font-bold uppercase tracking-wider">
                   {tournament.tournamentType} • {tournament.format}
                 </span>
                 <h1 className="text-2xl sm:text-4xl font-black text-white">{tournament.tournamentName}</h1>
@@ -105,13 +105,13 @@ export const TournamentDetailPage: React.FC = () => {
             <div className="flex flex-wrap items-center gap-3">
               <button
                 onClick={() => setShowTournamentReport(true)}
-                className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-xs shadow-lg shadow-amber-500/25 transition active:scale-95 cursor-pointer"
+                className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-xs shadow-sm transition active:scale-95 cursor-pointer"
               >
                 <Trophy className="w-4 h-4" /> Full Tournament Report
               </button>
               <button
                 onClick={() => setShowStartMatch(true)}
-                className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/25 transition active:scale-95 cursor-pointer"
+                className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-blue-600 hover:bg-blue-400 text-slate-950 font-black text-xs shadow-sm transition active:scale-95 cursor-pointer"
               >
                 <Zap className="w-4 h-4" /> Start Match
               </button>
@@ -127,7 +127,7 @@ export const TournamentDetailPage: React.FC = () => {
             type="button"
             onClick={() => setActiveTab('standings')}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-              activeTab === 'standings' ? 'bg-emerald-500 text-slate-950 shadow-md' : 'bg-slate-900 text-slate-400 hover:text-white'
+              activeTab === 'standings' ? 'bg-blue-600 text-slate-950 shadow-md' : 'bg-slate-900 text-slate-400 hover:text-white'
             }`}
           >
             Points Table & Standings
@@ -136,7 +136,7 @@ export const TournamentDetailPage: React.FC = () => {
             type="button"
             onClick={() => setActiveTab('matches')}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-              activeTab === 'matches' ? 'bg-emerald-500 text-slate-950 shadow-md' : 'bg-slate-900 text-slate-400 hover:text-white'
+              activeTab === 'matches' ? 'bg-blue-600 text-slate-950 shadow-md' : 'bg-slate-900 text-slate-400 hover:text-white'
             }`}
           >
             Matches & Fixtures ({tournament.matches?.length ?? 0})
@@ -145,7 +145,7 @@ export const TournamentDetailPage: React.FC = () => {
             type="button"
             onClick={() => setActiveTab('teams')}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
-              activeTab === 'teams' ? 'bg-emerald-500 text-slate-950 shadow-md' : 'bg-slate-900 text-slate-400 hover:text-white'
+              activeTab === 'teams' ? 'bg-blue-600 text-slate-950 shadow-md' : 'bg-slate-900 text-slate-400 hover:text-white'
             }`}
           >
             Participating Teams ({tournament.teams?.length ?? 0})
@@ -176,7 +176,7 @@ export const TournamentDetailPage: React.FC = () => {
                     <th className="p-3">L</th>
                     <th className="p-3">T</th>
                     <th className="p-3">NR</th>
-                    <th className="p-3 font-bold text-emerald-400">PTS</th>
+                    <th className="p-3 font-bold text-blue-400">PTS</th>
                     <th className="p-3">NRR</th>
                   </tr>
                 </thead>
@@ -186,18 +186,18 @@ export const TournamentDetailPage: React.FC = () => {
                       <tr key={pt.teamId} className="hover:bg-slate-800/40 transition">
                         <td className="p-3 font-bold text-slate-400">#{pt.position}</td>
                         <td className="p-3">
-                          <Link to={`/heroes/teams/${pt.teamId}`} className="flex items-center gap-2 hover:text-emerald-400 transition">
+                          <Link to={`/heroes/teams/${pt.teamId}`} className="flex items-center gap-2 hover:text-blue-400 transition">
                             {pt.teamLogo && <img src={pt.teamLogo} alt="" className="w-6 h-6 rounded-md object-cover" />}
                             <span className="font-bold text-white">{pt.teamName}</span>
                             <span className="text-[10px] text-slate-400">({pt.shortName})</span>
                           </Link>
                         </td>
                         <td className="p-3">{pt.played}</td>
-                        <td className="p-3 font-bold text-emerald-400">{pt.won}</td>
+                        <td className="p-3 font-bold text-blue-400">{pt.won}</td>
                         <td className="p-3 text-red-400">{pt.lost}</td>
                         <td className="p-3 text-slate-400">{pt.tied}</td>
                         <td className="p-3 text-slate-400">{pt.noResult}</td>
-                        <td className="p-3 font-black text-emerald-400 text-sm">{pt.points}</td>
+                        <td className="p-3 font-black text-blue-400 text-sm">{pt.points}</td>
                         <td className="p-3 font-bold text-amber-400">{pt.netRunRate > 0 ? `+${pt.netRunRate}` : pt.netRunRate}</td>
                       </tr>
                     ))
@@ -225,7 +225,7 @@ export const TournamentDetailPage: React.FC = () => {
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-bold uppercase text-emerald-400">{m.matchNumber || m.matchType}</span>
+                      <span className="text-[10px] font-bold uppercase text-blue-400">{m.matchNumber || m.matchType}</span>
                       <span className="text-slate-600">•</span>
                       <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
                         m.status === 'Live' ? 'bg-red-500/20 text-red-400 animate-pulse' : 'bg-slate-800 text-slate-300'
@@ -241,7 +241,7 @@ export const TournamentDetailPage: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <Link
                       to={`/heroes/admin/scorer?matchId=${m.id}`}
-                      className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition"
+                      className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-400 text-slate-950 font-bold text-xs transition"
                     >
                       Score Live
                     </Link>
@@ -261,7 +261,7 @@ export const TournamentDetailPage: React.FC = () => {
                 <p className="text-xs text-slate-400">Click below to start a match for this tournament!</p>
                 <button
                   onClick={() => setShowStartMatch(true)}
-                  className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-blue-600 text-slate-950 font-bold text-xs cursor-pointer"
                 >
                   Start Match Now
                 </button>
@@ -277,7 +277,7 @@ export const TournamentDetailPage: React.FC = () => {
               <Link
                 key={t.id}
                 to={`/heroes/teams/${t.id}`}
-                className="p-5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-emerald-500/40 flex items-center gap-4 transition group"
+                className="p-5 rounded-2xl bg-slate-900 border border-slate-800 hover:border-blue-600/30 flex items-center gap-4 transition group"
               >
                 <img
                   src={t.teamLogo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100'}
@@ -285,8 +285,8 @@ export const TournamentDetailPage: React.FC = () => {
                   className="w-12 h-12 rounded-xl object-cover"
                 />
                 <div>
-                  <h4 className="text-sm font-bold text-white group-hover:text-emerald-400 transition-colors">{t.teamName}</h4>
-                  <span className="text-xs text-emerald-400 font-semibold">{t.shortName} • {t.teamType}</span>
+                  <h4 className="text-sm font-bold text-white group-hover:text-blue-400 transition-colors">{t.teamName}</h4>
+                  <span className="text-xs text-blue-400 font-semibold">{t.shortName} • {t.teamType}</span>
                 </div>
               </Link>
             ))}

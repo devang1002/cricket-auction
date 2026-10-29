@@ -182,8 +182,8 @@ export const TeamDashboard: React.FC = () => {
                 onClick={() => handleSelectTeam(t.id)}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold font-mono transition flex items-center space-x-1.5 border ${
                   selectedTeamId === t.id
-                    ? 'bg-amber-500 text-black border-amber-400 shadow-md shadow-amber-500/20 font-extrabold'
-                    : 'bg-slate-950 text-slate-300 border-slate-700 hover:border-amber-400 hover:bg-slate-800'
+                    ? 'bg-amber-500 text-black border-amber-400 shadow-md shadow-sm font-extrabold'
+                    : 'bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-700 hover:bg-slate-800'
                 }`}
               >
                 <span>{t.teamName}</span>
@@ -200,15 +200,15 @@ export const TeamDashboard: React.FC = () => {
       {/* APPROVAL STATUS BANNER (PENDING vs ACTIVE) */}
       {/* ========================================================================= */}
       {!team.status ? (
-        <div className="p-5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent border-2 border-amber-500/40 text-amber-300 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xl shadow-amber-500/5">
+        <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 text-amber-300 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
           <div className="flex items-start space-x-3.5">
-            <div className="p-2.5 rounded-xl bg-amber-500/20 text-amber-400 shrink-0 border border-amber-500/30">
+            <div className="p-2.5 rounded-xl bg-amber-500/20 text-amber-400 shrink-0 border border-slate-800">
               <Clock className="w-6 h-6 animate-pulse" />
             </div>
             <div>
               <h3 className="text-base font-extrabold text-white font-display flex items-center gap-2">
                 <span>Franchise Application Under Review</span>
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-slate-800">
                   PENDING LEAGUE APPROVAL
                 </span>
               </h3>
@@ -229,16 +229,16 @@ export const TeamDashboard: React.FC = () => {
           </div>
         </div>
       ) : (
-        <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 flex items-center justify-between">
+        <div className="p-4 rounded-2xl bg-blue-600/10 border border-blue-600/30 text-blue-300 flex items-center justify-between">
           <div className="flex items-center space-x-3 text-xs font-semibold">
-            <CheckCircle2 className="w-5 h-5 text-emerald-400 flex-shrink-0" />
+            <CheckCircle2 className="w-5 h-5 text-blue-400 flex-shrink-0" />
             <span>
               Official Franchise Approved for <strong>{currentSeason ? currentSeason.name : 'Active Season'}</strong>. Ready for Live Auction Bidding!
             </span>
           </div>
           <button
             onClick={() => setIsApplyModalOpen(true)}
-            className="px-3.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-bold border border-emerald-500/30 transition flex items-center space-x-1"
+            className="px-3.5 py-1.5 rounded-xl bg-blue-600/15 hover:bg-blue-600/30 text-blue-300 text-xs font-bold border border-blue-600/30 transition flex items-center space-x-1"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Join Another Season</span>
@@ -247,7 +247,7 @@ export const TeamDashboard: React.FC = () => {
       )}
 
       {/* Franchise Spotlight Header */}
-      <div className="relative rounded-3xl p-6 sm:p-8 glass-panel border border-amber-500/30 bg-slate-900/80 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-6">
+      <div className="relative rounded-3xl p-6 sm:p-8 glass-panel border border-slate-800 bg-slate-900/80 shadow-2xl flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="flex items-center space-x-5">
           <div
             className="w-20 h-20 rounded-2xl flex items-center justify-center font-black text-2xl text-black font-mono shadow-2xl shrink-0 overflow-hidden border border-white/10"
@@ -268,7 +268,7 @@ export const TeamDashboard: React.FC = () => {
             <div className="flex items-center space-x-2">
               <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase font-mono border ${
                 team.status 
-                  ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' 
+                  ? 'bg-blue-600/15 text-blue-400 border-blue-600/30' 
                   : 'bg-amber-500/20 text-amber-300 border-amber-500/30'
               }`}>
                 {team.status ? 'APPROVED FRANCHISE' : 'PENDING APPROVAL'}
@@ -294,7 +294,7 @@ export const TeamDashboard: React.FC = () => {
             to="/auction/1"
             className={`px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider shadow-lg transition active:scale-95 flex items-center space-x-2 ${
               team.status
-                ? 'bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black shadow-amber-500/20'
+                ? 'bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-black shadow-sm'
                 : 'bg-slate-800 text-slate-400 border border-slate-700'
             }`}
           >
@@ -302,7 +302,7 @@ export const TeamDashboard: React.FC = () => {
           </Link>
           <Link
             to={`/admin/teams?teamId=${team.id}`}
-            className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold text-xs border border-amber-500/30 transition flex items-center space-x-1.5"
+            className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold text-xs border border-slate-800 transition flex items-center space-x-1.5"
           >
             <span>✏️ Edit Logo & Franchise</span>
           </Link>
@@ -322,7 +322,7 @@ export const TeamDashboard: React.FC = () => {
           value={formatCurrency(team.currentPurse)}
           subtitle={`From ${formatCurrency(team.initialPurse)} initial`}
           icon={Coins}
-          color="emerald"
+          color="sky"
         />
         <StatCard
           title="Spent Amount"
@@ -411,7 +411,7 @@ export const TeamDashboard: React.FC = () => {
                             Retained
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold font-mono uppercase">
+                          <span className="px-2 py-0.5 rounded bg-blue-600/15 text-blue-300 text-[10px] font-bold font-mono uppercase">
                             Auction Buy
                           </span>
                         )}
@@ -491,7 +491,7 @@ export const TeamDashboard: React.FC = () => {
       >
         <form onSubmit={handleApplyForSeason} className="space-y-4 text-xs">
           {applySuccess && (
-            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-semibold">
+            <div className="p-3 rounded-xl bg-blue-600/10 border border-blue-600/30 text-blue-400 font-semibold">
               {applySuccess}
             </div>
           )}
@@ -538,7 +538,7 @@ export const TeamDashboard: React.FC = () => {
                   </div>
                   <div className="flex justify-between items-center text-[11px]">
                     <span className="text-slate-400">Default Franchise Purse:</span>
-                    <span className="text-emerald-400 font-bold font-mono">
+                    <span className="text-blue-400 font-bold font-mono">
                       {formatCurrency(s.franchiseDefaultPurse || 1000000000)}
                     </span>
                   </div>
@@ -554,7 +554,7 @@ export const TeamDashboard: React.FC = () => {
               required
               value={requestedPurse}
               onChange={(e) => setRequestedPurse(parseFloat(e.target.value) || 0)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-emerald-400 font-mono text-sm font-bold focus:border-amber-400 focus:outline-none"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-blue-400 font-mono text-sm font-bold focus:border-amber-400 focus:outline-none"
             />
             <p className="text-[10px] text-slate-400 mt-1 font-mono">
               Formatted: {formatCurrency(requestedPurse)}
@@ -572,7 +572,7 @@ export const TeamDashboard: React.FC = () => {
             <button
               type="submit"
               disabled={isSubmittingApply}
-              className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-black font-extrabold uppercase tracking-wider shadow-lg shadow-amber-500/20 active:scale-95 flex items-center space-x-1.5"
+              className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-black font-extrabold uppercase tracking-wider shadow-sm active:scale-95 flex items-center space-x-1.5"
             >
               <Send className="w-3.5 h-3.5" />
               <span>{isSubmittingApply ? 'Submitting...' : 'Send Participation Request'}</span>

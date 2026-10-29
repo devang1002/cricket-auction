@@ -172,70 +172,60 @@ html.light h1, html.light h2, html.light h3, html.light h4, html.light h5, html.
   color: #ffffff !important;
 }
 
-/* Cricket Leather Ball Maroon Pill Button (Matching Login Submit Button) */
+/* Cricket Leather Ball Maroon Pill Button (Normal Solid) */
 .cricket-btn-maroon {
-  background: linear-gradient(135deg, #7b2229 0%, #9e2a2b 50%, #7b2229 100%);
+  background: #7b2229;
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  border: 1px solid #9e2a2b;
   border-radius: 9999px;
-  font-weight: 700;
-  box-shadow: 0 10px 25px -5px rgba(123, 34, 41, 0.25);
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: all 0.2s ease;
 }
 .cricket-btn-maroon:hover {
-  background: linear-gradient(135deg, #8c2830 0%, #b0303b 50%, #8c2830 100%);
-  box-shadow: 0 15px 30px -5px rgba(123, 34, 41, 0.35);
-  transform: translateY(-1px);
+  background: #641a20;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
 }
 
-/* Cricket Championship Trophy Gold Pill Button */
+/* Cricket Championship Trophy Gold Pill Button (Normal Solid) */
 .cricket-btn-gold {
-  background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 50%, #d97706 100%);
-  color: #020617;
-  border: 1px solid rgba(254, 240, 138, 0.4);
+  background: #d97706;
+  color: #ffffff;
+  border: 1px solid #b45309;
   border-radius: 9999px;
-  font-weight: 800;
-  box-shadow: 0 10px 25px -5px rgba(245, 158, 11, 0.25);
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: all 0.2s ease;
 }
 .cricket-btn-gold:hover {
-  background: linear-gradient(135deg, #fbbf24 0%, #fde047 50%, #f59e0b 100%);
-  box-shadow: 0 15px 30px -5px rgba(245, 158, 11, 0.4);
-  transform: translateY(-1px);
+  background: #b45309;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
 }
 
-/* Cricket Green Pitch Pill Button */
+/* Cricket Normal Blue Stadium Pill Button (Normal Solid) */
 .cricket-btn-pitch {
-  background: linear-gradient(135deg, #059669 0%, #10b981 50%, #047857 100%);
+  background: #2563eb;
   color: #ffffff;
-  border: 1px solid rgba(167, 243, 208, 0.35);
+  border: 1px solid #1d4ed8;
   border-radius: 9999px;
-  font-weight: 700;
-  box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.25);
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: all 0.2s ease;
 }
 .cricket-btn-pitch:hover {
-  background: linear-gradient(135deg, #10b981 0%, #34d399 50%, #059669 100%);
-  box-shadow: 0 15px 30px -5px rgba(16, 185, 129, 0.35);
-  transform: translateY(-1px);
+  background: #1d4ed8;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
 }
 
 .gold-gradient-text {
-  background: linear-gradient(135deg, #b45309 0%, #d97706 50%, #92400e 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: #f59e0b;
 }
 
-.cyan-gradient-text {
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 50%, #075985 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.emerald-gradient-text {
-  background: linear-gradient(135deg, #059669 0%, #047857 50%, #065f46 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+.blue-gradient-text,
+.blue-gradient-text,
+.blue-gradient-text,
+.blue-gradient-text {
+  color: #3b82f6;
 }
 
 .sports-badge {
@@ -263,10 +253,10 @@ html.light h1, html.light h2, html.light h3, html.light h4, html.light h5, html.
 /* Animations */
 @keyframes pulseGlow {
   0%, 100% {
-    box-shadow: 0 0 15px rgba(245, 158, 11, 0.2), inset 0 0 15px rgba(245, 158, 11, 0.1);
+    border-color: #d97706;
   }
   50% {
-    box-shadow: 0 0 35px rgba(245, 158, 11, 0.6), inset 0 0 25px rgba(245, 158, 11, 0.3);
+    border-color: #f59e0b;
   }
 }
 
@@ -278,12 +268,10 @@ html.light h1, html.light h2, html.light h3, html.light h4, html.light h5, html.
   0%, 100% {
     color: #ef4444;
     border-color: #ef4444;
-    box-shadow: 0 0 20px rgba(239, 68, 68, 0.4);
   }
   50% {
     color: #ffffff;
-    border-color: #f87171;
-    box-shadow: 0 0 35px rgba(239, 68, 68, 0.8);
+    border-color: #dc2626;
   }
 }
 
@@ -416,45 +404,37 @@ html.light h1, html.light h2, html.light h3, html.light h4, html.light h5, html.
 
 @keyframes boundaryLaserSweep {
   0%, 100% {
-    border-color: rgba(16, 185, 129, 0.4);
-    box-shadow: 0 0 20px rgba(16, 185, 129, 0.2), inset 0 0 15px rgba(16, 185, 129, 0.1);
+    border-color: #2563eb;
   }
   50% {
-    border-color: rgba(52, 211, 153, 0.9);
-    box-shadow: 0 0 45px rgba(16, 185, 129, 0.65), inset 0 0 30px rgba(16, 185, 129, 0.35);
+    border-color: #3b82f6;
   }
 }
 
 @keyframes maximumFireAura {
   0%, 100% {
-    border-color: rgba(245, 158, 11, 0.4);
-    box-shadow: 0 0 25px rgba(245, 158, 11, 0.25), inset 0 0 15px rgba(245, 158, 11, 0.1);
+    border-color: #d97706;
   }
   50% {
-    border-color: rgba(251, 191, 36, 0.95);
-    box-shadow: 0 0 55px rgba(245, 158, 11, 0.8), inset 0 0 35px rgba(245, 158, 11, 0.4);
+    border-color: #f59e0b;
   }
 }
 
 @keyframes badgeBoundaryPulse {
   0%, 100% {
     transform: scale(1);
-    filter: drop-shadow(0 0 4px rgba(16, 185, 129, 0.5));
   }
   50% {
-    transform: scale(1.15);
-    filter: drop-shadow(0 0 12px rgba(16, 185, 129, 0.95));
+    transform: scale(1.05);
   }
 }
 
 @keyframes badgeMaximumPulse {
   0%, 100% {
     transform: scale(1);
-    filter: drop-shadow(0 0 5px rgba(245, 158, 11, 0.5));
   }
   50% {
-    transform: scale(1.15);
-    filter: drop-shadow(0 0 14px rgba(245, 158, 11, 0.95));
+    transform: scale(1.05);
   }
 }
 

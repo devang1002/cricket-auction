@@ -111,7 +111,7 @@ export default function AdminAchievements() {
 
         <button
           onClick={() => setIsModalOpen(true)}
-          className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-2 shadow-lg shadow-amber-500/20"
+          className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-2 shadow-sm"
         >
           <Plus className="w-4 h-4" /> Grant Achievement
         </button>
@@ -121,7 +121,7 @@ export default function AdminAchievements() {
         <div
           className={`p-4 rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg ${
             message.type === 'success'
-              ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-400'
+              ? 'bg-blue-600/10 border border-blue-600/30 text-blue-400'
               : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'
           }`}
         >
@@ -262,7 +262,7 @@ export default function AdminAchievements() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-lg shadow-amber-500/20"
+                  className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-sm"
                 >
                   {saving ? 'Saving...' : 'Pin Achievement'}
                 </button>

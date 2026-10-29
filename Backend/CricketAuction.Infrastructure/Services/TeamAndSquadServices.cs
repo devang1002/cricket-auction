@@ -5,6 +5,7 @@ using System.Linq.Expressions;
 using System.Threading.Tasks;
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using CricketAuction.Application.Common;
 using CricketAuction.Application.DTOs.Player;
 using CricketAuction.Application.DTOs.Team;
@@ -20,16 +21,23 @@ namespace CricketAuction.Infrastructure.Services
         private readonly IUnitOfWork _unitOfWork;
         private readonly IMapper _mapper;
         private readonly IAuditService _auditService;
+        private readonly Microsoft.Extensions.Caching.Memory.IMemoryCache? _cache;
 
-        public TeamService(IUnitOfWork unitOfWork, IMapper mapper, IAuditService auditService)
+        public TeamService(IUnitOfWork unitOfWork, IMapper mapper, IAuditService auditService, Microsoft.Extensions.Caching.Memory.IMemoryCache? cache = null)
         {
             _unitOfWork = unitOfWork;
             _mapper = mapper;
             _auditService = auditService;
+            _cache = cache;
         }
 
         public async Task<ApiResponse<PagedResponse<TeamDto>>> GetTeamsAsync(PaginationParams pagination, int? seasonId = null)
         {
+            string cacheKey = $"auction_teams_{pagination.PageNumber}_{pagination.PageSize}_{pagination.SearchTerm}_{seasonId}";
+            if (_cache != null && _cache.TryGetValue(cacheKey, out ApiResponse<PagedResponse<TeamDto>>? cachedRes) && cachedRes != null)
+            {
+                return cachedRes;
+            }
             var paged = await _unitOfWork.Teams.GetPagedAsync(
                 pagination,
                 predicate: t => !t.IsDeleted &&
@@ -68,7 +76,9 @@ namespace CricketAuction.Infrastructure.Services
                 }
             }
 
-            return ApiResponse<PagedResponse<TeamDto>>.Ok(new PagedResponse<TeamDto>(dtos, paged.TotalRecords, pagination.PageNumber, pagination.PageSize));
+            var response = ApiResponse<PagedResponse<TeamDto>>.Ok(new PagedResponse<TeamDto>(dtos, paged.TotalRecords, pagination.PageNumber, pagination.PageSize));
+            _cache?.Set(cacheKey, response, TimeSpan.FromSeconds(30));
+            return response;
         }
 
         public async Task<ApiResponse<TeamDto>> GetTeamByIdAsync(int id)

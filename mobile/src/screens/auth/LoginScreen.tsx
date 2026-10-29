@@ -243,8 +243,8 @@ export const LoginScreen: React.FC = () => {
             {/* Success Message Banner */}
             {successMessage ? (
               <View style={styles.successBanner}>
-                <AppIcon name="check-circle" size={15} color="#059669" />
-                <AppText variant="caption" weight="600" color="#065F46" style={styles.errorText}>
+                <AppIcon name="check-circle" size={15} color="#1D4ED8" />
+                <AppText variant="caption" weight="600" color="#172554" style={styles.errorText}>
                   {successMessage}
                 </AppText>
               </View>
@@ -437,7 +437,7 @@ export const LoginScreen: React.FC = () => {
             {forgotSuccess ? (
               <View style={{ width: '100%' }}>
                 <View style={styles.forgotSuccessBox}>
-                  <AppText variant="caption" weight="600" color="#065F46" align="center">
+                  <AppText variant="caption" weight="600" color="#172554" align="center">
                     Reset link has been dispatched! You can also use default credentials: Admin@123
                   </AppText>
                 </View>
@@ -583,7 +583,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   tabPillActivePlayer: {
-    backgroundColor: '#10B981',
+    backgroundColor: '#2563EB',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.15,
@@ -627,8 +627,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#ECFDF5',
-    borderColor: '#A7F3D0',
+    backgroundColor: '#EFF6FF',
+    borderColor: '#BFDBFE',
     borderWidth: 1,
     padding: 10,
     borderRadius: 16,
@@ -809,8 +809,8 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   forgotSuccessBox: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#A7F3D0',
+    backgroundColor: '#EFF6FF',
+    borderColor: '#BFDBFE',
     borderWidth: 1,
     borderRadius: 16,
     padding: 12,

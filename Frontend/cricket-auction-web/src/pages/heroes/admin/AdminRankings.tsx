@@ -56,7 +56,7 @@ export default function AdminRankings() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <h1 className="text-2xl font-black text-white flex items-center gap-2 font-display">
-            <TrendingUp className="w-6 h-6 text-teal-400" /> ICC & World Rankings Manager
+            <TrendingUp className="w-6 h-6 text-blue-400" /> ICC & World Rankings Manager
           </h1>
           <p className="text-xs text-slate-400 font-mono">Maintain official player ranking positions, rating points, and rank shifts</p>
         </div>
@@ -64,7 +64,7 @@ export default function AdminRankings() {
         <button
           onClick={handleSaveRankings}
           disabled={saving}
-          className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-teal-500/20 disabled:opacity-50 cursor-pointer transition-all font-mono"
+          className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-400 hover:to-blue-400 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-sm disabled:opacity-50 cursor-pointer transition-all font-mono"
         >
           <Save className="w-4 h-4" /> {saving ? 'Saving...' : 'Save Rankings Table'}
         </button>
@@ -74,7 +74,7 @@ export default function AdminRankings() {
         <div
           className={`p-4 rounded-xl text-xs font-mono font-bold flex items-center gap-2 shadow-lg ${
             message.type === 'success'
-              ? 'bg-teal-500/10 border border-teal-500/30 text-teal-400'
+              ? 'bg-blue-500/10 border border-blue-500/30 text-blue-400'
               : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'
           }`}
         >
@@ -92,7 +92,7 @@ export default function AdminRankings() {
               onClick={() => setCategory(cat)}
               className={`px-4 py-2 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
                 category === cat
-                  ? 'bg-gradient-to-r from-teal-500 to-emerald-500 text-slate-950 uppercase tracking-wider shadow-md'
+                  ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-slate-950 uppercase tracking-wider shadow-md'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
@@ -108,7 +108,7 @@ export default function AdminRankings() {
               onClick={() => setFormat(fmt)}
               className={`px-4 py-2 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
                 format === fmt
-                  ? 'bg-gradient-to-r from-teal-500 to-emerald-500 text-slate-950 uppercase tracking-wider shadow-md'
+                  ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-slate-950 uppercase tracking-wider shadow-md'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
@@ -153,7 +153,7 @@ export default function AdminRankings() {
                         type="number"
                         value={item.rank}
                         onChange={(e) => handleRankChange(idx, 'rank', Number(e.target.value))}
-                        className="w-16 px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-800 font-mono font-bold text-white text-center focus:border-teal-500 focus:outline-none transition-colors"
+                        className="w-16 px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-800 font-mono font-bold text-white text-center focus:border-blue-500 focus:outline-none transition-colors"
                       />
                     </td>
 
@@ -166,7 +166,7 @@ export default function AdminRankings() {
                         type="number"
                         value={item.rating}
                         onChange={(e) => handleRankChange(idx, 'rating', Number(e.target.value))}
-                        className="w-24 px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-800 font-mono font-bold text-teal-400 focus:border-teal-500 focus:outline-none transition-colors"
+                        className="w-24 px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-800 font-mono font-bold text-blue-400 focus:border-blue-500 focus:outline-none transition-colors"
                       />
                     </td>
 
@@ -175,7 +175,7 @@ export default function AdminRankings() {
                         type="number"
                         value={item.previousRank || item.rank}
                         onChange={(e) => handleRankChange(idx, 'previousRank', Number(e.target.value))}
-                        className="w-16 px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-800 font-mono text-slate-300 text-center focus:border-teal-500 focus:outline-none transition-colors"
+                        className="w-16 px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-800 font-mono text-slate-300 text-center focus:border-blue-500 focus:outline-none transition-colors"
                       />
                     </td>
 
@@ -184,7 +184,7 @@ export default function AdminRankings() {
                         type="number"
                         value={item.average || 0}
                         onChange={(e) => handleRankChange(idx, 'average', Number(e.target.value))}
-                        className="w-24 px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-800 font-mono text-slate-400 focus:border-teal-500 focus:outline-none transition-colors"
+                        className="w-24 px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-800 font-mono text-slate-400 focus:border-blue-500 focus:outline-none transition-colors"
                       />
                     </td>
                   </tr>

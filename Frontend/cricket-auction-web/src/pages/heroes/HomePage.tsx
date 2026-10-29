@@ -54,7 +54,7 @@ export const HomePage: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-[80vh] flex flex-col items-center justify-center space-y-4">
-        <div className="w-12 h-12 rounded-full border-4 border-teal-500/20 border-t-teal-400 animate-spin" />
+        <div className="w-12 h-12 rounded-full border-4 border-blue-500/20 border-t-blue-400 animate-spin" />
         <p className="text-sm font-semibold text-slate-400 font-mono">Loading CricHeroes Hub...</p>
       </div>
     );
@@ -76,12 +76,12 @@ export const HomePage: React.FC = () => {
             {isContentManager && (
               <Link
                 to="/admin/live-scorer"
-                className="px-3 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-teal-400 text-xs font-bold flex items-center gap-1.5 transition shadow-sm font-mono"
+                className="px-3 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-blue-400 text-xs font-bold flex items-center gap-1.5 transition shadow-sm font-mono"
               >
                 <Radio className="w-3.5 h-3.5" /> Scorer Console
               </Link>
             )}
-            <Link to="/matches" className="text-xs font-bold text-teal-400 hover:underline flex items-center gap-1 font-mono">
+            <Link to="/matches" className="text-xs font-bold text-blue-400 hover:underline flex items-center gap-1 font-mono">
               All Matches <ChevronRight className="w-4 h-4" />
             </Link>
           </div>
@@ -89,35 +89,41 @@ export const HomePage: React.FC = () => {
 
         {data?.liveMatches && data.liveMatches.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {data.liveMatches.map((m) => (
-              <div
-                key={m.id}
-                className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 hover:border-teal-500/50 shadow-xl transition-all space-y-4"
-              >
-                <div className="flex items-center justify-between text-xs text-slate-400 pb-3 border-b border-slate-800">
-                  <span className="font-bold text-white font-mono">{m.tournamentName || m.matchType}</span>
-                  <span className="px-2.5 py-0.5 rounded-full bg-red-500/15 text-red-400 font-bold uppercase tracking-wider text-[10px] flex items-center gap-1 border border-red-500/30 font-mono">
-                    <Radio className="w-3 h-3 animate-pulse" /> LIVE NOW
-                  </span>
-                </div>
+            {data.liveMatches.map((m) => {
+              const isTeam1Active = m.currentBattingTeamId === m.team1Id || (!m.currentBattingTeamId && Boolean(m.team1ScoreSummary && !m.team2ScoreSummary));
+              const isTeam2Active = m.currentBattingTeamId === m.team2Id || (!m.currentBattingTeamId && Boolean(m.team2ScoreSummary && !m.team1ScoreSummary));
 
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <img src={m.team1Logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100'} alt="" className="w-8 h-8 rounded-lg object-cover border border-slate-800" />
-                      <span className="font-bold text-white text-sm">{m.team1Name}</span>
+              return (
+                <div
+                  key={m.id}
+                  className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 hover:border-blue-500/50 shadow-xl transition-all space-y-4"
+                >
+                    <div className="flex items-center justify-between text-xs text-slate-400 pb-3 border-b border-slate-800">
+                      <span className="font-bold text-white font-mono">{m.tournamentName || m.matchType}</span>
+                      <span className="px-2.5 py-0.5 rounded-full bg-red-500/15 text-red-400 font-bold uppercase tracking-wider text-[10px] flex items-center gap-1 border border-red-500/30 font-mono">
+                        <Radio className="w-3 h-3 animate-pulse" /> LIVE NOW
+                      </span>
                     </div>
-                    <span className="font-black text-sm text-teal-400 font-mono">{m.team1ScoreSummary || 'Yet to bat'}</span>
-                  </div>
 
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <img src={m.team2Logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100'} alt="" className="w-8 h-8 rounded-lg object-cover border border-slate-800" />
-                      <span className="font-bold text-white text-sm">{m.team2Name}</span>
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <img src={m.team1Logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100'} alt="" className="w-8 h-8 rounded-lg object-cover border border-slate-800" />
+                          <span className={`font-bold text-sm ${isTeam1Active ? 'text-white' : 'text-slate-300'}`}>{m.team1Name}</span>
+                          {isTeam1Active && <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />}
+                        </div>
+                        <span className={`text-sm font-mono ${isTeam1Active ? 'font-black text-blue-400' : 'font-bold text-slate-300'}`}>{m.team1ScoreSummary || 'Yet to bat'}</span>
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <img src={m.team2Logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100'} alt="" className="w-8 h-8 rounded-lg object-cover border border-slate-800" />
+                          <span className={`font-bold text-sm ${isTeam2Active ? 'text-white' : 'text-slate-300'}`}>{m.team2Name}</span>
+                          {isTeam2Active && <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />}
+                        </div>
+                        <span className={`text-sm font-mono ${isTeam2Active ? 'font-black text-blue-400' : 'font-bold text-slate-300'}`}>{m.team2ScoreSummary || 'Yet to bat'}</span>
+                      </div>
                     </div>
-                    <span className="font-black text-sm text-slate-300 font-mono">{m.team2ScoreSummary || 'Yet to bat'}</span>
-                  </div>
-                </div>
 
                 <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-xs">
                   <span className="text-amber-400 font-semibold truncate max-w-[50%] font-mono">
@@ -127,7 +133,7 @@ export const HomePage: React.FC = () => {
                     {isContentManager && (
                       <Link
                         to={`/admin/live-scorer?matchId=${m.id}`}
-                        className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 text-slate-950 font-black text-[11px] uppercase tracking-wider transition shadow-sm cursor-pointer font-mono"
+                        className="px-2.5 py-1 rounded-lg bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-400 hover:to-blue-400 text-slate-950 font-black text-[11px] uppercase tracking-wider transition shadow-sm cursor-pointer font-mono"
                       >
                         Score Live
                       </Link>
@@ -141,7 +147,8 @@ export const HomePage: React.FC = () => {
                   </div>
                 </div>
               </div>
-            ))}
+            );
+          })}
           </div>
         ) : (
           <div className="p-8 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 text-center space-y-3 shadow-xl">
@@ -153,7 +160,7 @@ export const HomePage: React.FC = () => {
             {isContentManager ? (
               <Link
                 to="/admin/live-scorer"
-                className="inline-block px-4 py-2 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg shadow-teal-500/20 transition cursor-pointer font-mono"
+                className="inline-block px-4 py-2 rounded-xl bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-400 hover:to-blue-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-sm transition cursor-pointer font-mono"
               >
                 Launch Scorer Console
               </Link>
@@ -177,19 +184,19 @@ export const HomePage: React.FC = () => {
               <Trophy className="w-4 h-4" /> Local Championships
             </div>
             <h2 className="text-2xl font-black text-white tracking-tight font-display">
-              Tournaments & <span className="bg-gradient-to-r from-teal-400 to-emerald-400 bg-clip-text text-transparent">Leagues</span>
+              Tournaments & <span className="bg-gradient-to-r from-blue-400 to-blue-400 bg-clip-text text-transparent">Leagues</span>
             </h2>
           </div>
           <div className="flex items-center gap-3">
             {isContentManager && (
               <Link
                 to="/tournaments"
-                className="px-3.5 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-mono font-bold hover:bg-amber-500/20 transition"
+                className="px-3.5 py-1.5 rounded-xl bg-amber-500/10 border border-slate-800 text-amber-400 text-xs font-mono font-bold hover:bg-amber-500/20 transition"
               >
                 + Manage Tournaments
               </Link>
             )}
-            <Link to="/tournaments" className="text-xs font-bold text-teal-400 hover:underline flex items-center gap-1 font-mono">
+            <Link to="/tournaments" className="text-xs font-bold text-blue-400 hover:underline flex items-center gap-1 font-mono">
               View All <ChevronRight className="w-4 h-4" />
             </Link>
           </div>
@@ -200,7 +207,7 @@ export const HomePage: React.FC = () => {
             <Link
               key={t.id}
               to={`/tournaments/${t.id}`}
-              className="group p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 hover:border-teal-500/50 shadow-xl transition-all block space-y-4"
+              className="group p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 hover:border-blue-500/50 shadow-xl transition-all block space-y-4"
             >
               <div className="flex items-center gap-3.5">
                 <div className="w-14 h-14 rounded-xl bg-slate-950 p-2 border border-slate-800 flex items-center justify-center shrink-0 shadow-inner">
@@ -211,10 +218,10 @@ export const HomePage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <span className="text-[10px] font-bold text-teal-400 uppercase tracking-wider font-mono">
+                  <span className="text-[10px] font-bold text-blue-400 uppercase tracking-wider font-mono">
                     {t.tournamentType} • {t.format}
                   </span>
-                  <h3 className="text-sm font-bold text-white group-hover:text-teal-400 transition-colors line-clamp-1">
+                  <h3 className="text-sm font-bold text-white group-hover:text-blue-400 transition-colors line-clamp-1">
                     {t.tournamentName}
                   </h3>
                   <p className="text-[11px] text-slate-400 font-mono">Season: {t.season || '2026'}</p>
@@ -225,7 +232,7 @@ export const HomePage: React.FC = () => {
                 <p className="text-xs text-slate-300 line-clamp-2 leading-relaxed font-mono">{t.description}</p>
               )}
 
-              <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-xs font-bold text-teal-400 font-mono">
+              <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-xs font-bold text-blue-400 font-mono">
                 <span>View Points Table & Matches</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
               </div>
@@ -238,18 +245,18 @@ export const HomePage: React.FC = () => {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
           <div>
-            <div className="flex items-center gap-2 text-teal-400 text-xs font-mono font-bold uppercase tracking-wider mb-1">
-              <Star className="w-4 h-4 fill-teal-400 text-teal-400" /> Rated by Dynamic 0–100 Engine
+            <div className="flex items-center gap-2 text-blue-400 text-xs font-mono font-bold uppercase tracking-wider mb-1">
+              <Star className="w-4 h-4 fill-blue-400 text-blue-400" /> Rated by Dynamic 0–100 Engine
             </div>
             <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight font-display">
-              Top Ranked <span className="bg-gradient-to-r from-teal-400 to-emerald-400 bg-clip-text text-transparent">Cricket Heroes</span>
+              Top Ranked <span className="bg-gradient-to-r from-blue-400 to-blue-400 bg-clip-text text-transparent">Cricket Heroes</span>
             </h2>
           </div>
 
           <div className="flex items-center gap-3">
             <Link
               to="/heroes"
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-teal-500/50 text-slate-200 hover:text-white text-xs font-mono font-bold transition-all shadow-sm"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 hover:border-blue-500/50 text-slate-200 hover:text-white text-xs font-mono font-bold transition-all shadow-sm"
             >
               Full Leaderboard <ArrowRight className="w-3.5 h-3.5" />
             </Link>
@@ -282,7 +289,7 @@ export const HomePage: React.FC = () => {
                 onClick={() => setActiveChartTab('runs')}
                 className={`px-4 py-1.5 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
                   activeChartTab === 'runs'
-                    ? 'bg-gradient-to-r from-teal-500 to-emerald-500 text-slate-950 shadow-md font-black uppercase tracking-wider'
+                    ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-slate-950 shadow-md font-black uppercase tracking-wider'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -293,7 +300,7 @@ export const HomePage: React.FC = () => {
                 onClick={() => setActiveChartTab('wickets')}
                 className={`px-4 py-1.5 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
                   activeChartTab === 'wickets'
-                    ? 'bg-gradient-to-r from-teal-500 to-emerald-500 text-slate-950 shadow-md font-black uppercase tracking-wider'
+                    ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-slate-950 shadow-md font-black uppercase tracking-wider'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -316,7 +323,7 @@ export const HomePage: React.FC = () => {
                   contentStyle={{ backgroundColor: '#090d16', borderColor: '#1e293b', borderRadius: '12px', color: '#fff' }}
                   cursor={{ fill: 'rgba(20, 184, 166, 0.08)' }}
                 />
-                <Bar dataKey="value1" fill="#14b8a6" radius={[8, 8, 0, 0]} name={activeChartTab === 'runs' ? 'Total Runs' : 'Total Wickets'} />
+                <Bar dataKey="value1" fill="#2563eb" radius={[8, 8, 0, 0]} name={activeChartTab === 'runs' ? 'Total Runs' : 'Total Wickets'} />
                 {activeChartTab === 'runs' && (
                   <Bar dataKey="value2" fill="#f59e0b" radius={[8, 8, 0, 0]} name="100s" />
                 )}

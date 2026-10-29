@@ -9,6 +9,7 @@ using CricketHeroes.Application.Common;
 using CricketHeroes.Application.DTOs;
 using CricketHeroes.Application.Interfaces;
 using CricketHeroes.Domain.Entities;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace CricketHeroes.Infrastructure.Services
 {
@@ -567,42 +568,126 @@ namespace CricketHeroes.Infrastructure.Services
     public class DashboardService : IDashboardService
     {
         private readonly IUnitOfWork _uow;
+        private readonly IMemoryCache _cache;
 
-        public DashboardService(IUnitOfWork uow)
+        public DashboardService(IUnitOfWork uow, IMemoryCache cache)
         {
             _uow = uow;
+            _cache = cache;
         }
 
         public async Task<ApiResponse<DashboardSummaryDto>> GetDashboardSummaryAsync(CancellationToken ct = default)
         {
+            const string cacheKey = "cricketheroes_dashboard_summary";
+            if (_cache.TryGetValue(cacheKey, out DashboardSummaryDto? cached) && cached != null)
+            {
+                return ApiResponse<DashboardSummaryDto>.Ok(cached);
+            }
+
             int totalPlayers = await _uow.Repository<Player>().CountAsync(p => p.IsActive, ct);
             int totalTeams = await _uow.Repository<Team>().CountAsync(t => t.IsActive, ct);
             int totalMatches = await _uow.Repository<Match>().CountAsync(null, ct);
             int totalTournaments = await _uow.Repository<Tournament>().CountAsync(t => t.IsActive, ct);
             int activeUsers = await _uow.Repository<User>().CountAsync(u => u.IsActive, ct);
 
-            var players = await _uow.Repository<Player>().Query(asNoTracking: true)
-                .Include(p => p.Country)
-                .Include(p => p.HeroScore)
-                .Include(p => p.CareerStats)
-                .Include(p => p.Followers)
-                .Where(p => p.IsActive)
+            // Fast top players retrieval without full database table scans
+            var topRunStats = await _uow.Repository<PlayerCareerStat>().Query(asNoTracking: true)
+                .OrderByDescending(s => s.Runs)
+                .Take(10)
                 .ToListAsync(ct);
+
+            var topWicketStats = await _uow.Repository<PlayerCareerStat>().Query(asNoTracking: true)
+                .OrderByDescending(s => s.Wickets)
+                .Take(10)
+                .ToListAsync(ct);
+
+            var topHeroStats = await _uow.Repository<HeroScore>().Query(asNoTracking: true)
+                .OrderByDescending(h => h.TotalScore)
+                .Take(10)
+                .ToListAsync(ct);
+
+            var targetPlayerIds = topRunStats.Select(s => s.PlayerId)
+                .Concat(topWicketStats.Select(s => s.PlayerId))
+                .Concat(topHeroStats.Select(h => h.PlayerId))
+                .Distinct()
+                .Take(25)
+                .ToList();
+
+            var players = await _uow.Repository<Player>().Query(asNoTracking: true)
+                .Where(p => targetPlayerIds.Contains(p.Id) && p.IsActive)
+                .Take(25)
+                .ToListAsync(ct);
+
+            var pagePlayerIds = players.Select(p => p.Id).ToList();
+            var heroScoresMap = (await _uow.Repository<HeroScore>().Query(asNoTracking: true)
+                .Where(h => pagePlayerIds.Contains(h.PlayerId))
+                .ToListAsync(ct))
+                .GroupBy(h => h.PlayerId)
+                .ToDictionary(g => g.Key, g => g.First());
+
+            var statsMap = (await _uow.Repository<PlayerCareerStat>().Query(asNoTracking: true)
+                .Where(cs => pagePlayerIds.Contains(cs.PlayerId))
+                .ToListAsync(ct))
+                .GroupBy(cs => cs.PlayerId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
+            var countryIds = players.Where(p => p.CountryId.HasValue).Select(p => p.CountryId!.Value).Distinct().ToList();
+            var countriesMap = (await _uow.Repository<Country>().Query(asNoTracking: true)
+                .Where(c => countryIds.Contains(c.Id))
+                .Select(c => new { c.Id, c.Name, c.Code, c.FlagImage })
+                .ToListAsync(ct))
+                .ToDictionary(c => c.Id);
+
+            foreach (var p in players)
+            {
+                if (countriesMap.TryGetValue(p.CountryId ?? 0, out var c))
+                {
+                    p.Country = new Country { Id = c.Id, Name = c.Name, Code = c.Code, FlagImage = c.FlagImage };
+                }
+                if (heroScoresMap.TryGetValue(p.Id, out var hs))
+                {
+                    p.HeroScore = hs;
+                }
+                if (statsMap.TryGetValue(p.Id, out var csList))
+                {
+                    p.CareerStats = csList;
+                }
+            }
 
             var topRuns = players.OrderByDescending(p => p.CareerStats.Sum(s => s.Runs)).Take(5).Select(MapPlayerDto).ToList();
             var topWickets = players.OrderByDescending(p => p.CareerStats.Sum(s => s.Wickets)).Take(5).Select(MapPlayerDto).ToList();
             var popular = players.OrderByDescending(p => p.HeroScore != null ? p.HeroScore.TotalScore : 0).Take(6).Select(MapPlayerDto).ToList();
-            var trending = players.OrderByDescending(p => p.Followers.Count).Take(6).Select(MapPlayerDto).ToList();
+            var trending = players.Take(6).Select(MapPlayerDto).ToList();
 
             var matches = await _uow.Repository<Match>().Query(asNoTracking: true)
-                .Include(m => m.Tournament)
-                .Include(m => m.Team1)
-                .Include(m => m.Team2)
-                .Include(m => m.WinnerTeam)
-                .Include(m => m.Innings)
                 .OrderByDescending(m => m.MatchDate)
-                .Take(15)
+                .Take(10)
                 .ToListAsync(ct);
+
+            var teamIds = matches.SelectMany(m => new[] { m.Team1Id, m.Team2Id, m.WinnerTeamId ?? 0 }).Where(id => id > 0).Distinct().ToList();
+            var teamsMap = teamIds.Count > 0
+                ? (await _uow.Repository<Team>().Query(asNoTracking: true).Where(t => teamIds.Contains(t.Id)).ToListAsync(ct)).ToDictionary(t => t.Id)
+                : new();
+
+            var trnIds = matches.Where(m => m.TournamentId.HasValue).Select(m => m.TournamentId!.Value).Distinct().ToList();
+            var trnMap = trnIds.Count > 0
+                ? (await _uow.Repository<Tournament>().Query(asNoTracking: true).Where(t => trnIds.Contains(t.Id)).ToListAsync(ct)).ToDictionary(t => t.Id)
+                : new();
+
+            var mIds = matches.Select(m => m.Id).ToList();
+            var innings = mIds.Count > 0
+                ? await _uow.Repository<MatchInnings>().Query(asNoTracking: true).Where(i => mIds.Contains(i.MatchId)).ToListAsync(ct)
+                : new List<MatchInnings>();
+            var inningsMap = innings.GroupBy(i => i.MatchId).ToDictionary(g => g.Key, g => g.ToList());
+
+            foreach (var m in matches)
+            {
+                if (teamsMap.TryGetValue(m.Team1Id, out var t1)) m.Team1 = t1;
+                if (teamsMap.TryGetValue(m.Team2Id, out var t2)) m.Team2 = t2;
+                if (m.WinnerTeamId.HasValue && teamsMap.TryGetValue(m.WinnerTeamId.Value, out var wt)) m.WinnerTeam = wt;
+                if (m.TournamentId.HasValue && trnMap.TryGetValue(m.TournamentId.Value, out var trn)) m.Tournament = trn;
+                if (inningsMap.TryGetValue(m.Id, out var innList)) m.Innings = innList;
+            }
 
             var liveMatches = matches.Where(m => m.Status == "Live").Select(MapMatchDto).ToList();
             var recentMatches = matches.Where(m => m.Status == "Completed").Take(6).Select(MapMatchDto).ToList();
@@ -658,6 +743,7 @@ namespace CricketHeroes.Infrastructure.Services
                 WicketsComparisonChart = wicketsChart
             };
 
+            _cache.Set(cacheKey, summary, TimeSpan.FromSeconds(30));
             return ApiResponse<DashboardSummaryDto>.Ok(summary);
         }
 
@@ -685,8 +771,21 @@ namespace CricketHeroes.Infrastructure.Services
 
         private static MatchDto MapMatchDto(Match m)
         {
-            var inn1 = m.Innings.FirstOrDefault(i => i.InningsNumber == 1);
-            var inn2 = m.Innings.FirstOrDefault(i => i.InningsNumber == 2);
+            var t1Inn = m.Innings?.FirstOrDefault(i => i.BattingTeamId == m.Team1Id);
+            var t2Inn = m.Innings?.FirstOrDefault(i => i.BattingTeamId == m.Team2Id);
+
+            if (t1Inn == null && t2Inn == null)
+            {
+                t1Inn = m.Innings?.FirstOrDefault(i => i.InningsNumber == 1);
+                t2Inn = m.Innings?.FirstOrDefault(i => i.InningsNumber == 2);
+            }
+
+            int? currentBattingTeamId = null;
+            if (m.Status == "Live" && m.Innings != null)
+            {
+                var activeInn = m.Innings.FirstOrDefault(i => !i.IsCompleted) ?? m.Innings.OrderByDescending(i => i.InningsNumber).FirstOrDefault();
+                currentBattingTeamId = activeInn?.BattingTeamId;
+            }
 
             return new MatchDto
             {
@@ -694,21 +793,22 @@ namespace CricketHeroes.Infrastructure.Services
                 TournamentName = m.Tournament?.TournamentName,
                 MatchType = m.MatchType,
                 Team1Id = m.Team1Id,
-                Team1Name = m.Team1.TeamName,
-                Team1ShortName = m.Team1.ShortName,
-                Team1Logo = m.Team1.TeamLogo,
+                Team1Name = m.Team1?.TeamName ?? $"Team {m.Team1Id}",
+                Team1ShortName = m.Team1?.ShortName ?? "T1",
+                Team1Logo = m.Team1?.TeamLogo,
                 Team2Id = m.Team2Id,
-                Team2Name = m.Team2.TeamName,
-                Team2ShortName = m.Team2.ShortName,
-                Team2Logo = m.Team2.TeamLogo,
+                Team2Name = m.Team2?.TeamName ?? $"Team {m.Team2Id}",
+                Team2ShortName = m.Team2?.ShortName ?? "T2",
+                Team2Logo = m.Team2?.TeamLogo,
                 Venue = m.Venue,
                 MatchDate = m.MatchDate,
                 StartTime = m.StartTime,
                 Status = m.Status,
+                CurrentBattingTeamId = currentBattingTeamId,
                 ResultSummary = m.ResultSummary,
                 WinnerTeamName = m.WinnerTeam?.TeamName,
-                Team1ScoreSummary = inn1 != null && m.Status != "Scheduled" && m.Status != "Upcoming" ? $"{inn1.TotalRuns}/{inn1.Wickets} ({inn1.Overs.ToString("0.#")} ov)" : null,
-                Team2ScoreSummary = inn2 != null && m.Status != "Scheduled" && m.Status != "Upcoming" ? $"{inn2.TotalRuns}/{inn2.Wickets} ({inn2.Overs.ToString("0.#")} ov)" : null
+                Team1ScoreSummary = t1Inn != null && m.Status != "Scheduled" && m.Status != "Upcoming" ? $"{t1Inn.TotalRuns}/{t1Inn.Wickets} ({t1Inn.Overs.ToString("0.#")} ov)" : null,
+                Team2ScoreSummary = t2Inn != null && m.Status != "Scheduled" && m.Status != "Upcoming" ? $"{t2Inn.TotalRuns}/{t2Inn.Wickets} ({t2Inn.Overs.ToString("0.#")} ov)" : null
             };
         }
     }

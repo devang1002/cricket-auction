@@ -30,7 +30,7 @@ export default function AdminAuditLogs() {
       {/* Header */}
       <div className="border-b border-slate-800 pb-4">
         <h1 className="text-2xl font-black text-white flex items-center gap-2 font-display">
-          <Activity className="w-6 h-6 text-teal-400" /> Security Audit Trail & Mutation Logs
+          <Activity className="w-6 h-6 text-blue-400" /> Security Audit Trail & Mutation Logs
         </h1>
         <p className="text-xs text-slate-400 font-mono">Chronological history of admin actions, player stat modifications, and scoring changes</p>
       </div>
@@ -69,7 +69,7 @@ export default function AdminAuditLogs() {
                     </td>
 
                     <td className="py-3.5 px-4">
-                      <span className="px-2.5 py-0.5 rounded-full bg-slate-950 text-teal-400 font-bold text-[11px] border border-teal-500/30 font-mono">
+                      <span className="px-2.5 py-0.5 rounded-full bg-slate-950 text-blue-400 font-bold text-[11px] border border-blue-500/30 font-mono">
                         {log.module}
                       </span>
                     </td>

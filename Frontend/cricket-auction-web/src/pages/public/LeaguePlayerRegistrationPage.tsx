@@ -439,7 +439,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
           <div className="flex items-center gap-2 text-xs text-slate-400 mb-1">
             <Link to="/" className="hover:text-white transition">Dashboard</Link>
             <span>/</span>
-            <span className="text-emerald-400 font-semibold">Player Portal</span>
+            <span className="text-blue-400 font-semibold">Player Portal</span>
             <span>/</span>
             <span className="text-slate-200">Tournament Registration</span>
           </div>
@@ -471,7 +471,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
             onClick={() => setActiveTab('form')}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
               activeTab === 'form'
-                ? 'bg-emerald-500 text-slate-950 shadow-md'
+                ? 'bg-blue-600 text-slate-950 shadow-md'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -563,15 +563,15 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                   }
                   if (isUpcoming) {
                     return (
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1.5 bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1.5 bg-amber-500/20 text-amber-300 border border-slate-800">
                         <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
                         Registration Upcoming
                       </span>
                     );
                   }
                   return (
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1.5 bg-blue-600/15 text-blue-300 border border-blue-600/30">
+                      <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
                       Registration Open
                     </span>
                   );
@@ -594,15 +594,15 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                     key={league.auctionId}
                     className={`rounded-2xl border transition-all duration-200 flex flex-col justify-between overflow-hidden group ${
                       isApproved
-                        ? 'bg-gradient-to-b from-slate-900/90 to-slate-950/90 border-emerald-500/50 shadow-lg shadow-emerald-500/10'
+                        ? 'bg-gradient-to-b from-slate-900/90 to-slate-950/90 border-blue-600/50 shadow-sm'
                         : isRejected
-                        ? 'bg-gradient-to-b from-slate-900/90 to-slate-950/90 border-rose-500/40 shadow-lg shadow-rose-500/5'
+                        ? 'bg-gradient-to-b from-slate-900/90 to-slate-950/90 border-rose-500/40 shadow-sm'
                         : isPending
-                        ? 'bg-gradient-to-b from-slate-900/90 to-slate-950/90 border-amber-500/40 shadow-lg shadow-amber-500/5'
+                        ? 'bg-gradient-to-b from-slate-900/90 to-slate-950/90 border-amber-500/40 shadow-sm'
                         : isOpen
-                        ? 'bg-gradient-to-b from-slate-900/90 to-slate-950/90 border-slate-800 hover:border-emerald-500/50 hover:shadow-xl hover:shadow-emerald-500/5'
+                        ? 'bg-gradient-to-b from-slate-900/90 to-slate-950/90 border-slate-800 hover:border-blue-600/50 hover:shadow-xl hover:shadow-sm'
                         : isUpcoming
-                        ? 'bg-slate-900/70 border-slate-800/80 hover:border-amber-500/40'
+                        ? 'bg-slate-900/70 border-slate-800/80 hover:border-slate-700'
                         : 'bg-slate-900/40 border-slate-800/60 opacity-85'
                     }`}
                   >
@@ -610,17 +610,17 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                     <div className="p-5 pb-4 border-b border-slate-800/80">
                       <div className="flex items-start justify-between gap-3 mb-3">
                         <div className="flex items-center gap-2">
-                          <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400 font-mono text-[10px] font-bold uppercase">
+                          <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-slate-800 text-amber-400 font-mono text-[10px] font-bold uppercase">
                             {league.seasonCode || 'LEAGUE'}
                           </span>
                           {isApproved && (
-                            <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold text-[9px] font-mono flex items-center gap-1">
-                              <Check className="w-3 h-3 text-emerald-400" />
+                            <span className="px-2 py-0.5 rounded-md bg-blue-600/15 border border-blue-600/30 text-blue-300 font-bold text-[9px] font-mono flex items-center gap-1">
+                              <Check className="w-3 h-3 text-blue-400" />
                               IN AUCTION POOL
                             </span>
                           )}
                           {isPending && (
-                            <span className="px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold text-[9px] font-mono flex items-center gap-1">
+                            <span className="px-2 py-0.5 rounded-md bg-amber-500/20 border border-slate-800 text-amber-300 font-bold text-[9px] font-mono flex items-center gap-1">
                               <Clock className="w-3 h-3 text-amber-400" />
                               UNDER REVIEW
                             </span>
@@ -686,7 +686,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                           <span className="text-slate-400 flex items-center gap-1.5">
                             <Coins className="w-3.5 h-3.5 text-slate-500" /> Registration Fee:
                           </span>
-                          <span className="font-bold text-emerald-400 font-mono">
+                          <span className="font-bold text-blue-400 font-mono">
                             {league.registrationFee ? `₹${league.registrationFee}` : 'Free Entry'}
                           </span>
                         </div>
@@ -699,7 +699,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleOpenApplyModal(league, true)}
-                          className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-400 hover:to-rose-400 text-slate-950 font-bold text-xs shadow-lg flex items-center justify-center gap-2 transition cursor-pointer"
+                          className="w-full py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-lg flex items-center justify-center gap-2 transition cursor-pointer"
                         >
                           <RefreshCw className="w-4 h-4" />
                           <span>Application Rejected - Click to Re-Apply</span>
@@ -712,9 +712,9 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                             setAlreadyAppliedRegistration(existingReg);
                             setIsAlreadyAppliedModalOpen(true);
                           }}
-                          className="w-full py-2.5 px-4 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
+                          className="w-full py-2.5 px-4 rounded-xl bg-blue-600/15 hover:bg-blue-600/30 text-blue-300 border border-blue-600/30 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
                         >
-                          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                          <CheckCircle2 className="w-4 h-4 text-blue-400" />
                           <span>Approved & In Auction - View Details</span>
                         </button>
                       ) : isPending ? (
@@ -725,7 +725,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                             setAlreadyAppliedRegistration(existingReg);
                             setIsAlreadyAppliedModalOpen(true);
                           }}
-                          className="w-full py-2.5 px-4 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
+                          className="w-full py-2.5 px-4 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-slate-800 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer shadow-sm"
                         >
                           <Clock className="w-4 h-4 text-amber-400" />
                           <span>Under Review - View Details</span>
@@ -734,7 +734,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleOpenApplyModal(league)}
-                          className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition cursor-pointer"
+                          className="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-sm flex items-center justify-center gap-2 transition cursor-pointer"
                         >
                           <Sparkles className="w-4 h-4" />
                           <span>{isUserLoggedIn ? '1-Click Nominate & Apply' : 'Register / Nominate for League'}</span>
@@ -744,7 +744,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                         <button
                           type="button"
                           disabled
-                          className="w-full py-2.5 px-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed opacity-90"
+                          className="w-full py-2.5 px-4 rounded-xl bg-amber-500/10 border border-slate-800 text-amber-300 font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed opacity-90"
                           title={`Registration opens on ${league.registrationStartDate ? new Date(league.registrationStartDate).toLocaleDateString() : 'soon'}`}
                         >
                           <Clock className="w-3.5 h-3.5 text-amber-400" />
@@ -788,9 +788,9 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
         >
           <div className="space-y-5 animate-in fade-in">
             {/* Target Tournament Summary Banner */}
-            <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/15 via-slate-950 to-slate-900 border border-amber-500/30 flex items-center justify-between gap-3">
+            <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-slate-800 flex items-center justify-center text-amber-400 shrink-0">
                   <Trophy className="w-5 h-5" />
                 </div>
                 <div>
@@ -801,7 +801,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
               </div>
               <div className="text-right">
                 <span className="text-[10px] text-slate-500 block uppercase font-mono">Entry Fee</span>
-                <span className="text-sm font-black text-emerald-400 font-mono">
+                <span className="text-sm font-black text-blue-400 font-mono">
                   {selectedLeagueForModal.registrationFee ? `₹${selectedLeagueForModal.registrationFee}` : 'Free Entry'}
                 </span>
               </div>
@@ -814,7 +814,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                   Player Application Profile
                 </span>
                 {user && (
-                  <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-[10px] font-bold font-mono text-emerald-300 border border-emerald-500/30">
+                  <span className="px-2 py-0.5 rounded bg-blue-600/15 text-[10px] font-bold font-mono text-blue-300 border border-blue-600/30">
                     LOGGED IN: {user.fullName || user.username}
                   </span>
                 )}
@@ -969,7 +969,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
               )}
 
               {/* Admin Decision Notice for Base Price */}
-              <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] flex items-center gap-2">
+              <div className="p-2.5 rounded-xl bg-amber-500/10 border border-slate-800 text-amber-300 text-[11px] flex items-center gap-2">
                 <Shield className="w-4 h-4 text-amber-400 shrink-0" />
                 <span>
                   <strong>Auction Base Price:</strong> Evaluated & assigned by League Administrator during application review.
@@ -1027,7 +1027,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                   type="button"
                   onClick={handleConfirmQuickNomination}
                   disabled={isSubmitting || !quickNominateData.firstName || !quickNominateData.email}
-                  className="flex-1 sm:flex-initial px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 disabled:opacity-50 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2 cursor-pointer"
+                  className="flex-1 sm:flex-initial px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-blue-600 hover:from-blue-400 hover:to-blue-400 disabled:opacity-50 text-slate-950 font-black text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {isSubmitting ? (
                     <>
@@ -1060,19 +1060,19 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
         >
           <div className="space-y-5 animate-in fade-in">
             {/* Target Tournament Summary Banner */}
-            <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-500/15 via-slate-950 to-slate-900 border border-emerald-500/30 flex items-center justify-between gap-3">
+            <div className="p-4 rounded-2xl bg-slate-900 border border-blue-600/30 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-blue-600/15 border border-blue-600/30 flex items-center justify-center text-blue-400 shrink-0">
                   <Trophy className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="text-[10px] font-bold text-emerald-400 font-mono uppercase">REGISTERED TOURNAMENT</span>
+                  <span className="text-[10px] font-bold text-blue-400 font-mono uppercase">REGISTERED TOURNAMENT</span>
                   <h4 className="text-base font-black text-white">{alreadyAppliedLeague.leagueName}</h4>
                   <span className="text-xs text-slate-400 font-mono">Season Code: {alreadyAppliedLeague.seasonCode || 'LEAGUE'}</span>
                 </div>
               </div>
               <div className="text-right">
-                <span className="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-mono font-bold text-[10px] border border-emerald-500/40">
+                <span className="px-2.5 py-1 rounded-lg bg-blue-600/15 text-blue-300 font-mono font-bold text-[10px] border border-blue-600/30">
                   ● ACTIVE NOMINATION
                 </span>
               </div>
@@ -1100,17 +1100,17 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                 </div>
                 <div>
                   <span className="text-slate-500 text-[10px] block">REQUESTED BASE PRICE:</span>
-                  <span className="font-bold text-emerald-400">{formatCurrency(alreadyAppliedRegistration?.basePrice || formData.requestedBasePrice)}</span>
+                  <span className="font-bold text-blue-400">{formatCurrency(alreadyAppliedRegistration?.basePrice || formData.requestedBasePrice)}</span>
                 </div>
               </div>
             </div>
 
             {/* Explanation Note */}
-            <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-3 text-xs text-emerald-200">
-              <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+            <div className="p-3.5 rounded-xl bg-blue-600/10 border border-blue-600/30 flex items-start gap-3 text-xs text-blue-200">
+              <CheckCircle className="w-5 h-5 text-blue-400 shrink-0 mt-0.5" />
               <div>
                 <strong className="block text-white font-bold mb-0.5">Application is Confirmed in Database</strong>
-                <span className="text-emerald-300/90 text-[11px]">
+                <span className="text-blue-300/90 text-[11px]">
                   You have already nominated yourself for <strong>{alreadyAppliedLeague.leagueName}</strong>. The league organizer will review your registration and place you in the auction player pool.
                 </span>
               </div>
@@ -1128,7 +1128,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
 
               <Link
                 to="/player/my-hub"
-                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2"
+                className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-400 text-slate-950 font-bold text-xs shadow-sm transition flex items-center justify-center gap-2"
               >
                 <span>Go to My Team & Profile</span>
                 <ArrowRight className="w-4 h-4" />
@@ -1146,10 +1146,10 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
           {/* Active Tournament Highlight Header */}
           <div className={`p-4 sm:p-5 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${
             isSelectedLeagueOpen
-              ? 'bg-gradient-to-r from-amber-500/10 via-slate-900 to-emerald-500/10 border-amber-500/30'
+              ? 'bg-gradient-to-r from-amber-500/10 via-slate-900 to-blue-600/10 border-amber-500/30'
               : selectedLeagueObj?.status === 'RegistrationClosed'
-              ? 'bg-gradient-to-r from-rose-950/30 via-slate-900 to-rose-950/20 border-rose-800/40'
-              : 'bg-gradient-to-r from-amber-950/30 via-slate-900 to-amber-950/20 border-amber-800/40'
+              ? 'bg-slate-900 border-rose-800/40'
+              : 'bg-slate-900 border-amber-800/40'
           }`}>
             <div className="flex items-center gap-3">
               <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
@@ -1184,8 +1184,8 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
 
           {/* Success Message View */}
           {successMessage ? (
-            <div className="p-8 sm:p-12 text-center bg-emerald-950/30 border border-emerald-800/50 rounded-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
-              <div className="w-16 h-16 rounded-full bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mx-auto">
+            <div className="p-8 sm:p-12 text-center bg-blue-950/30 border border-blue-800/50 rounded-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
+              <div className="w-16 h-16 rounded-full bg-blue-600/15 border border-blue-600/30 flex items-center justify-center text-blue-400 mx-auto">
                 <CheckCircle className="w-9 h-9" />
               </div>
               <h2 className="text-2xl font-black text-white">Nomination Submitted Successfully!</h2>
@@ -1205,7 +1205,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                 </button>
                 <Link
                   to="/player/my-hub"
-                  className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2"
+                  className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-400 text-slate-950 text-xs font-bold shadow-sm transition flex items-center justify-center gap-2"
                 >
                   <span>Go to My Team & Profile</span>
                   <ArrowRight className="w-4 h-4" />
@@ -1216,12 +1216,12 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
             <form onSubmit={handleSubmit} className="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6 shadow-2xl">
               {/* Autofilled Account Notification */}
               {user && (
-                <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between text-xs text-emerald-300">
+                <div className="p-3.5 rounded-xl bg-blue-600/10 border border-blue-600/30 flex items-center justify-between text-xs text-blue-300">
                   <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-emerald-400" />
+                    <Sparkles className="w-4 h-4 text-blue-400" />
                     <span>Autofilled from active account: <strong>{user.fullName || user.username}</strong> ({user.email})</span>
                   </div>
-                  <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-[10px] font-bold font-mono text-emerald-300 border border-emerald-500/40">
+                  <span className="px-2 py-0.5 rounded bg-blue-600/15 text-[10px] font-bold font-mono text-blue-300 border border-blue-600/30">
                     LOGGED IN
                   </span>
                 </div>
@@ -1280,7 +1280,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                         disabled={!isSelectable}
                         className={
                           isSelectable 
-                            ? 'text-emerald-400 font-bold bg-slate-900' 
+                            ? 'text-blue-400 font-bold bg-slate-900' 
                             : isClosed 
                             ? 'text-rose-400/80 font-normal bg-slate-950' 
                             : isUpcoming 
@@ -1310,7 +1310,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                       onChange={handleChange}
                       placeholder="e.g. Rohit"
                       required
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs"
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-600 text-xs"
                     />
                   </div>
                   <div>
@@ -1322,7 +1322,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                       onChange={handleChange}
                       placeholder="e.g. Sharma"
                       required
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs"
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-600 text-xs"
                     />
                   </div>
                 </div>
@@ -1337,7 +1337,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                       onChange={handleChange}
                       placeholder="rohit@example.com"
                       required
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs"
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-600 text-xs"
                     />
                   </div>
                   <div>
@@ -1349,7 +1349,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                       onChange={handleChange}
                       placeholder="+91 9876543210"
                       required
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs font-mono"
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-600 text-xs font-mono"
                     />
                   </div>
                 </div>
@@ -1363,7 +1363,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                       value={formData.city}
                       onChange={handleChange}
                       placeholder="e.g. Mumbai, Ahmedabad"
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs"
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-600 text-xs"
                     />
                   </div>
                   <div>
@@ -1373,7 +1373,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                       name="dateOfBirth"
                       value={formData.dateOfBirth}
                       onChange={handleChange}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs"
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-600 text-xs"
                     />
                   </div>
                 </div>
@@ -1398,7 +1398,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                         onClick={() => setFormData(prev => ({ ...prev, playerType: r.id }))}
                         className={`p-3.5 rounded-xl border text-center cursor-pointer transition-all ${
                           formData.playerType === r.id
-                            ? 'bg-emerald-500/20 border-emerald-500 text-white shadow-lg shadow-emerald-500/10'
+                            ? 'bg-blue-600/15 border-blue-600 text-white shadow-sm'
                             : 'bg-slate-950 border-slate-800 hover:border-slate-700 text-slate-400'
                         }`}
                       >
@@ -1413,8 +1413,8 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                 {/* Dynamic Role-Specific Styles */}
                 {formData.playerType === 3 ? (
                   /* ⚡ All-Rounder: Both Batting and Bowling */
-                  <div className="space-y-3 p-4 rounded-xl bg-slate-950/80 border border-emerald-500/30 animate-in fade-in">
-                    <div className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider font-mono flex items-center gap-1.5">
+                  <div className="space-y-3 p-4 rounded-xl bg-slate-950/80 border border-blue-600/30 animate-in fade-in">
+                    <div className="text-[11px] font-bold text-blue-400 uppercase tracking-wider font-mono flex items-center gap-1.5">
                       <span>⚡ All-Rounder Skills (Both Batting & Bowling Required)</span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1424,7 +1424,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                           name="battingStyle"
                           value={formData.battingStyle}
                           onChange={handleChange}
-                          className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs font-semibold"
+                          className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-600 text-xs font-semibold"
                         >
                           <option value={1}>Right Handed Bat</option>
                           <option value={2}>Left Handed Bat</option>
@@ -1437,7 +1437,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                           name="bowlingStyle"
                           value={formData.bowlingStyle === 7 ? 1 : formData.bowlingStyle}
                           onChange={handleChange}
-                          className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs font-semibold"
+                          className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-600 text-xs font-semibold"
                         >
                           <option value={1}>Right-arm Fast</option>
                           <option value={2}>Left-arm Fast</option>
@@ -1460,7 +1460,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                         name="bowlingStyle"
                         value={formData.bowlingStyle === 7 ? 1 : formData.bowlingStyle}
                         onChange={handleChange}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs font-semibold"
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-600 text-xs font-semibold"
                       >
                         <option value={1}>Right-arm Fast</option>
                         <option value={2}>Left-arm Fast</option>
@@ -1477,7 +1477,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                         name="battingStyle"
                         value={formData.battingStyle}
                         onChange={handleChange}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs font-semibold"
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-600 text-xs font-semibold"
                       >
                         <option value={1}>Right Handed Bat</option>
                         <option value={2}>Left Handed Bat</option>
@@ -1495,7 +1495,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                         name="battingStyle"
                         value={formData.battingStyle}
                         onChange={handleChange}
-                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs font-semibold"
+                        className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-600 text-xs font-semibold"
                       >
                         <option value={1}>Right Handed Bat</option>
                         <option value={2}>Left Handed Bat</option>
@@ -1504,7 +1504,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
 
                     <div className="flex items-center">
                       <div className="w-full p-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80 text-[11px] text-slate-400 flex items-center gap-2">
-                        <Sparkles className="w-4 h-4 text-emerald-400 shrink-0" />
+                        <Sparkles className="w-4 h-4 text-blue-400 shrink-0" />
                         <span>{formData.playerType === 4 ? '🧤 Designated Wicket Keeper-Batsman' : '🏏 Pure Top/Middle Order Batsman'}</span>
                       </div>
                     </div>
@@ -1520,7 +1520,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                       value={formData.jerseyNumber}
                       onChange={handleChange}
                       placeholder="e.g. 18, 45, 7"
-                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs font-mono"
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-600 text-xs font-mono"
                     />
                   </div>
 
@@ -1542,7 +1542,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                     onChange={handleChange}
                     rows={3}
                     placeholder="Briefly state your playing experience, previous leagues, best performances, and awards..."
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-xs"
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-600 text-xs"
                   />
                 </div>
               </div>
@@ -1554,7 +1554,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                   disabled={isSubmitting || !isSelectedLeagueOpen}
                   className={`w-full py-3.5 px-6 rounded-xl font-black text-sm uppercase tracking-wider flex items-center justify-center gap-2 transition ${
                     isSelectedLeagueOpen
-                      ? 'bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 shadow-xl shadow-emerald-500/25 cursor-pointer'
+                      ? 'bg-gradient-to-r from-blue-600 via-blue-500 to-blue-600 hover:from-blue-400 hover:to-blue-400 text-slate-950 shadow-sm cursor-pointer'
                       : 'bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed opacity-75'
                   }`}
                 >

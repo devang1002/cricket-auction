@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using AutoMapper;
 using CsvHelper;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using CricketAuction.Application.Common;
 using CricketAuction.Application.DTOs.AuditAndNotification;
 using CricketAuction.Application.DTOs.Bidding;
@@ -23,11 +24,13 @@ namespace CricketAuction.Infrastructure.Services
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IMapper _mapper;
+        private readonly IMemoryCache _cache;
 
-        public ReportService(IUnitOfWork unitOfWork, IMapper mapper)
+        public ReportService(IUnitOfWork unitOfWork, IMapper mapper, IMemoryCache cache)
         {
             _unitOfWork = unitOfWork;
             _mapper = mapper;
+            _cache = cache;
         }
 
         public async Task<ApiResponse<AuctionSummaryReportDto>> GetAuctionSummaryReportAsync(int auctionId)
@@ -178,6 +181,12 @@ namespace CricketAuction.Infrastructure.Services
 
         public async Task<ApiResponse<DashboardAnalyticsDto>> GetDashboardAnalyticsAsync(int? seasonId = null)
         {
+            string cacheKey = $"auction_dashboard_analytics_{seasonId?.ToString() ?? "all"}";
+            if (_cache.TryGetValue(cacheKey, out DashboardAnalyticsDto? cached) && cached != null)
+            {
+                return ApiResponse<DashboardAnalyticsDto>.Ok(cached);
+            }
+
             var totalSeasons = await _unitOfWork.Seasons.CountAsync(s => !s.IsDeleted);
             var activeAuctions = await _unitOfWork.Auctions.CountAsync(a => a.Status == AuctionStatus.Live && !a.IsDeleted);
             var totalTeams = await _unitOfWork.Teams.CountAsync(t => !t.IsDeleted && (!seasonId.HasValue || t.SeasonId == seasonId.Value));
@@ -230,6 +239,7 @@ namespace CricketAuction.Infrastructure.Services
                 RecentTopBuys = topBuys
             };
 
+            _cache.Set(cacheKey, analytics, TimeSpan.FromSeconds(30));
             return ApiResponse<DashboardAnalyticsDto>.Ok(analytics);
         }
 

@@ -190,7 +190,7 @@ export const AuctionRulesConfig: React.FC = () => {
       >
         <div className="flex items-center gap-3">
           {savedSuccess && (
-            <div className="px-3.5 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-xs font-bold flex items-center space-x-1.5 animate-in fade-in">
+            <div className="px-3.5 py-1.5 rounded-xl bg-blue-600/15 border border-blue-600/30 text-blue-400 text-xs font-bold flex items-center space-x-1.5 animate-in fade-in">
               <CheckCircle className="w-4 h-4" />
               <span>Rules Saved & Applied to Floor!</span>
             </div>
@@ -245,7 +245,7 @@ export const AuctionRulesConfig: React.FC = () => {
             <button
               type="button"
               onClick={handleAddIncrement}
-              className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-bold flex items-center space-x-1.5 transition border border-slate-700 hover:border-amber-400"
+              className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-bold flex items-center space-x-1.5 transition border border-slate-700 hover:border-slate-700"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Custom Tier</span>
@@ -263,7 +263,7 @@ export const AuctionRulesConfig: React.FC = () => {
                   key={p.id}
                   type="button"
                   onClick={() => handleApplyPreset(p.id)}
-                  className="p-3.5 rounded-2xl bg-slate-950/70 hover:bg-slate-800/80 border border-slate-800 hover:border-amber-500/60 text-left transition-all group"
+                  className="p-3.5 rounded-2xl bg-slate-950/70 hover:bg-slate-800/80 border border-slate-800 hover:border-slate-700/60 text-left transition-all group"
                 >
                   <div className="font-bold text-xs text-white group-hover:text-amber-400 flex items-center justify-between font-display">
                     <span>{p.name}</span>
@@ -332,7 +332,7 @@ export const AuctionRulesConfig: React.FC = () => {
                       type="number"
                       value={inc.incrementAmount}
                       onChange={(e) => handleUpdateIncrement(index, 'incrementAmount', parseFloat(e.target.value) || 0)}
-                      className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-amber-500/40 focus:border-amber-400 text-amber-300 font-mono text-xs font-bold focus:outline-none"
+                      className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 focus:border-amber-400 text-amber-300 font-mono text-xs font-bold focus:outline-none"
                       placeholder="Increment"
                     />
                   </div>
@@ -438,7 +438,7 @@ export const AuctionRulesConfig: React.FC = () => {
         <div className="flex justify-end gap-3 pt-2">
           <button
             type="submit"
-            className="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-yellow-300 text-black font-black text-xs uppercase tracking-wider shadow-xl shadow-amber-500/25 transition hover:scale-[1.01]"
+            className="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-yellow-300 text-black font-black text-xs uppercase tracking-wider shadow-sm transition hover:scale-[1.01]"
           >
             Save All Auction Rules & Apply
           </button>

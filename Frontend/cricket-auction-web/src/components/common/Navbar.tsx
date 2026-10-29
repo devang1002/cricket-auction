@@ -56,16 +56,16 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
 
   // Avatar Border Ring based on role
   const getRoleRingColor = () => {
-    if (hasAdmin) return 'ring-amber-400/80 shadow-[0_0_10px_rgba(251,191,36,0.4)]';
-    if (isTeamManager) return 'ring-amber-500/80 shadow-[0_0_10px_rgba(245,158,11,0.4)]';
-    if (isAuctioneer) return 'ring-rose-500/80 shadow-[0_0_10px_rgba(244,63,94,0.4)]';
-    return 'ring-emerald-400/80 shadow-[0_0_10px_rgba(52,211,153,0.4)]';
+    if (hasAdmin) return 'ring-amber-400/80 ';
+    if (isTeamManager) return 'ring-amber-500/80 ';
+    if (isAuctioneer) return 'ring-rose-500/80 ';
+    return 'ring-blue-400/80 ';
   };
 
   return (
-    <header className="fixed top-0 left-0 right-0 h-16 z-50 bg-[#070a10]/85 border-b border-slate-800/80 backdrop-blur-2xl w-full shadow-2xl transition-all">
+    <header className="fixed top-0 left-0 right-0 h-16 z-50 bg-[#070a10]/85 border-b border-slate-800/80  w-full shadow-2xl transition-all">
       {/* Top Luminous Ambient Accent Hairline */}
-      <div className="absolute top-0 left-0 right-0 h-[1.5px] bg-gradient-to-r from-transparent via-amber-500/50 via-emerald-500/40 to-transparent pointer-events-none" />
+      <div className="absolute top-0 left-0 right-0 h-[1.5px] bg-gradient-to-r from-transparent via-amber-500/50 via-blue-600/40 to-transparent pointer-events-none" />
 
       <div className="w-full px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         
@@ -86,10 +86,10 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
 
           <Link to="/" className="flex items-center space-x-3 group">
             {/* Glowing Logo Beacon */}
-            <div className="relative p-1.5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800/80 shadow-md group-hover:border-amber-500/40 group-hover:shadow-[0_0_15px_rgba(245,158,11,0.2)] transition-all">
+            <div className="relative p-1.5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800/80 shadow-md group-hover:border-slate-700 group-hover: transition-all">
               <CricketAuctionLogo size="md" />
-              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500" />
+              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-blue-400 animate-ping" />
+              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-blue-600" />
             </div>
 
             <div className="flex flex-col">
@@ -97,8 +97,8 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
                 <span className="font-extrabold text-base sm:text-lg tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-300 bg-clip-text text-transparent font-display">
                   CRICHEROES ARENA
                 </span>
-                <span className="hidden sm:inline-flex items-center gap-1 text-[9px] font-mono font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="hidden sm:inline-flex items-center gap-1 text-[9px] font-mono font-black uppercase px-2 py-0.5 rounded-full bg-blue-600/10 text-blue-400 border border-blue-600/30">
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
                   LIVE ECOSYSTEM
                 </span>
               </div>
@@ -115,8 +115,8 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
         <div className="hidden xl:flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-slate-900/60 border border-slate-800/80 shadow-inner text-xs font-mono">
           <div className="flex items-center space-x-1.5">
             <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-600" />
             </span>
             <span className="text-slate-300 font-bold text-[11px]">SIGNALR ENGINE</span>
           </div>
@@ -133,19 +133,19 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
           {canAccessScorer ? (
             <Link
               to="/heroes/admin/scorer"
-              className="hidden sm:inline-flex items-center space-x-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 text-white hover:from-emerald-500 hover:to-teal-400 shadow-md shadow-emerald-500/25 border border-emerald-400/40 transition transform hover:-translate-y-0.5 active:translate-y-0"
+              className="hidden sm:inline-flex items-center space-x-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl bg-gradient-to-r from-blue-600 via-blue-600 to-blue-600 text-white hover:from-blue-600 hover:to-blue-400 shadow-md shadow-sm border border-blue-500/40 transition transform hover:-translate-y-0.5 active:translate-y-0"
               title="Official Match Scorer Desk"
             >
               <Radio className="w-3.5 h-3.5 text-white animate-pulse" />
               <span>Match Scorer Desk</span>
-              <span className="text-[9px] bg-black/30 px-1.5 py-0.2 rounded font-mono font-black text-emerald-200">
+              <span className="text-[9px] bg-black/30 px-1.5 py-0.2 rounded font-mono font-black text-blue-200">
                 SCORER
               </span>
             </Link>
           ) : isTeamManager ? (
             <Link
               to="/register-franchise"
-              className="hidden sm:inline-flex items-center space-x-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-600 text-slate-950 hover:from-amber-400 hover:to-yellow-300 shadow-md shadow-amber-500/25 border border-amber-300/40 transition transform hover:-translate-y-0.5 active:translate-y-0"
+              className="hidden sm:inline-flex items-center space-x-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-600 text-slate-950 hover:from-amber-400 hover:to-yellow-300 shadow-md shadow-sm border border-amber-300/40 transition transform hover:-translate-y-0.5 active:translate-y-0"
               title="Franchise Tournaments & Entry"
             >
               <Trophy className="w-3.5 h-3.5 text-slate-950" />
@@ -157,12 +157,12 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
           ) : isViewer ? (
             <Link
               to="/player/my-hub"
-              className="hidden sm:inline-flex items-center space-x-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl bg-gradient-to-r from-cyan-600 via-teal-600 to-cyan-500 text-white hover:from-cyan-500 hover:to-teal-400 shadow-md shadow-cyan-500/25 border border-cyan-400/40 transition transform hover:-translate-y-0.5 active:translate-y-0"
+              className="hidden sm:inline-flex items-center space-x-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl bg-gradient-to-r from-blue-600 via-blue-600 to-blue-600 text-white hover:from-blue-600 hover:to-blue-400 shadow-md shadow-sm border border-blue-500/40 transition transform hover:-translate-y-0.5 active:translate-y-0"
               title="Player Hub & Career Profile"
             >
-              <Sparkles className="w-3.5 h-3.5 text-cyan-200" />
+              <Sparkles className="w-3.5 h-3.5 text-blue-200" />
               <span>Player Locker Hub</span>
-              <span className="text-[9px] bg-black/30 text-cyan-200 px-1.5 py-0.2 rounded font-mono font-black">
+              <span className="text-[9px] bg-black/30 text-blue-200 px-1.5 py-0.2 rounded font-mono font-black">
                 PLAYER
               </span>
             </Link>
@@ -198,13 +198,13 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
 
               {/* Aesthetic Frosted Glass Dropdown Menu */}
               {showUserMenu && (
-                <div className="absolute right-0 mt-3 w-64 rounded-3xl bg-slate-950/95 border border-slate-800/90 shadow-2xl shadow-black/80 py-2.5 z-50 backdrop-blur-2xl animate-in fade-in zoom-in-95 duration-150 text-slate-100">
+                <div className="absolute right-0 mt-3 w-64 rounded-3xl bg-slate-950/95 border border-slate-800/90 shadow-2xl shadow-black/80 py-2.5 z-50  animate-in fade-in zoom-in-95 duration-150 text-slate-100">
                   {/* User Profile Info Header */}
                   <div className="px-4 py-3 border-b border-slate-800/80 bg-gradient-to-b from-slate-900/60 to-transparent">
                     <p className="text-xs font-black text-white truncate">{user.fullName || user.username}</p>
                     <p className="text-[10px] text-slate-400 font-mono truncate mt-0.5">{user.email}</p>
                     <div className="flex items-center gap-1.5 mt-2">
-                      <span className="px-2 py-0.5 text-[9px] font-mono rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold uppercase">
+                      <span className="px-2 py-0.5 text-[9px] font-mono rounded-full bg-amber-500/15 text-amber-300 border border-slate-800 font-bold uppercase">
                         {formatRoleType(user.roleType)}
                       </span>
                       {user.teamName && (
@@ -223,7 +223,7 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
                         onClick={() => setShowUserMenu(false)}
                         className="flex items-center space-x-2 px-4 py-2 text-slate-300 hover:text-white hover:bg-slate-900/80 font-semibold transition"
                       >
-                        <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+                        <Sparkles className="w-3.5 h-3.5 text-blue-400" />
                         <span>My Player Locker & Hub</span>
                       </Link>
                     )}
@@ -264,7 +264,7 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
                           onClick={() => setShowUserMenu(false)}
                           className="flex items-center space-x-2 px-4 py-2 text-slate-300 hover:text-white hover:bg-slate-900/80 font-semibold transition"
                         >
-                          <Sliders className="w-3.5 h-3.5 text-sky-400" />
+                          <Sliders className="w-3.5 h-3.5 text-blue-400" />
                           <span>Auction Rules Engine</span>
                         </Link>
                       </>
@@ -292,7 +292,7 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
           ) : (
             <Link
               to="/login"
-              className="px-4 sm:px-5 py-2 text-xs font-black rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 transition shadow-lg shadow-amber-500/20 border border-amber-300/40"
+              className="px-4 sm:px-5 py-2 text-xs font-black rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 transition shadow-sm border border-amber-300/40"
             >
               Sign In
             </Link>

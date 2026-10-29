@@ -81,6 +81,67 @@ api.interceptors.response.use(
   }
 );
 
+// High-performance client-side request deduplication and in-memory caching
+interface CacheItem {
+  data: any;
+  timestamp: number;
+}
+const memoryCache = new Map<string, CacheItem>();
+const inFlightRequests = new Map<string, Promise<any>>();
+const CACHE_TTL_MS = 15000; // 15 seconds
+
+export const clearApiCache = () => {
+  memoryCache.clear();
+  inFlightRequests.clear();
+};
+
+const originalGet = api.get.bind(api);
+api.get = function <T = any, R = any, D = any>(url: string, config?: any): Promise<R> {
+  const cacheKey = `${url}?${config?.params ? JSON.stringify(config.params) : ''}`;
+
+  // 1. Return fresh cached response if available
+  const cached = memoryCache.get(cacheKey);
+  if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
+    return Promise.resolve({
+      data: cached.data,
+      status: 200,
+      statusText: 'OK (MemoryCache)',
+      headers: {},
+      config: config || {},
+    } as unknown as R);
+  }
+
+  // 2. In-flight request deduplication: reuse ongoing request
+  if (inFlightRequests.has(cacheKey)) {
+    return inFlightRequests.get(cacheKey) as Promise<R>;
+  }
+
+  // 3. Execute request and cache result
+  const reqPromise = originalGet<T, R, D>(url, config)
+    .then((res: any) => {
+      memoryCache.set(cacheKey, { data: res.data, timestamp: Date.now() });
+      return res;
+    })
+    .finally(() => {
+      inFlightRequests.delete(cacheKey);
+    });
+
+  inFlightRequests.set(cacheKey, reqPromise);
+  return reqPromise as Promise<R>;
+} as any;
+
+// Automatically invalidate cache on data mutations
+const clearCacheOnMutation = (fn: (...args: any[]) => any) => {
+  return function (...args: any[]) {
+    clearApiCache();
+    return fn.apply(api, args);
+  };
+};
+api.post = clearCacheOnMutation(api.post.bind(api)) as any;
+api.put = clearCacheOnMutation(api.put.bind(api)) as any;
+api.delete = clearCacheOnMutation(api.delete.bind(api)) as any;
+api.patch = clearCacheOnMutation(api.patch.bind(api)) as any;
+
 export const cricketApi = {
   // Auth
   login: (data: any) => api.post<ApiResponse<AuthResponse>>('/heroes/auth/login', data),

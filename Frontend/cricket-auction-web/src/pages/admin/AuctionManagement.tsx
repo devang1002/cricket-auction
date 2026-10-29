@@ -240,7 +240,7 @@ export const AuctionManagement: React.FC = () => {
       >
         <button
           onClick={handleOpenCreate}
-          className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs flex items-center space-x-2 transition shadow-lg shadow-amber-500/20"
+          className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs flex items-center space-x-2 transition shadow-sm"
         >
           <Plus className="w-4 h-4" />
           <span>New Auction Event</span>
@@ -249,7 +249,7 @@ export const AuctionManagement: React.FC = () => {
 
       {visibleAuctions.length === 0 ? (
         <div className="glass-panel rounded-3xl p-12 border border-slate-800 bg-slate-900/50 text-center flex flex-col items-center justify-center space-y-4 shadow-xl">
-          <div className="w-16 h-16 rounded-2xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
+          <div className="w-16 h-16 rounded-2xl bg-purple-500/10 border border-slate-800 flex items-center justify-center text-purple-400">
             <Layers className="w-8 h-8" />
           </div>
           <div className="max-w-md">
@@ -261,7 +261,7 @@ export const AuctionManagement: React.FC = () => {
           <button
             type="button"
             onClick={handleOpenCreate}
-            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-black font-extrabold text-xs flex items-center space-x-2 transition shadow-lg shadow-amber-500/25 cursor-pointer active:scale-95"
+            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-black font-extrabold text-xs flex items-center space-x-2 transition shadow-sm cursor-pointer active:scale-95"
           >
             <Plus className="w-4 h-4" />
             <span>+ Schedule New Auction Event</span>
@@ -274,7 +274,7 @@ export const AuctionManagement: React.FC = () => {
             return (
               <div
                 key={auction.id}
-                className="glass-panel rounded-2xl p-5 border border-slate-800 bg-slate-900/70 flex flex-col justify-between hover:border-amber-500/40 transition"
+                className="glass-panel rounded-2xl p-5 border border-slate-800 bg-slate-900/70 flex flex-col justify-between hover:border-slate-700 transition"
               >
                 <div>
                   <div className="flex items-center justify-between mb-2">
@@ -310,14 +310,14 @@ export const AuctionManagement: React.FC = () => {
                       className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center space-x-1 transition"
                       title="View & generate player queue sets"
                     >
-                      <ListOrdered className="w-3.5 h-3.5 text-cyan-400" />
+                      <ListOrdered className="w-3.5 h-3.5 text-blue-400" />
                       <span>Queue</span>
                     </button>
 
                     {auction.status !== AuctionStatus.Live && auction.status !== AuctionStatus.Completed && (
                       <button
                         onClick={() => handleStartAuction(auction.id)}
-                        className="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 border border-emerald-500/40 text-xs font-bold flex items-center space-x-1 transition"
+                        className="px-2.5 py-1.5 rounded-lg bg-blue-600/15 text-blue-400 hover:bg-blue-600/30 border border-blue-600/30 text-xs font-bold flex items-center space-x-1 transition"
                         title="Start live auction"
                       >
                         <Play className="w-3.5 h-3.5" />
@@ -350,7 +350,7 @@ export const AuctionManagement: React.FC = () => {
 
                     <Link
                       to={`/auction/${auction.id}`}
-                      className="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 border border-amber-500/40 text-xs font-bold flex items-center space-x-1 transition"
+                      className="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 border border-slate-800 text-xs font-bold flex items-center space-x-1 transition"
                     >
                       <span>Floor</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -458,7 +458,7 @@ export const AuctionManagement: React.FC = () => {
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold uppercase tracking-wider shadow-lg shadow-amber-500/20"
+              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold uppercase tracking-wider shadow-sm"
             >
               Save Auction
             </button>
@@ -536,7 +536,7 @@ export const AuctionManagement: React.FC = () => {
                 type="button"
                 onClick={handleBulkRegisterAndQueue}
                 disabled={isBulkPopulating}
-                className="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-bold hover:bg-amber-500/30 flex items-center space-x-1.5 transition disabled:opacity-50"
+                className="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 border border-slate-800 text-xs font-bold hover:bg-amber-500/30 flex items-center space-x-1.5 transition disabled:opacity-50"
                 title="Automatically registers all players in the pool and generates sets"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isBulkPopulating ? 'animate-spin' : ''}`} />
@@ -546,7 +546,7 @@ export const AuctionManagement: React.FC = () => {
               <button
                 type="button"
                 onClick={handleGenerateQueue}
-                className="px-3 py-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-xs font-bold hover:bg-cyan-500/30 flex items-center space-x-1.5 transition"
+                className="px-3 py-1.5 rounded-lg bg-blue-600/15 text-blue-300 border border-blue-600/30 text-xs font-bold hover:bg-blue-600/30 flex items-center space-x-1.5 transition"
                 title="Organize registered players into category sets"
               >
                 <Sparkles className="w-3.5 h-3.5" />

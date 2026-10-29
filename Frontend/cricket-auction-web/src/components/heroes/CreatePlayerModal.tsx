@@ -85,12 +85,12 @@ export const CreatePlayerModal: React.FC<CreatePlayerModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900/90">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-500/20 border border-purple-500/30 flex items-center justify-center text-purple-400">
+            <div className="w-10 h-10 rounded-xl bg-purple-500/20 border border-slate-800 flex items-center justify-center text-purple-400">
               <User className="w-5 h-5" />
             </div>
             <div>
               <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                Register Local Player <span className="text-xs px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-400 border border-purple-500/30 font-semibold">CricHeroes Player</span>
+                Register Local Player <span className="text-xs px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-400 border border-slate-800 font-semibold">CricHeroes Player</span>
               </h2>
               <p className="text-xs text-slate-400">Add players to teams and calculate live Hero Scores</p>
             </div>
@@ -269,7 +269,7 @@ export const CreatePlayerModal: React.FC<CreatePlayerModalProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-500 to-indigo-500 text-white font-bold text-sm shadow-lg shadow-purple-500/20 hover:brightness-110 active:scale-95 transition disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-500 to-indigo-500 text-white font-bold text-sm shadow-sm hover:brightness-110 active:scale-95 transition disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {loading ? (
                 <span>Registering Player...</span>

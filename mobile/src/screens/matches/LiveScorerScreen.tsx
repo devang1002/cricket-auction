@@ -927,8 +927,8 @@ export const LiveScorerScreen: React.FC = () => {
       {/* Status banner toast */}
       {statusMessage && (
         <View style={styles.statusToast}>
-          <AppIcon name="check-circle" size={14} color="#059669" />
-          <AppText variant="caption" weight="700" color="#065F46">
+          <AppIcon name="check-circle" size={14} color="#1D4ED8" />
+          <AppText variant="caption" weight="700" color="#172554">
             {statusMessage}
           </AppText>
         </View>
@@ -1008,7 +1008,7 @@ export const LiveScorerScreen: React.FC = () => {
           {/* Target / Run summary if present */}
           {liveState?.target ? (
             <View style={styles.targetBanner}>
-              <AppText variant="caption" weight="700" color="#065F46">
+              <AppText variant="caption" weight="700" color="#172554">
                 Target: {liveState.target} • Need {liveState.runsNeeded ?? Math.max(0, liveState.target - currentRuns)} runs in {liveState.ballsRemaining ?? 60} balls
               </AppText>
             </View>
@@ -1148,8 +1148,8 @@ export const LiveScorerScreen: React.FC = () => {
                   ballBg = '#FAF5FF';
                   ballColor = '#7C3AED';
                 } else if (isFour) {
-                  ballBg = '#ECFDF5';
-                  ballColor = '#059669';
+                  ballBg = '#EFF6FF';
+                  ballColor = '#1D4ED8';
                 } else if (b.extraType) {
                   ballBg = '#FEF3C7';
                   ballColor = '#D97706';
@@ -1224,8 +1224,8 @@ export const LiveScorerScreen: React.FC = () => {
               style={[styles.scoreButton, styles.fourButton]}
               activeOpacity={0.75}
             >
-              <AppText variant="h2" weight="900" color="#059669">4</AppText>
-              <AppText variant="badge" color="#059669">FOUR</AppText>
+              <AppText variant="h2" weight="900" color="#1D4ED8">4</AppText>
+              <AppText variant="badge" color="#1D4ED8">FOUR</AppText>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -1977,8 +1977,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: '#ECFDF5',
-    borderColor: '#A7F3D0',
+    backgroundColor: '#EFF6FF',
+    borderColor: '#BFDBFE',
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -2090,8 +2090,8 @@ const styles = StyleSheet.create({
   },
   targetBanner: {
     marginTop: spacing.xs,
-    backgroundColor: '#ECFDF5',
-    borderColor: '#A7F3D0',
+    backgroundColor: '#EFF6FF',
+    borderColor: '#BFDBFE',
     borderWidth: 1,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -2244,8 +2244,8 @@ const styles = StyleSheet.create({
     borderColor: '#BFDBFE',
   },
   fourButton: {
-    backgroundColor: '#ECFDF5',
-    borderColor: '#A7F3D0',
+    backgroundColor: '#EFF6FF',
+    borderColor: '#BFDBFE',
   },
   sixButton: {
     backgroundColor: '#FAF5FF',

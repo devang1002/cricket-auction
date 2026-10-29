@@ -80,7 +80,7 @@ export const PlayersPage: React.FC = () => {
         <div>
           <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight flex items-center gap-3">
             <Trophy className="w-8 h-8 text-amber-400 shrink-0" />
-            <span>Cricket <span className="emerald-gradient-text">Heroes Directory</span></span>
+            <span>Cricket <span className="blue-gradient-text">Heroes Directory</span></span>
           </h1>
           <p className="text-sm text-slate-400 mt-1">
             Explore {totalRecords} legendary cricket icons with real-time stats & rankings
@@ -92,19 +92,19 @@ export const PlayersPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowCreatePlayer(true)}
-            className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs rounded-xl shadow-lg shadow-emerald-500/25 active:scale-95 transition-all cursor-pointer"
+            className="flex items-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-black text-xs rounded-xl shadow-sm active:scale-95 transition-all cursor-pointer"
           >
             <UserPlus className="w-4 h-4 stroke-[2.5]" />
             <span>Add New Player</span>
           </button>
 
           <div className="flex items-center gap-2">
-            <ArrowUpDown className="w-4 h-4 text-emerald-400" />
+            <ArrowUpDown className="w-4 h-4 text-blue-400" />
             <span className="text-xs text-slate-400 font-semibold">Sort By:</span>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="bg-slate-900 border border-slate-700 text-white text-xs font-bold rounded-xl px-3 py-2.5 focus:outline-none focus:border-emerald-500 cursor-pointer shadow-md"
+              className="bg-slate-900 border border-slate-700 text-white text-xs font-bold rounded-xl px-3 py-2.5 focus:outline-none focus:border-blue-600 cursor-pointer shadow-md"
             >
               <option value="heroscore" className="bg-slate-950 text-white">Hero Score (Highest)</option>
               <option value="runs" className="bg-slate-950 text-white">Career Runs (Most)</option>
@@ -117,15 +117,15 @@ export const PlayersPage: React.FC = () => {
 
       {/* Success Notification */}
       {toastMessage && (
-        <div className="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs flex items-center justify-between gap-2 shadow-lg animate-in fade-in slide-in-from-top-2">
+        <div className="p-3.5 rounded-xl bg-blue-600/15 border border-blue-600/30 text-blue-300 text-xs flex items-center justify-between gap-2 shadow-lg animate-in fade-in slide-in-from-top-2">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-blue-400 shrink-0" />
             <span className="font-semibold">{toastMessage}</span>
           </div>
           <button
             type="button"
             onClick={() => setToastMessage(null)}
-            className="text-emerald-400 hover:text-white font-bold text-xs cursor-pointer"
+            className="text-blue-400 hover:text-white font-bold text-xs cursor-pointer"
           >
             Dismiss
           </button>
@@ -143,7 +143,7 @@ export const PlayersPage: React.FC = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search hero name..."
-              className="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none"
+              className="w-full bg-slate-950 border border-slate-800 focus:border-blue-600 rounded-xl pl-9 pr-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none"
             />
           </form>
 
@@ -154,7 +154,7 @@ export const PlayersPage: React.FC = () => {
               setRole(e.target.value);
               setPage(1);
             }}
-            className="bg-slate-950 border border-slate-800 text-slate-200 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500 cursor-pointer"
+            className="bg-slate-950 border border-slate-800 text-slate-200 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:border-blue-600 cursor-pointer"
           >
             {roles.map((r) => (
               <option key={r.value} value={r.value} className="bg-slate-950 text-white">{r.label}</option>
@@ -168,7 +168,7 @@ export const PlayersPage: React.FC = () => {
               setCountryId(e.target.value ? Number(e.target.value) : undefined);
               setPage(1);
             }}
-            className="bg-slate-950 border border-slate-800 text-slate-200 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500 cursor-pointer"
+            className="bg-slate-950 border border-slate-800 text-slate-200 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:border-blue-600 cursor-pointer"
           >
             <option value="" className="bg-slate-950 text-white">All Countries</option>
             {countries.map((c) => (
@@ -184,7 +184,7 @@ export const PlayersPage: React.FC = () => {
               setIsRetired(val === '' ? undefined : val === 'retired');
               setPage(1);
             }}
-            className="bg-slate-950 border border-slate-800 text-slate-200 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:border-emerald-500 cursor-pointer"
+            className="bg-slate-950 border border-slate-800 text-slate-200 text-xs font-semibold rounded-xl px-3 py-2 focus:outline-none focus:border-blue-600 cursor-pointer"
           >
             <option value="" className="bg-slate-950 text-white">All Players (Active & Retired)</option>
             <option value="active" className="bg-slate-950 text-white">Active Players Only</option>
@@ -196,7 +196,7 @@ export const PlayersPage: React.FC = () => {
       {/* Players Grid */}
       {loading ? (
         <div className="py-24 text-center space-y-4">
-          <div className="w-10 h-10 border-4 border-emerald-500/20 border-t-emerald-500 rounded-full animate-spin mx-auto" />
+          <div className="w-10 h-10 border-4 border-slate-800 border-t-blue-600 rounded-full animate-spin mx-auto" />
           <p className="text-xs text-slate-400 font-mono">Loading players from database...</p>
         </div>
       ) : players.length === 0 ? (
@@ -208,7 +208,7 @@ export const PlayersPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowCreatePlayer(true)}
-              className="mt-2 inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-bold text-xs rounded-xl shadow-md hover:from-emerald-400 hover:to-teal-400 transition cursor-pointer"
+              className="mt-2 inline-flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-blue-600 text-slate-950 font-bold text-xs rounded-xl shadow-md hover:from-blue-400 hover:to-blue-400 transition cursor-pointer"
             >
               <Plus className="w-4 h-4 stroke-[3]" />
               <span>Add New Player</span>

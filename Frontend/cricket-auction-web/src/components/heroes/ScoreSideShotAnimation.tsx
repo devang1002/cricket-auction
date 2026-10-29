@@ -40,17 +40,6 @@ export const ScoreSideShotAnimation: React.FC<ScoreSideShotAnimationProps> = ({
       onClick={onClose}
       className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none animate-in fade-in zoom-in-95 duration-200"
     >
-      {/* Ambient Radial Backlight Glow Behind Text and Ball */}
-      <div
-        className={`absolute w-full max-w-lg h-56 rounded-full blur-3xl pointer-events-none opacity-60 animate-pulse ${
-          isWicket
-            ? 'bg-rose-600/45'
-            : isSix
-            ? 'bg-cyan-500/35'
-            : 'bg-emerald-500/35'
-        }`}
-      />
-
       {/* Main Container positioned across the score card */}
       <div className="relative w-full max-w-2xl h-52 sm:h-64 flex flex-col items-center justify-center overflow-visible select-none">
         
@@ -64,17 +53,17 @@ export const ScoreSideShotAnimation: React.FC<ScoreSideShotAnimationProps> = ({
           <defs>
             {/* Cyan gradient for SIX trajectory arc */}
             <linearGradient id="sixArcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#06b6d4" stopOpacity="0" />
-              <stop offset="35%" stopColor="#22d3ee" stopOpacity="0.75" />
-              <stop offset="85%" stopColor="#67e8f9" stopOpacity="1" />
+              <stop offset="0%" stopColor="#2563eb" stopOpacity="0" />
+              <stop offset="35%" stopColor="#3b82f6" stopOpacity="0.75" />
+              <stop offset="85%" stopColor="#60a5fa" stopOpacity="1" />
               <stop offset="100%" stopColor="#ffffff" stopOpacity="1" />
             </linearGradient>
 
-            {/* Emerald gradient for FOUR trajectory */}
+            {/* Sky blue gradient for FOUR trajectory */}
             <linearGradient id="fourArcGrad" x1="0%" y1="50%" x2="100%" y2="50%">
-              <stop offset="0%" stopColor="#10b981" stopOpacity="0" />
-              <stop offset="35%" stopColor="#34d399" stopOpacity="0.75" />
-              <stop offset="85%" stopColor="#a7f3d0" stopOpacity="1" />
+              <stop offset="0%" stopColor="#2563eb" stopOpacity="0" />
+              <stop offset="35%" stopColor="#2563eb" stopOpacity="0.75" />
+              <stop offset="85%" stopColor="#bfdbfe" stopOpacity="1" />
               <stop offset="100%" stopColor="#ffffff" stopOpacity="1" />
             </linearGradient>
 
@@ -227,18 +216,18 @@ export const ScoreSideShotAnimation: React.FC<ScoreSideShotAnimationProps> = ({
           {/* Flying Spinning Cricket Ball with Seam & Halo */}
           {isSix ? (
             <g transform="translate(365, 52)" filter="url(#ballGlowFilter)">
-              <circle cx="0" cy="0" r="18" fill="#38bdf8" opacity="0.4" className="animate-ping" />
-              <circle cx="0" cy="0" r="15" fill="#06b6d4" opacity="0.5" />
-              <circle cx="0" cy="0" r="12" fill="#ffffff" stroke="#38bdf8" strokeWidth="2.2" />
-              <path d="M -8 -6 Q 0 0 8 6" stroke="#0284c7" strokeWidth="1.6" strokeLinecap="round" />
-              <path d="M -7 -8 Q 0 0 7 8" stroke="#38bdf8" strokeWidth="1.2" strokeLinecap="round" />
+              <circle cx="0" cy="0" r="18" fill="#2563eb" opacity="0.4" className="animate-ping" />
+              <circle cx="0" cy="0" r="15" fill="#2563eb" opacity="0.5" />
+              <circle cx="0" cy="0" r="12" fill="#ffffff" stroke="#2563eb" strokeWidth="2.2" />
+              <path d="M -8 -6 Q 0 0 8 6" stroke="#2563eb" strokeWidth="1.6" strokeLinecap="round" />
+              <path d="M -7 -8 Q 0 0 7 8" stroke="#2563eb" strokeWidth="1.2" strokeLinecap="round" />
             </g>
           ) : isFour ? (
             <g transform="translate(380, 98)" filter="url(#ballGlowFilter)">
-              <circle cx="0" cy="0" r="18" fill="#34d399" opacity="0.4" className="animate-ping" />
-              <circle cx="0" cy="0" r="15" fill="#10b981" opacity="0.5" />
-              <circle cx="0" cy="0" r="12" fill="#ffffff" stroke="#10b981" strokeWidth="2.2" />
-              <path d="M -8 -6 Q 0 0 8 6" stroke="#047857" strokeWidth="1.6" strokeLinecap="round" />
+              <circle cx="0" cy="0" r="18" fill="#2563eb" opacity="0.4" className="animate-ping" />
+              <circle cx="0" cy="0" r="15" fill="#2563eb" opacity="0.5" />
+              <circle cx="0" cy="0" r="12" fill="#ffffff" stroke="#2563eb" strokeWidth="2.2" />
+              <path d="M -8 -6 Q 0 0 8 6" stroke="#1e40af" strokeWidth="1.6" strokeLinecap="round" />
             </g>
           ) : (
             <g transform="translate(352, 74)" filter="url(#ballGlowFilter)">
@@ -255,53 +244,53 @@ export const ScoreSideShotAnimation: React.FC<ScoreSideShotAnimationProps> = ({
         <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
           {/* Top Sparks */}
           <span className={`absolute -top-3 left-[46%] w-1.5 h-4 rounded-full transform -rotate-25 animate-pulse ${
-            isWicket ? 'bg-rose-400 shadow-[0_0_10px_#fb7185]' : 'bg-amber-400 shadow-[0_0_10px_#facc15]'
+            isWicket ? 'bg-rose-400 ' : 'bg-amber-400 '
           }`} />
           <span className={`absolute -top-1 left-[54%] w-1 h-3.5 rounded-full transform rotate-35 ${
-            isWicket ? 'bg-amber-300 shadow-[0_0_8px_#fde047]' : 'bg-yellow-300 shadow-[0_0_8px_#fde047]'
+            isWicket ? 'bg-amber-300 ' : 'bg-yellow-300 '
           }`} />
           <span className={`absolute top-2 left-[38%] w-1.5 h-3 rounded-full transform -rotate-45 ${
-            isWicket ? 'bg-red-400 shadow-[0_0_8px_#f87171]' : 'bg-cyan-300 shadow-[0_0_8px_#67e8f9]'
+            isWicket ? 'bg-red-400 ' : 'bg-blue-300 '
           }`} />
           <span className={`absolute top-1 right-[36%] w-2 h-1 rounded-full transform rotate-30 ${
-            isWicket ? 'bg-rose-300 shadow-[0_0_8px_#fda4af]' : 'bg-cyan-400 shadow-[0_0_8px_#38bdf8]'
+            isWicket ? 'bg-rose-300 ' : 'bg-blue-400 '
           }`} />
 
           {/* Left Sparks */}
           <span className={`absolute top-[38%] left-[26%] w-3.5 h-1.5 rounded-full transform -rotate-12 ${
-            isWicket ? 'bg-rose-400 shadow-[0_0_10px_#f43f5e]' : 'bg-cyan-400 shadow-[0_0_10px_#38bdf8]'
+            isWicket ? 'bg-rose-400 ' : 'bg-blue-400 '
           }`} />
           <span className={`absolute top-[48%] left-[28%] w-1.5 h-3.5 rounded-full transform rotate-45 ${
-            isWicket ? 'bg-amber-400 shadow-[0_0_8px_#fbbf24]' : 'bg-amber-400 shadow-[0_0_8px_#facc15]'
+            isWicket ? 'bg-amber-400 ' : 'bg-amber-400 '
           }`} />
-          <span className="absolute top-[28%] left-[32%] w-2 h-2 bg-white rounded-full shadow-[0_0_12px_#ffffff] animate-ping" />
+          <span className="absolute top-[28%] left-[32%] w-2 h-2 bg-white rounded-full  animate-ping" />
 
           {/* Right Sparks */}
           <span className={`absolute top-[35%] right-[25%] w-3.5 h-1.5 rounded-full transform rotate-20 ${
-            isWicket ? 'bg-rose-400 shadow-[0_0_10px_#f43f5e]' : 'bg-cyan-300 shadow-[0_0_10px_#67e8f9]'
+            isWicket ? 'bg-rose-400 ' : 'bg-blue-300 '
           }`} />
           <span className={`absolute top-[48%] right-[27%] w-1.5 h-3.5 rounded-full transform -rotate-30 ${
-            isWicket ? 'bg-amber-300 shadow-[0_0_8px_#fcd34d]' : 'bg-amber-300 shadow-[0_0_8px_#fde047]'
+            isWicket ? 'bg-amber-300 ' : 'bg-amber-300 '
           }`} />
           <span className={`absolute top-[28%] right-[32%] w-2 h-2 rounded-full ${
-            isWicket ? 'bg-rose-200 shadow-[0_0_10px_#fecdd3]' : 'bg-cyan-200 shadow-[0_0_10px_#a5f3fc]'
+            isWicket ? 'bg-rose-200 ' : 'bg-blue-200 '
           }`} />
 
           {/* Bottom Sparks */}
           <span className={`absolute -bottom-2 left-[44%] w-1.5 h-3.5 rounded-full transform rotate-30 ${
-            isWicket ? 'bg-rose-400 shadow-[0_0_8px_#fb7185]' : 'bg-amber-400 shadow-[0_0_8px_#facc15]'
+            isWicket ? 'bg-rose-400 ' : 'bg-amber-400 '
           }`} />
           <span className={`absolute -bottom-1 right-[44%] w-2.5 h-1 rounded-full transform -rotate-25 ${
-            isWicket ? 'bg-amber-400 shadow-[0_0_8px_#f59e0b]' : 'bg-cyan-400 shadow-[0_0_8px_#38bdf8]'
+            isWicket ? 'bg-amber-400 ' : 'bg-blue-400 '
           }`} />
           <span className={`absolute bottom-2 left-[50%] w-1.5 h-4 rounded-full transform rotate-12 ${
-            isWicket ? 'bg-yellow-200 shadow-[0_0_8px_#fef08a]' : 'bg-yellow-200 shadow-[0_0_8px_#fef08a]'
+            isWicket ? 'bg-yellow-200 ' : 'bg-yellow-200 '
           }`} />
           <span className={`absolute bottom-3 left-[36%] w-2 h-1 rounded-full transform -rotate-35 ${
-            isWicket ? 'bg-rose-400 shadow-[0_0_6px_#f43f5e]' : 'bg-cyan-300 shadow-[0_0_6px_#67e8f9]'
+            isWicket ? 'bg-rose-400 ' : 'bg-blue-300 '
           }`} />
           <span className={`absolute bottom-4 right-[36%] w-1.5 h-2.5 rounded-full transform rotate-40 ${
-            isWicket ? 'bg-amber-400 shadow-[0_0_6px_#f59e0b]' : 'bg-amber-400 shadow-[0_0_6px_#facc15]'
+            isWicket ? 'bg-amber-400 ' : 'bg-amber-400 '
           }`} />
         </div>
 
@@ -310,38 +299,33 @@ export const ScoreSideShotAnimation: React.FC<ScoreSideShotAnimationProps> = ({
           <h1
             className={`font-black tracking-tighter italic leading-none select-none text-5xl sm:text-7xl md:text-8xl font-display ${
               isWicket
-                ? 'text-transparent bg-clip-text bg-gradient-to-b from-white via-rose-100 to-rose-500 drop-shadow-[0_0_35px_rgba(244,63,94,0.95)]'
+                ? 'text-white '
                 : isSix
-                ? 'text-transparent bg-clip-text bg-gradient-to-b from-white via-cyan-100 to-sky-400 drop-shadow-[0_0_35px_rgba(6,182,212,0.95)]'
-                : 'text-transparent bg-clip-text bg-gradient-to-b from-white via-emerald-100 to-teal-400 drop-shadow-[0_0_35px_rgba(16,185,129,0.95)]'
+                ? 'text-white '
+                : 'text-white '
             }`}
             style={{
-              textShadow: isWicket
-                ? '0 2px 0 #e11d48, 0 4px 0 #be123c, 0 6px 0 #9f1239, 0 8px 18px rgba(0,0,0,0.9), 0 0 35px rgba(244,63,94,0.95)'
-                : isSix
-                ? '0 2px 0 #0891b2, 0 4px 0 #0e7490, 0 6px 0 #155e75, 0 8px 18px rgba(0,0,0,0.9), 0 0 35px rgba(6,182,212,0.95)'
-                : '0 2px 0 #059669, 0 4px 0 #047857, 0 6px 0 #065f46, 0 8px 18px rgba(0,0,0,0.9), 0 0 35px rgba(16,185,129,0.95)',
-            }}
+              }}
           >
             {isWicket ? 'WICKET!' : isSix ? 'SIX!' : 'FOUR!'}
           </h1>
 
           {/* Contextual Sub-Badge */}
           {isWicket && (event.batsmanName || event.bowlerName) && (
-            <div className="mt-2 px-3 py-1 rounded-full bg-rose-950/85 border border-rose-500/60 text-rose-200 text-[11px] sm:text-xs font-black tracking-wider uppercase backdrop-blur-md shadow-[0_0_15px_rgba(244,63,94,0.4)] flex items-center gap-1.5">
+            <div className="mt-2 px-3 py-1 rounded-full bg-rose-950/85 border border-rose-500/60 text-rose-200 text-[11px] sm:text-xs font-black tracking-wider uppercase backdrop-blur-md  flex items-center gap-1.5">
               <span>{event.batsmanName ? `${event.batsmanName} OUT` : 'BIG BREAKTHROUGH'}</span>
               {event.bowlerName && <span className="text-rose-400">• b. {event.bowlerName}</span>}
             </div>
           )}
 
           {isSix && event.distanceMeters && (
-            <div className="mt-2 px-3 py-1 rounded-full bg-cyan-950/85 border border-cyan-500/60 text-cyan-200 text-[11px] sm:text-xs font-black tracking-wider uppercase backdrop-blur-md shadow-[0_0_15px_rgba(6,182,212,0.4)]">
+            <div className="mt-2 px-3 py-1 rounded-full bg-blue-950/85 border border-blue-600/60 text-blue-200 text-[11px] sm:text-xs font-black tracking-wider uppercase backdrop-blur-md ">
               {event.distanceMeters}M MAXIMUM
             </div>
           )}
 
           {isFour && event.batsmanName && (
-            <div className="mt-2 px-3 py-1 rounded-full bg-emerald-950/85 border border-emerald-500/60 text-emerald-200 text-[11px] sm:text-xs font-black tracking-wider uppercase backdrop-blur-md shadow-[0_0_15px_rgba(16,185,129,0.4)]">
+            <div className="mt-2 px-3 py-1 rounded-full bg-blue-950/85 border border-blue-600/60 text-blue-200 text-[11px] sm:text-xs font-black tracking-wider uppercase backdrop-blur-md ">
               CRACKING BOUNDARY • {event.batsmanName}
             </div>
           )}

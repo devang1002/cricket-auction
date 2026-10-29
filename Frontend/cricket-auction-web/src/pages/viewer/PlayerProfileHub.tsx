@@ -286,14 +286,14 @@ export const PlayerProfileHub: React.FC = () => {
           <button
             type="button"
             onClick={handleOpenEdit}
-            className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-xs flex items-center space-x-1.5 shadow-md shadow-amber-500/20 transition cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-xs flex items-center space-x-1.5 shadow-md shadow-sm transition cursor-pointer"
           >
             <Edit className="w-3.5 h-3.5" />
             <span>Edit Profile & Photo</span>
           </button>
           <Link
             to="/league-register"
-            className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-black font-extrabold text-xs flex items-center space-x-1.5 shadow-md shadow-emerald-500/20 transition"
+            className="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-blue-600 hover:from-blue-400 hover:to-blue-400 text-black font-extrabold text-xs flex items-center space-x-1.5 shadow-md shadow-sm transition"
           >
             <PlusCircle className="w-4 h-4" />
             <span>+ Nominate for League</span>
@@ -311,7 +311,7 @@ export const PlayerProfileHub: React.FC = () => {
       {/* Main Player Profile Banner */}
       <div className="glass-panel rounded-3xl p-6 sm:p-8 border border-slate-800 bg-slate-900/80 shadow-2xl relative overflow-hidden">
         {/* Ambient background glow */}
-        <div className="absolute top-0 right-0 w-96 h-96 bg-amber-500/5 rounded-full blur-3xl pointer-events-none" />
+        
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
           <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 text-center sm:text-left">
@@ -324,7 +324,7 @@ export const PlayerProfileHub: React.FC = () => {
               <img
                 src={player?.profileImage || user?.avatarUrl || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=200&auto=format&fit=crop&q=80'}
                 alt={player?.displayName || user?.fullName || 'Player'}
-                className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl object-cover border-2 border-amber-500/40 shadow-2xl shadow-amber-500/10 group-hover:brightness-75 transition"
+                className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl object-cover border border-slate-800 shadow-2xl shadow-sm group-hover:brightness-75 transition"
                 onError={(e) => {
                   (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=200&auto=format&fit=crop&q=80';
                 }}
@@ -333,7 +333,7 @@ export const PlayerProfileHub: React.FC = () => {
                 <Camera className="w-5 h-5 mb-0.5" />
                 <span>Change Photo</span>
               </div>
-              <div className="absolute -bottom-2 -right-2 px-2 py-0.5 rounded-full bg-emerald-500 text-black text-[10px] font-black uppercase font-mono shadow-md">
+              <div className="absolute -bottom-2 -right-2 px-2 py-0.5 rounded-full bg-blue-600 text-black text-[10px] font-black uppercase font-mono shadow-md">
                 Active
               </div>
             </div>
@@ -341,14 +341,14 @@ export const PlayerProfileHub: React.FC = () => {
             {/* Identity Info */}
             <div className="space-y-2">
               <div className="flex items-center justify-center sm:justify-start space-x-2 flex-wrap gap-1">
-                <span className="px-2.5 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400 font-bold text-xs uppercase tracking-wider font-mono">
+                <span className="px-2.5 py-0.5 rounded-lg bg-amber-500/15 border border-slate-800 text-amber-400 font-bold text-xs uppercase tracking-wider font-mono">
                   {player?.playerType ? formatPlayerType(player.playerType) : 'Cricketer'}
                 </span>
                 <span className="px-2.5 py-0.5 rounded-lg bg-slate-800 text-slate-300 font-mono text-xs">
                   {player?.country || 'India'} {player?.isOverseas ? '✈️ (Overseas)' : '🇮🇳 (Domestic)'}
                 </span>
                 {player?.isWicketKeeper && (
-                  <span className="px-2 py-0.5 rounded-lg bg-cyan-500/20 text-cyan-300 font-mono text-xs">
+                  <span className="px-2 py-0.5 rounded-lg bg-blue-600/15 text-blue-300 font-mono text-xs">
                     🧤 Wicket-Keeper
                   </span>
                 )}
@@ -391,7 +391,7 @@ export const PlayerProfileHub: React.FC = () => {
             {primarySignedInfo && (
               <div className="flex items-center justify-between pb-2 border-b border-slate-800">
                 <span className="text-slate-400">Sold Price:</span>
-                <span className="font-extrabold text-emerald-400 text-sm">
+                <span className="font-extrabold text-blue-400 text-sm">
                   {formatCurrency(primarySignedInfo.boughtPrice)}
                 </span>
               </div>
@@ -411,7 +411,7 @@ export const PlayerProfileHub: React.FC = () => {
             onClick={() => setActiveTab('my-team')}
             className={`px-4 py-2 rounded-xl transition flex items-center space-x-2 ${
               activeTab === 'my-team'
-                ? 'bg-amber-500 text-black shadow-lg shadow-amber-500/20'
+                ? 'bg-amber-500 text-black shadow-sm'
                 : 'text-slate-400 hover:text-white hover:bg-slate-800'
             }`}
           >
@@ -424,7 +424,7 @@ export const PlayerProfileHub: React.FC = () => {
             onClick={() => setActiveTab('nominations')}
             className={`px-4 py-2 rounded-xl transition flex items-center space-x-2 ${
               activeTab === 'nominations'
-                ? 'bg-amber-500 text-black shadow-lg shadow-amber-500/20'
+                ? 'bg-amber-500 text-black shadow-sm'
                 : 'text-slate-400 hover:text-white hover:bg-slate-800'
             }`}
           >
@@ -437,7 +437,7 @@ export const PlayerProfileHub: React.FC = () => {
             onClick={() => setActiveTab('career')}
             className={`px-4 py-2 rounded-xl transition flex items-center space-x-2 ${
               activeTab === 'career'
-                ? 'bg-amber-500 text-black shadow-lg shadow-amber-500/20'
+                ? 'bg-amber-500 text-black shadow-sm'
                 : 'text-slate-400 hover:text-white hover:bg-slate-800'
             }`}
           >
@@ -463,7 +463,7 @@ export const PlayerProfileHub: React.FC = () => {
                   </div>
                   <div>
                     <div className="flex items-center space-x-2">
-                      <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold text-[10px] uppercase font-mono">
+                      <span className="px-2 py-0.5 rounded bg-blue-600/15 text-blue-400 font-bold text-[10px] uppercase font-mono">
                         ✓ OFFICIALLY SIGNED
                       </span>
                     </div>
@@ -479,7 +479,7 @@ export const PlayerProfileHub: React.FC = () => {
                 <div className="flex items-center space-x-4 text-xs font-mono bg-slate-950 px-4 py-3 rounded-2xl border border-slate-800">
                   <div>
                     <div className="text-[10px] text-slate-500 uppercase">Your Bought Price</div>
-                    <div className="text-base font-black text-emerald-400">{formatCurrency(primarySignedInfo.boughtPrice)}</div>
+                    <div className="text-base font-black text-blue-400">{formatCurrency(primarySignedInfo.boughtPrice)}</div>
                   </div>
                   <div className="w-px h-8 bg-slate-800" />
                   <div>
@@ -517,7 +517,7 @@ export const PlayerProfileHub: React.FC = () => {
                         key={teammate.id}
                         className={`p-3.5 rounded-2xl border transition flex items-center justify-between ${
                           isMe
-                            ? 'bg-amber-500/10 border-amber-500/50 shadow-lg shadow-amber-500/10 ring-1 ring-amber-500/30'
+                            ? 'bg-amber-500/10 border-amber-500/50 shadow-sm '
                             : 'bg-slate-950 border-slate-800/80 hover:border-slate-700'
                         }`}
                       >
@@ -555,7 +555,7 @@ export const PlayerProfileHub: React.FC = () => {
             </div>
           ) : (
             <div className="glass-panel rounded-3xl p-12 text-center border border-slate-800 bg-slate-900/60 max-w-xl mx-auto space-y-4">
-              <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 mx-auto">
+              <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-slate-800 flex items-center justify-center text-amber-400 mx-auto">
                 <Gavel className="w-8 h-8" />
               </div>
               <h3 className="text-xl font-bold text-white font-display">Awaiting Auction Bidding</h3>
@@ -619,12 +619,12 @@ export const PlayerProfileHub: React.FC = () => {
 
                       {/* Approval Badge */}
                       {isApproved ? (
-                        <span className="px-2.5 py-1 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 text-xs font-bold font-mono flex items-center space-x-1">
+                        <span className="px-2.5 py-1 rounded-xl bg-blue-600/15 text-blue-400 border border-blue-600/30 text-xs font-bold font-mono flex items-center space-x-1">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>APPROVED</span>
                         </span>
                       ) : isPending ? (
-                        <span className="px-2.5 py-1 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/40 text-xs font-bold font-mono flex items-center space-x-1">
+                        <span className="px-2.5 py-1 rounded-xl bg-amber-500/20 text-amber-400 border border-slate-800 text-xs font-bold font-mono flex items-center space-x-1">
                           <Clock className="w-3.5 h-3.5" />
                           <span>PENDING REVIEW</span>
                         </span>
@@ -650,7 +650,7 @@ export const PlayerProfileHub: React.FC = () => {
                       </div>
                       <div>
                         <span className="text-slate-500">Auction Outcome:</span>
-                        <div className={`font-bold ${isSold ? 'text-emerald-400' : 'text-slate-400'}`}>
+                        <div className={`font-bold ${isSold ? 'text-blue-400' : 'text-slate-400'}`}>
                           {isSold ? '✓ SOLD' : 'In Pool'}
                         </div>
                       </div>
@@ -697,13 +697,13 @@ export const PlayerProfileHub: React.FC = () => {
             </div>
             <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-center">
               <div className="text-[10px] text-slate-500 uppercase font-mono">Total Wickets</div>
-              <div className="text-2xl font-black text-cyan-400 font-mono mt-1">
+              <div className="text-2xl font-black text-blue-400 font-mono mt-1">
                 {player?.careerStats?.wickets || 0}
               </div>
             </div>
             <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-center">
               <div className="text-[10px] text-slate-500 uppercase font-mono">Strike Rate</div>
-              <div className="text-2xl font-black text-emerald-400 font-mono mt-1">
+              <div className="text-2xl font-black text-blue-400 font-mono mt-1">
                 {player?.careerStats?.strikeRate || '0.00'}
               </div>
             </div>
@@ -937,7 +937,7 @@ export const PlayerProfileHub: React.FC = () => {
             {saveFeedback && (
               <div className={`p-3 rounded-xl text-xs font-semibold flex items-center space-x-2 ${
                 saveFeedback.type === 'success' 
-                  ? 'bg-emerald-950/40 border border-emerald-500/40 text-emerald-300' 
+                  ? 'bg-blue-950/40 border border-blue-600/30 text-blue-300' 
                   : 'bg-rose-950/40 border border-rose-500/40 text-rose-300'
               }`}>
                 {saveFeedback.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertCircle className="w-4 h-4 shrink-0" />}
@@ -957,7 +957,7 @@ export const PlayerProfileHub: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSaving}
-                className="px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black shadow-md shadow-amber-500/20 transition cursor-pointer flex items-center space-x-1.5 disabled:opacity-50"
+                className="px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black shadow-md shadow-sm transition cursor-pointer flex items-center space-x-1.5 disabled:opacity-50"
               >
                 <Save className="w-4 h-4" />
                 <span>{isSaving ? 'Saving Profile...' : 'Save Profile Changes'}</span>
