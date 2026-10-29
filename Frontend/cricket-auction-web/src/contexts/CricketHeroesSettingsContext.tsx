@@ -56,8 +56,8 @@ const DEFAULT_SETTINGS_MAP: Record<string, string> = {
   HeroScoreAutoRecalc: 'True',
   AllowPublicRegistration: 'True',
   HeroScoreVersion: '2.0',
-  PrimaryColor: '#10b981',
-  SecondaryColor: '#064e3b',
+  PrimaryColor: '#2563eb',
+  SecondaryColor: '#1e40af',
   DefaultPageSize: '20',
   ThemeMode: 'dark',
   DefaultMatchOvers: '20',
@@ -211,8 +211,8 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const allowPublicRegistration = settingsMap.AllowPublicRegistration?.toLowerCase() === 'true';
   const heroScoreAutoRecalc = settingsMap.HeroScoreAutoRecalc?.toLowerCase() !== 'false';
   const heroScoreVersion = settingsMap.HeroScoreVersion || '2.0';
-  const primaryColor = settingsMap.PrimaryColor || '#10b981';
-  const secondaryColor = settingsMap.SecondaryColor || '#064e3b';
+  const primaryColor = settingsMap.PrimaryColor || '#2563eb';
+  const secondaryColor = settingsMap.SecondaryColor || '#1e40af';
   const defaultPageSize = parseInt(settingsMap.DefaultPageSize || '20', 10) || 20;
 
   const defaultMatchOvers = parseInt(settingsMap.DefaultMatchOvers || '20', 10) || 20;
@@ -292,8 +292,8 @@ export const useSettings = (): SettingsContextType => {
       allowPublicRegistration: true,
       heroScoreAutoRecalc: true,
       heroScoreVersion: '2.0',
-      primaryColor: '#10b981',
-      secondaryColor: '#064e3b',
+      primaryColor: '#2563eb',
+      secondaryColor: '#1e40af',
       defaultPageSize: 20,
       defaultMatchOvers: 20,
       maxOversPerBowler: 4,

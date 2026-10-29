@@ -89,6 +89,10 @@ export default function AdminMatches() {
 
   useEffect(() => {
     fetchData();
+    const interval = setInterval(() => {
+      fetchData();
+    }, 15000);
+    return () => clearInterval(interval);
   }, [selectedTournamentFilter]);
 
   const getTournamentTeams = (tourneyId: number) => {
@@ -213,7 +217,7 @@ export default function AdminMatches() {
             <h1 className="text-2xl sm:text-3xl font-black text-white font-display flex items-center gap-2">
               <Calendar className="w-7 h-7 text-amber-400" /> Match Fixture Master
             </h1>
-            <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 sports-badge">
+            <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-amber-500/20 text-amber-300 border border-slate-800 sports-badge">
               CRICHEROES
             </span>
           </div>
@@ -223,7 +227,7 @@ export default function AdminMatches() {
         <div className="flex items-center gap-3">
           <Link
             to="/heroes/admin/scorer"
-            className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 font-bold text-xs flex items-center gap-2 border border-slate-700 shadow-xs transition"
+            className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-400 font-bold text-xs flex items-center gap-2 border border-slate-700 shadow-xs transition"
           >
             <Radio className="w-4 h-4 animate-pulse" /> Live Scorer Console
           </Link>
@@ -231,7 +235,7 @@ export default function AdminMatches() {
           <button
             type="button"
             onClick={handleOpenAdd}
-            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-extrabold text-xs flex items-center gap-2 shadow-lg shadow-amber-500/20 transition cursor-pointer active:scale-95"
+            className="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs flex items-center gap-2 shadow-sm transition cursor-pointer active:scale-95"
           >
             <Plus className="w-4 h-4" /> Schedule Match
           </button>
@@ -242,12 +246,12 @@ export default function AdminMatches() {
         <div
           className={`p-4 rounded-2xl text-xs font-semibold flex items-center justify-between shadow-lg ${
             message.type === 'success'
-              ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-400'
+              ? 'bg-blue-600/10 border border-blue-600/30 text-blue-400'
               : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'
           }`}
         >
           <div className="flex items-center gap-2">
-            {message.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <AlertTriangle className="w-4 h-4 text-rose-400" />}
+            {message.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-blue-400" /> : <AlertTriangle className="w-4 h-4 text-rose-400" />}
             <span>{message.text}</span>
           </div>
           <button type="button" onClick={() => setMessage(null)} className="text-slate-400 hover:text-white p-1">
@@ -342,15 +346,15 @@ export default function AdminMatches() {
                       <div className="font-bold text-white text-sm">
                         {m.team1ShortName || m.team1Name} vs {m.team2ShortName || m.team2Name}
                       </div>
-                      {m.resultSummary && <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">{m.resultSummary}</div>}
+                      {m.resultSummary && <div className="text-[11px] text-blue-600 dark:text-blue-400 font-medium">{m.resultSummary}</div>}
                       {m.createdByUserName ? (
                         <div className="text-[10px] text-slate-400 font-mono mt-0.5 flex items-center gap-1">
                           <span>Creator:</span>
-                          <span className={currentUserId && (m.createdByUserId == currentUserId || Number(m.createdByUserId) === Number(currentUserId)) ? 'text-teal-400 font-bold' : 'text-slate-300'}>
+                          <span className={currentUserId && (m.createdByUserId == currentUserId || Number(m.createdByUserId) === Number(currentUserId)) ? 'text-blue-400 font-bold' : 'text-slate-300'}>
                             {m.createdByUserName}
                           </span>
                           {currentUserId && (m.createdByUserId == currentUserId || Number(m.createdByUserId) === Number(currentUserId)) && (
-                            <span className="text-[9px] px-1.5 py-0.2 rounded bg-teal-500/20 text-teal-300 font-bold">You</span>
+                            <span className="text-[9px] px-1.5 py-0.2 rounded bg-blue-500/20 text-blue-300 font-bold">You</span>
                           )}
                         </div>
                       ) : null}
@@ -377,8 +381,8 @@ export default function AdminMatches() {
                           m.status === 'Live'
                             ? 'bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/40 animate-pulse'
                             : m.status === 'Completed'
-                            ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-500/40'
-                            : 'bg-amber-500/20 text-amber-800 dark:text-amber-400 border border-amber-500/40'
+                            ? 'bg-blue-600/15 text-blue-700 dark:text-blue-400 border border-blue-600/30'
+                            : 'bg-amber-500/20 text-amber-800 dark:text-amber-400 border border-slate-800'
                         }`}
                       >
                         {m.status}
@@ -390,7 +394,7 @@ export default function AdminMatches() {
                         {(currentUserId && (m.createdByUserId == currentUserId || Number(m.createdByUserId) === Number(currentUserId))) || isAdmin || isSuperAdmin ? (
                           <Link
                             to={`/heroes/admin/scorer?matchId=${m.id}`}
-                            className="px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition shadow-xs bg-emerald-500/15 hover:bg-emerald-500 hover:text-slate-950 text-emerald-400 border border-emerald-500/30"
+                            className="px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition shadow-xs bg-blue-600/15 hover:bg-blue-600 hover:text-slate-950 text-blue-400 border border-blue-600/30"
                             title="Open Live Scorer (Authorized Match Creator)"
                           >
                             <Radio className="w-3 h-3 animate-pulse" />
@@ -462,7 +466,7 @@ export default function AdminMatches() {
               <button
                 type="button"
                 onClick={() => handleDelete(deleteConfirmId)}
-                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white shadow-lg shadow-rose-600/20 transition cursor-pointer"
+                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white shadow-sm transition cursor-pointer"
               >
                 Confirm Delete
               </button>
@@ -523,7 +527,7 @@ export default function AdminMatches() {
                 const tourneyTeams = getTournamentTeams(formData.tournamentId);
                 const tourneyObj = tournaments.find((t) => t.id === formData.tournamentId);
                 return (
-                  <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-300 flex items-center justify-between font-mono">
+                  <div className="p-2.5 rounded-xl bg-amber-500/10 border border-slate-800 text-[11px] text-amber-300 flex items-center justify-between font-mono">
                     <span>
                       Registered Teams in <strong>{tourneyObj?.tournamentName || 'Tournament'}</strong>: <strong>{tourneyTeams.length}</strong>
                     </span>
@@ -651,7 +655,7 @@ export default function AdminMatches() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-extrabold text-xs shadow-lg shadow-amber-500/20 transition cursor-pointer active:scale-95"
+                  className="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs shadow-sm transition cursor-pointer active:scale-95"
                 >
                   {saving ? 'Saving...' : editingMatch ? 'Update Match' : 'Schedule Match'}
                 </button>

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import confetti from 'canvas-confetti';
 import { LiveAuctionState, AuctionResult, AuctionStatus, BidHistory } from '../types';
 import { biddingApi } from '../api/biddingApi';
@@ -219,7 +219,7 @@ export const LiveAuctionProvider: React.FC<{ children: React.ReactNode }> = ({ c
           particleCount: 120,
           spread: 80,
           origin: { y: 0.6 },
-          colors: ['#f59e0b', '#10b981', '#38bdf8', '#fbbf24', '#ffffff']
+          colors: ['#f59e0b', '#2563eb', '#2563eb', '#fbbf24', '#ffffff']
         });
       } catch (e) {
         console.warn('Confetti animation error:', e);
@@ -367,10 +367,13 @@ export const LiveAuctionProvider: React.FC<{ children: React.ReactNode }> = ({ c
   }, [timerSeconds, auctionId, state?.currentPlayer?.id, state?.status, isTimerPaused, isTimerDisabled, autoAdvanceOnExpire, state?.currentWinningTeamId]);
 
   // Periodic background state heartbeat fallback (10s)
+  const isSyncingRef = useRef<boolean>(false);
   useEffect(() => {
     if (!auctionId || !state || state.status !== AuctionStatus.Live) return;
 
     const syncInterval = setInterval(async () => {
+      if (document.hidden || isSyncingRef.current) return;
+      isSyncingRef.current = true;
       try {
         const data = await biddingApi.getLiveState(auctionId);
         setState((prev) => {
@@ -387,6 +390,8 @@ export const LiveAuctionProvider: React.FC<{ children: React.ReactNode }> = ({ c
         });
       } catch (e) {
         // Silently catch background poll error
+      } finally {
+        isSyncingRef.current = false;
       }
     }, 10000);
 
@@ -453,33 +458,51 @@ export const LiveAuctionProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   };
 
-  const clearCelebration = () => {
+  const clearCelebration = useCallback(() => {
     setLatestSoldResult(null);
     setLatestUnsoldResult(null);
-  };
+  }, []);
+
+  const contextValue = useMemo(() => ({
+    auctionId,
+    state,
+    isLoading,
+    error,
+    latestSoldResult,
+    latestUnsoldResult,
+    loadAuction,
+    placeBid,
+    clearCelebration,
+    timerSeconds,
+    isTimerPaused,
+    isTimerDisabled,
+    autoAdvanceOnExpire,
+    updateTimerDuration,
+    toggleTimerDisabled,
+    toggleTimerPaused,
+    toggleAutoAdvance
+  }), [
+    auctionId,
+    state,
+    isLoading,
+    error,
+    latestSoldResult,
+    latestUnsoldResult,
+    loadAuction,
+    placeBid,
+    clearCelebration,
+    timerSeconds,
+    isTimerPaused,
+    isTimerDisabled,
+    autoAdvanceOnExpire,
+    updateTimerDuration,
+    toggleTimerDisabled,
+    toggleTimerPaused,
+    toggleAutoAdvance
+  ]);
 
   return (
-    <LiveAuctionContext.Provider
-      value={{
-        auctionId,
-        state,
-        isLoading,
-        error,
-        latestSoldResult,
-        latestUnsoldResult,
-        loadAuction,
-        placeBid,
-        clearCelebration,
-        timerSeconds,
-        isTimerPaused,
-        isTimerDisabled,
-        autoAdvanceOnExpire,
-        updateTimerDuration,
-        toggleTimerDisabled,
-        toggleTimerPaused,
-        toggleAutoAdvance
-      }}
-    >
+    <LiveAuctionContext.Provider value={contextValue}>
       {children}
     </LiveAuctionContext.Provider>
   );

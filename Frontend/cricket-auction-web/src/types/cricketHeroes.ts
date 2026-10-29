@@ -296,6 +296,7 @@ export interface Match {
   playerOfMatchName?: string;
   team1ScoreSummary?: string;
   team2ScoreSummary?: string;
+  currentBattingTeamId?: number;
   liveMatchStatusText?: string;
   createdByUserId?: number | null;
   createdByUserName?: string | null;

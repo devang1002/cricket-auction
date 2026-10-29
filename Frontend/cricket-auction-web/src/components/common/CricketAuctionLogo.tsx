@@ -28,7 +28,7 @@ export const CricketAuctionLogo: React.FC<CricketAuctionLogoProps> = ({
           viewBox="0 0 64 64"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          className="w-full h-full drop-shadow-[0_0_12px_rgba(245,158,11,0.35)]"
+          className="w-full h-full "
         >
           <defs>
             {/* Outer Shield Gold Gradient */}

@@ -40,7 +40,7 @@ export const RankingsPage: React.FC = () => {
             <Award className="w-4 h-4" /> Global Standings
           </div>
           <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
-            Official ICC <span className="emerald-gradient-text">World Player Rankings</span>
+            Official ICC <span className="blue-gradient-text">World Player Rankings</span>
           </h1>
         </div>
 
@@ -54,7 +54,7 @@ export const RankingsPage: React.FC = () => {
                 type="button"
                 onClick={() => setFormat(fmt)}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  format === fmt ? 'bg-emerald-500 text-slate-950 shadow-md' : 'text-slate-400 hover:text-white'
+                  format === fmt ? 'bg-blue-600 text-slate-950 shadow-md' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 {fmt}
@@ -70,7 +70,7 @@ export const RankingsPage: React.FC = () => {
                 type="button"
                 onClick={() => setCategory(cat)}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  category === cat ? 'bg-emerald-500 text-slate-950 shadow-md' : 'text-slate-400 hover:text-white'
+                  category === cat ? 'bg-blue-600 text-slate-950 shadow-md' : 'text-slate-400 hover:text-white'
                 }`}
               >
                 {cat}
@@ -83,7 +83,7 @@ export const RankingsPage: React.FC = () => {
       {/* Rankings Table */}
       {loading ? (
         <div className="py-24 text-center">
-          <div className="w-10 h-10 border-4 border-emerald-500/20 border-t-emerald-500 rounded-full animate-spin mx-auto mb-3" />
+          <div className="w-10 h-10 border-4 border-slate-800 border-t-blue-600 rounded-full animate-spin mx-auto mb-3" />
           <p className="text-xs text-slate-400">Loading ranking standings...</p>
         </div>
       ) : rankings.length === 0 ? (
@@ -127,14 +127,14 @@ export const RankingsPage: React.FC = () => {
                           >
                             {r.rank}
                           </span>
-                          {rankDiff > 0 && <span title={`Up ${rankDiff}`}><TrendingUp className="w-3.5 h-3.5 text-emerald-400" /></span>}
+                          {rankDiff > 0 && <span title={`Up ${rankDiff}`}><TrendingUp className="w-3.5 h-3.5 text-blue-400" /></span>}
                           {rankDiff < 0 && <span title={`Down ${Math.abs(rankDiff)}`}><TrendingDown className="w-3.5 h-3.5 text-red-400" /></span>}
                           {rankDiff === 0 && <Minus className="w-3.5 h-3.5 text-slate-600" />}
                         </div>
                       </td>
 
                       <td className="p-4">
-                        <Link to={`/players/${r.playerId}`} className="flex items-center gap-3 hover:text-emerald-400">
+                        <Link to={`/players/${r.playerId}`} className="flex items-center gap-3 hover:text-blue-400">
                           <img
                             src={r.playerImage || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100'}
                             alt=""
@@ -154,14 +154,14 @@ export const RankingsPage: React.FC = () => {
                         </div>
                       </td>
 
-                      <td className="p-4 text-right font-black text-emerald-400 text-sm">{r.rating}</td>
+                      <td className="p-4 text-right font-black text-blue-400 text-sm">{r.rating}</td>
                       <td className="p-4 text-right text-slate-300">{r.matches}</td>
                       <td className="p-4 text-right font-bold text-white">{category === 'Bowling' ? r.wickets : r.runs.toLocaleString()}</td>
                       <td className="p-4 text-right font-bold text-amber-400">{r.average.toFixed(2)}</td>
                       <td className="p-4 text-center">
                         <Link
                           to={`/players/${r.playerId}`}
-                          className="px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500 hover:text-slate-950 font-bold text-xs"
+                          className="px-3 py-1.5 rounded-lg bg-blue-600/10 text-blue-400 hover:bg-blue-600 hover:text-slate-950 font-bold text-xs"
                         >
                           Profile
                         </Link>

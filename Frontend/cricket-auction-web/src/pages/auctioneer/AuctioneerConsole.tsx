@@ -55,7 +55,7 @@ export const AuctioneerConsole: React.FC = () => {
       >
         <button
           onClick={() => setReauctionModalOpen(true)}
-          className="px-4 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 text-xs font-bold flex items-center space-x-2 transition"
+          className="px-4 py-2 rounded-xl bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 border border-blue-500/40 text-xs font-bold flex items-center space-x-2 transition"
         >
           <RotateCcw className="w-4 h-4" />
           <span>Queue Re-Auction Round</span>
@@ -81,23 +81,23 @@ export const AuctioneerConsole: React.FC = () => {
                 registration={state.currentRegistration}
               />
             ) : (state.status as any) === 8 || (state.status as any) === 'Completed' || state.status === AuctionStatus.Completed ? (
-              <div className="glass-panel rounded-3xl p-10 text-center border border-emerald-500/40 bg-gradient-to-b from-slate-900/90 to-emerald-950/30 h-full flex flex-col items-center justify-center space-y-4 shadow-2xl">
-                <div className="w-20 h-20 rounded-full bg-emerald-500/20 border-2 border-emerald-400 flex items-center justify-center text-emerald-400 shadow-xl shadow-emerald-500/20 animate-bounce">
-                  <Trophy className="w-10 h-10" />
+              <div className="glass-panel rounded-2xl p-10 text-center border border-slate-800 bg-slate-900/60 h-full flex flex-col items-center justify-center space-y-4 shadow-xl">
+                <div className="w-16 h-16 rounded-2xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400 shadow-md">
+                  <Trophy className="w-8 h-8" />
                 </div>
                 <div>
                   <h3 className="text-2xl font-black text-white font-display tracking-tight">AUCTION CONCLUDED</h3>
-                  <p className="text-sm text-emerald-300 font-semibold mt-1">
+                  <p className="text-sm text-blue-400 font-semibold mt-1">
                     All queued players have been auctioned!
                   </p>
-                  <p className="text-xs text-slate-400 max-w-md mt-2">
+                  <p className="text-xs text-slate-400 max-w-md mt-2 leading-relaxed">
                     The official bidding session has concluded. All sold players have been allocated to their franchise squads.
                   </p>
                 </div>
                 <div className="flex items-center gap-3 pt-2">
                   <button
                     onClick={() => navigate('/dashboard')}
-                    className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs uppercase tracking-wider transition shadow-lg shadow-emerald-500/20"
+                    className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs uppercase tracking-wider transition shadow-sm"
                   >
                     View Overview Dashboard
                   </button>
@@ -176,7 +176,7 @@ export const AuctioneerConsole: React.FC = () => {
             <button
               type="button"
               onClick={handleTriggerReauction}
-              className="px-5 py-2 rounded-xl bg-purple-500 hover:bg-purple-400 text-white font-bold uppercase tracking-wider shadow-lg shadow-purple-500/20"
+              className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold uppercase tracking-wider shadow-sm"
             >
               Queue For Re-Auction
             </button>

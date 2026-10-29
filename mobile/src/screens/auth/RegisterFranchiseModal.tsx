@@ -99,7 +99,7 @@ export const RegisterFranchiseModal: React.FC = () => {
   };
 
   const colorPresets = [
-    '#2563EB', '#DC2626', '#F59E0B', '#10B981', '#7C3AED', '#0F172A', '#DB2777', '#0284C7',
+    '#2563EB', '#DC2626', '#F59E0B', '#2563EB', '#7C3AED', '#0F172A', '#DB2777', '#1D4ED8',
   ];
 
   return (

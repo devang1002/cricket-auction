@@ -155,7 +155,7 @@ export const AuctionScheduleScreen: React.FC = () => {
                     <AppButton
                       title="AUCTION COMMAND CENTER ⚡"
                       variant="gold"
-                      gradientColors={['#10B981', '#059669', '#0284C7', '#1D4ED8']}
+                      gradientColors={['#2563EB', '#1D4ED8', '#1D4ED8', '#1D4ED8']}
                       size="md"
                       onPress={() =>
                         navigation.navigate('AuctionCommandCenter', {

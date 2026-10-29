@@ -236,12 +236,12 @@ export default function AdminTeams() {
         <div
           className={`p-4 rounded-xl text-xs font-bold flex items-center justify-between gap-2 shadow-lg ${
             message.type === 'success'
-              ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-400'
+              ? 'bg-blue-600/10 border border-blue-600/30 text-blue-400'
               : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'
           }`}
         >
           <div className="flex items-center gap-2">
-            {message.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <AlertTriangle className="w-4 h-4 text-rose-500" />}
+            {message.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-blue-600" /> : <AlertTriangle className="w-4 h-4 text-rose-500" />}
             {message.text}
           </div>
           <button type="button" onClick={() => setMessage(null)} className="text-slate-400 hover:text-white cursor-pointer">
@@ -333,7 +333,7 @@ export default function AdminTeams() {
                         <span
                           className={`px-2 py-1 rounded-full text-[10px] font-black flex items-center gap-1 font-mono border ${
                             p11Count === 11
-                              ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
+                              ? 'bg-blue-600/15 border-blue-600/30 text-blue-400'
                               : p11Count > 0
                               ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
                               : 'bg-slate-800/60 border-slate-700 text-slate-400'
@@ -438,7 +438,7 @@ export default function AdminTeams() {
               <button
                 type="button"
                 onClick={() => handleDelete(deleteConfirmId)}
-                className="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white shadow-lg shadow-rose-600/20 cursor-pointer"
+                className="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white shadow-sm cursor-pointer"
               >
                 Confirm Delete
               </button>

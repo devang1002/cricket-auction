@@ -38,7 +38,7 @@ export const MainTabNavigator: React.FC = () => {
           shadowOpacity: 0.06,
           shadowRadius: 8,
         },
-        tabBarActiveTintColor: '#10B981',
+        tabBarActiveTintColor: '#2563EB',
         tabBarInactiveTintColor: '#64748B',
       }}
     >

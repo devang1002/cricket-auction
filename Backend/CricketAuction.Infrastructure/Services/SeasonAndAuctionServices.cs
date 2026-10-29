@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using AutoMapper;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using CricketAuction.Application.Common;
 using CricketAuction.Application.DTOs.SeasonAndAuction;
 using CricketAuction.Application.Interfaces.Repositories;
@@ -21,16 +22,24 @@ namespace CricketAuction.Infrastructure.Services
         private readonly IUnitOfWork _unitOfWork;
         private readonly IMapper _mapper;
         private readonly IAuditService _auditService;
+        private readonly Microsoft.Extensions.Caching.Memory.IMemoryCache? _cache;
 
-        public SeasonService(IUnitOfWork unitOfWork, IMapper mapper, IAuditService auditService)
+        public SeasonService(IUnitOfWork unitOfWork, IMapper mapper, IAuditService auditService, Microsoft.Extensions.Caching.Memory.IMemoryCache? cache = null)
         {
             _unitOfWork = unitOfWork;
             _mapper = mapper;
             _auditService = auditService;
+            _cache = cache;
         }
 
         public async Task<ApiResponse<PagedResponse<SeasonDto>>> GetSeasonsAsync(PaginationParams pagination)
         {
+            string cacheKey = $"auction_seasons_{pagination.PageNumber}_{pagination.PageSize}_{pagination.SearchTerm}";
+            if (_cache != null && _cache.TryGetValue(cacheKey, out ApiResponse<PagedResponse<SeasonDto>>? cachedRes) && cachedRes != null)
+            {
+                return cachedRes;
+            }
+
             var paged = string.IsNullOrWhiteSpace(pagination.SearchTerm)
                 ? await _unitOfWork.Seasons.GetPagedAsync(
                     pagination,
@@ -57,7 +66,9 @@ namespace CricketAuction.Infrastructure.Services
                 dto.AuctionsCount = auctionCountMap.TryGetValue(dto.Id, out int ac) ? ac : 0;
             }
 
-            return ApiResponse<PagedResponse<SeasonDto>>.Ok(new PagedResponse<SeasonDto>(dtos, paged.TotalRecords, pagination.PageNumber, pagination.PageSize));
+            var response = ApiResponse<PagedResponse<SeasonDto>>.Ok(new PagedResponse<SeasonDto>(dtos, paged.TotalRecords, pagination.PageNumber, pagination.PageSize));
+            _cache?.Set(cacheKey, response, TimeSpan.FromSeconds(30));
+            return response;
         }
 
         public async Task<ApiResponse<SeasonDto>> GetSeasonByIdAsync(int id)

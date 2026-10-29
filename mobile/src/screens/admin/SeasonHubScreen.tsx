@@ -50,7 +50,7 @@ const ROLE_BADGE_CONFIG: Record<
   { label: string; color: string; bgColor: string }
 > = {
   1: { label: 'BAT', color: '#1D4ED8', bgColor: '#EFF6FF' },
-  2: { label: 'BOWL', color: '#047857', bgColor: '#ECFDF5' },
+  2: { label: 'BOWL', color: '#1E40AF', bgColor: '#EFF6FF' },
   3: { label: 'ALL-ROUNDER', color: '#6D28D9', bgColor: '#F5F3FF' },
   4: { label: 'WK', color: '#B45309', bgColor: '#FEF3C7' },
 };
@@ -482,12 +482,12 @@ export const SeasonHubScreen: React.FC = () => {
           <AppIcon
             name="users"
             size={18}
-            color={activeTab === 'players' ? '#059669' : colors.textSecondary}
+            color={activeTab === 'players' ? '#1D4ED8' : colors.textSecondary}
           />
           <AppText
             variant="subtitle2"
             weight="800"
-            color={activeTab === 'players' ? '#059669' : colors.textSecondary}
+            color={activeTab === 'players' ? '#1D4ED8' : colors.textSecondary}
             style={styles.tabText}
           >
             Players Pool ({registrations.length})
@@ -542,7 +542,7 @@ export const SeasonHubScreen: React.FC = () => {
                   style={[styles.filterChip, franchiseFilter === 'ACTIVE' && styles.filterChipActive]}
                   onPress={() => setFranchiseFilter('ACTIVE')}
                 >
-                  <AppText variant="caption" weight="700" color={franchiseFilter === 'ACTIVE' ? '#059669' : colors.textSecondary}>
+                  <AppText variant="caption" weight="700" color={franchiseFilter === 'ACTIVE' ? '#1D4ED8' : colors.textSecondary}>
                     ✅ ACTIVE ({activeTeamsCount})
                   </AppText>
                 </TouchableOpacity>
@@ -592,7 +592,7 @@ export const SeasonHubScreen: React.FC = () => {
                       {!item.status ? (
                         <Badge label="PENDING APPROVAL" color="#D97706" bgColor="#FFFBEB" size="sm" />
                       ) : (
-                        <Badge label="ACTIVE" color="#059669" bgColor="#ECFDF5" size="sm" />
+                        <Badge label="ACTIVE" color="#1D4ED8" bgColor="#EFF6FF" size="sm" />
                       )}
                     </View>
                     <AppText variant="caption" color={colors.textSecondary}>
@@ -615,7 +615,7 @@ export const SeasonHubScreen: React.FC = () => {
                     <AppText variant="caption" color={colors.textSecondary} weight="700" style={{ fontSize: 10 }}>
                       CURRENT PURSE
                     </AppText>
-                    <AppText variant="subtitle2" weight="800" color="#059669">
+                    <AppText variant="subtitle2" weight="800" color="#1D4ED8">
                       {formatCurrency(item.currentPurse)}
                     </AppText>
                   </View>
@@ -795,8 +795,8 @@ export const SeasonHubScreen: React.FC = () => {
                       <View style={styles.statusRow}>
                         <Badge
                           label={isApproved ? 'APPROVED' : isPending ? 'PENDING APPROVAL' : 'REJECTED'}
-                          color={isApproved ? '#059669' : isPending ? '#D97706' : '#DC2626'}
-                          bgColor={isApproved ? '#ECFDF5' : isPending ? '#FFFBEB' : '#FEF2F2'}
+                          color={isApproved ? '#1D4ED8' : isPending ? '#D97706' : '#DC2626'}
+                          bgColor={isApproved ? '#EFF6FF' : isPending ? '#FFFBEB' : '#FEF2F2'}
                           size="sm"
                         />
                       </View>
@@ -1145,7 +1145,7 @@ export const SeasonHubScreen: React.FC = () => {
           keyboardType="numeric"
           required
         />
-        <AppText variant="caption" color="#059669" weight="700" style={{ marginTop: -8, marginBottom: 12 }}>
+        <AppText variant="caption" color="#1D4ED8" weight="700" style={{ marginTop: -8, marginBottom: 12 }}>
           Purse Budget: {formatCurrency(parseFloat(teamApprovedPurse) || 0)}
         </AppText>
 
@@ -1408,7 +1408,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#059669',
+    backgroundColor: '#1D4ED8',
     paddingVertical: 10,
     borderRadius: borderRadius.md,
     gap: 6,

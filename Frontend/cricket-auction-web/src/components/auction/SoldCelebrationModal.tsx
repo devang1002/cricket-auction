@@ -70,12 +70,12 @@ export const SoldCelebrationModal: React.FC<SoldCelebrationModalProps> = ({
     >
       <div className="text-center py-2 space-y-4">
         {/* Animated Badge */}
-        <div className="inline-flex p-3 rounded-2xl bg-gradient-to-tr from-amber-500/20 to-yellow-400/20 border border-amber-500/40 text-amber-400 animate-bounce">
-          {isSold ? <Trophy className="w-8 h-8" /> : <XCircle className="w-8 h-8 text-rose-400" />}
+        <div className="inline-flex p-3 rounded-2xl bg-blue-500/10 border border-blue-500/30 text-blue-400 animate-bounce">
+          {isSold ? <Trophy className="w-8 h-8" /> : <XCircle className="w-8 h-8 text-slate-400" />}
         </div>
 
         {/* Player Avatar */}
-        <div className="w-24 h-24 mx-auto rounded-2xl overflow-hidden border-2 border-amber-400 p-0.5 shadow-2xl shadow-amber-500/20">
+        <div className="w-24 h-24 mx-auto rounded-2xl overflow-hidden border-2 border-blue-500/40 p-0.5 shadow-2xl shadow-sm">
           <img
             src={result.playerImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=200&auto=format&fit=crop&q=80'}
             alt={result.playerName}
@@ -96,22 +96,22 @@ export const SoldCelebrationModal: React.FC<SoldCelebrationModalProps> = ({
         </div>
 
         {isSold ? (
-          <div className="p-4 rounded-2xl bg-slate-950 border border-emerald-500/40">
+          <div className="p-4 rounded-2xl bg-slate-950 border border-blue-500/40">
             <div className="text-xs font-mono text-slate-400 uppercase">Acquired by</div>
-            <div className="text-xl font-extrabold text-emerald-400 font-display mt-0.5">
+            <div className="text-xl font-extrabold text-blue-400 font-display mt-0.5">
               {result.winningTeamName}
             </div>
 
             <div className="mt-3 pt-3 border-t border-slate-800">
               <div className="text-xs font-mono text-slate-400 uppercase">Final Hammer Price</div>
-              <div className="text-3xl font-black text-amber-400 font-mono mt-0.5">
+              <div className="text-3xl font-black text-white font-mono mt-0.5">
                 {formatCurrency(result.finalPrice)}
               </div>
             </div>
           </div>
         ) : (
-          <div className="p-4 rounded-2xl bg-slate-950 border border-rose-500/40">
-            <p className="text-xs text-rose-400 font-semibold">
+          <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800">
+            <p className="text-xs text-slate-300 font-semibold">
               No franchise placed a bid matching the base price of {formatCurrency(result.basePrice)}.
             </p>
             <p className="text-[11px] text-slate-500 mt-1">
@@ -123,12 +123,12 @@ export const SoldCelebrationModal: React.FC<SoldCelebrationModalProps> = ({
         {/* Auto-Advance Countdown Pill */}
         <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
           <div className="flex items-center space-x-2 text-xs">
-            <FastForward className="w-4 h-4 text-cyan-400" />
+            <FastForward className="w-4 h-4 text-blue-400" />
             <span className="text-slate-300 font-medium">
               {!isPaused ? (
-                <>Next player in queue in <span className="font-bold font-mono text-cyan-400 text-sm">{countdown}s</span></>
+                <>Next player in queue in <span className="font-bold font-mono text-blue-400 text-sm">{countdown}s</span></>
               ) : (
-                <span className="text-amber-400 font-semibold">Auto-advance paused</span>
+                <span className="text-slate-400 font-semibold">Auto-advance paused</span>
               )}
             </span>
           </div>
@@ -145,7 +145,7 @@ export const SoldCelebrationModal: React.FC<SoldCelebrationModalProps> = ({
             <button
               type="button"
               onClick={handleNextNow}
-              className="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-black font-extrabold text-xs transition shadow-md shadow-cyan-500/20"
+              className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition shadow-md shadow-sm"
             >
               Next Now
             </button>

@@ -89,8 +89,8 @@ export const PurseTransactions: React.FC = () => {
                 onClick={() => handleSelectTeam(t.id)}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold font-mono transition flex items-center space-x-1.5 border ${
                   selectedTeamId === t.id
-                    ? 'bg-amber-500 text-black border-amber-400 shadow-md shadow-amber-500/20 font-extrabold'
-                    : 'bg-slate-950 text-slate-300 border-slate-700 hover:border-amber-400 hover:bg-slate-800'
+                    ? 'bg-amber-500 text-black border-amber-400 shadow-md shadow-sm font-extrabold'
+                    : 'bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-700 hover:bg-slate-800'
                 }`}
               >
                 <span>{t.teamName}</span>
@@ -124,10 +124,10 @@ export const PurseTransactions: React.FC = () => {
                     <td className="py-3.5 px-4">
                       <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                         tx.transactionType === TransactionType.PlayerPurchase
-                          ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                          ? 'bg-amber-500/15 text-amber-300 border border-slate-800'
                           : tx.transactionType === TransactionType.Retention
-                          ? 'bg-purple-500/15 text-purple-300 border border-purple-500/30'
-                          : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                          ? 'bg-purple-500/15 text-purple-300 border border-slate-800'
+                          : 'bg-blue-600/15 text-blue-300 border border-blue-600/30'
                       }`}>
                         {TransactionType[tx.transactionType]}
                       </span>
@@ -135,7 +135,7 @@ export const PurseTransactions: React.FC = () => {
                     <td className="py-3.5 px-4 text-white font-sans">
                       {tx.description}
                     </td>
-                    <td className={`py-3.5 px-4 text-right font-bold ${isDebit ? 'text-rose-400' : 'text-emerald-400'}`}>
+                    <td className={`py-3.5 px-4 text-right font-bold ${isDebit ? 'text-rose-400' : 'text-blue-400'}`}>
                       {isDebit ? '-' : '+'}{formatCurrency(tx.amount)}
                     </td>
                     <td className="py-3.5 px-4 text-right text-slate-400">

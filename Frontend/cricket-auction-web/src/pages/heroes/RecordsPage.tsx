@@ -40,7 +40,7 @@ export const RecordsPage: React.FC = () => {
             <BookOpen className="w-4 h-4" /> Hall of Fame
           </div>
           <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
-            Historic Cricket <span className="emerald-gradient-text">World Records</span>
+            Historic Cricket <span className="blue-gradient-text">World Records</span>
           </h1>
           <p className="text-sm text-slate-400 mt-1">Legendary milestones, highest totals, fastest hundreds, and bowling masterclasses</p>
         </div>
@@ -75,7 +75,7 @@ export const RecordsPage: React.FC = () => {
       {/* Records Cards Grid */}
       {loading ? (
         <div className="py-24 text-center">
-          <div className="w-10 h-10 border-4 border-emerald-500/20 border-t-emerald-500 rounded-full animate-spin mx-auto mb-3" />
+          <div className="w-10 h-10 border-4 border-slate-800 border-t-blue-600 rounded-full animate-spin mx-auto mb-3" />
           <p className="text-xs text-slate-400">Loading world records...</p>
         </div>
       ) : records.length === 0 ? (
@@ -88,7 +88,7 @@ export const RecordsPage: React.FC = () => {
           {records.map((r) => (
             <div
               key={r.id}
-              className="p-6 rounded-3xl bg-slate-900 border border-slate-800 hover:border-amber-500/40 shadow-xl space-y-4 transition-all"
+              className="p-6 rounded-3xl bg-slate-900 border border-slate-800 hover:border-slate-700 shadow-xl space-y-4 transition-all"
             >
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold text-amber-400 uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20">
@@ -99,7 +99,7 @@ export const RecordsPage: React.FC = () => {
 
               <div>
                 <h3 className="text-base font-black text-white">{r.title}</h3>
-                <div className="text-2xl font-black text-emerald-400 mt-2">
+                <div className="text-2xl font-black text-blue-400 mt-2">
                   {r.recordValue}
                 </div>
               </div>
@@ -108,7 +108,7 @@ export const RecordsPage: React.FC = () => {
                 <div>
                   <span className="text-slate-500 text-[11px] block">Record Holder</span>
                   {r.playerId ? (
-                    <Link to={`/players/${r.playerId}`} className="font-bold text-white hover:text-emerald-400">
+                    <Link to={`/players/${r.playerId}`} className="font-bold text-white hover:text-blue-400">
                       {r.recordHolder}
                     </Link>
                   ) : (

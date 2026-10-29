@@ -61,25 +61,18 @@ export const CricketShotCelebration: React.FC<CricketShotCelebrationProps> = ({
       <div
         className={`relative overflow-hidden rounded-2xl p-3.5 backdrop-blur-xl shadow-2xl border transition-all duration-300 ${
           isSix
-            ? 'bg-slate-950/95 border-amber-400/80 shadow-[0_10px_35px_rgba(245,158,11,0.35)]'
-            : 'bg-slate-950/95 border-emerald-400/80 shadow-[0_10px_35px_rgba(16,185,129,0.35)]'
+            ? 'bg-slate-950/95 border-amber-400/80 shadow-md'
+            : 'bg-slate-950/95 border-blue-500/80 shadow-md'
         }`}
       >
-        {/* Subtle Ambient Glow Behind Card */}
-        <div
-          className={`absolute -top-10 -right-10 w-32 h-32 rounded-full blur-2xl pointer-events-none ${
-            isSix ? 'bg-amber-500/25' : 'bg-emerald-500/25'
-          }`}
-        />
-
         <div className="relative z-10 flex items-center justify-between gap-3">
           {/* Left: Animated Cricket Ball Icon Badge */}
           <div className="relative shrink-0">
             <div
               className={`w-11 h-11 rounded-2xl flex items-center justify-center font-black shadow-lg ${
                 isSix
-                  ? 'bg-gradient-to-tr from-amber-500 via-orange-500 to-rose-600 text-slate-950 ring-2 ring-amber-300/80 shadow-amber-500/40 animate-badge-six'
-                  : 'bg-gradient-to-tr from-emerald-400 via-teal-500 to-cyan-500 text-slate-950 ring-2 ring-emerald-300/80 shadow-emerald-500/40 animate-badge-four'
+                  ? 'bg-gradient-to-tr from-amber-500 via-orange-500 to-rose-600 text-slate-950  shadow-sm animate-badge-six'
+                  : 'bg-gradient-to-tr from-blue-400 via-blue-500 to-blue-600 text-slate-950  shadow-sm animate-badge-four'
               }`}
             >
               {isSix ? (
@@ -100,15 +93,15 @@ export const CricketShotCelebration: React.FC<CricketShotCelebrationProps> = ({
               <span
                 className={`font-black text-lg tracking-tight font-display italic leading-none ${
                   isSix
-                    ? 'text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-orange-400 to-rose-500 drop-shadow-[0_0_12px_rgba(245,158,11,0.8)]'
-                    : 'text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 via-teal-300 to-cyan-400 drop-shadow-[0_0_12px_rgba(16,185,129,0.8)]'
+                    ? 'text-amber-400 '
+                    : 'text-blue-400 '
                 }`}
               >
                 {isSix ? 'SIX! MAXIMUM' : 'FOUR! BOUNDARY'}
               </span>
 
               {isSix && (
-                <span className="text-[10px] font-mono font-black px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                <span className="text-[10px] font-mono font-black px-1.5 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-slate-800">
                   {displayDistance}m
                 </span>
               )}
@@ -128,7 +121,7 @@ export const CricketShotCelebration: React.FC<CricketShotCelebrationProps> = ({
               className={`text-xs font-mono font-black px-2.5 py-1 rounded-xl shadow-inner ${
                 isSix
                   ? 'bg-amber-400 text-slate-950'
-                  : 'bg-emerald-400 text-slate-950'
+                  : 'bg-blue-400 text-slate-950'
               }`}
             >
               {isSix ? '+6' : '+4'}
@@ -148,7 +141,7 @@ export const CricketShotCelebration: React.FC<CricketShotCelebrationProps> = ({
         <div className="absolute bottom-0 left-0 right-0 h-[2.5px] bg-slate-800">
           <div
             className={`h-full transition-all duration-75 ${
-              isSix ? 'bg-gradient-to-r from-amber-400 to-rose-500' : 'bg-gradient-to-r from-emerald-400 to-teal-400'
+              isSix ? 'bg-gradient-to-r from-amber-400 to-rose-500' : 'bg-gradient-to-r from-blue-400 to-blue-400'
             }`}
             style={{ width: `${progress}%` }}
           />

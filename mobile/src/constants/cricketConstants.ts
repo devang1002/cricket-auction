@@ -20,7 +20,7 @@ export const PLAYER_TYPE_CONFIG = {
     label: 'Bowler',
     shortLabel: 'BOWL',
     color: colors.roleBowler,
-    bgColor: '#ECFDF5',
+    bgColor: '#EFF6FF',
     iconName: 'disc',
   },
   [PlayerType.AllRounder]: {

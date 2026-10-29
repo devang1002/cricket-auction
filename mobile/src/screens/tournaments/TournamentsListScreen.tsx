@@ -549,7 +549,7 @@ export const TournamentsListScreen: React.FC = () => {
                   <View style={styles.cardHeaderInfo}>
                     <Text style={styles.cardTitle}>{item.tournamentName}</Text>
                     <View style={styles.badgeRow}>
-                      <StatusBadge label={item.format || 'T20'} color="#009270" bg="#ECFDF5" size="sm" />
+                      <StatusBadge label={item.format || 'T20'} color="#009270" bg="#EFF6FF" size="sm" />
                       <StatusBadge label={item.tournamentType || 'League'} color="#2563EB" bg="#EFF6FF" size="sm" />
                       {item.season && <StatusBadge label={`Season ${item.season}`} color="#D97706" bg="#FEF3C7" size="sm" />}
                     </View>
@@ -974,7 +974,7 @@ export const TournamentsListScreen: React.FC = () => {
                   </Text>
                   {isLive && <View style={styles.liveDot} />}
                 </View>
-                <Text style={[styles.pickerChipVenue, isSelected && { color: '#ECFDF5' }]} numberOfLines={1}>
+                <Text style={[styles.pickerChipVenue, isSelected && { color: '#EFF6FF' }]} numberOfLines={1}>
                   {m.matchType || 'T20'} • {m.venue || 'Stadium'}
                 </Text>
               </TouchableOpacity>
@@ -1561,7 +1561,7 @@ const styles = StyleSheet.create({
   },
   outlineBtnActive: {
     borderColor: '#009270',
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#EFF6FF',
   },
   outlineBtnText: {
     fontSize: 12,
@@ -1848,7 +1848,7 @@ const styles = StyleSheet.create({
   },
   venueChipActive: {
     borderColor: '#009270',
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#EFF6FF',
   },
   venueChipText: {
     fontSize: 12,
@@ -2140,9 +2140,9 @@ const styles = StyleSheet.create({
     marginTop: 12,
     paddingVertical: 10,
     borderRadius: 8,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#EFF6FF',
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#BFDBFE',
     gap: 6,
   },
   proScorerBtnText: {
@@ -2243,12 +2243,12 @@ const styles = StyleSheet.create({
   heroScorePill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#EFF6FF',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#BFDBFE',
     gap: 2,
   },
   heroScoreVal: {

@@ -142,9 +142,9 @@ export default function AdminTournaments() {
         <div>
           <div className="flex items-center space-x-3">
             <h1 className="text-2xl sm:text-3xl font-black text-white font-display flex items-center gap-2">
-              <Trophy className="w-7 h-7 text-teal-400" /> Tournaments & Championship Series
+              <Trophy className="w-7 h-7 text-blue-400" /> Tournaments & Championship Series
             </h1>
-            <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-teal-500/20 text-teal-300 border border-teal-500/30 sports-badge">
+            <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30 sports-badge">
               CRICHEROES
             </span>
           </div>
@@ -154,7 +154,7 @@ export default function AdminTournaments() {
         <button
           type="button"
           onClick={handleOpenAdd}
-          className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-extrabold text-xs flex items-center gap-2 shadow-lg shadow-emerald-500/20 transition-all self-start sm:self-auto cursor-pointer active:scale-95"
+          className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-400 to-blue-600 hover:from-blue-400 hover:to-blue-300 text-slate-950 font-extrabold text-xs flex items-center gap-2 shadow-sm transition-all self-start sm:self-auto cursor-pointer active:scale-95"
         >
           <Plus className="w-4 h-4" /> Add Tournament
         </button>
@@ -164,12 +164,12 @@ export default function AdminTournaments() {
         <div
           className={`p-4 rounded-2xl text-xs font-semibold flex items-center justify-between shadow-lg ${
             message.type === 'success'
-              ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-400'
+              ? 'bg-blue-600/10 border border-blue-600/30 text-blue-400'
               : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'
           }`}
         >
           <div className="flex items-center gap-2">
-            {message.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <AlertTriangle className="w-4 h-4 text-rose-400" />}
+            {message.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-blue-400" /> : <AlertTriangle className="w-4 h-4 text-rose-400" />}
             <span>{message.text}</span>
           </div>
           <button type="button" onClick={() => setMessage(null)} className="text-slate-400 hover:text-white p-1">
@@ -192,11 +192,11 @@ export default function AdminTournaments() {
           tournaments.map((t) => (
             <div
               key={t.id}
-              className="glass-panel rounded-2xl p-6 border border-slate-800 bg-slate-900/80 hover:border-teal-500/40 transition group shadow-xl space-y-4 flex flex-col justify-between"
+              className="glass-panel rounded-2xl p-6 border border-slate-800 bg-slate-900/80 hover:border-blue-500/40 transition group shadow-xl space-y-4 flex flex-col justify-between"
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-teal-500/10 border border-teal-500/20 flex items-center justify-center text-teal-400 shadow-md">
+                  <div className="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 shadow-md">
                     <Trophy className="w-6 h-6" />
                   </div>
                   <div>
@@ -206,14 +206,14 @@ export default function AdminTournaments() {
                     </div>
                   </div>
                 </div>
-                <span className="px-2.5 py-0.5 rounded-full bg-teal-500/10 text-teal-300 border border-teal-500/30 text-[10px] font-bold font-mono uppercase">
+                <span className="px-2.5 py-0.5 rounded-full bg-blue-500/10 text-blue-300 border border-blue-500/30 text-[10px] font-bold font-mono uppercase">
                   {t.countryName || 'Global'}
                 </span>
               </div>
 
               <div className="flex items-center justify-between text-xs text-slate-300 bg-slate-950/80 p-3 rounded-xl border border-slate-800 font-mono">
                 <span>{t.teamsCount || 8} Contending Teams</span>
-                <span className="text-teal-400 font-bold">{t.matchesCount || 0} Total Matches</span>
+                <span className="text-blue-400 font-bold">{t.matchesCount || 0} Total Matches</span>
               </div>
 
               {/* Tournament Action Buttons */}
@@ -221,7 +221,7 @@ export default function AdminTournaments() {
                 <button
                   type="button"
                   onClick={() => setSelectedPointsTableTournament(t)}
-                  className="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-teal-500/20 hover:text-teal-300 hover:border-teal-500/40 border border-slate-700/80 text-teal-400 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
+                  className="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-blue-500/20 hover:text-blue-300 hover:border-blue-500/40 border border-slate-700/80 text-blue-400 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
                   title="View In-Page Points Table"
                 >
                   <BarChart3 className="w-3.5 h-3.5" /> Points Table
@@ -230,7 +230,7 @@ export default function AdminTournaments() {
                 <button
                   type="button"
                   onClick={() => setSelectedReportTournament(t)}
-                  className="px-3 py-2 rounded-xl bg-gradient-to-r from-amber-500/20 to-yellow-500/10 hover:from-amber-500/30 hover:to-yellow-500/20 border border-amber-500/40 text-amber-300 font-black text-xs transition flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
+                  className="px-3 py-2 rounded-xl bg-gradient-to-r from-amber-500/20 to-yellow-500/10 hover:from-amber-500/30 hover:to-yellow-500/20 border border-slate-800 text-amber-300 font-black text-xs transition flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
                   title="View Full Series Championship Report"
                 >
                   <Trophy className="w-3.5 h-3.5 text-amber-400" /> Full Report
@@ -242,7 +242,7 @@ export default function AdminTournaments() {
                   <button
                     type="button"
                     onClick={() => setAddMatchTournamentId(t.id)}
-                    className="px-2.5 py-1.5 rounded-lg bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-[11px] transition flex items-center gap-1 cursor-pointer"
+                    className="px-2.5 py-1.5 rounded-lg bg-blue-500 hover:bg-blue-400 text-slate-950 font-black text-[11px] transition flex items-center gap-1 cursor-pointer"
                     title="Schedule Match in Tournament"
                   >
                     <Plus className="w-3 h-3" /> Add Match
@@ -261,7 +261,7 @@ export default function AdminTournaments() {
                   <button
                     type="button"
                     onClick={() => handleOpenEdit(t)}
-                    className="p-1.5 rounded-lg bg-slate-800 hover:bg-teal-500 hover:text-slate-950 text-slate-300 transition-colors cursor-pointer"
+                    className="p-1.5 rounded-lg bg-slate-800 hover:bg-blue-500 hover:text-slate-950 text-slate-300 transition-colors cursor-pointer"
                     title="Edit Tournament"
                   >
                     <Edit2 className="w-3.5 h-3.5" />
@@ -303,7 +303,7 @@ export default function AdminTournaments() {
               <button
                 type="button"
                 onClick={() => handleDelete(deleteConfirmId)}
-                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white shadow-lg shadow-rose-600/20 transition cursor-pointer"
+                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white shadow-sm transition cursor-pointer"
               >
                 Confirm Delete
               </button>
@@ -318,7 +318,7 @@ export default function AdminTournaments() {
           <div className="w-full max-w-lg glass-panel bg-slate-900/95 border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6 shadow-2xl my-8">
             <div className="flex items-center justify-between border-b border-slate-800 pb-4">
               <h3 className="text-lg font-black text-white font-display flex items-center gap-2">
-                <Trophy className="w-5 h-5 text-teal-400" />
+                <Trophy className="w-5 h-5 text-blue-400" />
                 {editingTournament ? 'Edit Tournament' : 'Create Tournament'}
               </h3>
               <button type="button" onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-white p-1 rounded-lg cursor-pointer">
@@ -336,7 +336,7 @@ export default function AdminTournaments() {
                     placeholder="ICC Men's Cricket World Cup"
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-500 font-medium"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 font-medium"
                   />
                 </div>
 
@@ -348,7 +348,7 @@ export default function AdminTournaments() {
                     placeholder="CWC26"
                     value={formData.shortName}
                     onChange={(e) => setFormData({ ...formData, shortName: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-500 font-medium uppercase font-mono"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 font-medium uppercase font-mono"
                   />
                 </div>
               </div>
@@ -359,7 +359,7 @@ export default function AdminTournaments() {
                   <select
                     value={formData.format}
                     onChange={(e) => setFormData({ ...formData, format: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-teal-500 font-medium cursor-pointer"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-blue-500 font-medium cursor-pointer"
                   >
                     <option value="ODI">ODI</option>
                     <option value="T20">T20</option>
@@ -372,7 +372,7 @@ export default function AdminTournaments() {
                   <select
                     value={formData.type}
                     onChange={(e) => setFormData({ ...formData, type: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-teal-500 font-medium cursor-pointer"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-blue-500 font-medium cursor-pointer"
                   >
                     <option value="International">International</option>
                     <option value="League">League / Franchise</option>
@@ -387,7 +387,7 @@ export default function AdminTournaments() {
                     value={formData.hostCountry}
                     onChange={(e) => setFormData({ ...formData, hostCountry: e.target.value })}
                     placeholder="India"
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-500 font-medium"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 font-medium"
                   />
                 </div>
               </div>
@@ -399,7 +399,7 @@ export default function AdminTournaments() {
                     type="date"
                     value={formData.startDate}
                     onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-teal-500 font-mono"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-blue-500 font-mono"
                   />
                 </div>
 
@@ -409,7 +409,7 @@ export default function AdminTournaments() {
                     type="date"
                     value={formData.endDate}
                     onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-teal-500 font-mono"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-blue-500 font-mono"
                   />
                 </div>
               </div>
@@ -425,7 +425,7 @@ export default function AdminTournaments() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-extrabold text-xs shadow-lg shadow-emerald-500/20 transition cursor-pointer active:scale-95"
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-blue-400 to-blue-600 hover:from-blue-400 hover:to-blue-300 text-slate-950 font-extrabold text-xs shadow-sm transition cursor-pointer active:scale-95"
                 >
                   {saving ? 'Saving...' : editingTournament ? 'Update Tournament' : 'Create Tournament'}
                 </button>

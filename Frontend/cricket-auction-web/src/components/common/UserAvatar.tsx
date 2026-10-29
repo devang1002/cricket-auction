@@ -54,7 +54,7 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
     ? 'bg-gradient-to-tr from-amber-500 to-orange-500 text-slate-950 font-black'
     : isAuctioneer
     ? 'bg-gradient-to-tr from-rose-600 to-pink-500 text-white font-black'
-    : 'bg-gradient-to-tr from-cyan-500 to-emerald-400 text-slate-950 font-black';
+    : 'bg-gradient-to-tr from-blue-600 to-blue-400 text-slate-950 font-black';
 
   const roleEmoji = hasAdmin ? '👑' : isTeamManager ? '💼' : isAuctioneer ? '🔨' : '🏏';
 

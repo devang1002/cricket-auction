@@ -252,7 +252,7 @@ export const SeasonManagementScreen: React.FC = () => {
   const getStatusBadge = (st: SeasonStatus) => {
     switch (st) {
       case SeasonStatus.Active:
-        return { label: 'ACTIVE', color: '#059669', bgColor: '#ECFDF5' };
+        return { label: 'ACTIVE', color: '#1D4ED8', bgColor: '#EFF6FF' };
       case SeasonStatus.Upcoming:
         return { label: 'UPCOMING', color: '#2563EB', bgColor: '#EFF6FF' };
       case SeasonStatus.Completed:
@@ -285,8 +285,8 @@ export const SeasonManagementScreen: React.FC = () => {
     } else if (now >= start && now <= end) {
       return {
         label: '🟢 REGISTRATION OPEN',
-        color: '#059669',
-        bgColor: '#ECFDF5',
+        color: '#1D4ED8',
+        bgColor: '#EFF6FF',
         isOpen: true,
       };
     } else {
@@ -402,7 +402,7 @@ export const SeasonManagementScreen: React.FC = () => {
             <AppText
               variant="caption"
               weight="700"
-              color={statusFilter === 'ACTIVE' ? '#059669' : colors.textSecondary}
+              color={statusFilter === 'ACTIVE' ? '#1D4ED8' : colors.textSecondary}
             >
               ACTIVE ({activeCount})
             </AppText>
@@ -512,7 +512,7 @@ export const SeasonManagementScreen: React.FC = () => {
                     <AppText variant="caption" color={colors.textMuted} weight="700" style={styles.metricLabel}>
                       DEFAULT PURSE
                     </AppText>
-                    <AppText variant="subtitle1" weight="800" color="#059669">
+                    <AppText variant="subtitle1" weight="800" color="#1D4ED8">
                       {formatCurrency(item.franchiseDefaultPurse || 1000000000)}
                     </AppText>
                   </View>
@@ -636,8 +636,8 @@ export const SeasonManagementScreen: React.FC = () => {
                     style={styles.entityChip}
                     activeOpacity={0.7}
                   >
-                    <View style={[styles.entityIconBox, { backgroundColor: '#ECFDF5' }]}>
-                      <AppIcon name="users" size={16} color="#059669" />
+                    <View style={[styles.entityIconBox, { backgroundColor: '#EFF6FF' }]}>
+                      <AppIcon name="users" size={16} color="#1D4ED8" />
                     </View>
                     <View style={styles.entityInfo}>
                       <AppText variant="caption" color={colors.textMuted} weight="800" style={{ fontSize: 10 }}>
@@ -647,7 +647,7 @@ export const SeasonManagementScreen: React.FC = () => {
                         {item.playersCount || 0} Players
                       </AppText>
                     </View>
-                    <AppIcon name="arrow-right" size={14} color="#059669" />
+                    <AppIcon name="arrow-right" size={14} color="#1D4ED8" />
                   </TouchableOpacity>
                 </View>
 

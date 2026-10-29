@@ -146,7 +146,7 @@ export default function NewsDetailPage() {
                   onClick={handleShare}
                   className="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 text-xs font-bold transition-all flex items-center gap-2"
                 >
-                  {copied ? <CheckCircle className="w-3.5 h-3.5 text-emerald-400" /> : <Share2 className="w-3.5 h-3.5" />}
+                  {copied ? <CheckCircle className="w-3.5 h-3.5 text-blue-400" /> : <Share2 className="w-3.5 h-3.5" />}
                   {copied ? 'Copied' : 'Share'}
                 </button>
               </div>
@@ -224,8 +224,8 @@ export default function NewsDetailPage() {
           </div>
 
           {/* Mini CTA: Hero Score Promo */}
-          <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-emerald-950/60 to-slate-900 border border-emerald-500/30 p-6 space-y-4 shadow-xl">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 text-[10px] font-black uppercase tracking-wider">
+          <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-blue-950/60 to-slate-900 border border-blue-600/30 p-6 space-y-4 shadow-xl">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-600/10 text-blue-400 text-[10px] font-black uppercase tracking-wider">
               <Sparkles className="w-3 h-3" /> Live Algorithm
             </div>
             <h4 className="text-base font-black text-white">Compare Player Hero Scores</h4>
@@ -234,7 +234,7 @@ export default function NewsDetailPage() {
             </p>
             <Link
               to="/heroes"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition-all shadow-md shadow-emerald-500/20"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-400 text-slate-950 text-xs font-bold transition-all shadow-md shadow-sm"
             >
               Explore Hero Leaderboard
             </Link>

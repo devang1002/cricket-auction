@@ -71,32 +71,32 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
 
     const accentClasses = {
       amber: {
-        active: 'bg-gradient-to-r from-amber-500/15 via-amber-500/10 to-transparent text-amber-200 border-amber-500/40 shadow-sm shadow-amber-500/5',
-        activeBar: 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.8)]',
+        active: 'bg-slate-800 text-amber-300 border-amber-500/50',
+        activeBar: 'bg-amber-500',
         activeIcon: 'text-amber-400',
         hoverIcon: 'group-hover:text-amber-400'
       },
       emerald: {
-        active: 'bg-gradient-to-r from-emerald-500/15 via-emerald-500/10 to-transparent text-emerald-200 border-emerald-500/40 shadow-sm shadow-emerald-500/5',
-        activeBar: 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]',
-        activeIcon: 'text-emerald-400',
-        hoverIcon: 'group-hover:text-emerald-400'
+        active: 'bg-slate-800 text-blue-300 border-blue-500/50',
+        activeBar: 'bg-blue-600',
+        activeIcon: 'text-blue-400',
+        hoverIcon: 'group-hover:text-blue-400'
       },
       purple: {
-        active: 'bg-gradient-to-r from-purple-500/15 via-purple-500/10 to-transparent text-purple-200 border-purple-500/40 shadow-sm shadow-purple-500/5',
-        activeBar: 'bg-purple-400 shadow-[0_0_8px_rgba(192,132,252,0.8)]',
+        active: 'bg-slate-800 text-purple-300 border-slate-800',
+        activeBar: 'bg-purple-500',
         activeIcon: 'text-purple-400',
         hoverIcon: 'group-hover:text-purple-400'
       },
       sky: {
-        active: 'bg-gradient-to-r from-sky-500/15 via-sky-500/10 to-transparent text-sky-200 border-sky-500/40 shadow-sm shadow-sky-500/5',
-        activeBar: 'bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.8)]',
-        activeIcon: 'text-sky-400',
-        hoverIcon: 'group-hover:text-sky-400'
+        active: 'bg-slate-800 text-blue-300 border-blue-500/50',
+        activeBar: 'bg-blue-600',
+        activeIcon: 'text-blue-400',
+        hoverIcon: 'group-hover:text-blue-400'
       },
       rose: {
-        active: 'bg-gradient-to-r from-rose-500/15 via-rose-500/10 to-transparent text-rose-200 border-rose-500/40 shadow-sm shadow-rose-500/5',
-        activeBar: 'bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.8)]',
+        active: 'bg-slate-800 text-rose-300 border-rose-500/50',
+        activeBar: 'bg-rose-500',
         activeIcon: 'text-rose-400',
         hoverIcon: 'group-hover:text-rose-400'
       }
@@ -149,7 +149,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
       style={{ borderRight: '1px solid rgba(30, 41, 59, 0.7)' }}
     >
       {/* Ambient Top Glow Effect */}
-      <div className="absolute top-0 left-0 right-0 h-40 bg-gradient-to-b from-amber-500/[0.04] via-emerald-500/[0.02] to-transparent pointer-events-none" />
+      <div className="absolute top-0 left-0 right-0 h-40 bg-gradient-to-b from-amber-500/[0.04] via-blue-600/[0.02] to-transparent pointer-events-none" />
 
       <div className="p-3 space-y-3.5 relative z-10">
 
@@ -193,12 +193,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
               {/* Identity Pill Badge */}
               <span className={`text-[9px] font-mono px-2 py-0.5 rounded-full font-black uppercase tracking-wider shrink-0 border ${
                 isViewer 
-                  ? 'bg-cyan-500/10 text-cyan-300 border-cyan-500/30'
+                  ? 'bg-blue-600/10 text-blue-300 border-blue-600/30'
                   : isTeamManager 
                   ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
                   : isAuctioneer
                   ? 'bg-rose-500/10 text-rose-300 border-rose-500/30'
-                  : 'bg-purple-500/10 text-purple-300 border-purple-500/30'
+                  : 'bg-purple-500/10 text-purple-300 border-slate-800'
               }`}>
                 {isViewer ? 'PLAYER' : isTeamManager ? 'FRANCHISE' : isAuctioneer ? 'AUCTION' : 'ADMIN'}
               </span>
@@ -245,7 +245,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
             onClick={() => setEcosystemTab('auction')}
             className={`flex-1 py-1.5 px-2 rounded-xl text-[10px] font-mono font-bold tracking-tight transition cursor-pointer flex items-center justify-center space-x-1 ${
               ecosystemTab === 'auction'
-                ? 'bg-amber-500/20 text-amber-300 shadow-xs border border-amber-500/40'
+                ? 'bg-amber-500/20 text-amber-300 shadow-xs border border-slate-800'
                 : 'text-slate-400 hover:text-amber-300'
             }`}
           >
@@ -257,11 +257,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
             onClick={() => setEcosystemTab('heroes')}
             className={`flex-1 py-1.5 px-2 rounded-xl text-[10px] font-mono font-bold tracking-tight transition cursor-pointer flex items-center justify-center space-x-1 ${
               ecosystemTab === 'heroes'
-                ? 'bg-emerald-500/20 text-emerald-300 shadow-xs border border-emerald-500/40'
-                : 'text-slate-400 hover:text-emerald-300'
+                ? 'bg-blue-600/15 text-blue-300 shadow-xs border border-blue-600/30'
+                : 'text-slate-400 hover:text-blue-300'
             }`}
           >
-            <Flame className="w-3 h-3 text-emerald-400" />
+            <Flame className="w-3 h-3 text-blue-400" />
             <span>HEROES</span>
           </button>
         </div>
@@ -271,7 +271,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
           <Link
             to={`/auction/${activeAuctionId}`}
             onClick={onCloseMobile}
-            className="group block p-3 rounded-2xl bg-gradient-to-r from-red-950/40 via-slate-900 to-amber-950/30 border border-red-500/50 shadow-lg shadow-red-500/10 hover:border-red-400 transition cursor-pointer"
+            className="group block p-3 rounded-2xl bg-slate-900 border border-red-500/50 shadow-lg shadow-red-500/10 hover:border-red-400 transition cursor-pointer"
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2">
@@ -298,13 +298,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
 
         {/* 5. Role-Specific VIP Launchpad (Franchise War-Room / Player Locker / Scorer) */}
         {isTeamManager && !hasAdmin && (
-          <div className="p-2 rounded-2xl bg-gradient-to-b from-amber-500/10 to-slate-950/80 border border-amber-500/30 space-y-1">
+          <div className="p-2 rounded-2xl bg-gradient-to-b from-amber-500/10 to-slate-950/80 border border-slate-800 space-y-1">
             <div className="px-2 py-1 flex items-center justify-between">
               <span className="text-[10px] font-mono font-black uppercase text-amber-300 tracking-wider flex items-center gap-1.5">
                 <Trophy className="w-3.5 h-3.5 text-amber-400" />
                 <span>FRANCHISE WAR-ROOM</span>
               </span>
-              <span className="text-[9px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 px-1.5 rounded">
+              <span className="text-[9px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-slate-800 px-1.5 rounded">
                 FRANCHISE
               </span>
             </div>
@@ -321,13 +321,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
         )}
 
         {isViewer && !hasAdmin && (
-          <div className="p-2 rounded-2xl bg-gradient-to-b from-cyan-500/10 to-slate-950/80 border border-cyan-500/30 space-y-1">
+          <div className="p-2 rounded-2xl bg-gradient-to-b from-blue-600/10 to-slate-950/80 border border-blue-600/30 space-y-1">
             <div className="px-2 py-1 flex items-center justify-between">
-              <span className="text-[10px] font-mono font-black uppercase text-cyan-300 tracking-wider flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+              <span className="text-[10px] font-mono font-black uppercase text-blue-300 tracking-wider flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-blue-400" />
                 <span>PLAYER LOCKER ROOM</span>
               </span>
-              <span className="text-[9px] font-mono font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 px-1.5 rounded">
+              <span className="text-[9px] font-mono font-bold bg-blue-600/15 text-blue-300 border border-blue-600/30 px-1.5 rounded">
                 PLAYER
               </span>
             </div>
@@ -353,7 +353,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
                 </span>
               </div>
               <div className="flex items-center space-x-1">
-                <span className="text-[9px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30 px-1.5 rounded font-bold">
+                <span className="text-[9px] font-mono bg-amber-500/15 text-amber-300 border border-slate-800 px-1.5 rounded font-bold">
                   AUCTION
                 </span>
                 {isAuctionOpen ? <ChevronDown className="w-3.5 h-3.5 text-slate-500" /> : <ChevronRight className="w-3.5 h-3.5 text-slate-500" />}
@@ -379,7 +379,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
                 )}
                 {renderNavItem('/admin/seasons', 'Seasons & Tournaments', Calendar, { accentColor: 'sky' })}
                 {renderNavItem('/admin/auctions', 'Auctions & Lots Queue', Layers, { accentColor: 'purple' })}
-                {renderNavItem('/gallery/players', 'Auction Player Pool', UserCheck, { accentColor: 'emerald' })}
+                {renderNavItem('/gallery/players', 'Auction Player Pool', UserCheck, { accentColor: 'sky' })}
                 {renderNavItem('/gallery/teams', 'Franchise Roster Gallery', Users, { accentColor: 'amber' })}
               </div>
             )}
@@ -397,13 +397,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
               className="w-full flex items-center justify-between px-2.5 py-1.5 text-slate-400 hover:text-white transition group cursor-pointer"
             >
               <div className="flex items-center space-x-2">
-                <Flame className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-300 group-hover:text-emerald-300 transition-colors">
+                <Flame className="w-3.5 h-3.5 text-blue-400" />
+                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-300 group-hover:text-blue-300 transition-colors">
                   CricHeroes Arena
                 </span>
               </div>
               <div className="flex items-center space-x-1">
-                <span className="text-[9px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-1.5 rounded font-bold">
+                <span className="text-[9px] font-mono bg-blue-600/15 text-blue-300 border border-blue-600/30 px-1.5 rounded font-bold">
                   HEROES
                 </span>
                 {isHeroesOpen ? <ChevronDown className="w-3.5 h-3.5 text-slate-500" /> : <ChevronRight className="w-3.5 h-3.5 text-slate-500" />}
@@ -427,13 +427,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
                   }
                 )}
                 {renderNavItem('/heroes/admin/matches', 'Schedule & Create Match', Swords, { 
-                  accentColor: 'emerald',
-                  badge: <span className="text-[8px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-1 rounded font-mono">CREATE</span>
+                  accentColor: 'sky',
+                  badge: <span className="text-[8px] bg-blue-600/15 text-blue-300 border border-blue-600/30 px-1 rounded font-mono">CREATE</span>
                 })}
-                {renderNavItem('/heroes/matches', 'Live Matches & Scorecards', Swords, { accentColor: 'emerald' })}
+                {renderNavItem('/heroes/matches', 'Live Matches & Scorecards', Swords, { accentColor: 'sky' })}
                 {renderNavItem('/heroes/tournaments', 'Tournament Brackets', Trophy, { accentColor: 'amber' })}
                 {renderNavItem('/heroes/admin/teams', 'Teams & Squads', Shield, { accentColor: 'sky' })}
-                {renderNavItem('/heroes/players', 'Player Leaderboard & MVP', Award, { accentColor: 'emerald' })}
+                {renderNavItem('/heroes/players', 'Player Leaderboard & MVP', Award, { accentColor: 'sky' })}
               </div>
             )}
           </div>
@@ -456,7 +456,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
                 </span>
               </div>
               <div className="flex items-center space-x-1">
-                <span className="text-[9px] font-mono bg-purple-500/15 text-purple-300 border border-purple-500/30 px-1.5 rounded font-bold">
+                <span className="text-[9px] font-mono bg-purple-500/15 text-purple-300 border border-slate-800 px-1.5 rounded font-bold">
                   ADMIN
                 </span>
                 {isAdminOpen ? <ChevronDown className="w-3.5 h-3.5 text-slate-500" /> : <ChevronRight className="w-3.5 h-3.5 text-slate-500" />}
@@ -467,9 +467,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
               <div className="space-y-0.5 pt-0.5">
                 {renderNavItem('/admin/roles-permissions', 'Roles & Permissions', Shield, { 
                   accentColor: 'purple',
-                  badge: <span className="text-[8px] bg-purple-500/20 text-purple-300 border border-purple-500/30 px-1 rounded font-mono font-bold">RBAC</span>
+                  badge: <span className="text-[8px] bg-purple-500/20 text-purple-300 border border-slate-800 px-1 rounded font-mono font-bold">RBAC</span>
                 })}
-                {renderNavItem('/admin/registrations', 'Player Pool Approvals', ShieldCheck, { accentColor: 'emerald' })}
+                {renderNavItem('/admin/registrations', 'Player Pool Approvals', ShieldCheck, { accentColor: 'sky' })}
                 {renderNavItem('/admin/teams', 'Franchise Management', Users, { accentColor: 'amber' })}
                 {renderNavItem('/admin/rules', 'Auction Rule Configuration', Sliders, { accentColor: 'sky' })}
                 {renderNavItem('/heroes/admin/dashboard', 'Heroes Engine Analytics', Activity, { accentColor: 'purple' })}
@@ -487,7 +487,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
         <div className="flex items-center justify-between">
           <div className="flex flex-col">
             <span className="font-mono text-[10px] text-slate-300 font-bold tracking-wider flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)]" />
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-400 " />
               <span>CRICKET ECOSYSTEM</span>
             </span>
             <span className="text-[9px] text-slate-500 font-mono mt-0.5">

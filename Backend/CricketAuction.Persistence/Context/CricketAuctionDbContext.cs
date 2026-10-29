@@ -258,11 +258,11 @@ namespace CricketAuction.Persistence.Context
             modelBuilder.Entity<Player>(entity =>
             {
                 entity.HasKey(e => e.Id);
-                entity.Property(e => e.FirstName).HasMaxLength(50).IsRequired();
-                entity.Property(e => e.LastName).HasMaxLength(50).IsRequired();
-                entity.Property(e => e.DisplayName).HasMaxLength(100).IsRequired();
-                entity.Property(e => e.Nationality).HasMaxLength(50).IsRequired();
-                entity.Property(e => e.Country).HasMaxLength(50).IsRequired();
+                entity.Property(e => e.FirstName).HasMaxLength(50).IsRequired(false);
+                entity.Property(e => e.LastName).HasMaxLength(50).IsRequired(false);
+                entity.Property(e => e.DisplayName).HasMaxLength(100).IsRequired(false);
+                entity.Property(e => e.Nationality).HasMaxLength(50).IsRequired(false);
+                entity.Property(e => e.Country).HasMaxLength(50).IsRequired(false);
             });
 
             modelBuilder.Entity<PlayerCategory>(entity =>
@@ -462,42 +462,45 @@ namespace CricketAuction.Persistence.Context
 
         public int GetNextIdForEntity(Type entityType)
         {
-            int dbMax = 0;
-            try
-            {
-                if (entityType == typeof(User)) dbMax = Users.AsNoTracking().Select(u => u.Id).DefaultIfEmpty(0).Max();
-                else if (entityType == typeof(Role)) dbMax = Roles.AsNoTracking().Select(r => r.Id).DefaultIfEmpty(0).Max();
-                else if (entityType == typeof(Permission)) dbMax = Permissions.AsNoTracking().Select(p => p.Id).DefaultIfEmpty(0).Max();
-                else if (entityType == typeof(RolePermission)) dbMax = RolePermissions.AsNoTracking().Select(rp => rp.Id).DefaultIfEmpty(0).Max();
-                else if (entityType == typeof(Season)) dbMax = Seasons.AsNoTracking().Select(s => s.Id).DefaultIfEmpty(0).Max();
-                else if (entityType == typeof(Auction)) dbMax = Auctions.AsNoTracking().Select(a => a.Id).DefaultIfEmpty(0).Max();
-                else if (entityType == typeof(AuctionRule)) dbMax = AuctionRules.AsNoTracking().Select(r => r.Id).DefaultIfEmpty(0).Max();
-                else if (entityType == typeof(AuctionBidIncrementRule)) dbMax = AuctionBidIncrementRules.AsNoTracking().Select(r => r.Id).DefaultIfEmpty(0).Max();
-                else if (entityType == typeof(Team)) dbMax = Teams.AsNoTracking().Select(tm => tm.Id).DefaultIfEmpty(0).Max();
-                else if (entityType == typeof(TeamUser)) dbMax = TeamUsers.AsNoTracking().Select(tu => tu.Id).DefaultIfEmpty(0).Max();
-                else if (entityType == typeof(TeamSquad)) dbMax = TeamSquads.AsNoTracking().Select(ts => ts.Id).DefaultIfEmpty(0).Max();
-                else if (entityType == typeof(TeamPurseTransaction)) dbMax = TeamPurseTransactions.AsNoTracking().Select(tp => tp.Id).DefaultIfEmpty(0).Max();
-                else if (entityType == typeof(Player)) dbMax = Players.AsNoTracking().Select(p => p.Id).DefaultIfEmpty(0).Max();
-                else if (entityType == typeof(PlayerCategory)) dbMax = PlayerCategories.AsNoTracking().Select(c => c.Id).DefaultIfEmpty(0).Max();
-                else if (entityType == typeof(PlayerRegistration)) dbMax = PlayerRegistrations.AsNoTracking().Select(pr => pr.Id).DefaultIfEmpty(0).Max();
-                else if (entityType == typeof(PlayerCareerStats)) dbMax = PlayerCareerStats.AsNoTracking().Select(ps => ps.Id).DefaultIfEmpty(0).Max();
-                else if (entityType == typeof(PlayerSeasonStats)) dbMax = PlayerSeasonStats.AsNoTracking().Select(ps => ps.Id).DefaultIfEmpty(0).Max();
-                else if (entityType == typeof(PlayerRetention)) dbMax = PlayerRetentions.AsNoTracking().Select(pr => pr.Id).DefaultIfEmpty(0).Max();
-                else if (entityType == typeof(PlayerRelease)) dbMax = PlayerReleases.AsNoTracking().Select(pr => pr.Id).DefaultIfEmpty(0).Max();
-                else if (entityType == typeof(AuctionQueue)) dbMax = AuctionQueues.AsNoTracking().Select(q => q.Id).DefaultIfEmpty(0).Max();
-                else if (entityType == typeof(AuctionBid)) dbMax = AuctionBids.AsNoTracking().Select(b => b.Id).DefaultIfEmpty(0).Max();
-                else if (entityType == typeof(AuctionResult)) dbMax = AuctionResults.AsNoTracking().Select(r => r.Id).DefaultIfEmpty(0).Max();
-                else if (entityType == typeof(Notification)) dbMax = Notifications.AsNoTracking().Select(n => n.Id).DefaultIfEmpty(0).Max();
-                else if (entityType == typeof(AuditLog)) dbMax = AuditLogs.AsNoTracking().Select(al => al.Id).DefaultIfEmpty(0).Max();
-                else if (entityType == typeof(SystemSetting)) dbMax = SystemSettings.AsNoTracking().Select(ss => ss.Id).DefaultIfEmpty(0).Max();
-            }
-            catch
-            {
-            }
-
             return _maxIdCounters.AddOrUpdate(entityType,
-                t => Math.Max(dbMax, 0) + 1,
-                (t, current) => Math.Max(current, dbMax) + 1);
+                t =>
+                {
+                    int dbMax = 0;
+                    try
+                    {
+                        if (t == typeof(User)) dbMax = Users.AsNoTracking().Select(u => u.Id).ToList().DefaultIfEmpty(0).Max();
+                        else if (t == typeof(Role)) dbMax = Roles.AsNoTracking().Select(r => r.Id).ToList().DefaultIfEmpty(0).Max();
+                        else if (t == typeof(Permission)) dbMax = Permissions.AsNoTracking().Select(p => p.Id).ToList().DefaultIfEmpty(0).Max();
+                        else if (t == typeof(RolePermission)) dbMax = RolePermissions.AsNoTracking().Select(rp => rp.Id).ToList().DefaultIfEmpty(0).Max();
+                        else if (t == typeof(Season)) dbMax = Seasons.AsNoTracking().Select(s => s.Id).ToList().DefaultIfEmpty(0).Max();
+                        else if (t == typeof(Auction)) dbMax = Auctions.AsNoTracking().Select(a => a.Id).ToList().DefaultIfEmpty(0).Max();
+                        else if (t == typeof(AuctionRule)) dbMax = AuctionRules.AsNoTracking().Select(r => r.Id).ToList().DefaultIfEmpty(0).Max();
+                        else if (t == typeof(AuctionBidIncrementRule)) dbMax = AuctionBidIncrementRules.AsNoTracking().Select(r => r.Id).ToList().DefaultIfEmpty(0).Max();
+                        else if (t == typeof(Team)) dbMax = Teams.AsNoTracking().Select(tm => tm.Id).ToList().DefaultIfEmpty(0).Max();
+                        else if (t == typeof(TeamUser)) dbMax = TeamUsers.AsNoTracking().Select(tu => tu.Id).ToList().DefaultIfEmpty(0).Max();
+                        else if (t == typeof(TeamSquad)) dbMax = TeamSquads.AsNoTracking().Select(ts => ts.Id).ToList().DefaultIfEmpty(0).Max();
+                        else if (t == typeof(TeamPurseTransaction)) dbMax = TeamPurseTransactions.AsNoTracking().Select(tp => tp.Id).ToList().DefaultIfEmpty(0).Max();
+                        else if (t == typeof(Player)) dbMax = Players.AsNoTracking().Select(p => p.Id).ToList().DefaultIfEmpty(0).Max();
+                        else if (t == typeof(PlayerCategory)) dbMax = PlayerCategories.AsNoTracking().Select(c => c.Id).ToList().DefaultIfEmpty(0).Max();
+                        else if (t == typeof(PlayerRegistration)) dbMax = PlayerRegistrations.AsNoTracking().Select(pr => pr.Id).ToList().DefaultIfEmpty(0).Max();
+                        else if (t == typeof(PlayerCareerStats)) dbMax = PlayerCareerStats.AsNoTracking().Select(ps => ps.Id).ToList().DefaultIfEmpty(0).Max();
+                        else if (t == typeof(PlayerSeasonStats)) dbMax = PlayerSeasonStats.AsNoTracking().Select(ps => ps.Id).ToList().DefaultIfEmpty(0).Max();
+                        else if (t == typeof(PlayerRetention)) dbMax = PlayerRetentions.AsNoTracking().Select(pr => pr.Id).ToList().DefaultIfEmpty(0).Max();
+                        else if (t == typeof(PlayerRelease)) dbMax = PlayerReleases.AsNoTracking().Select(pr => pr.Id).ToList().DefaultIfEmpty(0).Max();
+                        else if (t == typeof(AuctionQueue)) dbMax = AuctionQueues.AsNoTracking().Select(q => q.Id).ToList().DefaultIfEmpty(0).Max();
+                        else if (t == typeof(AuctionBid)) dbMax = AuctionBids.AsNoTracking().Select(b => b.Id).ToList().DefaultIfEmpty(0).Max();
+                        else if (t == typeof(AuctionResult)) dbMax = AuctionResults.AsNoTracking().Select(r => r.Id).ToList().DefaultIfEmpty(0).Max();
+                        else if (t == typeof(Notification)) dbMax = Notifications.AsNoTracking().Select(n => n.Id).ToList().DefaultIfEmpty(0).Max();
+                        else if (t == typeof(AuditLog)) dbMax = AuditLogs.AsNoTracking().Select(al => al.Id).ToList().DefaultIfEmpty(0).Max();
+                        else if (t == typeof(SystemSetting)) dbMax = SystemSettings.AsNoTracking().Select(ss => ss.Id).ToList().DefaultIfEmpty(0).Max();
+                    }
+                    catch
+                    {
+                    }
+
+                    return Math.Max(dbMax, 0) + 1;
+                },
+                (t, current) => current + 1);
         }
 
         public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)

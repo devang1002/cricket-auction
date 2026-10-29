@@ -396,6 +396,13 @@ namespace CricketHeroes.API.Controllers
             return res.Success ? Ok(res) : NotFound(res);
         }
 
+        [HttpPost("auto-start")]
+        public async Task<IActionResult> AutoStartMatches(CancellationToken ct)
+        {
+            var count = await _matchService.AutoStartScheduledMatchesAsync(ct);
+            return Ok(new { success = true, autoStartedCount = count });
+        }
+
         [HttpPost]
         [Authorize]
         public async Task<IActionResult> CreateMatch([FromBody] CreateMatchDto request, CancellationToken ct)

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Radio, Calendar, Trophy, Shield, ArrowRight, Clock, Plus, Zap, Filter } from 'lucide-react';
 import { cricketApi } from '@/services/cricketHeroesApi';
@@ -24,6 +24,7 @@ export const MatchesPage: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [showStartMatch, setShowStartMatch] = useState<boolean>(false);
   const [showTournamentReport, setShowTournamentReport] = useState<boolean>(false);
+  const isFetchingRef = useRef<boolean>(false);
 
   // Fetch Tournaments for dropdown filter
   useEffect(() => {
@@ -36,8 +37,11 @@ export const MatchesPage: React.FC = () => {
       .catch(console.error);
   }, []);
 
-  const fetchMatches = async () => {
-    setLoading(true);
+  const fetchMatches = async (isBackground = false) => {
+    if (isBackground && document.hidden) return;
+    if (isFetchingRef.current) return;
+    isFetchingRef.current = true;
+    if (!isBackground) setLoading(true);
     try {
       const res = await cricketApi.getMatches({
         status: statusFilter === 'ALL' ? undefined : statusFilter,
@@ -50,12 +54,17 @@ export const MatchesPage: React.FC = () => {
     } catch (err) {
       console.error(err);
     } finally {
-      setLoading(false);
+      if (!isBackground) setLoading(false);
+      isFetchingRef.current = false;
     }
   };
 
   useEffect(() => {
-    fetchMatches();
+    fetchMatches(false);
+    const interval = setInterval(() => {
+      fetchMatches(true);
+    }, 15000);
+    return () => clearInterval(interval);
   }, [statusFilter, selectedTournamentId]);
 
   return (
@@ -65,7 +74,7 @@ export const MatchesPage: React.FC = () => {
         <div>
           <h1 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-3">
             <Radio className="w-8 h-8 text-red-500 animate-pulse" />
-            <span>Match <span className="emerald-gradient-text">Center</span></span>
+            <span>Match <span className="blue-gradient-text">Center</span></span>
           </h1>
           <p className="text-sm text-slate-600 dark:text-slate-400 mt-1">
             Live ball-by-ball scorecards, grassroots match scoring, upcoming fixtures, and results.
@@ -77,7 +86,7 @@ export const MatchesPage: React.FC = () => {
           {canCreateMatch && (
             <button
               onClick={() => setShowStartMatch(true)}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/20 transition cursor-pointer"
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-400 text-slate-950 font-black text-xs shadow-sm transition cursor-pointer"
             >
               <Zap className="w-4 h-4 fill-current" /> Start New Match
             </button>
@@ -89,7 +98,7 @@ export const MatchesPage: React.FC = () => {
               type="button"
               onClick={() => setStatusFilter('ALL')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                statusFilter === 'ALL' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                statusFilter === 'ALL' ? 'bg-blue-600 text-slate-950' : 'text-slate-400 hover:text-white'
               }`}
             >
               All
@@ -116,7 +125,7 @@ export const MatchesPage: React.FC = () => {
               type="button"
               onClick={() => setStatusFilter('Completed')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                statusFilter === 'Completed' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                statusFilter === 'Completed' ? 'bg-blue-600 text-slate-950' : 'text-slate-400 hover:text-white'
               }`}
             >
               Completed
@@ -144,7 +153,7 @@ export const MatchesPage: React.FC = () => {
               }
               setSearchParams(searchParams);
             }}
-            className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-emerald-500 cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-blue-600 cursor-pointer"
           >
             <option value="ALL">All Tournaments & Series</option>
             {tournaments.map((t) => (
@@ -169,7 +178,7 @@ export const MatchesPage: React.FC = () => {
             </button>
             <Link
               to={`/heroes/tournaments/${selectedTournamentId}`}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-teal-300 hover:text-white font-bold text-xs transition flex items-center gap-1 border border-slate-700"
+              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-300 hover:text-white font-bold text-xs transition flex items-center gap-1 border border-slate-700"
             >
               Points Table →
             </Link>
@@ -180,7 +189,7 @@ export const MatchesPage: React.FC = () => {
       {/* Matches Grid */}
       {loading ? (
         <div className="py-24 text-center">
-          <div className="w-10 h-10 border-4 border-emerald-500/20 border-t-emerald-500 rounded-full animate-spin mx-auto mb-3" />
+          <div className="w-10 h-10 border-4 border-slate-800 border-t-blue-600 rounded-full animate-spin mx-auto mb-3" />
           <p className="text-xs text-slate-400">Loading matches from database...</p>
         </div>
       ) : matches.length === 0 ? (
@@ -190,7 +199,7 @@ export const MatchesPage: React.FC = () => {
           <p className="text-xs text-slate-400">Start a match using our CricHeroes match setup wizard!</p>
           <button
             onClick={() => setShowStartMatch(true)}
-            className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs"
+            className="px-4 py-2 rounded-xl bg-blue-600 text-slate-950 font-bold text-xs"
           >
             Start Match Now
           </button>
@@ -200,15 +209,28 @@ export const MatchesPage: React.FC = () => {
           {matches.map((m) => {
             const isLive = m.status === 'Live';
             const isScheduled = m.status === 'Scheduled' || m.status === 'Upcoming';
+            const isCompleted = m.status === 'Completed';
+
+            const isTeam1Active = isLive
+              ? (m.currentBattingTeamId === m.team1Id || (!m.currentBattingTeamId && Boolean(m.team1ScoreSummary && !m.team2ScoreSummary)))
+              : isCompleted
+                ? (m.winnerTeamId === m.team1Id)
+                : false;
+
+            const isTeam2Active = isLive
+              ? (m.currentBattingTeamId === m.team2Id || (!m.currentBattingTeamId && Boolean(m.team2ScoreSummary && !m.team1ScoreSummary)))
+              : isCompleted
+                ? (m.winnerTeamId === m.team2Id)
+                : false;
 
             return (
               <div
                 key={m.id}
                 className={`p-6 rounded-3xl glass-panel bg-slate-900/80 border transition-all block space-y-4 shadow-md ${
                   isLive
-                    ? 'border-red-500/50 shadow-[0_0_30px_rgba(239,68,68,0.15)] ring-1 ring-red-500/20'
+                    ? 'border-red-500/50  ring-1 ring-red-500/20'
                     : isScheduled
-                    ? 'border-cyan-500/30 hover:border-cyan-500/50 hover:bg-slate-900 shadow-[0_0_25px_rgba(6,182,212,0.08)]'
+                    ? 'border-blue-600/30 hover:border-blue-600/50 hover:bg-slate-900 '
                     : 'border-slate-800 hover:border-slate-700 hover:bg-slate-900'
                 }`}
               >
@@ -217,7 +239,7 @@ export const MatchesPage: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-white">{m.tournamentName || 'Bilateral Series'}</span>
                     <span className="text-slate-500">•</span>
-                    <span className="text-emerald-400 font-semibold">{m.matchNumber || m.matchType}</span>
+                    <span className="text-blue-400 font-semibold">{m.matchNumber || m.matchType}</span>
                   </div>
 
                   <span
@@ -225,7 +247,7 @@ export const MatchesPage: React.FC = () => {
                       isLive
                         ? 'bg-red-500/20 text-red-400 animate-pulse'
                         : isScheduled
-                        ? 'bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'
+                        ? 'bg-blue-600/15 text-blue-300 border border-blue-600/30'
                         : 'bg-slate-800 text-slate-300 border border-slate-700'
                     }`}
                   >
@@ -255,6 +277,7 @@ export const MatchesPage: React.FC = () => {
                         startTime={m.startTime}
                         status={m.status}
                         variant="pill"
+                        onCountdownComplete={() => fetchMatches()}
                       />
                     </div>
 
@@ -270,17 +293,27 @@ export const MatchesPage: React.FC = () => {
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         <img src={m.team1Logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100'} alt="" className="w-9 h-9 rounded-xl object-cover border border-slate-700" />
-                        <span className="font-bold text-white text-base">{m.team1Name}</span>
+                        <span className={`font-bold text-base ${isTeam1Active ? 'text-white' : 'text-slate-300'}`}>{m.team1Name}</span>
+                        {isLive && isTeam1Active && (
+                          <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" title="Batting Now" />
+                        )}
                       </div>
-                      <span className="font-black text-base text-emerald-400 font-mono">{m.team1ScoreSummary || 'Yet to bat'}</span>
+                      <span className={`font-mono text-base ${isTeam1Active ? 'font-black text-blue-400' : 'font-bold text-slate-300'}`}>
+                        {m.team1ScoreSummary || 'Yet to bat'}
+                      </span>
                     </div>
 
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
                         <img src={m.team2Logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100'} alt="" className="w-9 h-9 rounded-xl object-cover border border-slate-700" />
-                        <span className="font-bold text-white text-base">{m.team2Name}</span>
+                        <span className={`font-bold text-base ${isTeam2Active ? 'text-white' : 'text-slate-300'}`}>{m.team2Name}</span>
+                        {isLive && isTeam2Active && (
+                          <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" title="Batting Now" />
+                        )}
                       </div>
-                      <span className="font-black text-base text-slate-300 font-mono">{m.team2ScoreSummary || 'Yet to bat'}</span>
+                      <span className={`font-mono text-base ${isTeam2Active ? 'font-black text-blue-400' : 'font-bold text-slate-300'}`}>
+                        {m.team2ScoreSummary || 'Yet to bat'}
+                      </span>
                     </div>
                   </div>
                 )}
@@ -299,7 +332,7 @@ export const MatchesPage: React.FC = () => {
                     {((user && (m.createdByUserId == user.id || Number(m.createdByUserId) === Number(user.id))) || isAdmin || isSuperAdmin) && m.status !== 'Completed' && (
                       <Link
                         to={`/heroes/admin/scorer?matchId=${m.id}`}
-                        className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition flex items-center gap-1 shadow-sm cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-400 text-slate-950 font-black text-xs transition flex items-center gap-1 shadow-sm cursor-pointer"
                         title="Authorized Match Scorer"
                       >
                         <Radio className="w-3 h-3 animate-pulse" />
