@@ -26,7 +26,6 @@ import {
   Target,
   Crown,
   Star,
-  ChevronDown,
   Check,
   RefreshCw,
   Play,
@@ -648,52 +647,7 @@ export const OverviewDashboard: React.FC = () => {
             </div>
           </div>
 
-          {/* Tournament Dropdown Pill */}
-          <div className="relative inline-flex items-center">
-            <select
-              value={selectedTournamentId || ''}
-              onChange={(e) => {
-                const tourId = Number(e.target.value);
-                setSelectedTournamentId(tourId);
-                const selTour = tournaments.find(t => t.id === tourId);
-                if (selTour) {
-                  const tName = (selTour.tournamentName || '').toLowerCase();
-                  const matchedAuction = auctions.find(a => {
-                    const an = (a.name || '').toLowerCase();
-                    const sn = (a.seasonName || '').toLowerCase();
-                    return (tName && an && (tName.includes(an) || an.includes(tName))) || (sn && (tName.includes(sn) || sn.includes(tName)));
-                  });
-                  if (matchedAuction) {
-                    setSelectedAuctionId(matchedAuction.id);
-                    setSelectedSeasonId(matchedAuction.seasonId || 'all');
-                  } else {
-                    setSelectedAuctionId(0);
-                    setSelectedSeasonId('all');
-                  }
-                } else {
-                  setSelectedAuctionId(0);
-                  setSelectedSeasonId('all');
-                }
-              }}
-              className="appearance-none bg-slate-900/90 hover:bg-slate-850 text-white font-black text-xs pl-3.5 pr-8 py-2 rounded-xl border border-white/20 hover:border-slate-700/60 focus:outline-none focus:ring-2 focus:ring-amber-400/50 font-display cursor-pointer shadow-inner transition max-w-[240px] sm:max-w-xs truncate"
-            >
-              {tournaments.length > 0 ? (
-                tournaments.map((t) => {
-                  const hasLive = matches.some(m => m.tournamentId === t.id && m.status === 'Live');
-                  const duplicates = tournaments.filter(item => item.tournamentName.trim() === t.tournamentName.trim());
-                  const suffix = duplicates.length > 1 ? ` (#${t.id})` : '';
-                  return (
-                    <option key={t.id} value={t.id} className="bg-slate-950 text-white">
-                      {t.tournamentName.replace(/\(.*?\)/g, '').trim()}{suffix} {hasLive ? '🔴 LIVE' : ''}
-                    </option>
-                  );
-                })
-              ) : (
-                <option value="" className="bg-slate-950 text-white">No Tournaments Available</option>
-              )}
-            </select>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 pointer-events-none" />
-          </div>
+
 
           {/* Quick Tournament Standings & Matches Buttons */}
           <button
