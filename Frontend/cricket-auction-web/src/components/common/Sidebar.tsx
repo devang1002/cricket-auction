@@ -266,8 +266,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
           </button>
         </div>
 
-        {/* 4. Live Auction Radar Beacon Card (when live auction is ongoing) */}
-        {isLive && (
+        {/* 4. Live Auction Radar Beacon Card (when live auction is ongoing and user is not already on floor) */}
+        {isLive && !location.pathname.startsWith('/auction/') && (
           <Link
             to={`/auction/${activeAuctionId}`}
             onClick={onCloseMobile}
@@ -309,14 +309,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
               </span>
             </div>
             {renderNavItem('/register-franchise', 'Franchise Roster & Purse', Trophy, { accentColor: 'amber' })}
-            {renderNavItem(`/auction/${activeAuctionId}`, 'Live Bidding Paddle', Gavel, { 
-              accentColor: 'amber',
-              badge: isLive ? (
-                <span className="text-[9px] font-mono font-bold text-red-400 bg-red-500/20 px-1 rounded animate-pulse">
-                  BID NOW
-                </span>
-              ) : undefined 
-            })}
           </div>
         )}
 

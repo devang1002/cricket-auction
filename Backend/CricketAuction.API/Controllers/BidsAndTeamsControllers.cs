@@ -30,7 +30,7 @@ namespace CricketAuction.API.Controllers
         }
 
         [HttpPost("place")]
-        [Authorize(Roles = "SuperAdmin,Admin,TeamManager,Auctioneer,MatchOrganizer,Viewer")]
+        [Authorize(Roles = "SuperAdmin,Admin,TeamManager,Auctioneer")]
         public async Task<IActionResult> PlaceBid([FromBody] PlaceBidRequestDto request)
         {
             var result = await _biddingService.PlaceBidAsync(request);

@@ -34,15 +34,24 @@ export const CricbuzzMatchCard: React.FC<CricbuzzMatchCardProps> = ({
     (!match.currentBattingTeamId && Boolean(team2Score && !team1Score))
   );
 
-  const formatStr = (match.matchType || 'T20').toUpperCase();
+  const getFormatLabel = () => {
+    const raw = (match.matchType || 'T20').toUpperCase();
+    if (raw.includes('TEST') || raw.includes('FIRST') || raw === 'FC') return 'FC';
+    if (raw.includes('T20')) return raw.includes('I') ? 'T20I' : 'T20';
+    if (raw.includes('ODI') || raw.includes('50') || raw.includes('ONE')) return 'ODI';
+    if (raw.includes('100')) return '100';
+    return raw;
+  };
+
   const getFormatBadgeStyle = () => {
-    if (formatStr.includes('TEST')) {
-      return 'bg-red-600/90 text-white border-red-500 shadow-xs';
+    const label = getFormatLabel();
+    if (label === 'FC' || label === 'TEST') {
+      return 'bg-red-600 text-white border-red-500';
     }
-    if (formatStr.includes('T20') || formatStr.includes('100')) {
+    if (label === 'T20I' || label === 'T20' || label === '100') {
       return 'bg-slate-800 text-slate-200 border-slate-700';
     }
-    if (formatStr.includes('ODI') || formatStr.includes('50')) {
+    if (label === 'ODI') {
       return 'bg-amber-500/20 text-amber-300 border-amber-500/30';
     }
     return 'bg-slate-800 text-slate-300 border-slate-700';
@@ -73,7 +82,7 @@ export const CricbuzzMatchCard: React.FC<CricbuzzMatchCardProps> = ({
   const statusTextColor = isLive
     ? 'text-rose-400 font-bold'
     : isCompleted
-    ? 'text-amber-400 font-semibold'
+    ? 'text-blue-400 font-semibold'
     : 'text-slate-400 font-medium';
 
   return (
@@ -105,8 +114,8 @@ export const CricbuzzMatchCard: React.FC<CricbuzzMatchCardProps> = ({
               Active
             </span>
           )}
-          <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider border ${getFormatBadgeStyle()}`}>
-            {match.matchType || 'T20'}
+          <span className={`px-2 py-0.5 rounded-sm text-[10px] font-mono font-bold uppercase tracking-wider border ${getFormatBadgeStyle()}`}>
+            {getFormatLabel()}
           </span>
         </div>
       </div>

@@ -237,14 +237,7 @@ namespace CricketAuction.Infrastructure.Services
             }
             else
             {
-                if (request.TeamId.HasValue && request.TeamId.Value > 0)
-                {
-                    teamId = request.TeamId.Value;
-                }
-                else
-                {
-                    return ApiResponse<BidResponseDto>.Fail("You do not have permission to place bids.");
-                }
+                return ApiResponse<BidResponseDto>.Fail("Only registered and approved franchise managers can place live bids in the auction.");
             }
 
             // 2. Fetch Auction & Rule
@@ -341,6 +334,36 @@ namespace CricketAuction.Infrastructure.Services
             if (team.SeasonId != auction.SeasonId)
             {
                 return ApiResponse<BidResponseDto>.Fail("Your franchise is not registered for this tournament auction.");
+            }
+
+            // Verify that a TeamManager is bidding strictly for their own franchise
+            if (_currentUserService.RoleType == UserRoleType.TeamManager)
+            {
+                var user = _currentUserService.UserId.HasValue 
+                    ? await _unitOfWork.Users.GetByIdAsync(_currentUserService.UserId.Value)
+                    : null;
+
+                var userFull = (user?.FullName ?? "").Trim();
+                var userName = (_currentUserService.Username ?? "").Trim();
+
+                bool isAuthorizedFranchise = 
+                    (_currentUserService.TeamId.HasValue && team.Id == _currentUserService.TeamId.Value) ||
+                    (user != null && user.TeamId == team.Id) ||
+                    (!string.IsNullOrEmpty(team.OwnerName) && (
+                        team.OwnerName.Equals(userFull, StringComparison.OrdinalIgnoreCase) ||
+                        team.OwnerName.Equals(userName, StringComparison.OrdinalIgnoreCase)
+                    )) ||
+                    (!string.IsNullOrEmpty(team.ManagerName) && (
+                        team.ManagerName.Equals(userFull, StringComparison.OrdinalIgnoreCase) ||
+                        team.ManagerName.Equals(userName, StringComparison.OrdinalIgnoreCase)
+                    )) ||
+                    (!string.IsNullOrEmpty(team.CreatedBy) && team.CreatedBy.Equals(userName, StringComparison.OrdinalIgnoreCase)) ||
+                    (team.TeamUsers != null && _currentUserService.UserId.HasValue && team.TeamUsers.Any(tu => tu.UserId == _currentUserService.UserId.Value));
+
+                if (!isAuthorizedFranchise)
+                {
+                    return ApiResponse<BidResponseDto>.Fail("You are not authorized to place bids on behalf of another franchise.");
+                }
             }
 
             // Fetch Player & Registration
