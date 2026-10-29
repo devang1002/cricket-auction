@@ -50,14 +50,14 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
   const getRoleIcon = (role?: string | null) => {
     const r = (role || '').toLowerCase();
     if (r.includes('bat')) return <Zap className="w-3.5 h-3.5 text-amber-400" />;
-    if (r.includes('bowl')) return <Shield className="w-3.5 h-3.5 text-teal-400" />;
-    return <Trophy className="w-3.5 h-3.5 text-emerald-400" />;
+    if (r.includes('bowl')) return <Shield className="w-3.5 h-3.5 text-blue-400" />;
+    return <Trophy className="w-3.5 h-3.5 text-blue-400" />;
   };
 
   return (
-    <div className="group relative glass-panel bg-slate-900/80 hover:bg-slate-900 rounded-2xl border border-slate-800 hover:border-teal-500/50 transition-all duration-300 overflow-hidden shadow-md hover:shadow-[0_0_30px_rgba(20,184,166,0.15)] flex flex-col justify-between">
+    <div className="group relative glass-panel bg-slate-900/80 hover:bg-slate-900 rounded-2xl border border-slate-800 hover:border-blue-500/50 transition-all duration-300 overflow-hidden shadow-md hover: flex flex-col justify-between">
       {/* Glow highlight on top */}
-      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-teal-500/0 via-teal-500/50 to-teal-500/0 opacity-0 group-hover:opacity-100 transition-opacity" />
+      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500/0 via-blue-500/50 to-blue-500/0 opacity-0 group-hover:opacity-100 transition-opacity" />
 
       {/* Card Header & Image */}
       <div className="relative p-5 pb-3">
@@ -96,7 +96,7 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
             />
           </div>
           {player.jerseyNumber && (
-            <span className="absolute bottom-0 right-8 bg-slate-950/95 border border-slate-800 text-teal-400 font-mono text-xs font-black px-2 py-0.5 rounded-md shadow-md">
+            <span className="absolute bottom-0 right-8 bg-slate-950/95 border border-slate-800 text-blue-400 font-mono text-xs font-black px-2 py-0.5 rounded-md shadow-md">
               #{player.jerseyNumber}
             </span>
           )}
@@ -105,7 +105,7 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
         {/* Player Name and Metadata */}
         <div className="text-center mt-3">
           <Link to={`/players/${player.id}`} className="hover:underline">
-            <h3 className="text-lg font-bold text-white group-hover:text-teal-400 transition-colors line-clamp-1">
+            <h3 className="text-lg font-bold text-white group-hover:text-blue-400 transition-colors line-clamp-1">
               {player.fullName || player.displayName || 'Player'}
             </h3>
           </Link>
@@ -136,7 +136,7 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
         </div>
         <div className="p-2 rounded-lg bg-slate-950 border border-slate-800/80 shadow-xs">
           <span className="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold font-mono">Wickets</span>
-          <span className="text-sm font-extrabold text-teal-400 font-mono">{player.totalWickets ?? 0}</span>
+          <span className="text-sm font-extrabold text-blue-400 font-mono">{player.totalWickets ?? 0}</span>
         </div>
       </div>
 
@@ -144,7 +144,7 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
       <div className="p-4 pt-3 flex items-center gap-2">
         <Link
           to={`/players/${player.id}`}
-          className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg shadow-teal-500/20 transition-all duration-200 font-mono"
+          className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-400 hover:to-blue-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-sm transition-all duration-200 font-mono"
         >
           View Profile
           <ArrowRight className="w-3.5 h-3.5" />

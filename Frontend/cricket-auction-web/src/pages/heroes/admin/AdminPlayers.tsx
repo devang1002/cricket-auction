@@ -245,7 +245,7 @@ export default function AdminPlayers() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <h1 className="text-2xl font-black text-white flex items-center gap-2 font-display">
-            <Users className="w-6 h-6 text-emerald-400" /> Player Master Directory
+            <Users className="w-6 h-6 text-blue-400" /> Player Master Directory
           </h1>
           <p className="text-xs text-slate-400 font-mono">Manage cricket profiles, team-wise rosters, stats metadata, and dynamic Hero Score tags</p>
         </div>
@@ -253,7 +253,7 @@ export default function AdminPlayers() {
         <button
           type="button"
           onClick={handleOpenAdd}
-          className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-extrabold text-xs flex items-center gap-2 shadow-lg shadow-emerald-500/20 transition-all self-start sm:self-auto cursor-pointer"
+          className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-400 to-blue-600 hover:from-blue-400 hover:to-blue-300 text-slate-950 font-extrabold text-xs flex items-center gap-2 shadow-sm transition-all self-start sm:self-auto cursor-pointer"
         >
           <Plus className="w-4 h-4" /> Add New Player
         </button>
@@ -263,12 +263,12 @@ export default function AdminPlayers() {
         <div
           className={`p-4 rounded-xl text-xs font-bold flex items-center justify-between gap-2 shadow-lg ${
             message.type === 'success'
-              ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-400'
+              ? 'bg-blue-600/10 border border-blue-600/30 text-blue-400'
               : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'
           }`}
         >
           <div className="flex items-center gap-2">
-            {message.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <AlertTriangle className="w-4 h-4 text-rose-500" />}
+            {message.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-blue-600" /> : <AlertTriangle className="w-4 h-4 text-rose-500" />}
             {message.text}
           </div>
           <button type="button" onClick={() => setMessage(null)} className="text-slate-400 hover:text-white cursor-pointer">
@@ -286,7 +286,7 @@ export default function AdminPlayers() {
             placeholder="Search by name, role, country..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+            className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-600"
           />
         </form>
 
@@ -311,9 +311,9 @@ export default function AdminPlayers() {
                 className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   statusFilter === s.value
                     ? s.value === 'INACTIVE'
-                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                      ? 'bg-amber-500/20 text-amber-300 border border-slate-800'
                       : s.value === 'ACTIVE'
-                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                      ? 'bg-blue-600/15 text-blue-300 border border-blue-600/30'
                       : 'bg-indigo-600 text-white shadow-xs'
                     : 'text-slate-400 hover:text-white'
                 }`}
@@ -355,7 +355,7 @@ export default function AdminPlayers() {
                 }}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                   roleFilter === r
-                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shadow-xs'
+                    ? 'bg-blue-600/15 text-blue-400 border border-blue-600/30 shadow-xs'
                     : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
                 }`}
               >
@@ -408,7 +408,7 @@ export default function AdminPlayers() {
                           <div className="font-bold text-white text-sm flex items-center gap-1.5">
                             {player.displayName || player.fullName}
                             {player.jerseyNumber && (
-                              <span className="text-[10px] text-emerald-400 font-mono">#{player.jerseyNumber}</span>
+                              <span className="text-[10px] text-blue-400 font-mono">#{player.jerseyNumber}</span>
                             )}
                           </div>
                           <div className="text-[11px] text-slate-400">{player.fullName}</div>
@@ -458,10 +458,10 @@ export default function AdminPlayers() {
                           type="button"
                           onClick={() => handleTogglePlayerStatus(player)}
                           disabled={togglingId === player.id}
-                          className="group inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 hover:bg-rose-500/15 hover:border-rose-500/40 text-emerald-700 dark:text-emerald-400 hover:text-rose-600 dark:hover:text-rose-300 transition-all cursor-pointer shadow-xs"
+                          className="group inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-600/10 border border-blue-600/30 hover:bg-rose-500/15 hover:border-rose-500/40 text-blue-700 dark:text-blue-400 hover:text-rose-600 dark:hover:text-rose-300 transition-all cursor-pointer shadow-xs"
                           title="Player is currently ACTIVE. Click to deactivate."
                         >
-                          <span className={`w-2 h-2 rounded-full ${togglingId === player.id ? 'bg-amber-400 animate-ping' : 'bg-emerald-500 group-hover:bg-rose-500'}`} />
+                          <span className={`w-2 h-2 rounded-full ${togglingId === player.id ? 'bg-amber-400 animate-ping' : 'bg-blue-600 group-hover:bg-rose-500'}`} />
                           <span className="text-[11px] font-bold group-hover:hidden">
                             {player.isRetired ? 'Retired' : 'Active'}
                           </span>
@@ -474,10 +474,10 @@ export default function AdminPlayers() {
                           type="button"
                           onClick={() => handleTogglePlayerStatus(player)}
                           disabled={togglingId === player.id}
-                          className="group inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/40 hover:bg-emerald-500/20 hover:border-emerald-500/50 text-amber-800 dark:text-amber-300 hover:text-emerald-700 dark:hover:text-emerald-300 transition-all cursor-pointer shadow-xs"
+                          className="group inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-slate-800 hover:bg-blue-600/15 hover:border-blue-600/50 text-amber-800 dark:text-amber-300 hover:text-blue-700 dark:hover:text-blue-300 transition-all cursor-pointer shadow-xs"
                           title="Player is INACTIVE. Click to REACTIVATE this player!"
                         >
-                          <span className={`w-2 h-2 rounded-full ${togglingId === player.id ? 'bg-amber-400 animate-ping' : 'bg-amber-400 group-hover:bg-emerald-400'}`} />
+                          <span className={`w-2 h-2 rounded-full ${togglingId === player.id ? 'bg-amber-400 animate-ping' : 'bg-amber-400 group-hover:bg-blue-400'}`} />
                           <span className="text-[11px] font-bold group-hover:hidden flex items-center gap-1">
                             Inactive <span className="text-[9px] opacity-75 font-normal">(Click)</span>
                           </span>
@@ -575,7 +575,7 @@ export default function AdminPlayers() {
               <button
                 type="button"
                 onClick={() => handleDelete(deleteConfirmId)}
-                className="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white shadow-lg shadow-rose-600/20 cursor-pointer"
+                className="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white shadow-sm cursor-pointer"
               >
                 Confirm Delete
               </button>
@@ -590,7 +590,7 @@ export default function AdminPlayers() {
           <div className="w-full max-w-2xl glass-panel bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-5 shadow-2xl my-6 transition-colors">
             <div className="flex items-center justify-between border-b border-slate-800 pb-4">
               <h3 className="text-lg font-black text-white flex items-center gap-2 font-display">
-                {editingPlayer ? <Edit2 className="w-5 h-5 text-indigo-400" /> : <Plus className="w-5 h-5 text-emerald-400" />}
+                {editingPlayer ? <Edit2 className="w-5 h-5 text-indigo-400" /> : <Plus className="w-5 h-5 text-blue-400" />}
                 {editingPlayer ? `Edit Player: ${editingPlayer.displayName}` : 'Add New Cricket Legend'}
               </h3>
               <button
@@ -612,7 +612,7 @@ export default function AdminPlayers() {
                     placeholder="Virat Kohli"
                     value={formData.fullName}
                     onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-600"
                   />
                 </div>
 
@@ -624,7 +624,7 @@ export default function AdminPlayers() {
                     placeholder="King Kohli"
                     value={formData.displayName}
                     onChange={(e) => setFormData({ ...formData, displayName: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-600"
                   />
                 </div>
               </div>
@@ -635,7 +635,7 @@ export default function AdminPlayers() {
                   <select
                     value={formData.playingRole}
                     onChange={(e) => setFormData({ ...formData, playingRole: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-emerald-500 font-medium cursor-pointer"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-blue-600 font-medium cursor-pointer"
                   >
                     <option value="Batsman">Batsman</option>
                     <option value="Bowler">Bowler</option>
@@ -651,7 +651,7 @@ export default function AdminPlayers() {
                     required
                     value={formData.nationality}
                     onChange={(e) => setFormData({ ...formData, nationality: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-600"
                   />
                 </div>
 
@@ -661,7 +661,7 @@ export default function AdminPlayers() {
                     type="number"
                     value={formData.jerseyNumber}
                     onChange={(e) => setFormData({ ...formData, jerseyNumber: parseInt(e.target.value) || 0 })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 font-mono"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-600 font-mono"
                   />
                 </div>
               </div>
@@ -672,7 +672,7 @@ export default function AdminPlayers() {
                   <select
                     value={formData.battingStyle}
                     onChange={(e) => setFormData({ ...formData, battingStyle: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-emerald-500 font-medium cursor-pointer"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-blue-600 font-medium cursor-pointer"
                   >
                     <option value="Right-hand bat">Right-hand bat</option>
                     <option value="Left-hand bat">Left-hand bat</option>
@@ -684,7 +684,7 @@ export default function AdminPlayers() {
                   <select
                     value={formData.bowlingStyle}
                     onChange={(e) => setFormData({ ...formData, bowlingStyle: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-emerald-500 font-medium cursor-pointer"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-blue-600 font-medium cursor-pointer"
                   >
                     <option value="Right-arm fast">Right-arm fast</option>
                     <option value="Right-arm medium">Right-arm medium</option>
@@ -735,7 +735,7 @@ export default function AdminPlayers() {
                   placeholder="https://..."
                   value={formData.profileImage}
                   onChange={(e) => setFormData({ ...formData, profileImage: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-600"
                 />
               </div>
 
@@ -745,13 +745,13 @@ export default function AdminPlayers() {
                   onClick={() => setFormData({ ...formData, isActive: !formData.isActive })}
                   className={`p-3.5 rounded-2xl border cursor-pointer transition-all flex items-center justify-between ${
                     formData.isActive
-                      ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300'
+                      ? 'bg-blue-600/10 border-blue-600/30 text-blue-300'
                       : 'bg-amber-500/10 border-amber-500/40 text-amber-300'
                   }`}
                 >
                   <div className="space-y-0.5">
                     <div className="text-xs font-bold flex items-center gap-1.5">
-                      <span className={`w-2 h-2 rounded-full ${formData.isActive ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+                      <span className={`w-2 h-2 rounded-full ${formData.isActive ? 'bg-blue-600' : 'bg-amber-500'}`} />
                       Status: {formData.isActive ? 'Active Player' : 'Inactive Player'}
                     </div>
                     <div className="text-[10px] text-slate-400 font-mono">
@@ -761,7 +761,7 @@ export default function AdminPlayers() {
                   <div
                     className={`px-2.5 py-1 rounded-lg text-xs font-black transition-all ${
                       formData.isActive
-                        ? 'bg-emerald-500 text-slate-950 shadow-xs'
+                        ? 'bg-blue-600 text-slate-950 shadow-xs'
                         : 'bg-amber-500 text-slate-950 shadow-xs'
                     }`}
                   >
@@ -809,7 +809,7 @@ export default function AdminPlayers() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-extrabold text-xs shadow-lg shadow-emerald-500/20 cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-blue-400 to-blue-600 hover:from-blue-400 hover:to-blue-300 text-slate-950 font-extrabold text-xs shadow-sm cursor-pointer"
                 >
                   {saving ? 'Saving...' : editingPlayer ? 'Update Player' : 'Create Player'}
                 </button>

@@ -8,6 +8,7 @@ using CricketHeroes.Application.Common;
 using CricketHeroes.Application.DTOs;
 using CricketHeroes.Application.Interfaces;
 using CricketHeroes.Domain.Entities;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace CricketHeroes.Infrastructure.Services
 {
@@ -16,24 +17,25 @@ namespace CricketHeroes.Infrastructure.Services
         private readonly IUnitOfWork _uow;
         private readonly IHeroScoreService _heroScoreService;
         private readonly IAuditLogService _auditLog;
+        private readonly IMemoryCache _cache;
 
-        public PlayerService(IUnitOfWork uow, IHeroScoreService heroScoreService, IAuditLogService auditLog)
+        public PlayerService(IUnitOfWork uow, IHeroScoreService heroScoreService, IAuditLogService auditLog, IMemoryCache cache)
         {
             _uow = uow;
             _heroScoreService = heroScoreService;
             _auditLog = auditLog;
+            _cache = cache;
         }
 
         public async Task<ApiResponse<PagedResponse<PlayerDto>>> GetPlayersAsync(PaginationParams pagination, string? role, int? countryId, bool? isRetired, int? teamId = null, bool? isActive = null, int? currentUserId = null, CancellationToken ct = default)
         {
-            var query = _uow.Repository<Player>().Query(asNoTracking: true)
-                .Include(p => p.Country)
-                .Include(p => p.CurrentTeam)
-                .Include(p => p.PlayerTeams).ThenInclude(pt => pt.Team)
-                .Include(p => p.HeroScore)
-                .Include(p => p.CareerStats)
-                .Include(p => p.Followers)
-                .AsQueryable();
+            string cacheKey = $"heroes_players_{pagination.PageNumber}_{pagination.PageSize}_{pagination.Search}_{role}_{countryId}_{isRetired}_{teamId}_{isActive}_{currentUserId}_{pagination.SortBy}_{pagination.SortDirection}";
+            if (_cache.TryGetValue(cacheKey, out ApiResponse<PagedResponse<PlayerDto>>? cachedRes) && cachedRes != null)
+            {
+                return cachedRes;
+            }
+
+            var query = _uow.Repository<Player>().Query(asNoTracking: true);
 
             if (isActive.HasValue)
             {
@@ -70,115 +72,175 @@ namespace CricketHeroes.Infrastructure.Services
                 query = query.Where(p => p.IsRetired == isRetired.Value);
             }
 
-            var pageSize = pagination.PageSize <= 0 ? 20 : Math.Min(pagination.PageSize, 300);
+            var pageSize = pagination.PageSize <= 0 ? 20 : Math.Min(pagination.PageSize, 100);
             var pageNumber = pagination.PageNumber <= 0 ? 1 : pagination.PageNumber;
             var sortBy = pagination.SortBy?.ToLower();
 
-            List<Player> players;
-            int totalCount;
-
-            if (string.IsNullOrEmpty(sortBy) || sortBy == "name" || sortBy == "id")
+            if (sortBy == "name")
             {
-                if (sortBy == "name")
-                {
-                    query = pagination.SortDirection == "desc"
-                        ? query.OrderByDescending(p => p.FullName)
-                        : query.OrderBy(p => p.FullName);
-                }
-                else
-                {
-                    query = query.OrderByDescending(p => p.Id);
-                }
-
-                totalCount = await query.CountAsync(ct);
-                players = await query
-                    .Skip((pageNumber - 1) * pageSize)
-                    .Take(pageSize)
-                    .ToListAsync(ct);
+                query = pagination.SortDirection == "desc"
+                    ? query.OrderByDescending(p => p.FullName)
+                    : query.OrderBy(p => p.FullName);
             }
             else
             {
-                var allItems = await query.ToListAsync(ct);
-                allItems = sortBy switch
-                {
-                    "runs" => pagination.SortDirection == "asc" 
-                        ? allItems.OrderBy(p => p.CareerStats.Sum(s => s.Runs)).ToList()
-                        : allItems.OrderByDescending(p => p.CareerStats.Sum(s => s.Runs)).ToList(),
-                    "wickets" => pagination.SortDirection == "asc" 
-                        ? allItems.OrderBy(p => p.CareerStats.Sum(s => s.Wickets)).ToList()
-                        : allItems.OrderByDescending(p => p.CareerStats.Sum(s => s.Wickets)).ToList(),
-                    "heroscore" => pagination.SortDirection == "asc" 
-                        ? allItems.OrderBy(p => p.HeroScore?.TotalScore ?? 0).ToList()
-                        : allItems.OrderByDescending(p => p.HeroScore?.TotalScore ?? 0).ToList(),
-                    _ => allItems.OrderByDescending(p => p.Id).ToList()
-                };
-
-                totalCount = allItems.Count;
-                players = allItems
-                    .Skip((pageNumber - 1) * pageSize)
-                    .Take(pageSize)
-                    .ToList();
+                query = query.OrderByDescending(p => p.Id);
             }
+
+            var players = await query
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            int totalCount;
+            if (pageNumber == 1 && players.Count < pageSize)
+            {
+                totalCount = players.Count;
+            }
+            else
+            {
+                totalCount = await query.CountAsync(ct);
+            }
+
+            var pagePlayerIds = players.Select(p => p.Id).ToList();
+
+            // Fast batch lookup for related metadata (only query when IDs exist)
+            var countryIds = players.Where(p => p.CountryId.HasValue).Select(p => p.CountryId!.Value).Distinct().ToList();
+            var countriesMap = countryIds.Count > 0
+                ? (await _uow.Repository<Country>().Query(asNoTracking: true)
+                    .Where(c => countryIds.Contains(c.Id))
+                    .Select(c => new { c.Id, c.Name, c.Code, c.FlagImage })
+                    .ToListAsync(ct))
+                    .ToDictionary(c => c.Id)
+                : new();
+
+            var currTeamIds = players.Where(p => p.CurrentTeamId.HasValue).Select(p => p.CurrentTeamId!.Value).Distinct().ToList();
+            var currTeamsMap = currTeamIds.Count > 0
+                ? (await _uow.Repository<Team>().Query(asNoTracking: true)
+                    .Where(t => currTeamIds.Contains(t.Id))
+                    .Select(t => new { t.Id, t.TeamName })
+                    .ToListAsync(ct))
+                    .ToDictionary(t => t.Id, t => t.TeamName)
+                : new();
+
+            var heroScoresMap = pagePlayerIds.Count > 0
+                ? (await _uow.Repository<HeroScore>().Query(asNoTracking: true)
+                    .Where(h => pagePlayerIds.Contains(h.PlayerId))
+                    .ToListAsync(ct))
+                    .GroupBy(h => h.PlayerId)
+                    .ToDictionary(g => g.Key, g => g.First())
+                : new();
+
+            var careerStats = pagePlayerIds.Count > 0
+                ? await _uow.Repository<PlayerCareerStat>().Query(asNoTracking: true)
+                    .Where(cs => pagePlayerIds.Contains(cs.PlayerId))
+                    .ToListAsync(ct)
+                : new List<PlayerCareerStat>();
+            var careerStatsMap = careerStats.GroupBy(cs => cs.PlayerId).ToDictionary(g => g.Key, g => g.ToList());
+
+            var playerTeams = pagePlayerIds.Count > 0
+                ? await _uow.Repository<PlayerTeam>().Query(asNoTracking: true)
+                    .Where(pt => pagePlayerIds.Contains(pt.PlayerId))
+                    .ToListAsync(ct)
+                : new List<PlayerTeam>();
+            var allPtTeamIds = playerTeams.Select(pt => pt.TeamId).Distinct().ToList();
+            var ptTeamsMap = allPtTeamIds.Count > 0
+                ? (await _uow.Repository<Team>().Query(asNoTracking: true)
+                    .Where(t => allPtTeamIds.Contains(t.Id))
+                    .Select(t => new { t.Id, t.TeamName })
+                    .ToListAsync(ct))
+                    .ToDictionary(t => t.Id, t => t.TeamName)
+                : new();
+            var playerTeamsMap = playerTeams.GroupBy(pt => pt.PlayerId).ToDictionary(g => g.Key, g => g.ToList());
 
             List<int> userFavs = new();
             List<int> userFollows = new();
             if (currentUserId.HasValue && currentUserId.Value > 0)
             {
                 userFavs = await _uow.Repository<FavoritePlayer>().Query(asNoTracking: true)
-                    .Where(f => f.UserId == currentUserId.Value)
+                    .Where(f => f.UserId == currentUserId.Value && pagePlayerIds.Contains(f.PlayerId))
                     .Select(f => f.PlayerId)
                     .ToListAsync(ct);
 
                 userFollows = await _uow.Repository<FollowedPlayer>().Query(asNoTracking: true)
-                    .Where(f => f.UserId == currentUserId.Value)
+                    .Where(f => f.UserId == currentUserId.Value && pagePlayerIds.Contains(f.PlayerId))
                     .Select(f => f.PlayerId)
                     .ToListAsync(ct);
             }
 
-            var dtos = players.Select(p => new PlayerDto
+            var dtos = players.Select(p =>
             {
-                Id = p.Id,
-                FullName = p.FullName,
-                ShortName = p.ShortName,
-                DisplayName = p.DisplayName,
-                DateOfBirth = p.DateOfBirth,
-                Nationality = p.Nationality,
-                CountryId = p.CountryId,
-                CountryName = p.Country?.Name,
-                CountryCode = p.Country?.Code,
-                CountryFlagImage = p.Country?.FlagImage,
-                CurrentTeamId = p.CurrentTeamId ?? p.PlayerTeams.FirstOrDefault()?.TeamId,
-                CurrentTeamName = p.CurrentTeam?.TeamName ?? p.PlayerTeams.FirstOrDefault()?.Team?.TeamName,
-                ProfileImage = p.ProfileImage,
-                BannerImage = p.BannerImage,
-                PlayingRole = p.PlayingRole,
-                BattingStyle = p.BattingStyle,
-                BowlingStyle = p.BowlingStyle,
-                JerseyNumber = p.JerseyNumber,
-                DebutDate = p.DebutDate,
-                RetirementDate = p.RetirementDate,
-                IsRetired = p.IsRetired,
-                IsActive = p.IsActive,
-                Biography = p.Biography,
-                TotalRuns = p.CareerStats.Sum(s => s.Runs),
-                TotalWickets = p.CareerStats.Sum(s => s.Wickets),
-                TotalMatches = p.CareerStats.Sum(s => s.Matches),
-                TotalHundreds = p.CareerStats.Sum(s => s.Hundreds),
-                TotalFifties = p.CareerStats.Sum(s => s.Fifties),
-                HeroScore = p.HeroScore?.TotalScore ?? 50.0m,
-                PerformanceLevel = p.HeroScore?.PerformanceLevel ?? "Standard",
-                RecentForm = p.HeroScore?.RecentForm ?? "Steady",
-                FollowersCount = p.Followers.Count,
-                IsFavorited = userFavs.Contains(p.Id),
-                IsFollowed = userFollows.Contains(p.Id),
-                TeamNames = p.PlayerTeams.Where(pt => pt.Team != null).Select(pt => pt.Team.TeamName).Distinct().ToList(),
-                TeamIds = p.PlayerTeams.Select(pt => pt.TeamId).Concat(p.CurrentTeamId.HasValue ? new[] { p.CurrentTeamId.Value } : Array.Empty<int>()).Distinct().ToList(),
-                IsPlaying11 = p.PlayerTeams.Any(pt => pt.IsPlaying11 == true)
+                countriesMap.TryGetValue(p.CountryId ?? 0, out var country);
+                currTeamsMap.TryGetValue(p.CurrentTeamId ?? 0, out var currTeamName);
+                heroScoresMap.TryGetValue(p.Id, out var heroScore);
+                careerStatsMap.TryGetValue(p.Id, out var stats);
+                playerTeamsMap.TryGetValue(p.Id, out var pts);
+
+                var pTeamList = pts ?? new List<PlayerTeam>();
+                var pTeamNames = pTeamList.Select(pt => ptTeamsMap.TryGetValue(pt.TeamId, out var tn) ? tn : null)
+                                          .Where(tn => !string.IsNullOrEmpty(tn))
+                                          .Select(tn => tn!)
+                                          .Distinct()
+                                          .ToList();
+                var pTeamIds = pTeamList.Select(pt => pt.TeamId)
+                                        .Concat(p.CurrentTeamId.HasValue ? new[] { p.CurrentTeamId.Value } : Array.Empty<int>())
+                                        .Distinct()
+                                        .ToList();
+
+                var runs = stats?.Sum(s => s.Runs) ?? 0;
+                var wickets = stats?.Sum(s => s.Wickets) ?? 0;
+                var matches = stats?.Sum(s => s.Matches) ?? 0;
+                var hundreds = stats?.Sum(s => s.Hundreds) ?? 0;
+                var fifties = stats?.Sum(s => s.Fifties) ?? 0;
+
+                return new PlayerDto
+                {
+                    Id = p.Id,
+                    FullName = p.FullName ?? p.DisplayName,
+                    ShortName = p.ShortName,
+                    DisplayName = p.DisplayName,
+                    DateOfBirth = p.DateOfBirth,
+                    Nationality = p.Nationality,
+                    CountryId = p.CountryId,
+                    CountryName = country?.Name,
+                    CountryCode = country?.Code,
+                    CountryFlagImage = country?.FlagImage,
+                    CurrentTeamId = p.CurrentTeamId ?? pTeamList.FirstOrDefault()?.TeamId,
+                    CurrentTeamName = currTeamName ?? (pTeamList.FirstOrDefault() != null && ptTeamsMap.TryGetValue(pTeamList.First().TeamId, out var ptName) ? ptName : null),
+                    ProfileImage = p.ProfileImage,
+                    BannerImage = null, // Do not send large base64 banners in list view
+                    PlayingRole = p.PlayingRole,
+                    BattingStyle = p.BattingStyle,
+                    BowlingStyle = p.BowlingStyle,
+                    JerseyNumber = p.JerseyNumber,
+                    DebutDate = p.DebutDate,
+                    RetirementDate = p.RetirementDate,
+                    IsRetired = p.IsRetired,
+                    IsActive = p.IsActive,
+                    Biography = p.Biography,
+                    TotalRuns = runs,
+                    TotalWickets = wickets,
+                    TotalMatches = matches,
+                    TotalHundreds = hundreds,
+                    TotalFifties = fifties,
+                    HeroScore = heroScore?.TotalScore ?? 50.0m,
+                    PerformanceLevel = heroScore?.PerformanceLevel ?? "Standard",
+                    RecentForm = heroScore?.RecentForm ?? "Steady",
+                    FollowersCount = 0,
+                    IsFavorited = userFavs.Contains(p.Id),
+                    IsFollowed = userFollows.Contains(p.Id),
+                    TeamNames = pTeamNames,
+                    TeamIds = pTeamIds,
+                    IsPlaying11 = pTeamList.Any(pt => pt.IsPlaying11 == true)
+                };
             }).ToList();
 
-            return ApiResponse<PagedResponse<PlayerDto>>.Ok(
+            var response = ApiResponse<PagedResponse<PlayerDto>>.Ok(
                 new PagedResponse<PlayerDto>(dtos, totalCount, pagination.PageNumber, pagination.PageSize)
             );
+
+            _cache.Set(cacheKey, response, TimeSpan.FromSeconds(20));
+            return response;
         }
 
         public async Task<ApiResponse<PlayerDetailDto>> GetPlayerByIdAsync(int id, int? currentUserId = null, CancellationToken ct = default)
@@ -658,6 +720,12 @@ namespace CricketHeroes.Infrastructure.Services
 
         public async Task<ApiResponse<List<CountryDto>>> GetCountriesAsync(CancellationToken ct = default)
         {
+            const string cacheKey = "heroes_countries_list";
+            if (_cache.TryGetValue(cacheKey, out List<CountryDto>? cached) && cached != null)
+            {
+                return ApiResponse<List<CountryDto>>.Ok(cached);
+            }
+
             var countries = await _uow.Repository<Country>().Query(asNoTracking: true)
                 .OrderBy(c => c.Name)
                 .Select(c => new CountryDto
@@ -668,6 +736,7 @@ namespace CricketHeroes.Infrastructure.Services
                     FlagImage = c.FlagImage
                 }).ToListAsync(ct);
 
+            _cache.Set(cacheKey, countries, TimeSpan.FromMinutes(10));
             return ApiResponse<List<CountryDto>>.Ok(countries);
         }
     }

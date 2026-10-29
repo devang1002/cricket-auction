@@ -16,7 +16,7 @@ export function getHeroTier(score?: number): HeroTierInfo {
     return { name: 'Elite', tier: 'S', color: '#2563EB', bg: 'rgba(37, 99, 235, 0.18)' };
   }
   if (val >= 70) {
-    return { name: 'Star', tier: 'A', color: '#38BDF8', bg: 'rgba(56, 189, 248, 0.18)' };
+    return { name: 'Star', tier: 'A', color: '#2563EB', bg: 'rgba(37, 99, 235, 0.18)' };
   }
   if (val >= 60) {
     return { name: 'Veteran', tier: 'B', color: '#A855F7', bg: 'rgba(168, 85, 247, 0.18)' };
@@ -33,7 +33,7 @@ export interface RoleInfo {
 export function getRoleColor(role?: string): RoleInfo {
   const normalized = (role || '').toLowerCase().replace(/[-_ ]/g, '');
   if (normalized.includes('bat')) {
-    return { label: 'Batsman', color: '#38BDF8', bg: 'rgba(56, 189, 248, 0.15)' };
+    return { label: 'Batsman', color: '#2563EB', bg: 'rgba(37, 99, 235, 0.15)' };
   }
   if (normalized.includes('bowl')) {
     return { label: 'Bowler', color: '#2563EB', bg: 'rgba(37, 99, 235, 0.15)' };
@@ -68,7 +68,7 @@ export function getMatchStatusInfo(status?: string): MatchStatusInfo {
   if (norm === 'abandoned' || norm === 'cancelled') {
     return { label: 'ABANDONED', color: '#94A3B8', bg: 'rgba(148, 163, 184, 0.18)', isLive: false };
   }
-  return { label: 'UPCOMING', color: '#38BDF8', bg: 'rgba(56, 189, 248, 0.18)', isLive: false };
+  return { label: 'UPCOMING', color: '#2563EB', bg: 'rgba(37, 99, 235, 0.18)', isLive: false };
 }
 
 export function formatDate(dateString?: string, options?: { showTime?: boolean }): string {

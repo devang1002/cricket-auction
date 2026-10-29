@@ -125,23 +125,23 @@ export const LiveAuctionRoom: React.FC = () => {
         <div className="flex items-center space-x-3 flex-wrap gap-y-2">
           {/* Dynamic Auction Status Pill */}
           {(currentAuctionStatus as any) === 6 || (currentAuctionStatus as any) === 'Live' || currentAuctionStatus === AuctionStatus.Live ? (
-            <div className="flex items-center space-x-2 px-3 py-1 rounded-full bg-red-500/20 border border-red-500/40 text-red-400 text-xs font-black tracking-wider sports-badge animate-pulse shrink-0">
-              <Radio className="w-3.5 h-3.5" />
-              <span>LIVE AUCTION FLOOR</span>
+            <div className="flex items-center space-x-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs font-bold tracking-wider shrink-0">
+              <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
+              <span>LIVE FLOOR</span>
             </div>
           ) : (currentAuctionStatus as any) === 7 || (currentAuctionStatus as any) === 'Paused' || currentAuctionStatus === AuctionStatus.Paused ? (
-            <div className="flex items-center space-x-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-400 text-xs font-black tracking-wider sports-badge shrink-0">
-              <Radio className="w-3.5 h-3.5" />
+            <div className="flex items-center space-x-2 px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold tracking-wider shrink-0">
+              <span className="w-2 h-2 rounded-full bg-slate-400" />
               <span>AUCTION PAUSED</span>
             </div>
           ) : (currentAuctionStatus as any) === 8 || (currentAuctionStatus as any) === 'Completed' || currentAuctionStatus === AuctionStatus.Completed ? (
-            <div className="flex items-center space-x-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-xs font-black tracking-wider sports-badge shrink-0">
+            <div className="flex items-center space-x-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-400 text-xs font-bold tracking-wider shrink-0">
               <CheckCircle className="w-3.5 h-3.5" />
               <span>AUCTION COMPLETED</span>
             </div>
           ) : (
-            <div className="flex items-center space-x-2 px-3 py-1 rounded-full bg-blue-500/20 border border-blue-500/40 text-blue-400 text-xs font-black tracking-wider sports-badge shrink-0">
-              <Gavel className="w-3.5 h-3.5" />
+            <div className="flex items-center space-x-2 px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold tracking-wider shrink-0">
+              <Gavel className="w-3.5 h-3.5 text-slate-400" />
               <span>AUCTION STANDBY</span>
             </div>
           )}
@@ -157,7 +157,7 @@ export const LiveAuctionRoom: React.FC = () => {
                   navigate(`/auction/${newId}`);
                 }
               }}
-              className="appearance-none bg-slate-900/90 hover:bg-slate-800 text-white font-black text-lg sm:text-2xl pl-3.5 pr-10 py-1.5 rounded-2xl border border-white/20 hover:border-amber-400/70 focus:outline-none focus:ring-2 focus:ring-amber-400/50 font-display cursor-pointer shadow-inner transition max-w-[280px] sm:max-w-md lg:max-w-xl truncate"
+              className="appearance-none bg-slate-900/95 hover:bg-slate-800/90 text-white font-black text-lg sm:text-2xl pl-4 pr-10 py-1.5 rounded-xl border border-slate-700/80 hover:border-blue-500/50 focus:outline-none focus:ring-2 focus:ring-blue-500/30 font-display cursor-pointer shadow-sm transition max-w-[280px] sm:max-w-md lg:max-w-xl truncate"
               title="Select an auction from all available tournaments to switch the live floor"
             >
               {loadingAuctions ? (
@@ -181,12 +181,12 @@ export const LiveAuctionRoom: React.FC = () => {
                 </option>
               )}
             </select>
-            <ChevronDown className="w-5 h-5 text-amber-400 group-hover:text-amber-300 absolute right-3 pointer-events-none transition-transform group-hover:translate-y-0.5" />
+            <ChevronDown className="w-5 h-5 text-slate-400 group-hover:text-blue-400 absolute right-3 pointer-events-none transition" />
           </div>
 
           {isLoading && (
-            <div className="flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-mono shrink-0">
-              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+            <div className="flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700 text-slate-300 text-xs font-mono shrink-0">
+              <RefreshCw className="w-3.5 h-3.5 animate-spin text-blue-400" />
               <span className="hidden sm:inline">Connecting...</span>
             </div>
           )}
@@ -203,10 +203,11 @@ export const LiveAuctionRoom: React.FC = () => {
                   alert(err?.response?.data?.message || 'Failed to sync to CricketHeroes. Ensure CricketHeroes backend is running.');
                 }
               }}
-              className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-black font-bold text-xs flex items-center gap-1.5 shadow-md shadow-amber-500/20 transition cursor-pointer"
+              className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-blue-500/40 text-slate-200 hover:text-white font-semibold text-xs flex items-center gap-1.5 transition cursor-pointer"
               title="Sync sold rosters to CricketHeroes for match scoring and fixtures (Organizer Only)"
             >
-              <span>⚡ Sync to CricketHeroes</span>
+              <span className="text-blue-400">⚡</span>
+              <span>Sync to CricketHeroes</span>
             </button>
           )}
 
@@ -214,7 +215,7 @@ export const LiveAuctionRoom: React.FC = () => {
             href={isSuperAdmin || isAdmin || isAuctioneer ? "http://localhost:5175/admin/matches" : "http://localhost:5175"}
             target="_blank"
             rel="noreferrer"
-            className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1 transition"
+            className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1 transition"
           >
             <span>Match Hub ↗</span>
           </a>
@@ -222,14 +223,14 @@ export const LiveAuctionRoom: React.FC = () => {
           <div className="flex items-center space-x-2 text-xs font-mono">
             <span className="text-slate-400">SignalR:</span>
             {signalRStatus === 'connected' && (
-              <span className="text-emerald-400 font-bold flex items-center space-x-1">
+              <span className="text-blue-400 font-bold flex items-center space-x-1">
                 <Wifi className="w-3.5 h-3.5" />
                 <span>LIVE</span>
               </span>
             )}
             {signalRStatus === 'reconnecting' && (
-              <span className="text-amber-400 font-bold flex items-center space-x-1 animate-pulse">
-                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+              <span className="text-slate-400 font-bold flex items-center space-x-1 animate-pulse">
+                <RefreshCw className="w-3.5 h-3.5 animate-spin text-blue-400" />
                 <span>RECONNECTING</span>
               </span>
             )}
@@ -237,7 +238,7 @@ export const LiveAuctionRoom: React.FC = () => {
               <button
                 onClick={handleManualReconnect}
                 disabled={isManualReconnecting}
-                className="px-2 py-0.5 rounded-md bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/30 font-bold flex items-center space-x-1 transition cursor-pointer"
+                className="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-bold flex items-center space-x-1 transition cursor-pointer"
                 title="Click to reconnect to live floor"
               >
                 <WifiOff className="w-3.5 h-3.5" />
@@ -324,23 +325,23 @@ export const LiveAuctionRoom: React.FC = () => {
                       registration={state.currentRegistration || state.currentPlayerRegistration}
                     />
                   ) : (currentAuctionStatus as any) === 8 || (currentAuctionStatus as any) === 'Completed' || currentAuctionStatus === AuctionStatus.Completed ? (
-                    <div className="glass-panel rounded-3xl p-10 text-center border border-emerald-500/40 bg-gradient-to-b from-slate-900/90 to-emerald-950/30 h-full flex flex-col items-center justify-center space-y-4 shadow-2xl">
-                      <div className="w-20 h-20 rounded-full bg-emerald-500/20 border-2 border-emerald-400 flex items-center justify-center text-emerald-400 shadow-xl shadow-emerald-500/20 animate-bounce">
-                        <Trophy className="w-10 h-10" />
+                    <div className="glass-panel rounded-2xl p-10 text-center border border-slate-800 bg-slate-900/60 h-full flex flex-col items-center justify-center space-y-4 shadow-xl">
+                      <div className="w-16 h-16 rounded-2xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400 shadow-md">
+                        <Trophy className="w-8 h-8" />
                       </div>
                       <div>
                         <h3 className="text-2xl font-black text-white font-display tracking-tight">AUCTION CONCLUDED</h3>
-                        <p className="text-sm text-emerald-300 font-semibold mt-1">
+                        <p className="text-sm text-blue-400 font-semibold mt-1">
                           All queued players have been auctioned!
                         </p>
-                        <p className="text-xs text-slate-400 max-w-md mt-2">
+                        <p className="text-xs text-slate-400 max-w-md mt-2 leading-relaxed">
                           The official bidding session has concluded. All sold players have been allocated to their franchise squads.
                         </p>
                       </div>
                       <div className="flex items-center gap-3 pt-2">
                         <button
                           onClick={() => navigate('/dashboard')}
-                          className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs uppercase tracking-wider transition shadow-lg shadow-emerald-500/20"
+                          className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs uppercase tracking-wider transition shadow-sm"
                         >
                           View Overview Dashboard
                         </button>

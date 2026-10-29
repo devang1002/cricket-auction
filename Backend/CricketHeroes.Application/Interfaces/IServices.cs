@@ -61,6 +61,7 @@ namespace CricketHeroes.Application.Interfaces
         Task<ApiResponse<MatchDto>> CreateMatchAsync(CreateMatchDto request, int? userId = null, CancellationToken ct = default);
         Task<ApiResponse<MatchDto>> UpdateMatchAsync(int id, UpdateMatchDto request, int? userId = null, CancellationToken ct = default);
         Task<ApiResponse<bool>> DeleteMatchAsync(int id, int? userId = null, CancellationToken ct = default);
+        Task<int> AutoStartScheduledMatchesAsync(CancellationToken ct = default);
     }
 
     public interface ILiveMatchService
@@ -78,6 +79,7 @@ namespace CricketHeroes.Application.Interfaces
         Task<ApiResponse<LiveMatchStateDto>> EndInningsAsync(EndInningsDto request, int? userId = null, CancellationToken ct = default);
         Task<ApiResponse<MatchDto>> CompleteMatchAsync(CompleteMatchDto request, int? userId = null, CancellationToken ct = default);
         Task<ApiResponse<MatchReportDto>> GetMatchReportAsync(int matchId, CancellationToken ct = default);
+        Task<int> AutoStartScheduledMatchesAsync(CancellationToken ct = default);
     }
 
     public interface IHeroScoreService

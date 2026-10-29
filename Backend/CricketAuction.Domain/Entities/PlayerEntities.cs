@@ -7,14 +7,14 @@ namespace CricketAuction.Domain.Entities
 {
     public class Player : BaseEntity
     {
-        public string FirstName { get; set; } = string.Empty;
-        public string LastName { get; set; } = string.Empty;
-        public string DisplayName { get; set; } = string.Empty;
+        public string? FirstName { get; set; } = string.Empty;
+        public string? LastName { get; set; } = string.Empty;
+        public string? DisplayName { get; set; } = string.Empty;
         public string? FullName { get; set; }
         public string? ShortName { get; set; }
         public DateTime? DateOfBirth { get; set; }
-        public string Nationality { get; set; } = string.Empty;
-        public string Country { get; set; } = string.Empty;
+        public string? Nationality { get; set; } = string.Empty;
+        public string? Country { get; set; } = string.Empty;
         public bool IsOverseas { get; set; } = false;
 
         public PlayerType PlayerType { get; set; } = PlayerType.Batsman;

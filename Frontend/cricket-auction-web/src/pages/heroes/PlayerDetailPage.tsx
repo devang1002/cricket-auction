@@ -103,7 +103,7 @@ export const PlayerDetailPage: React.FC = () => {
   if (loading) {
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center space-y-4">
-        <div className="w-12 h-12 rounded-full border-4 border-emerald-500/20 border-t-emerald-500 animate-spin" />
+        <div className="w-12 h-12 rounded-full border-4 border-slate-800 border-t-blue-600 animate-spin" />
         <p className="text-xs font-semibold text-slate-400">Loading player profile...</p>
       </div>
     );
@@ -114,7 +114,7 @@ export const PlayerDetailPage: React.FC = () => {
       <div className="max-w-xl mx-auto py-24 text-center space-y-4">
         <Trophy className="w-12 h-12 text-slate-600 mx-auto" />
         <h2 className="text-xl font-bold text-white">Player Not Found</h2>
-        <Link to="/players" className="inline-block px-5 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs">
+        <Link to="/players" className="inline-block px-5 py-2 rounded-xl bg-blue-600 text-slate-950 font-bold text-xs">
           Return to Players
         </Link>
       </div>
@@ -143,7 +143,7 @@ export const PlayerDetailPage: React.FC = () => {
           <div className="flex flex-col lg:flex-row items-center lg:items-start gap-8">
             {/* Player Avatar */}
             <div className="relative group shrink-0">
-              <div className="w-44 h-44 sm:w-52 sm:h-52 rounded-3xl overflow-hidden bg-slate-900 border-2 border-emerald-500/40 p-1 shadow-[0_0_40px_rgba(16,185,129,0.25)]">
+              <div className="w-44 h-44 sm:w-52 sm:h-52 rounded-3xl overflow-hidden bg-slate-900 border-2 border-blue-600/30 p-1 ">
                 <img
                   src={player.profileImage || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500'}
                   alt={player.fullName}
@@ -151,7 +151,7 @@ export const PlayerDetailPage: React.FC = () => {
                 />
               </div>
               {player.jerseyNumber && (
-                <div className="absolute -bottom-3 -right-3 bg-slate-900 border-2 border-emerald-500 text-emerald-400 font-black text-base px-3 py-1 rounded-xl shadow-xl">
+                <div className="absolute -bottom-3 -right-3 bg-slate-900 border-2 border-blue-600 text-blue-400 font-black text-base px-3 py-1 rounded-xl shadow-xl">
                   #{player.jerseyNumber}
                 </div>
               )}
@@ -160,11 +160,11 @@ export const PlayerDetailPage: React.FC = () => {
             {/* Profile Info Details */}
             <div className="flex-1 text-center lg:text-left space-y-4">
               <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5">
-                <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-bold uppercase tracking-wider">
+                <span className="px-3 py-1 rounded-full bg-blue-600/15 border border-blue-600/30 text-blue-400 text-xs font-bold uppercase tracking-wider">
                   {player.playingRole}
                 </span>
                 {player.isRetired && (
-                  <span className="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 text-xs font-bold uppercase tracking-wider">
+                  <span className="px-3 py-1 rounded-full bg-amber-500/15 border border-slate-800 text-amber-400 text-xs font-bold uppercase tracking-wider">
                     Legend (Retired)
                   </span>
                 )}
@@ -177,7 +177,7 @@ export const PlayerDetailPage: React.FC = () => {
                 <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
                   {player.fullName}
                 </h1>
-                <p className="text-base font-semibold text-emerald-400 mt-1">{player.displayName}</p>
+                <p className="text-base font-semibold text-blue-400 mt-1">{player.displayName}</p>
               </div>
 
               {/* Attributes row */}
@@ -207,10 +207,10 @@ export const PlayerDetailPage: React.FC = () => {
                   className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs transition-all ${
                     isFollowed
                       ? 'bg-slate-800 text-slate-200 border border-slate-700'
-                      : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg'
+                      : 'bg-blue-600 hover:bg-blue-400 text-slate-950 shadow-lg'
                   }`}
                 >
-                  {isFollowed ? <UserCheck className="w-4 h-4 text-emerald-400" /> : <UserPlus className="w-4 h-4" />}
+                  {isFollowed ? <UserCheck className="w-4 h-4 text-blue-400" /> : <UserPlus className="w-4 h-4" />}
                   {isFollowed ? 'Following' : 'Follow Player'}
                 </button>
 
@@ -233,7 +233,7 @@ export const PlayerDetailPage: React.FC = () => {
             {/* Big Hero Score Gauge */}
             <div className="shrink-0 p-6 rounded-3xl bg-slate-900/90 border border-slate-800 flex flex-col items-center justify-center shadow-2xl">
               <HeroScoreBadge score={player.heroScore} level={player.performanceLevel} size="xl" />
-              <span className="text-[11px] font-semibold text-slate-400 mt-2">Form: <strong className="text-emerald-400">{player.recentForm}</strong></span>
+              <span className="text-[11px] font-semibold text-slate-400 mt-2">Form: <strong className="text-blue-400">{player.recentForm}</strong></span>
             </div>
           </div>
         </div>
@@ -249,7 +249,7 @@ export const PlayerDetailPage: React.FC = () => {
               onClick={() => setActiveTab(t.id as any)}
               className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
                 activeTab === t.id
-                  ? 'bg-emerald-500 text-slate-950 shadow-md'
+                  ? 'bg-blue-600 text-slate-950 shadow-md'
                   : 'bg-slate-900/80 text-slate-400 hover:text-white hover:bg-slate-800'
               }`}
             >
@@ -284,7 +284,7 @@ export const PlayerDetailPage: React.FC = () => {
               </div>
               <div className="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 text-center">
                 <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Fifties (50s)</span>
-                <span className="block text-3xl font-black text-emerald-400 mt-1">{player.totalFifties ?? 0}</span>
+                <span className="block text-3xl font-black text-blue-400 mt-1">{player.totalFifties ?? 0}</span>
               </div>
               <div className="p-5 rounded-2xl bg-slate-900/90 border border-slate-800 text-center">
                 <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Wickets</span>
@@ -315,7 +315,7 @@ export const PlayerDetailPage: React.FC = () => {
                   <tbody className="divide-y divide-slate-800/60 font-semibold text-slate-200">
                     {(player.careerStats || []).map((stat) => (
                       <tr key={stat.id} className="hover:bg-slate-800/40">
-                        <td className="p-3 font-bold text-emerald-400">{stat.format}</td>
+                        <td className="p-3 font-bold text-blue-400">{stat.format}</td>
                         <td className="p-3">{stat.matches ?? 0}</td>
                         <td className="p-3">{stat.innings ?? 0}</td>
                         <td className="p-3 font-bold text-white">{stat.runs ?? 0}</td>
@@ -361,7 +361,7 @@ export const PlayerDetailPage: React.FC = () => {
                 <tbody className="divide-y divide-slate-800/60 font-semibold text-slate-200">
                   {(player.careerStats || []).map((stat) => (
                     <tr key={stat.id} className="hover:bg-slate-800/40">
-                      <td className="p-3 font-bold text-emerald-400">{stat.format}</td>
+                      <td className="p-3 font-bold text-blue-400">{stat.format}</td>
                       <td className="p-3">{stat.matches ?? 0}</td>
                       <td className="p-3">{stat.innings ?? 0}</td>
                       <td className="p-3 text-slate-400">{stat.notOuts ?? 0}</td>
@@ -369,7 +369,7 @@ export const PlayerDetailPage: React.FC = () => {
                       <td className="p-3 font-bold">{stat.highestScore ?? 0}</td>
                       <td className="p-3 text-amber-400 font-bold">{(stat.battingAverage ?? 0).toFixed(2)}</td>
                       <td className="p-3 text-slate-400">{(stat.ballsFaced ?? 0).toLocaleString()}</td>
-                      <td className="p-3 font-bold text-emerald-400">{(stat.battingStrikeRate ?? 0).toFixed(2)}</td>
+                      <td className="p-3 font-bold text-blue-400">{(stat.battingStrikeRate ?? 0).toFixed(2)}</td>
                       <td className="p-3 font-bold text-amber-400">{stat.hundreds ?? 0}</td>
                       <td className="p-3">{stat.fifties ?? 0}</td>
                       <td className="p-3">{stat.fours ?? 0}</td>
@@ -408,7 +408,7 @@ export const PlayerDetailPage: React.FC = () => {
                 <tbody className="divide-y divide-slate-800/60 font-semibold text-slate-200">
                   {(player.careerStats || []).map((stat) => (
                     <tr key={stat.id} className="hover:bg-slate-800/40">
-                      <td className="p-3 font-bold text-emerald-400">{stat.format}</td>
+                      <td className="p-3 font-bold text-blue-400">{stat.format}</td>
                       <td className="p-3">{stat.matches ?? 0}</td>
                       <td className="p-3">{stat.bowlingInnings || stat.innings || 0}</td>
                       <td className="p-3">{stat.oversBowled ?? 0}</td>
@@ -417,7 +417,7 @@ export const PlayerDetailPage: React.FC = () => {
                       <td className="p-3 font-bold text-blue-400 text-sm">{stat.wickets ?? 0}</td>
                       <td className="p-3 font-bold">{stat.bestBowlingMatch || '-'}</td>
                       <td className="p-3 text-amber-400 font-bold">{(stat.bowlingAverage ?? 0).toFixed(2)}</td>
-                      <td className="p-3 text-emerald-400 font-bold">{(stat.economyRate ?? 0).toFixed(2)}</td>
+                      <td className="p-3 text-blue-400 font-bold">{(stat.economyRate ?? 0).toFixed(2)}</td>
                       <td className="p-3">{(stat.bowlingStrikeRate ?? 0).toFixed(2)}</td>
                       <td className="p-3 font-bold text-purple-400">{stat.fiveWickets ?? 0}</td>
                       <td className="p-3">{stat.tenWickets ?? 0}</td>
@@ -435,7 +435,7 @@ export const PlayerDetailPage: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
                 <span className="text-xs font-semibold text-slate-400 uppercase">Performance Score (30%)</span>
-                <span className="block text-2xl font-black text-emerald-400">{(player.heroScoreDetail.performanceScore ?? 0).toFixed(1)}</span>
+                <span className="block text-2xl font-black text-blue-400">{(player.heroScoreDetail.performanceScore ?? 0).toFixed(1)}</span>
                 <p className="text-[11px] text-slate-400">Total runs, centuries, wickets & match winner metrics.</p>
               </div>
 
@@ -488,7 +488,7 @@ export const PlayerDetailPage: React.FC = () => {
                       <Award className="w-6 h-6" />
                     </div>
                     <div>
-                      <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">{ach.category || 'Milestone'}</span>
+                      <span className="text-[10px] font-bold text-blue-400 uppercase tracking-wider">{ach.category || 'Milestone'}</span>
                       <h4 className="text-base font-bold text-white mt-0.5">{ach.title}</h4>
                       {ach.description && <p className="text-xs text-slate-300 mt-1">{ach.description}</p>}
                       {ach.tournament && <p className="text-[11px] text-slate-400 mt-2">Tournament: {ach.tournament}</p>}
@@ -508,7 +508,7 @@ export const PlayerDetailPage: React.FC = () => {
                 <img src={t.teamLogo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100'} alt="" className="w-12 h-12 rounded-xl object-cover" />
                 <div>
                   <h4 className="text-sm font-bold text-white">{t.teamName}</h4>
-                  <span className="text-xs text-emerald-400">{t.teamType}</span>
+                  <span className="text-xs text-blue-400">{t.teamType}</span>
                 </div>
               </Link>
             ))}

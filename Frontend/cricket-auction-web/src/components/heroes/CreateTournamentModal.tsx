@@ -102,12 +102,12 @@ export const CreateTournamentModal: React.FC<CreateTournamentModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900/90">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center text-amber-400">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-slate-800 flex items-center justify-center text-amber-400">
               <Trophy className="w-5 h-5" />
             </div>
             <div>
               <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                Create Tournament <span className="text-xs px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30 font-semibold">CricHeroes League</span>
+                Create Tournament <span className="text-xs px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-slate-800 font-semibold">CricHeroes League</span>
               </h2>
               <p className="text-xs text-slate-400">Host your local, box cricket, corporate, or club tournament</p>
             </div>
@@ -259,7 +259,7 @@ export const CreateTournamentModal: React.FC<CreateTournamentModalProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-black font-bold text-sm shadow-lg shadow-amber-500/20 hover:brightness-110 active:scale-95 transition disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-black font-bold text-sm shadow-sm hover:brightness-110 active:scale-95 transition disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {loading ? (
                 <span>Creating Tournament...</span>

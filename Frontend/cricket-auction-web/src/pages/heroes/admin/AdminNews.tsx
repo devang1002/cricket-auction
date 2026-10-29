@@ -123,14 +123,14 @@ export default function AdminNews() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <h1 className="text-2xl font-black text-white flex items-center gap-2 font-display">
-            <FileText className="w-6 h-6 text-teal-400" /> Newsroom & Editorial Desk
+            <FileText className="w-6 h-6 text-blue-400" /> Newsroom & Editorial Desk
           </h1>
           <p className="text-xs text-slate-400 font-mono">Publish cricket stories, match debriefs, player deep-dives, and bulletins</p>
         </div>
 
         <button
           onClick={handleOpenAdd}
-          className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-lg shadow-teal-500/20 transition-all self-start sm:self-auto cursor-pointer font-mono"
+          className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-400 hover:to-blue-400 text-slate-950 font-black text-xs uppercase tracking-wider flex items-center gap-2 shadow-sm transition-all self-start sm:self-auto cursor-pointer font-mono"
         >
           <Plus className="w-4 h-4" /> Compose Story
         </button>
@@ -140,7 +140,7 @@ export default function AdminNews() {
         <div
           className={`p-4 rounded-xl text-xs font-mono font-bold flex items-center gap-2 shadow-lg ${
             message.type === 'success'
-              ? 'bg-teal-500/10 border border-teal-500/30 text-teal-400'
+              ? 'bg-blue-500/10 border border-blue-500/30 text-blue-400'
               : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'
           }`}
         >
@@ -185,7 +185,7 @@ export default function AdminNews() {
                     </td>
 
                     <td className="py-3.5 px-4">
-                      <span className="px-2.5 py-0.5 rounded-full bg-slate-950 text-teal-400 border border-teal-500/30 font-bold text-[11px] font-mono">
+                      <span className="px-2.5 py-0.5 rounded-full bg-slate-950 text-blue-400 border border-blue-500/30 font-bold text-[11px] font-mono">
                         {item.category}
                       </span>
                     </td>
@@ -210,7 +210,7 @@ export default function AdminNews() {
                         </Link>
                         <button
                           onClick={() => handleOpenEdit(item)}
-                          className="p-2 rounded-lg bg-slate-950 border border-slate-800 hover:bg-teal-500/20 hover:text-teal-400 text-slate-300 transition-colors cursor-pointer"
+                          className="p-2 rounded-lg bg-slate-950 border border-slate-800 hover:bg-blue-500/20 hover:text-blue-400 text-slate-300 transition-colors cursor-pointer"
                           title="Edit article"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
@@ -252,7 +252,7 @@ export default function AdminNews() {
               </button>
               <button
                 onClick={() => handleDelete(deleteConfirmId)}
-                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-mono font-bold text-white transition-all cursor-pointer shadow-lg shadow-rose-600/20"
+                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-mono font-bold text-white transition-all cursor-pointer shadow-sm"
               >
                 Confirm Delete
               </button>
@@ -267,7 +267,7 @@ export default function AdminNews() {
           <div className="w-full max-w-2xl glass-panel bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-5 shadow-2xl my-8 text-white">
             <div className="flex items-center justify-between border-b border-slate-800 pb-4">
               <h3 className="text-lg font-black text-white flex items-center gap-2 font-display">
-                <FileText className="w-5 h-5 text-teal-400" />
+                <FileText className="w-5 h-5 text-blue-400" />
                 {editingNews ? 'Edit Story' : 'Compose News Article'}
               </h3>
               <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-white p-1 rounded-lg">
@@ -284,7 +284,7 @@ export default function AdminNews() {
                   placeholder="e.g. Masterclass in Melbourne: Tactical Breakdown of Final Over"
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:border-teal-500 transition-colors"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors"
                 />
               </div>
 
@@ -294,7 +294,7 @@ export default function AdminNews() {
                   <select
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono focus:outline-none focus:border-teal-500 transition-colors"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono focus:outline-none focus:border-blue-500 transition-colors"
                   >
                     <option value="Match Report">Match Report</option>
                     <option value="Player Analysis">Player Analysis</option>
@@ -311,7 +311,7 @@ export default function AdminNews() {
                     required
                     value={formData.author}
                     onChange={(e) => setFormData({ ...formData, author: e.target.value })}
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono focus:outline-none focus:border-teal-500 transition-colors"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono focus:outline-none focus:border-blue-500 transition-colors"
                   />
                 </div>
               </div>
@@ -323,7 +323,7 @@ export default function AdminNews() {
                   placeholder="https://images.unsplash.com/..."
                   value={formData.featuredImage}
                   onChange={(e) => setFormData({ ...formData, featuredImage: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:border-teal-500 transition-colors"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors"
                 />
               </div>
 
@@ -334,7 +334,7 @@ export default function AdminNews() {
                   placeholder="Short introductory highlight..."
                   value={formData.summary}
                   onChange={(e) => setFormData({ ...formData, summary: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:border-teal-500 transition-colors"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors"
                 />
               </div>
 
@@ -346,7 +346,7 @@ export default function AdminNews() {
                   placeholder="Write body text or markdown paragraphs..."
                   value={formData.content}
                   onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:border-teal-500 transition-colors"
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors"
                 />
               </div>
 
@@ -361,7 +361,7 @@ export default function AdminNews() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-500 hover:from-teal-400 hover:to-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg shadow-teal-500/20 transition-all cursor-pointer disabled:opacity-50 font-mono"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-400 hover:to-blue-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-sm transition-all cursor-pointer disabled:opacity-50 font-mono"
                 >
                   {saving ? 'Saving...' : editingNews ? 'Update Story' : 'Publish Story'}
                 </button>

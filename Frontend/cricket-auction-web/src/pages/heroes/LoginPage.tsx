@@ -50,12 +50,12 @@ export default function LoginPage() {
         {/* Brand Header */}
         <div className="text-center space-y-2">
           <Link to="/" className="inline-flex items-center gap-3 group">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-500 to-teal-400 flex items-center justify-center text-slate-950 shadow-xl shadow-emerald-500/20 group-hover:scale-105 transition-all">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-400 to-blue-600 flex items-center justify-center text-slate-950 shadow-sm group-hover:scale-105 transition-all">
               <Trophy className="w-6 h-6" />
             </div>
             <div className="text-left">
               <span className="text-xl font-black tracking-tight text-white block">
-                CRICKET <span className="text-emerald-400">HEROES</span>
+                CRICKET <span className="text-blue-400">HEROES</span>
               </span>
               <span className="text-[10px] uppercase tracking-widest text-slate-400 block font-semibold">
                 Intelligence Platform
@@ -76,7 +76,7 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={() => handleQuickLogin('admin@cricketheroes.com', 'Admin@123')}
-              className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-emerald-500/20 hover:text-emerald-400 border border-slate-700 text-[11px] font-bold text-slate-300 transition-all text-center"
+              className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-blue-600/15 hover:text-blue-400 border border-slate-700 text-[11px] font-bold text-slate-300 transition-all text-center"
             >
               SuperAdmin
             </button>
@@ -90,7 +90,7 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={() => handleQuickLogin('user@cricketheroes.com', 'User@123')}
-              className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-teal-500/20 hover:text-teal-400 border border-slate-700 text-[11px] font-bold text-slate-300 transition-all text-center"
+              className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-blue-500/20 hover:text-blue-400 border border-slate-700 text-[11px] font-bold text-slate-300 transition-all text-center"
             >
               Fan User
             </button>
@@ -116,7 +116,7 @@ export default function LoginPage() {
                   placeholder="admin@cricketheroes.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500 transition-all"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-blue-600 transition-all"
                 />
               </div>
             </div>
@@ -133,7 +133,7 @@ export default function LoginPage() {
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500 transition-all"
+                  className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-blue-600 transition-all"
                 />
                 <button
                   type="button"
@@ -148,7 +148,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-bold hover:brightness-110 shadow-lg shadow-emerald-500/25 transition-all flex items-center justify-center gap-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-blue-600 text-slate-950 font-bold hover:brightness-110 shadow-sm transition-all flex items-center justify-center gap-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {loading ? (
                 <div className="w-5 h-5 border-2 border-slate-950 border-t-transparent rounded-full animate-spin"></div>
@@ -163,7 +163,7 @@ export default function LoginPage() {
           <div className="text-center pt-2 border-t border-slate-800/80">
             <p className="text-xs text-slate-400">
               Don't have an account yet?{' '}
-              <Link to="/register" className="text-emerald-400 font-bold hover:underline">
+              <Link to="/register" className="text-blue-400 font-bold hover:underline">
                 Create Account
               </Link>
             </p>

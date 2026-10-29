@@ -71,20 +71,20 @@ export const TournamentReportModal: React.FC<TournamentReportModalProps> = ({
         {/* Header */}
         <div className="p-5 sm:p-6 border-b border-slate-800/80 bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 border border-amber-300/40 flex items-center justify-center text-slate-950 shadow-lg shadow-amber-500/20">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 border border-amber-300/40 flex items-center justify-center text-slate-950 shadow-sm">
               <Trophy className="w-7 h-7" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-black uppercase tracking-wider">
+                <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-slate-800 text-[10px] font-black uppercase tracking-wider">
                   Official Series Report
                 </span>
                 {report && (
                   <span
                     className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
                       report.isCompleted
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                        : 'bg-teal-500/20 text-teal-300 border border-teal-500/30'
+                        ? 'bg-blue-600/15 text-blue-300 border border-blue-600/30'
+                        : 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
                     }`}
                   >
                     {report.isCompleted ? 'Tournament Concluded' : `${report.completedMatches}/${report.totalMatches} Matches Complete`}
@@ -125,7 +125,7 @@ export const TournamentReportModal: React.FC<TournamentReportModalProps> = ({
             onClick={() => setActiveTab('overview')}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ${
               activeTab === 'overview'
-                ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20 font-black'
+                ? 'bg-amber-500 text-slate-950 shadow-md shadow-sm font-black'
                 : 'bg-slate-900 text-slate-400 hover:text-white hover:bg-slate-800'
             }`}
           >
@@ -136,7 +136,7 @@ export const TournamentReportModal: React.FC<TournamentReportModalProps> = ({
             onClick={() => setActiveTab('standings')}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ${
               activeTab === 'standings'
-                ? 'bg-teal-500 text-slate-950 shadow-md shadow-teal-500/20 font-black'
+                ? 'bg-blue-500 text-slate-950 shadow-md shadow-sm font-black'
                 : 'bg-slate-900 text-slate-400 hover:text-white hover:bg-slate-800'
             }`}
           >
@@ -147,7 +147,7 @@ export const TournamentReportModal: React.FC<TournamentReportModalProps> = ({
             onClick={() => setActiveTab('matches')}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 ${
               activeTab === 'matches'
-                ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20 font-black'
+                ? 'bg-blue-600 text-slate-950 shadow-md shadow-sm font-black'
                 : 'bg-slate-900 text-slate-400 hover:text-white hover:bg-slate-800'
             }`}
           >
@@ -189,11 +189,11 @@ export const TournamentReportModal: React.FC<TournamentReportModalProps> = ({
                   {/* Champions Podium Banner */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {/* Champion */}
-                    <div className="relative overflow-hidden rounded-3xl p-6 bg-gradient-to-br from-amber-500/20 via-amber-900/10 to-slate-950 border-2 border-amber-500/40 shadow-xl flex items-center gap-5">
+                    <div className="relative overflow-hidden rounded-3xl p-6 bg-slate-900 border border-slate-800 shadow-xl flex items-center gap-5">
                       <div className="absolute top-2 right-3 text-[10px] font-black uppercase tracking-widest text-amber-400/60 font-mono">
                         CHAMPIONS 🏆
                       </div>
-                      <div className="w-20 h-20 rounded-2xl bg-amber-500/20 border border-amber-500/30 flex items-center justify-center shrink-0 shadow-inner overflow-hidden">
+                      <div className="w-20 h-20 rounded-2xl bg-amber-500/20 border border-slate-800 flex items-center justify-center shrink-0 shadow-inner overflow-hidden">
                         {report.championTeam?.teamLogo ? (
                           <img
                             src={report.championTeam.teamLogo}
@@ -218,7 +218,7 @@ export const TournamentReportModal: React.FC<TournamentReportModalProps> = ({
                     </div>
 
                     {/* Runner-Up */}
-                    <div className="relative overflow-hidden rounded-3xl p-6 bg-gradient-to-br from-slate-700/20 via-slate-800/10 to-slate-950 border-2 border-slate-700/40 shadow-xl flex items-center gap-5">
+                    <div className="relative overflow-hidden rounded-3xl p-6 bg-slate-900 border border-slate-800 shadow-xl flex items-center gap-5">
                       <div className="absolute top-2 right-3 text-[10px] font-black uppercase tracking-widest text-slate-400/60 font-mono">
                         RUNNERS-UP 🥈
                       </div>
@@ -250,9 +250,9 @@ export const TournamentReportModal: React.FC<TournamentReportModalProps> = ({
                   {/* Individual Honors Grid (Orange Cap, Purple Cap, MVP) */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {/* Orange Cap (Leading Run Scorer) */}
-                    <div className="glass-panel p-5 rounded-3xl bg-gradient-to-b from-orange-500/10 to-slate-900 border border-orange-500/30 space-y-4 shadow-xl">
+                    <div className="glass-panel p-5 rounded-3xl bg-slate-900 border border-slate-800 space-y-4 shadow-xl">
                       <div className="flex items-center justify-between">
-                        <span className="px-2.5 py-0.5 rounded-full bg-orange-500/20 text-orange-300 border border-orange-500/30 text-[10px] font-black uppercase flex items-center gap-1">
+                        <span className="px-2.5 py-0.5 rounded-full bg-orange-500/20 text-orange-300 border border-slate-800 text-[10px] font-black uppercase flex items-center gap-1">
                           🟠 ORANGE CAP
                         </span>
                         <span className="text-[10px] text-slate-400 uppercase font-bold">Top Batsman</span>
@@ -260,7 +260,7 @@ export const TournamentReportModal: React.FC<TournamentReportModalProps> = ({
                       {report.leadingRunScorer ? (
                         <div className="space-y-3">
                           <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 rounded-2xl bg-orange-500/20 border border-orange-500/40 flex items-center justify-center text-orange-400 font-bold text-lg overflow-hidden shrink-0">
+                            <div className="w-12 h-12 rounded-2xl bg-orange-500/20 border border-slate-800 flex items-center justify-center text-orange-400 font-bold text-lg overflow-hidden shrink-0">
                               {report.leadingRunScorer.playerImage ? (
                                 <img
                                   src={report.leadingRunScorer.playerImage}
@@ -295,9 +295,9 @@ export const TournamentReportModal: React.FC<TournamentReportModalProps> = ({
                     </div>
 
                     {/* Purple Cap (Leading Wicket Taker) */}
-                    <div className="glass-panel p-5 rounded-3xl bg-gradient-to-b from-purple-500/10 to-slate-900 border border-purple-500/30 space-y-4 shadow-xl">
+                    <div className="glass-panel p-5 rounded-3xl bg-slate-900 border border-slate-800 space-y-4 shadow-xl">
                       <div className="flex items-center justify-between">
-                        <span className="px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[10px] font-black uppercase flex items-center gap-1">
+                        <span className="px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-slate-800 text-[10px] font-black uppercase flex items-center gap-1">
                           🟣 PURPLE CAP
                         </span>
                         <span className="text-[10px] text-slate-400 uppercase font-bold">Top Bowler</span>
@@ -305,7 +305,7 @@ export const TournamentReportModal: React.FC<TournamentReportModalProps> = ({
                       {report.leadingWicketTaker ? (
                         <div className="space-y-3">
                           <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 rounded-2xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-purple-400 font-bold text-lg overflow-hidden shrink-0">
+                            <div className="w-12 h-12 rounded-2xl bg-purple-500/20 border border-slate-800 flex items-center justify-center text-purple-400 font-bold text-lg overflow-hidden shrink-0">
                               {report.leadingWicketTaker.playerImage ? (
                                 <img
                                   src={report.leadingWicketTaker.playerImage}
@@ -340,9 +340,9 @@ export const TournamentReportModal: React.FC<TournamentReportModalProps> = ({
                     </div>
 
                     {/* MVP (Player of the Tournament) */}
-                    <div className="glass-panel p-5 rounded-3xl bg-gradient-to-b from-teal-500/10 to-slate-900 border border-teal-500/30 space-y-4 shadow-xl">
+                    <div className="glass-panel p-5 rounded-3xl bg-slate-900 border border-blue-500/30 space-y-4 shadow-xl">
                       <div className="flex items-center justify-between">
-                        <span className="px-2.5 py-0.5 rounded-full bg-teal-500/20 text-teal-300 border border-teal-500/30 text-[10px] font-black uppercase flex items-center gap-1">
+                        <span className="px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30 text-[10px] font-black uppercase flex items-center gap-1">
                           ⭐ MVP
                         </span>
                         <span className="text-[10px] text-slate-400 uppercase font-bold">Series Hero</span>
@@ -350,7 +350,7 @@ export const TournamentReportModal: React.FC<TournamentReportModalProps> = ({
                       {report.playerOfTheTournament ? (
                         <div className="space-y-3">
                           <div className="flex items-center gap-3">
-                            <div className="w-12 h-12 rounded-2xl bg-teal-500/20 border border-teal-500/40 flex items-center justify-center text-teal-400 font-bold text-lg overflow-hidden shrink-0">
+                            <div className="w-12 h-12 rounded-2xl bg-blue-500/20 border border-blue-500/40 flex items-center justify-center text-blue-400 font-bold text-lg overflow-hidden shrink-0">
                               {report.playerOfTheTournament.playerImage ? (
                                 <img
                                   src={report.playerOfTheTournament.playerImage}
@@ -365,13 +365,13 @@ export const TournamentReportModal: React.FC<TournamentReportModalProps> = ({
                               <h4 className="font-black text-white text-base leading-tight">
                                 {report.playerOfTheTournament.playerName}
                               </h4>
-                              <span className="text-xs text-teal-300 font-medium">
+                              <span className="text-xs text-blue-300 font-medium">
                                 {report.playerOfTheTournament.teamName || 'Player'}
                               </span>
                             </div>
                           </div>
                           <div className="p-3 rounded-2xl bg-slate-950/80 border border-slate-800 text-center">
-                            <div className="text-2xl font-black text-teal-300 font-mono">
+                            <div className="text-2xl font-black text-blue-300 font-mono">
                               {report.playerOfTheTournament.mvpPoints} <span className="text-xs font-normal text-slate-400">MVP Pts</span>
                             </div>
                             <div className="text-[11px] text-slate-400 mt-1">
@@ -388,7 +388,7 @@ export const TournamentReportModal: React.FC<TournamentReportModalProps> = ({
                   {/* Tournament Aggregate Stats */}
                   <div className="glass-panel p-5 sm:p-6 rounded-3xl bg-slate-950/80 border border-slate-800 space-y-4">
                     <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
-                      <Target className="w-4 h-4 text-teal-400" /> Tournament Aggregate Statistics
+                      <Target className="w-4 h-4 text-blue-400" /> Tournament Aggregate Statistics
                     </h4>
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                       <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800/80 text-center">
@@ -397,7 +397,7 @@ export const TournamentReportModal: React.FC<TournamentReportModalProps> = ({
                       </div>
                       <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800/80 text-center">
                         <div className="text-xs text-slate-400 mb-1">Total Runs</div>
-                        <div className="text-lg font-black text-emerald-400 font-mono">{report.totalRunsScored}</div>
+                        <div className="text-lg font-black text-blue-400 font-mono">{report.totalRunsScored}</div>
                       </div>
                       <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800/80 text-center">
                         <div className="text-xs text-slate-400 mb-1">Wickets</div>
@@ -409,7 +409,7 @@ export const TournamentReportModal: React.FC<TournamentReportModalProps> = ({
                       </div>
                       <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800/80 text-center">
                         <div className="text-xs text-slate-400 mb-1">Total Fours</div>
-                        <div className="text-lg font-black text-teal-300 font-mono">{report.totalFours} 🔥</div>
+                        <div className="text-lg font-black text-blue-300 font-mono">{report.totalFours} 🔥</div>
                       </div>
                       <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800/80 text-center">
                         <div className="text-xs text-slate-400 mb-1">Series Run Rate</div>
@@ -425,7 +425,7 @@ export const TournamentReportModal: React.FC<TournamentReportModalProps> = ({
                 <div className="space-y-4">
                   <div className="flex items-center justify-between text-xs text-slate-400">
                     <span>Rankings based on CricHeroes Points Table system (Win: 2 pts, Tie/NR: 1 pt)</span>
-                    <span className="font-mono text-teal-400">{report.pointsTable.length} Participating Teams</span>
+                    <span className="font-mono text-blue-400">{report.pointsTable.length} Participating Teams</span>
                   </div>
                   <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-950/90 shadow-inner">
                     <table className="w-full text-left text-xs">
@@ -434,11 +434,11 @@ export const TournamentReportModal: React.FC<TournamentReportModalProps> = ({
                           <th className="p-3 text-center w-12">Pos</th>
                           <th className="p-3">Team</th>
                           <th className="p-3 text-center">P</th>
-                          <th className="p-3 text-center text-teal-400 font-bold">W</th>
+                          <th className="p-3 text-center text-blue-400 font-bold">W</th>
                           <th className="p-3 text-center text-rose-400">L</th>
                           <th className="p-3 text-center text-slate-400">T</th>
                           <th className="p-3 text-center text-slate-400">NR</th>
-                          <th className="p-3 text-center font-black text-teal-300 bg-teal-950/30">PTS</th>
+                          <th className="p-3 text-center font-black text-blue-300 bg-blue-950/30">PTS</th>
                           <th className="p-3 text-right">NRR</th>
                         </tr>
                       </thead>
@@ -458,7 +458,7 @@ export const TournamentReportModal: React.FC<TournamentReportModalProps> = ({
                                 {pt.teamLogo ? (
                                   <img src={pt.teamLogo} alt="" className="w-7 h-7 rounded-lg object-cover" />
                                 ) : (
-                                  <div className="w-7 h-7 rounded-lg bg-teal-500/15 text-teal-300 font-black text-xs flex items-center justify-center">
+                                  <div className="w-7 h-7 rounded-lg bg-blue-500/15 text-blue-300 font-black text-xs flex items-center justify-center">
                                     {pt.shortName?.slice(0, 2) || 'TM'}
                                   </div>
                                 )}
@@ -469,15 +469,15 @@ export const TournamentReportModal: React.FC<TournamentReportModalProps> = ({
                               </div>
                             </td>
                             <td className="p-3 text-center font-mono">{pt.played}</td>
-                            <td className="p-3 text-center font-mono font-bold text-teal-400">{pt.won}</td>
+                            <td className="p-3 text-center font-mono font-bold text-blue-400">{pt.won}</td>
                             <td className="p-3 text-center font-mono text-rose-400">{pt.lost}</td>
                             <td className="p-3 text-center font-mono text-slate-400">{pt.tied}</td>
                             <td className="p-3 text-center font-mono text-slate-400">{pt.noResult}</td>
-                            <td className="p-3 text-center font-mono font-black text-teal-300 text-sm bg-teal-950/20">
+                            <td className="p-3 text-center font-mono font-black text-blue-300 text-sm bg-blue-950/20">
                               {pt.points}
                             </td>
                             <td className="p-3 text-right font-mono font-bold">
-                              <span className={pt.netRunRate > 0 ? 'text-teal-400' : pt.netRunRate < 0 ? 'text-rose-400' : 'text-slate-400'}>
+                              <span className={pt.netRunRate > 0 ? 'text-blue-400' : pt.netRunRate < 0 ? 'text-rose-400' : 'text-slate-400'}>
                                 {pt.netRunRate > 0 ? `+${pt.netRunRate.toFixed(3)}` : pt.netRunRate.toFixed(3)}
                               </span>
                             </td>
@@ -504,14 +504,14 @@ export const TournamentReportModal: React.FC<TournamentReportModalProps> = ({
                       >
                         <div className="space-y-1.5 flex-1">
                           <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-bold text-teal-400 font-mono uppercase">
+                            <span className="text-[10px] font-bold text-blue-400 font-mono uppercase">
                               {m.matchNumber || m.matchType}
                             </span>
                             <span className="text-slate-600">•</span>
                             <span
                               className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
                                 m.status === 'Completed'
-                                  ? 'bg-emerald-500/20 text-emerald-300'
+                                  ? 'bg-blue-600/15 text-blue-300'
                                   : m.status === 'Live'
                                   ? 'bg-rose-500/20 text-rose-300 animate-pulse'
                                   : 'bg-slate-800 text-slate-400'
@@ -530,7 +530,7 @@ export const TournamentReportModal: React.FC<TournamentReportModalProps> = ({
                             <div className="flex items-center gap-2">
                               <span>{m.team1Name}</span>
                               {m.team1ScoreSummary && (
-                                <span className="font-mono text-teal-400 text-xs">
+                                <span className="font-mono text-blue-400 text-xs">
                                   ({m.team1ScoreSummary})
                                 </span>
                               )}
@@ -539,7 +539,7 @@ export const TournamentReportModal: React.FC<TournamentReportModalProps> = ({
                             <div className="flex items-center gap-2">
                               <span>{m.team2Name}</span>
                               {m.team2ScoreSummary && (
-                                <span className="font-mono text-teal-400 text-xs">
+                                <span className="font-mono text-blue-400 text-xs">
                                   ({m.team2ScoreSummary})
                                 </span>
                               )}

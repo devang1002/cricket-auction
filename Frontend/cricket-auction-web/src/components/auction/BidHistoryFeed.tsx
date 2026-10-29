@@ -14,7 +14,7 @@ export const BidHistoryFeed: React.FC<BidHistoryFeedProps> = ({ bids = [] }) => 
     <div className="glass-panel rounded-2xl p-5 border border-slate-800 bg-slate-950/70 h-full flex flex-col">
       <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-3">
         <div className="flex items-center space-x-2">
-          <History className="w-4 h-4 text-amber-400" />
+          <History className="w-4 h-4 text-blue-400" />
           <h3 className="text-xs font-bold text-slate-200 uppercase tracking-wider font-mono">
             Live Bid History Feed
           </h3>
@@ -29,15 +29,14 @@ export const BidHistoryFeed: React.FC<BidHistoryFeedProps> = ({ bids = [] }) => 
               key={bid.id || index}
               className={`p-2.5 rounded-xl border transition-all flex items-center justify-between ${
                 index === 0
-                  ? 'bg-amber-500/10 border-amber-500/30 shadow-md shadow-amber-500/5'
+                  ? 'bg-slate-900 border-blue-500/40'
                   : 'bg-slate-900/40 border-slate-800/80 text-slate-300'
               }`}
             >
               <div className="flex items-center space-x-3">
                 {/* Team avatar or letter */}
                 <div
-                  className="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs shadow"
-                  style={{ backgroundColor: bid.teamColor || '#f59e0b', color: '#000' }}
+                  className="w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs shadow bg-slate-800 text-white"
                 >
                   {bid.teamLogo ? (
                     <img src={bid.teamLogo} alt="" className="w-full h-full rounded-lg object-cover" />
@@ -57,13 +56,13 @@ export const BidHistoryFeed: React.FC<BidHistoryFeedProps> = ({ bids = [] }) => 
               <div className="text-right">
                 <div
                   className={`text-sm font-black font-mono ${
-                    index === 0 ? 'text-amber-400' : 'text-slate-200'
+                    index === 0 ? 'text-blue-400' : 'text-slate-200'
                   }`}
                 >
                   {formatCurrency(bid.bidAmount)}
                 </div>
                 {index === 0 && (
-                  <span className="text-[9px] font-bold uppercase text-emerald-400 font-mono">
+                  <span className="text-[9px] font-bold uppercase text-blue-400 font-mono">
                     CURRENT HIGHEST
                   </span>
                 )}

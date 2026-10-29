@@ -79,14 +79,14 @@ export const useToast = (): ToastContextType => {
 
 // ─── Toast Container UI ───────────────────────────────────────────────────────
 const ICONS: Record<ToastType, React.ReactNode> = {
-  success: <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />,
+  success: <CheckCircle2 className="w-4 h-4 text-blue-400 shrink-0" />,
   error:   <AlertCircle  className="w-4 h-4 text-red-400    shrink-0" />,
   warning: <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />,
   info:    <Info          className="w-4 h-4 text-blue-400  shrink-0" />,
 };
 
 const STYLES: Record<ToastType, string> = {
-  success: 'bg-slate-950/95 border-emerald-500/40',
+  success: 'bg-slate-950/95 border-blue-600/30',
   error:   'bg-slate-950/95 border-red-500/40',
   warning: 'bg-slate-950/95 border-amber-500/40',
   info:    'bg-slate-950/95 border-blue-500/40',

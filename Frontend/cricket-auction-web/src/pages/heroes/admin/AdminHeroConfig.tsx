@@ -113,7 +113,7 @@ export default function AdminHeroConfig() {
           disabled={recalculating}
           className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs flex items-center gap-2 border border-slate-700 shadow-lg disabled:opacity-50"
         >
-          <RotateCcw className={`w-4 h-4 text-emerald-400 ${recalculating ? 'animate-spin' : ''}`} />
+          <RotateCcw className={`w-4 h-4 text-blue-400 ${recalculating ? 'animate-spin' : ''}`} />
           {recalculating ? 'Recalculating Scores...' : 'Recalculate All Players'}
         </button>
       </div>
@@ -122,7 +122,7 @@ export default function AdminHeroConfig() {
         <div
           className={`p-4 rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg ${
             message.type === 'success'
-              ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-400'
+              ? 'bg-blue-600/10 border border-blue-600/30 text-blue-400'
               : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'
           }`}
         >
@@ -138,15 +138,15 @@ export default function AdminHeroConfig() {
           <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">
             <div className="flex items-center justify-between border-b border-slate-800 pb-4">
               <h3 className="text-base font-black text-white flex items-center gap-2">
-                <Sliders className="w-4 h-4 text-emerald-400" /> Dynamic Weight Distribution
+                <Sliders className="w-4 h-4 text-blue-400" /> Dynamic Weight Distribution
               </h3>
               <div className="flex items-center gap-2">
                 <span className="text-xs text-slate-400">Total Sum:</span>
                 <span
                   className={`text-xs font-black font-mono px-2 py-0.5 rounded-md ${
                     totalWeight === 100
-                      ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                      : 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
+                      ? 'bg-blue-600/15 text-blue-400 border border-blue-600/30'
+                      : 'bg-amber-500/20 text-amber-400 border border-slate-800'
                   }`}
                 >
                   {totalWeight}%
@@ -158,9 +158,9 @@ export default function AdminHeroConfig() {
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs font-bold">
                 <span className="text-white flex items-center gap-2">
-                  <Target className="w-4 h-4 text-emerald-400" /> 1. Career Base Performance (Avg, Strike Rate, Runs/Wickets)
+                  <Target className="w-4 h-4 text-blue-400" /> 1. Career Base Performance (Avg, Strike Rate, Runs/Wickets)
                 </span>
-                <span className="text-emerald-400 font-mono">{config.performanceWeight}%</span>
+                <span className="text-blue-400 font-mono">{config.performanceWeight}%</span>
               </div>
               <input
                 type="range"
@@ -168,7 +168,7 @@ export default function AdminHeroConfig() {
                 max={60}
                 value={config.performanceWeight}
                 onChange={(e) => setConfig({ ...config, performanceWeight: Number(e.target.value) })}
-                className="w-full accent-emerald-500 bg-slate-950 h-2 rounded-lg cursor-pointer"
+                className="w-full accent-blue-600 bg-slate-950 h-2 rounded-lg cursor-pointer"
               />
             </div>
 
@@ -212,9 +212,9 @@ export default function AdminHeroConfig() {
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs font-bold">
                 <span className="text-white flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-teal-400" /> 4. Match-Winning Impact & Crucial Partnership Ratio
+                  <Sparkles className="w-4 h-4 text-blue-400" /> 4. Match-Winning Impact & Crucial Partnership Ratio
                 </span>
-                <span className="text-teal-400 font-mono">{config.matchImpactWeight}%</span>
+                <span className="text-blue-400 font-mono">{config.matchImpactWeight}%</span>
               </div>
               <input
                 type="range"
@@ -222,7 +222,7 @@ export default function AdminHeroConfig() {
                 max={40}
                 value={config.matchImpactWeight}
                 onChange={(e) => setConfig({ ...config, matchImpactWeight: Number(e.target.value) })}
-                className="w-full accent-teal-500 bg-slate-950 h-2 rounded-lg cursor-pointer"
+                className="w-full accent-blue-500 bg-slate-950 h-2 rounded-lg cursor-pointer"
               />
             </div>
 
@@ -269,7 +269,7 @@ export default function AdminHeroConfig() {
               <button
                 type="submit"
                 disabled={saving}
-                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:brightness-110 text-slate-950 font-bold text-xs flex items-center gap-2 shadow-lg shadow-emerald-500/20"
+                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-blue-600 hover:brightness-110 text-slate-950 font-bold text-xs flex items-center gap-2 shadow-sm"
               >
                 <Save className="w-4 h-4" /> {saving ? 'Saving...' : 'Save Algorithm Weights'}
               </button>
@@ -281,7 +281,7 @@ export default function AdminHeroConfig() {
         <div className="lg:col-span-4 space-y-6">
           <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 space-y-4 shadow-xl text-xs">
             <div className="flex items-center gap-2 text-white font-bold text-sm">
-              <Info className="w-4 h-4 text-emerald-400" /> Mathematical Model
+              <Info className="w-4 h-4 text-blue-400" /> Mathematical Model
             </div>
             <p className="text-slate-400 leading-relaxed">
               The Cricket Heroes algorithm combines multi-format averages, strike rates, recent match momentum, and situational impact to evaluate modern legends objectively.
@@ -294,7 +294,7 @@ export default function AdminHeroConfig() {
                 <span className="text-slate-300">Immortal Legend Tier</span>
               </div>
               <div className="flex items-center justify-between p-2 rounded-lg bg-slate-950 border border-slate-800">
-                <span className="text-emerald-400 font-bold">80 – 89</span>
+                <span className="text-blue-400 font-bold">80 – 89</span>
                 <span className="text-slate-300">Elite World-Class Hero</span>
               </div>
               <div className="flex items-center justify-between p-2 rounded-lg bg-slate-950 border border-slate-800">

@@ -37,7 +37,7 @@ export default function FavoritesPage() {
   if (!isAuthenticated) {
     return (
       <div className="w-full min-h-[70vh] flex flex-col items-center justify-center text-center px-4">
-        <div className="w-20 h-20 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 mb-6">
+        <div className="w-20 h-20 rounded-full bg-blue-600/10 border border-slate-800 flex items-center justify-center text-blue-400 mb-6">
           <Heart className="w-10 h-10" />
         </div>
         <h1 className="text-3xl font-black text-white tracking-tight mb-3">Sign in to save your Cricket Heroes</h1>
@@ -47,7 +47,7 @@ export default function FavoritesPage() {
         <div className="flex items-center gap-4">
           <Link
             to="/login"
-            className="px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-bold hover:brightness-110 shadow-lg shadow-emerald-500/25 transition-all flex items-center gap-2"
+            className="px-6 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-blue-600 text-slate-950 font-bold hover:brightness-110 shadow-sm transition-all flex items-center gap-2"
           >
             Sign In Now <ArrowRight className="w-4 h-4" />
           </Link>
@@ -73,12 +73,12 @@ export default function FavoritesPage() {
   return (
     <div className="w-full py-6 space-y-8 animate-fadeIn">
       {/* Header Banner */}
-      <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/40 border border-slate-800 p-8 md:p-10 shadow-2xl">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20"></div>
+      <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-slate-900 via-slate-900 to-blue-950/40 border border-slate-800 p-8 md:p-10 shadow-2xl">
+        
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold uppercase tracking-wider">
-              <Heart className="w-3.5 h-3.5 fill-emerald-400" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-600/10 border border-slate-800 text-blue-400 text-xs font-bold uppercase tracking-wider">
+              <Heart className="w-3.5 h-3.5 fill-blue-400" />
               My Custom Collection
             </div>
             <h1 className="text-3xl md:text-4xl font-black text-white tracking-tight">
@@ -99,7 +99,7 @@ export default function FavoritesPage() {
             </div>
             <Link
               to="/players"
-              className="px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition-all flex items-center gap-2 shadow-lg shadow-emerald-500/20 text-sm"
+              className="px-5 py-3 rounded-2xl bg-blue-600 hover:bg-blue-400 text-slate-950 font-bold transition-all flex items-center gap-2 shadow-sm text-sm"
             >
               <UserPlus className="w-4 h-4" /> Explore More
             </Link>
@@ -116,7 +116,7 @@ export default function FavoritesPage() {
               onClick={() => setActiveTab(tab)}
               className={`px-4 py-2 rounded-xl text-xs font-bold capitalize transition-all ${
                 activeTab === tab
-                  ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20'
+                  ? 'bg-blue-600 text-slate-950 shadow-md shadow-sm'
                   : 'bg-slate-900/80 text-slate-400 hover:text-white hover:bg-slate-800'
               }`}
             >

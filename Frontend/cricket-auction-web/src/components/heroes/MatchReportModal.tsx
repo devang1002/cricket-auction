@@ -155,10 +155,10 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
         {/* ============================================================ */}
         <div className="px-6 py-4 bg-slate-900 border-b border-slate-800 flex items-center justify-between shrink-0">
           <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs">
-            <span className="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 font-black uppercase tracking-wider flex items-center gap-1.5">
+            <span className="px-3 py-1 rounded-full bg-amber-500/15 border border-slate-800 text-amber-400 font-black uppercase tracking-wider flex items-center gap-1.5">
               <Trophy className="w-3.5 h-3.5" /> Match Awards & Scorecard
             </span>
-            <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
+            <span className="px-3 py-1 rounded-full bg-blue-600/15 border border-blue-600/30 text-blue-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
               <Lock className="w-3 h-3" /> Scorecard Locked
             </span>
             {report?.tournamentName && (
@@ -179,7 +179,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
               className="px-3 py-1.5 rounded-xl bg-slate-800/80 border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700 transition shadow-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
               title="Print or Save as PDF"
             >
-              <Printer className="w-4 h-4 text-emerald-400" />
+              <Printer className="w-4 h-4 text-blue-400" />
               <span className="hidden sm:inline">Print / PDF</span>
             </button>
             <button
@@ -202,7 +202,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
             <div
               className={`flex-1 p-4 sm:p-5 rounded-2xl border transition-all ${
                 isTeam1Winner
-                  ? 'bg-emerald-950/30 border-emerald-500/60 shadow-[0_0_20px_rgba(16,185,129,0.15)] ring-1 ring-emerald-500/40'
+                  ? 'bg-blue-950/30 border-blue-600/60  '
                   : 'bg-slate-900/70 border-slate-800 hover:border-slate-700'
               }`}
             >
@@ -216,7 +216,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                         className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover border border-slate-700 shadow-md"
                       />
                     ) : (
-                      <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-800 flex items-center justify-center font-black text-white text-base shadow-md border border-emerald-400/30">
+                      <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-blue-800 flex items-center justify-center font-black text-white text-base shadow-md border border-blue-500/30">
                         {team1Short.substring(0, 3)}
                       </div>
                     )}
@@ -230,7 +230,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                     <div className="flex items-center gap-2">
                       <h3 className="text-base sm:text-lg font-black text-white">{team1Name}</h3>
                       {isTeam1Winner && (
-                        <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 text-[10px] font-black uppercase tracking-wider border border-emerald-500/30">
+                        <span className="px-2 py-0.5 rounded-md bg-blue-600/15 text-blue-400 text-[10px] font-black uppercase tracking-wider border border-blue-600/30">
                           Winner
                         </span>
                       )}
@@ -240,7 +240,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                 </div>
 
                 <div className="text-right">
-                  <div className="text-2xl sm:text-3xl font-black font-mono text-emerald-400 tracking-tight">
+                  <div className="text-2xl sm:text-3xl font-black font-mono text-blue-400 tracking-tight">
                     {t1ScoreStr}
                   </div>
                   {t1Innings && (
@@ -263,7 +263,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
             <div
               className={`flex-1 p-4 sm:p-5 rounded-2xl border transition-all ${
                 isTeam2Winner
-                  ? 'bg-emerald-950/30 border-emerald-500/60 shadow-[0_0_20px_rgba(16,185,129,0.15)] ring-1 ring-emerald-500/40'
+                  ? 'bg-blue-950/30 border-blue-600/60  '
                   : 'bg-slate-900/70 border-slate-800 hover:border-slate-700'
               }`}
             >
@@ -291,7 +291,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                     <div className="flex items-center gap-2">
                       <h3 className="text-base sm:text-lg font-black text-white">{team2Name}</h3>
                       {isTeam2Winner && (
-                        <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 text-[10px] font-black uppercase tracking-wider border border-emerald-500/30">
+                        <span className="px-2 py-0.5 rounded-md bg-blue-600/15 text-blue-400 text-[10px] font-black uppercase tracking-wider border border-blue-600/30">
                           Winner
                         </span>
                       )}
@@ -301,7 +301,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                 </div>
 
                 <div className="text-right">
-                  <div className="text-2xl sm:text-3xl font-black font-mono text-emerald-400 tracking-tight">
+                  <div className="text-2xl sm:text-3xl font-black font-mono text-blue-400 tracking-tight">
                     {t2ScoreStr}
                   </div>
                   {t2Innings && (
@@ -315,9 +315,9 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
           </div>
 
           {/* Cricbuzz Match Result Statement & Toss info */}
-          <div className="p-3.5 rounded-2xl bg-gradient-to-r from-emerald-500/15 via-slate-900 to-amber-500/15 border border-emerald-500/30 flex flex-col sm:flex-row items-center justify-between gap-2 shadow-inner">
+          <div className="p-3.5 rounded-2xl bg-gradient-to-r from-blue-600/15 via-slate-900 to-amber-500/15 border border-blue-600/30 flex flex-col sm:flex-row items-center justify-between gap-2 shadow-inner">
             <div className="flex items-center gap-2.5 text-center sm:text-left">
-              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+              <CheckCircle2 className="w-5 h-5 text-blue-400 shrink-0" />
               <span className="text-sm font-black text-white tracking-tight">
                 {computedResult}
               </span>
@@ -357,7 +357,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
             onClick={() => setActiveTab('scorecard')}
             className={`py-3.5 px-4 text-xs font-black transition border-b-2 flex items-center gap-2 whitespace-nowrap cursor-pointer ${
               activeTab === 'scorecard'
-                ? 'border-emerald-500 text-emerald-400 bg-emerald-500/10'
+                ? 'border-blue-600 text-blue-400 bg-blue-600/10'
                 : 'border-transparent text-slate-400 hover:text-white'
             }`}
           >
@@ -395,7 +395,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
         <div className="p-5 sm:p-8 overflow-y-auto space-y-8 flex-1">
           {loading ? (
             <div className="py-20 flex flex-col items-center justify-center space-y-3">
-              <div className="w-10 h-10 border-4 border-emerald-500/20 border-t-emerald-500 rounded-full animate-spin" />
+              <div className="w-10 h-10 border-4 border-slate-800 border-t-blue-600 rounded-full animate-spin" />
               <p className="text-xs text-slate-400 font-bold">Calculating Cricbuzz awards & impact ratings...</p>
             </div>
           ) : !report ? (
@@ -414,7 +414,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                   {report.playerOfTheMatch && (
                     <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-amber-500/20 via-slate-900 to-amber-950/40 border-2 border-amber-500/50 p-6 sm:p-8 shadow-2xl space-y-4">
                       <div className="absolute top-4 right-4 sm:top-6 sm:right-6">
-                        <span className="px-4 py-1.5 rounded-full bg-amber-500 text-slate-950 text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shadow-lg shadow-amber-500/30">
+                        <span className="px-4 py-1.5 rounded-full bg-amber-500 text-slate-950 text-xs font-black uppercase tracking-wider flex items-center gap-1.5 shadow-sm">
                           <CrownIcon className="w-4 h-4" /> Player of the Match
                         </span>
                       </div>
@@ -427,7 +427,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                               'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300'
                             }
                             alt={report.playerOfTheMatch.playerName}
-                            className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl object-cover border-2 border-amber-400 shadow-2xl shadow-amber-500/20"
+                            className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl object-cover border-2 border-amber-400 shadow-2xl shadow-sm"
                           />
                           <div className="absolute -bottom-2 -right-2 bg-amber-500 text-slate-950 p-1.5 rounded-xl shadow-lg font-black text-xs">
                             ★ MVP
@@ -456,7 +456,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                             {Object.entries(report.playerOfTheMatch.metricBreakdown || {}).map(([k, v]) => (
                               <span
                                 key={k}
-                                className="px-3 py-1 rounded-xl bg-slate-900/90 border border-amber-500/30 text-[11px] font-bold text-slate-200"
+                                className="px-3 py-1 rounded-xl bg-slate-900/90 border border-slate-800 text-[11px] font-bold text-slate-200"
                               >
                                 <strong className="text-amber-400">{k}:</strong> {v}
                               </span>
@@ -470,12 +470,12 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                   {/* 2. CORE AWARDS 3-COLUMN GRID: Best Batsman, Best Bowler, Best Fielder */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                     {/* Best Batsman Card */}
-                    <div className="p-6 rounded-3xl bg-slate-900/90 border border-emerald-500/30 space-y-4 shadow-xl relative overflow-hidden group hover:border-emerald-500/60 transition">
+                    <div className="p-6 rounded-3xl bg-slate-900/90 border border-blue-600/30 space-y-4 shadow-xl relative overflow-hidden group hover:border-blue-600/60 transition">
                       <div className="flex items-center justify-between">
-                        <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
+                        <span className="px-3 py-1 rounded-full bg-blue-600/15 text-blue-400 border border-blue-600/30 text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
                           <Zap className="w-3.5 h-3.5" /> Best Batsman
                         </span>
-                        <span className="text-xs font-mono font-bold text-emerald-400">
+                        <span className="text-xs font-mono font-bold text-blue-400">
                           {report.bestBatsman?.points} pts
                         </span>
                       </div>
@@ -489,7 +489,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                                 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150'
                               }
                               alt=""
-                              className="w-12 h-12 rounded-2xl object-cover border border-emerald-500/30"
+                              className="w-12 h-12 rounded-2xl object-cover border border-blue-600/30"
                             />
                             <div>
                               <h4 className="text-base font-black text-white">
@@ -502,7 +502,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                           </div>
 
                           <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-1 text-xs">
-                            <div className="font-extrabold text-emerald-400 text-sm">
+                            <div className="font-extrabold text-blue-400 text-sm">
                               {report.bestBatsman.primaryStat}
                             </div>
                             <div className="text-slate-400 text-[11px]">
@@ -518,7 +518,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                     </div>
 
                     {/* Best Bowler Card */}
-                    <div className="p-6 rounded-3xl bg-slate-900/90 border border-blue-500/30 space-y-4 shadow-xl relative overflow-hidden group hover:border-blue-500/60 transition">
+                    <div className="p-6 rounded-3xl bg-slate-900/90 border border-blue-500/30 space-y-4 shadow-xl relative overflow-hidden group hover:border-slate-800 transition">
                       <div className="flex items-center justify-between">
                         <span className="px-3 py-1 rounded-full bg-blue-500/15 text-blue-400 border border-blue-500/30 text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
                           <Target className="w-3.5 h-3.5" /> Best Bowler
@@ -566,9 +566,9 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                     </div>
 
                     {/* Best Fielder Card */}
-                    <div className="p-6 rounded-3xl bg-slate-900/90 border border-purple-500/30 space-y-4 shadow-xl relative overflow-hidden group hover:border-purple-500/60 transition">
+                    <div className="p-6 rounded-3xl bg-slate-900/90 border border-slate-800 space-y-4 shadow-xl relative overflow-hidden group hover:border-purple-500/60 transition">
                       <div className="flex items-center justify-between">
-                        <span className="px-3 py-1 rounded-full bg-purple-500/15 text-purple-400 border border-purple-500/30 text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
+                        <span className="px-3 py-1 rounded-full bg-purple-500/15 text-purple-400 border border-slate-800 text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
                           <Shield className="w-3.5 h-3.5" /> Best Fielder
                         </span>
                         <span className="text-xs font-mono font-bold text-purple-400">
@@ -585,7 +585,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                                 'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=150'
                               }
                               alt=""
-                              className="w-12 h-12 rounded-2xl object-cover border border-purple-500/30"
+                              className="w-12 h-12 rounded-2xl object-cover border border-slate-800"
                             />
                             <div>
                               <h4 className="text-base font-black text-white">
@@ -618,7 +618,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     {/* Super Striker */}
                     {report.superStriker && (
-                      <div className="p-5 rounded-2xl bg-slate-900 border border-amber-500/30 flex items-center justify-between gap-4 shadow-lg">
+                      <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-4 shadow-lg">
                         <div className="flex items-center gap-3">
                           <div className="p-3 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
                             <Flame className="w-5 h-5" />
@@ -748,7 +748,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                             onClick={() => setActiveScorecardInnings(inn.inningsNumber)}
                             className={`px-4 py-2.5 rounded-2xl text-xs font-black transition-all flex items-center gap-2.5 cursor-pointer shadow-md ${
                               isActive
-                                ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 shadow-emerald-500/20 scale-[1.02]'
+                                ? 'bg-gradient-to-r from-blue-600 to-blue-600 text-slate-950 shadow-sm scale-[1.02]'
                                 : 'bg-slate-900/90 text-slate-300 hover:text-white hover:bg-slate-800 border border-slate-800'
                             }`}
                           >
@@ -765,7 +765,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                         {/* Cricbuzz Innings Header Strip */}
                         <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-slate-900 via-[#0d1629] to-slate-900 border border-slate-800 flex flex-wrap items-center justify-between gap-4 shadow-xl">
                           <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center font-black text-emerald-400 text-sm">
+                            <div className="w-10 h-10 rounded-2xl bg-blue-600/15 border border-blue-600/30 flex items-center justify-center font-black text-blue-400 text-sm">
                               {currentSummaryInn.battingTeamShortName || battingTeam.substring(0, 3).toUpperCase()}
                             </div>
                             <div>
@@ -773,13 +773,13 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                                 {battingTeam} Innings
                               </h4>
                               <span className="text-xs text-slate-400 font-semibold">
-                                vs {bowlingTeam} • Run Rate: <span className="text-emerald-400 font-mono font-bold">{innRunRate}</span>
+                                vs {bowlingTeam} • Run Rate: <span className="text-blue-400 font-mono font-bold">{innRunRate}</span>
                               </span>
                             </div>
                           </div>
 
                           <div className="text-right">
-                            <div className="text-2xl sm:text-3xl font-black text-emerald-400 font-mono tracking-tight">
+                            <div className="text-2xl sm:text-3xl font-black text-blue-400 font-mono tracking-tight">
                               {totalInnRuns} / {totalInnWkts}
                             </div>
                             <div className="text-xs text-slate-400 font-semibold">
@@ -814,7 +814,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                                   <th className="p-3.5 text-right">B</th>
                                   <th className="p-3.5 text-right">4s</th>
                                   <th className="p-3.5 text-right">6s</th>
-                                  <th className="p-3.5 text-right text-emerald-400">SR</th>
+                                  <th className="p-3.5 text-right text-blue-400">SR</th>
                                 </tr>
                               </thead>
                               <tbody className="divide-y divide-slate-800/60 font-semibold text-slate-200">
@@ -827,7 +827,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                                           <div className="flex items-center gap-2.5">
                                             <span className="font-bold text-white text-sm">{b.playerName}</span>
                                             {b.isNotOut && (
-                                              <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[10px] font-black border border-emerald-500/30">
+                                              <span className="px-1.5 py-0.5 rounded bg-blue-600/15 text-blue-400 text-[10px] font-black border border-blue-600/30">
                                                 *
                                               </span>
                                             )}
@@ -835,7 +835,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                                         </td>
                                         <td className="p-3.5 sm:px-4 text-slate-400 text-xs font-normal">
                                           {b.isNotOut ? (
-                                            <span className="text-emerald-400 font-bold">not out</span>
+                                            <span className="text-blue-400 font-bold">not out</span>
                                           ) : (
                                             <span>
                                               {b.fielderName && <span className="text-slate-300">c {b.fielderName} </span>}
@@ -850,7 +850,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                                         <td className="p-3.5 text-right font-mono text-slate-400">{b.balls}</td>
                                         <td className="p-3.5 text-right font-mono text-slate-300">{b.fours}</td>
                                         <td className="p-3.5 text-right font-mono font-bold text-indigo-400">{b.sixes}</td>
-                                        <td className="p-3.5 text-right font-mono font-bold text-emerald-400">{sr}</td>
+                                        <td className="p-3.5 text-right font-mono font-bold text-blue-400">{sr}</td>
                                       </tr>
                                     );
                                   })
@@ -874,7 +874,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-300">
                                 {currentScorecardInn.partnerships.map((p, idx) => (
                                   <span key={idx} className="inline-flex items-center gap-1.5 font-medium">
-                                    <span className="font-bold text-emerald-400 font-mono">{p.partnershipRuns}-{p.wicketNumber || (idx + 1)}</span>
+                                    <span className="font-bold text-blue-400 font-mono">{p.partnershipRuns}-{p.wicketNumber || (idx + 1)}</span>
                                     <span className="text-slate-400 text-[11px]">({p.player1Name}, {p.balls}b)</span>
                                     {idx < (currentScorecardInn.partnerships.length - 1) && <span className="text-slate-600 font-bold">•</span>}
                                   </span>
@@ -894,7 +894,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                             </div>
                             <div className="text-slate-300 font-bold flex items-center gap-2">
                               <span>Total:</span>
-                              <span className="text-emerald-400 text-base font-black font-mono">
+                              <span className="text-blue-400 text-base font-black font-mono">
                                 {totalInnRuns}/{totalInnWkts}
                               </span>
                               <span className="text-slate-400 text-xs font-semibold">
@@ -924,7 +924,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                                   <th className="p-3.5 text-right">M</th>
                                   <th className="p-3.5 text-right">R</th>
                                   <th className="p-3.5 text-right font-black text-blue-400">W</th>
-                                  <th className="p-3.5 text-right text-emerald-400">Econ</th>
+                                  <th className="p-3.5 text-right text-blue-400">Econ</th>
                                   <th className="p-3.5 text-right">WD</th>
                                   <th className="p-3.5 text-right">NB</th>
                                 </tr>
@@ -943,7 +943,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                                         <td className="p-3.5 text-right font-mono font-black text-blue-400 text-sm sm:text-base">
                                           {bw.wickets}
                                         </td>
-                                        <td className="p-3.5 text-right font-mono font-bold text-emerald-400">
+                                        <td className="p-3.5 text-right font-mono font-bold text-blue-400">
                                           {bw.economyRate ? bw.economyRate.toFixed(2) : econ}
                                         </td>
                                         <td className="p-3.5 text-right font-mono text-amber-400">{bw.wides}</td>
@@ -991,7 +991,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                             </div>
                           </div>
                           <div className="text-right">
-                            <span className="text-2xl font-black text-emerald-400 font-mono block">
+                            <span className="text-2xl font-black text-blue-400 font-mono block">
                               {inn.totalRuns}/{inn.wickets}
                             </span>
                             <span className="text-xs text-slate-400">
@@ -1014,7 +1014,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                           </div>
                           <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800/80">
                             <span className="text-[10px] text-slate-500 block uppercase font-bold">Run Rate</span>
-                            <span className="font-extrabold text-emerald-400">{inn.runRate}</span>
+                            <span className="font-extrabold text-blue-400">{inn.runRate}</span>
                           </div>
                         </div>
 
@@ -1040,7 +1040,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                   {report.topPartnerships && report.topPartnerships.length > 0 && (
                     <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-4 shadow-xl">
                       <h4 className="text-sm font-black text-white flex items-center gap-2">
-                        <TrendingUp className="w-4 h-4 text-emerald-400" /> Notable Partnerships
+                        <TrendingUp className="w-4 h-4 text-blue-400" /> Notable Partnerships
                       </h4>
                       <div className="space-y-2.5">
                         {report.topPartnerships.map((p, idx) => (
@@ -1060,7 +1060,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                               </div>
                             </div>
                             <div className="text-right">
-                              <span className="font-black text-emerald-400 font-mono text-sm">
+                              <span className="font-black text-blue-400 font-mono text-sm">
                                 {p.partnershipRuns} runs
                               </span>
                               <span className="text-slate-400 ml-1 text-[11px]">
@@ -1084,7 +1084,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                     <span>
                       Cricbuzz calculated MVP metrics (Batting, Bowling, Fielding & Bonus points):
                     </span>
-                    <span className="text-emerald-400 font-bold">
+                    <span className="text-blue-400 font-bold">
                       {report.playerImpactRankings.length} Players Evaluated
                     </span>
                   </div>
@@ -1147,7 +1147,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
                             <td className="p-3 text-slate-300 font-normal">{p.battingSummary}</td>
                             <td className="p-3 text-slate-300 font-normal">{cleanOversText(p.bowlingSummary)}</td>
                             <td className="p-3 text-slate-300 font-normal">{p.fieldingSummary}</td>
-                            <td className="p-3 text-right font-mono text-emerald-400">
+                            <td className="p-3 text-right font-mono text-blue-400">
                               {p.battingPoints}
                             </td>
                             <td className="p-3 text-right font-mono text-blue-400">
@@ -1189,7 +1189,7 @@ export const MatchReportModal: React.FC<MatchReportModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition active:scale-95 shadow-lg shadow-emerald-500/20 cursor-pointer"
+              className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-400 text-slate-950 font-black text-xs transition active:scale-95 shadow-sm cursor-pointer"
             >
               Close
             </button>

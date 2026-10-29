@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using CricketHeroes.Application.Common;
 using CricketHeroes.Application.DTOs;
 using CricketHeroes.Application.Interfaces;
@@ -15,19 +16,24 @@ namespace CricketHeroes.Infrastructure.Services
     {
         private readonly IUnitOfWork _uow;
         private readonly IAuditLogService _auditLog;
+        private readonly IMemoryCache? _cache;
 
-        public TournamentService(IUnitOfWork uow, IAuditLogService auditLog)
+        public TournamentService(IUnitOfWork uow, IAuditLogService auditLog, IMemoryCache? cache = null)
         {
             _uow = uow;
             _auditLog = auditLog;
+            _cache = cache;
         }
 
         public async Task<ApiResponse<PagedResponse<TournamentDto>>> GetTournamentsAsync(PaginationParams pagination, string? type, CancellationToken ct = default)
         {
+            string cacheKey = $"heroes_tournaments_{pagination.PageNumber}_{pagination.PageSize}_{pagination.Search}_{type}";
+            if (_cache != null && _cache.TryGetValue(cacheKey, out ApiResponse<PagedResponse<TournamentDto>>? cachedRes) && cachedRes != null)
+            {
+                return cachedRes;
+            }
+
             var query = _uow.Repository<Tournament>().Query(asNoTracking: true)
-                .Include(t => t.Country)
-                .Include(t => t.TournamentTeams)
-                .Include(t => t.Matches)
                 .Where(t => t.IsActive);
 
             if (!string.IsNullOrWhiteSpace(pagination.Search))
@@ -41,38 +47,87 @@ namespace CricketHeroes.Infrastructure.Services
                 query = query.Where(t => t.TournamentType == type);
             }
 
-            var allTournaments = await query
-                .OrderByDescending(t => t.StartDate)
-                .ToListAsync(ct);
-            var totalCount = allTournaments.Count;
-            var tournaments = allTournaments
-                .Skip((pagination.PageNumber - 1) * pagination.PageSize)
-                .Take(pagination.PageSize)
-                .ToList();
+            var pageNumber = pagination.PageNumber <= 0 ? 1 : pagination.PageNumber;
+            var pageSize = pagination.PageSize <= 0 ? 20 : pagination.PageSize;
 
-            var dtos = tournaments.Select(t => new TournamentDto
+            var tournaments = await query
+                .OrderByDescending(t => t.StartDate)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(ct);
+
+            int totalCount;
+            if (pageNumber == 1 && tournaments.Count < pageSize)
             {
-                Id = t.Id,
-                TournamentName = t.TournamentName,
-                ShortName = t.ShortName,
-                TournamentType = t.TournamentType,
-                Format = t.Format,
-                CountryId = t.CountryId,
-                CountryName = t.Country?.Name,
-                StartDate = t.StartDate,
-                EndDate = t.EndDate,
-                Logo = t.Logo,
-                Description = t.Description,
-                Season = t.Season,
-                IsActive = t.IsActive,
-                TeamsCount = t.TournamentTeams.Count,
-                MatchesCount = t.Matches.Count,
-                TeamIds = t.TournamentTeams.Select(tt => tt.TeamId).ToList()
+                totalCount = tournaments.Count;
+            }
+            else
+            {
+                totalCount = await query.CountAsync(ct);
+            }
+
+            var tourneyIds = tournaments.Select(t => t.Id).ToList();
+
+            // Fast batch lookups for Country and Counts
+            var countryIds = tournaments.Where(t => t.CountryId.HasValue).Select(t => t.CountryId!.Value).Distinct().ToList();
+            var countriesMap = countryIds.Count > 0
+                ? (await _uow.Repository<Country>().Query(asNoTracking: true)
+                    .Where(c => countryIds.Contains(c.Id))
+                    .Select(c => new { c.Id, c.Name })
+                    .ToListAsync(ct))
+                    .ToDictionary(c => c.Id, c => c.Name)
+                : new();
+
+            var ttList = tourneyIds.Count > 0
+                ? await _uow.Repository<TournamentTeam>().Query(asNoTracking: true)
+                    .Where(tt => tourneyIds.Contains(tt.TournamentId))
+                    .Select(tt => new { tt.TournamentId, tt.TeamId })
+                    .ToListAsync(ct)
+                : new();
+            var ttByTourney = ttList.GroupBy(tt => tt.TournamentId).ToDictionary(g => g.Key, g => g.Select(x => x.TeamId).ToList());
+
+            var matchesCountList = tourneyIds.Count > 0
+                ? (await _uow.Repository<Match>().Query(asNoTracking: true)
+                    .Where(m => m.TournamentId.HasValue && tourneyIds.Contains(m.TournamentId.Value))
+                    .Select(m => m.TournamentId!.Value)
+                    .ToListAsync(ct))
+                    .GroupBy(id => id)
+                    .ToDictionary(g => g.Key, g => g.Count())
+                : new();
+
+            var dtos = tournaments.Select(t =>
+            {
+                countriesMap.TryGetValue(t.CountryId ?? 0, out var cName);
+                ttByTourney.TryGetValue(t.Id, out var teamIds);
+                matchesCountList.TryGetValue(t.Id, out int matchCount);
+
+                return new TournamentDto
+                {
+                    Id = t.Id,
+                    TournamentName = t.TournamentName,
+                    ShortName = t.ShortName,
+                    TournamentType = t.TournamentType,
+                    Format = t.Format,
+                    CountryId = t.CountryId,
+                    CountryName = cName,
+                    StartDate = t.StartDate,
+                    EndDate = t.EndDate,
+                    Logo = t.Logo,
+                    Description = t.Description,
+                    Season = t.Season,
+                    IsActive = t.IsActive,
+                    TeamsCount = teamIds?.Count ?? 0,
+                    MatchesCount = matchCount,
+                    TeamIds = teamIds ?? new List<int>()
+                };
             }).ToList();
 
-            return ApiResponse<PagedResponse<TournamentDto>>.Ok(
-                new PagedResponse<TournamentDto>(dtos, totalCount, pagination.PageNumber, pagination.PageSize)
+            var response = ApiResponse<PagedResponse<TournamentDto>>.Ok(
+                new PagedResponse<TournamentDto>(dtos, totalCount, pageNumber, pageSize)
             );
+
+            _cache?.Set(cacheKey, response, TimeSpan.FromSeconds(30));
+            return response;
         }
 
         public async Task<ApiResponse<TournamentDetailDto>> GetTournamentByIdAsync(int id, CancellationToken ct = default)
@@ -277,6 +332,12 @@ namespace CricketHeroes.Infrastructure.Services
 
         public async Task<ApiResponse<List<PointsTableDto>>> GetPointsTableAsync(int tournamentId, CancellationToken ct = default)
         {
+            string cacheKey = $"heroes_points_table_{tournamentId}";
+            if (_cache != null && _cache.TryGetValue(cacheKey, out ApiResponse<List<PointsTableDto>>? cached) && cached != null)
+            {
+                return cached;
+            }
+
             var tournamentTeams = await _uow.Repository<TournamentTeam>().Query(asNoTracking: true)
                 .Include(tt => tt.Team)
                 .Where(tt => tt.TournamentId == tournamentId)
@@ -325,7 +386,9 @@ namespace CricketHeroes.Infrastructure.Services
                 sorted[i].Position = i + 1;
             }
 
-            return ApiResponse<List<PointsTableDto>>.Ok(sorted);
+            var response = ApiResponse<List<PointsTableDto>>.Ok(sorted);
+            _cache?.Set(cacheKey, response, TimeSpan.FromSeconds(20));
+            return response;
         }
 
         public async Task<ApiResponse<bool>> AddTeamToTournamentAsync(int tournamentId, int teamId, string? groupName = null, CancellationToken ct = default)
@@ -367,6 +430,12 @@ namespace CricketHeroes.Infrastructure.Services
 
         public async Task<ApiResponse<TournamentReportDto>> GetTournamentReportAsync(int tournamentId, CancellationToken ct = default)
         {
+            string cacheKey = $"heroes_tournament_report_{tournamentId}";
+            if (_cache != null && _cache.TryGetValue(cacheKey, out ApiResponse<TournamentReportDto>? cached) && cached != null)
+            {
+                return cached;
+            }
+
             var tournament = await _uow.Repository<Tournament>().Query(asNoTracking: true)
                 .Include(t => t.TournamentTeams)
                 .FirstOrDefaultAsync(t => t.Id == tournamentId, ct);
@@ -579,7 +648,9 @@ namespace CricketHeroes.Infrastructure.Services
                 TopBowlers = bowlingGroup.Take(5).ToList()
             };
 
-            return ApiResponse<TournamentReportDto>.Ok(report, "Tournament report generated successfully.");
+            var response = ApiResponse<TournamentReportDto>.Ok(report, "Tournament report generated successfully.");
+            _cache?.Set(cacheKey, response, TimeSpan.FromSeconds(20));
+            return response;
         }
     }
 }

@@ -128,13 +128,13 @@ export const Navbar: React.FC = () => {
   const getRoleBadge = (role?: string) => {
     switch (role) {
       case 'SuperAdmin':
-        return <span className="text-[9px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 font-bold border border-purple-500/30">👑 SUPERADMIN</span>;
+        return <span className="text-[9px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 font-bold border border-slate-800">👑 SUPERADMIN</span>;
       case 'Admin':
         return <span className="text-[9px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 font-bold border border-blue-500/30">🛡️ ADMIN</span>;
       case 'ContentManager':
-        return <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30">📻 SCORER</span>;
+        return <span className="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold border border-slate-800">📻 SCORER</span>;
       default:
-        return <span className="text-[9px] px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-300 font-bold border border-teal-500/30">🏏 FAN</span>;
+        return <span className="text-[9px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 font-bold border border-blue-500/30">🏏 FAN</span>;
     }
   };
 
@@ -158,7 +158,7 @@ export const Navbar: React.FC = () => {
             <div>
               <div className="flex items-center gap-1.5 font-black text-base sm:text-lg tracking-tight text-white font-display">
                 {firstWord}{' '}
-                <span className="text-teal-400">
+                <span className="text-blue-400">
                   {restWords}
                 </span>
               </div>
@@ -178,14 +178,14 @@ export const Navbar: React.FC = () => {
                   to={link.path}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                     isActive
-                      ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                      ? 'bg-blue-600/15 text-blue-400 border border-blue-600/30'
                       : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
                   }`}
                 >
                   {link.icon}
                   {link.name}
                   {link.badge && (
-                    <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-emerald-500 text-slate-950 font-black">
+                    <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-blue-600 text-slate-950 font-black">
                       {link.badge}
                     </span>
                   )}
@@ -203,7 +203,7 @@ export const Navbar: React.FC = () => {
                 }`}
               >
                 <span>More</span>
-                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showMoreDropdown ? 'rotate-180 text-emerald-400' : ''}`} />
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showMoreDropdown ? 'rotate-180 text-blue-400' : ''}`} />
               </button>
 
               {showMoreDropdown && (
@@ -232,7 +232,7 @@ export const Navbar: React.FC = () => {
               href="http://localhost:5173"
               target="_blank"
               rel="noreferrer"
-              className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-xs shadow-md shadow-amber-500/20 transition-all cursor-pointer"
+              className="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-xs shadow-md shadow-sm transition-all cursor-pointer"
               title="Open Live Auction Room & Bidding Portal"
             >
               <span>🏏 Cricket Auction Hub</span>
@@ -245,7 +245,7 @@ export const Navbar: React.FC = () => {
               onClick={() => setShowSearchModal(true)}
               className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 hover:border-slate-600 text-slate-400 text-xs w-28 sm:w-44 transition-all text-left"
             >
-              <Search className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <Search className="w-3.5 h-3.5 text-blue-400 shrink-0" />
               <span className="truncate hidden sm:inline">Search hero, team...</span>
               <span className="truncate sm:hidden">Search...</span>
             </button>
@@ -274,7 +274,7 @@ export const Navbar: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => cricketApi.markAllNotificationsAsRead()}
-                        className="text-[10px] text-emerald-400 hover:underline"
+                        className="text-[10px] text-blue-400 hover:underline"
                       >
                         Mark all as read
                       </button>
@@ -301,7 +301,7 @@ export const Navbar: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowStartMatch(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 text-xs font-black shadow-lg shadow-emerald-500/25 hover:brightness-110 active:scale-95 transition cursor-pointer shrink-0"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-blue-400 to-blue-600 text-slate-950 text-xs font-black shadow-sm hover:brightness-110 active:scale-95 transition cursor-pointer shrink-0"
               >
                 <Zap className="w-3.5 h-3.5 fill-current" />
                 <span className="hidden md:inline">Start Match</span>
@@ -313,10 +313,10 @@ export const Navbar: React.FC = () => {
             <button
               type="button"
               onClick={toggleTheme}
-              className="p-2 rounded-xl border border-slate-700 bg-slate-900 text-teal-400 hover:bg-slate-800 transition-all shadow-xs cursor-pointer shrink-0"
+              className="p-2 rounded-xl border border-slate-700 bg-slate-900 text-blue-400 hover:bg-slate-800 transition-all shadow-xs cursor-pointer shrink-0"
               title="Stadium Noir Dark Theme Active"
             >
-              <Moon className="w-4 h-4 text-teal-400" />
+              <Moon className="w-4 h-4 text-blue-400" />
             </button>
 
             {/* User Profile / Auth State */}
@@ -327,12 +327,12 @@ export const Navbar: React.FC = () => {
                   onClick={() => setShowUserDropdown(!showUserDropdown)}
                   className="flex items-center gap-2 p-1.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 transition-all cursor-pointer"
                 >
-                  <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-slate-800 to-slate-700 border border-slate-600 flex items-center justify-center font-bold text-teal-300 text-xs shrink-0">
+                  <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-slate-800 to-slate-700 border border-slate-600 flex items-center justify-center font-bold text-blue-300 text-xs shrink-0">
                     {userInitials}
                   </div>
                   <div className="hidden lg:flex flex-col text-left max-w-[110px] leading-none">
                     <span className="text-xs font-bold text-slate-200 truncate">{user?.name}</span>
-                    <span className="text-[9px] text-teal-400 font-bold uppercase mt-0.5">{user?.role}</span>
+                    <span className="text-[9px] text-blue-400 font-bold uppercase mt-0.5">{user?.role}</span>
                   </div>
                   <ChevronDown className="w-3 h-3 text-slate-400 hidden lg:block" />
                 </button>
@@ -350,7 +350,7 @@ export const Navbar: React.FC = () => {
                         <Link
                           to="/admin/live-scorer"
                           onClick={() => setShowUserDropdown(false)}
-                          className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-emerald-400 hover:bg-slate-800 rounded-xl transition-colors"
+                          className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-blue-400 hover:bg-slate-800 rounded-xl transition-colors"
                         >
                           <Radio className="w-3.5 h-3.5 text-red-400" />
                           Live Match Scorer
@@ -361,7 +361,7 @@ export const Navbar: React.FC = () => {
                         <Link
                           to="/admin/dashboard"
                           onClick={() => setShowUserDropdown(false)}
-                          className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-teal-300 hover:bg-slate-800 rounded-xl transition-colors"
+                          className="flex items-center gap-2 px-3 py-2 text-xs font-bold text-blue-300 hover:bg-slate-800 rounded-xl transition-colors"
                         >
                           <LayoutDashboard className="w-3.5 h-3.5" />
                           Admin Console
@@ -404,7 +404,7 @@ export const Navbar: React.FC = () => {
                 </Link>
                 <Link
                   to="/register"
-                  className="text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-3 sm:px-3.5 py-1.5 rounded-xl shadow-[0_0_15px_rgba(16,185,129,0.3)] transition-all font-black"
+                  className="text-xs font-bold bg-blue-600 hover:bg-blue-400 text-slate-950 px-3 sm:px-3.5 py-1.5 rounded-xl  transition-all font-black"
                 >
                   Join Free
                 </Link>
@@ -431,14 +431,14 @@ export const Navbar: React.FC = () => {
               key={link.name}
               to={link.path}
               onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center justify-between px-3 py-2 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800/70 hover:text-emerald-400"
+              className="flex items-center justify-between px-3 py-2 rounded-xl text-sm font-semibold text-slate-300 hover:bg-slate-800/70 hover:text-blue-400"
             >
               <div className="flex items-center gap-2">
                 {link.icon}
                 {link.name}
               </div>
               {link.badge && (
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950 font-bold">
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-600 text-slate-950 font-bold">
                   {link.badge}
                 </span>
               )}
@@ -448,7 +448,7 @@ export const Navbar: React.FC = () => {
             <Link
               to="/admin/dashboard"
               onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20"
+              className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-bold text-blue-400 bg-blue-600/10 border border-slate-800"
             >
               <LayoutDashboard className="w-4 h-4" />
               Admin Management Console
@@ -463,7 +463,7 @@ export const Navbar: React.FC = () => {
           <div className="bg-slate-900 border border-slate-700 w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
             {/* Search Input Bar */}
             <div className="p-4 border-b border-slate-800 flex items-center gap-3">
-              <Search className="w-5 h-5 text-emerald-400" />
+              <Search className="w-5 h-5 text-blue-400" />
               <input
                 type="text"
                 autoFocus
@@ -492,7 +492,7 @@ export const Navbar: React.FC = () => {
                   {/* Players */}
                   {searchResults.players.length > 0 && (
                     <div>
-                      <h4 className="text-[11px] uppercase tracking-wider font-bold text-emerald-400 mb-2">Heroes & Players</h4>
+                      <h4 className="text-[11px] uppercase tracking-wider font-bold text-blue-400 mb-2">Heroes & Players</h4>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {searchResults.players.map((p) => (
                           <div

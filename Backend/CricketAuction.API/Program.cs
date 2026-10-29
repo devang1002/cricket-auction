@@ -36,6 +36,13 @@ try
 
     builder.Host.UseSerilog();
 
+    // In-memory caching and response compression for maximum API throughput
+    builder.Services.AddMemoryCache();
+    builder.Services.AddResponseCompression(options =>
+    {
+        options.EnableForHttps = true;
+    });
+
     // 1. Add Cricket Auction Core Layer Services
     builder.Services.AddApplicationServices();
     builder.Services.AddPersistenceServices(builder.Configuration);
@@ -71,6 +78,7 @@ try
     builder.Services.AddScoped<CricketHeroes.Application.Interfaces.IAuditLogService, CricketHeroes.Infrastructure.Services.AuditLogService>();
     builder.Services.AddScoped<CricketHeroes.Application.Interfaces.IFileStorageService, CricketHeroes.Infrastructure.Services.FileStorageService>();
     builder.Services.AddScoped<CricketHeroes.Application.Interfaces.ICricketDataProvider, CricketHeroes.Infrastructure.Services.DatabaseCricketDataProvider>();
+    builder.Services.AddHostedService<CricketAuction.API.Services.MatchSchedulerHostedService>();
 
     // 3. Add SignalR
     builder.Services.AddSignalR();
@@ -189,6 +197,46 @@ try
         var services = scope.ServiceProvider;
         try
         {
+            var mongoClient = services.GetService<MongoDB.Driver.IMongoClient>();
+            if (mongoClient != null)
+            {
+                var dbName = builder.Configuration["DatabaseName"] ?? "CricketEcosystemDb";
+                var db = mongoClient.GetDatabase(dbName);
+                
+                // Backfill Auction_Players to prevent missing non-nullable property errors in EF Core
+                var playersCol = db.GetCollection<MongoDB.Bson.BsonDocument>("Auction_Players");
+                await playersCol.UpdateManyAsync(
+                    MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Filter.Exists("IsDeleted", false),
+                    MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Update.Set("IsDeleted", false));
+                await playersCol.UpdateManyAsync(
+                    MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Filter.Exists("IsActive", false),
+                    MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Update.Set("IsActive", true));
+                await playersCol.UpdateManyAsync(
+                    MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Filter.Exists("IsOverseas", false),
+                    MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Update.Set("IsOverseas", false));
+                await playersCol.UpdateManyAsync(
+                    MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Filter.Exists("WicketKeeper", false),
+                    MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Update.Set("WicketKeeper", false));
+                await playersCol.UpdateManyAsync(
+                    MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Filter.Exists("Country", false),
+                    MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Update.Set("Country", "India"));
+
+                string[] collections = { "Auction_Teams", "Auction_Auctions", "Auction_Seasons", "Auction_Users", "Auction_AuditLogs", "Auction_PlayerCategories", "Auction_PlayerRegistrations", "Auction_TeamSquads", "Auction_Queues" };
+                foreach (var colName in collections)
+                {
+                    try
+                    {
+                        var col = db.GetCollection<MongoDB.Bson.BsonDocument>(colName);
+                        await col.UpdateManyAsync(
+                            MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Filter.Exists("IsDeleted", false),
+                            MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Update.Set("IsDeleted", false));
+                    }
+                    catch
+                    {
+                    }
+                }
+            }
+
             var auctionDbContext = services.GetRequiredService<CricketAuctionDbContext>();
             await CricketAuction.Persistence.Seed.DbInitializer.SeedAsync(auctionDbContext);
             Log.Information("Cricket Auction database schema ensured and seed data populated.");
@@ -204,6 +252,7 @@ try
 
     // Middleware Pipeline
     app.UseMiddleware<ExceptionMiddleware>();
+    app.UseResponseCompression();
 
     app.UseSwagger();
     app.UseSwaggerUI(c =>

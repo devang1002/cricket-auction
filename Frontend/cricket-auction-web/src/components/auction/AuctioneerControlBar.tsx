@@ -255,12 +255,12 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
   const hasWinningBid = !!state.currentWinningTeamId;
 
   return (
-    <div className="glass-panel rounded-2xl p-4 border border-amber-500/40 bg-slate-950/95 shadow-2xl">
+    <div className="glass-panel rounded-2xl p-4 border border-slate-800 bg-slate-900/80 shadow-xl">
       <div className="flex flex-col md:flex-row items-center justify-between gap-3">
         
         {/* Auctioneer Badge */}
         <div className="flex items-center space-x-2">
-          <div className="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400">
+          <div className="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-blue-400">
             <Sparkles className="w-4 h-4" />
           </div>
           <div>
@@ -268,7 +268,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
               Official Auctioneer Console
             </div>
             <div className="text-[10px] text-slate-400 font-mono">
-              Status: <span className={isCompleted ? "text-emerald-400 font-extrabold" : "text-amber-400 font-bold"}>
+              Status: <span className={isCompleted ? "text-blue-400 font-bold" : "text-slate-300 font-bold"}>
                 {isCompleted ? 'COMPLETED' : AuctionStatus[state.status]}
               </span>
             </div>
@@ -287,20 +287,20 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
         <div className="flex items-center flex-wrap gap-2">
           {/* Auto-Advance Active Countdown Indicator */}
           {autoAdvanceCountdown !== null && !isCompleted && (
-            <div className="flex items-center space-x-2 px-3 py-1.5 rounded-xl bg-cyan-500/20 border border-cyan-500/50 text-cyan-300 text-xs font-bold animate-pulse">
-              <FastForward className="w-3.5 h-3.5 text-cyan-400 animate-spin" />
+            <div className="flex items-center space-x-2 px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold animate-pulse">
+              <FastForward className="w-3.5 h-3.5 text-blue-400 animate-spin" />
               <span>Next in queue in {autoAdvanceCountdown}s...</span>
               <button
                 type="button"
                 onClick={triggerNextNow}
-                className="px-2 py-0.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-black text-[10px] font-black uppercase tracking-wider transition"
+                className="px-2 py-0.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-black uppercase tracking-wider transition"
               >
                 Advance Now
               </button>
               <button
                 type="button"
                 onClick={cancelAutoAdvance}
-                className="px-1.5 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] transition"
+                className="px-1.5 py-0.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-300 text-[10px] transition"
                 title="Cancel auto-advance"
               >
                 ✕
@@ -310,8 +310,8 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
 
           {/* Completed State Indicator */}
           {isCompleted ? (
-            <div className="flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-extrabold text-xs">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+            <div className="flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-slate-200 font-bold text-xs">
+              <CheckCircle2 className="w-4 h-4 text-blue-400" />
               <span>AUCTION CONCLUDED (All Players Completed)</span>
             </div>
           ) : (
@@ -321,7 +321,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                 <button
                   onClick={() => executeAction('START', () => isPaused ? biddingApi.resumeAuction(auctionId) : biddingApi.startAuction(auctionId))}
                   disabled={!!loadingAction}
-                  className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-xs flex items-center space-x-1.5 transition shadow-lg shadow-emerald-500/25"
+                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center space-x-1.5 transition shadow-md shadow-sm"
                 >
                   <Play className="w-4 h-4 fill-current" />
                   <span>{isPaused ? 'RESUME AUCTION' : 'START AUCTION'}</span>
@@ -330,7 +330,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                 <button
                   onClick={() => executeAction('PAUSE', () => biddingApi.pauseAuction(auctionId))}
                   disabled={!!loadingAction}
-                  className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs flex items-center space-x-1.5 transition shadow-md shadow-amber-500/20"
+                  className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs flex items-center space-x-1.5 transition"
                 >
                   <Pause className="w-3.5 h-3.5 fill-current" />
                   <span>PAUSE</span>
@@ -344,10 +344,10 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                   executeAction('NEXT_PLAYER', () => biddingApi.nextPlayer(auctionId));
                 }}
                 disabled={!!loadingAction}
-                className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-slate-500 text-white font-bold text-xs flex items-center space-x-1.5 transition"
+                className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-xs flex items-center space-x-1.5 transition"
                 title="Bring next player in scheduled queue"
               >
-                <FastForward className="w-3.5 h-3.5 text-cyan-400" />
+                <FastForward className="w-3.5 h-3.5 text-blue-400" />
                 <span>NEXT IN QUEUE</span>
               </button>
 
@@ -355,10 +355,10 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
           <button
             onClick={handleOpenSpotlightModal}
             disabled={!!loadingAction}
-            className="px-3.5 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/50 font-bold text-xs flex items-center space-x-1.5 transition shadow-md shadow-purple-500/10 hover:border-purple-400"
+            className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs flex items-center space-x-1.5 transition"
             title="Search & select any player from pool to bring directly to live table"
           >
-            <Zap className="w-3.5 h-3.5 text-amber-400" />
+            <Zap className="w-3.5 h-3.5 text-blue-400" />
             <span>SPOTLIGHT PLAYER</span>
           </button>
 
@@ -369,7 +369,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
               <button
                 onClick={() => setConfirmSoldOpen(true)}
                 disabled={!!loadingAction || !hasPlayer || !hasWinningBid}
-                className="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-green-400 hover:from-emerald-400 hover:to-green-300 text-black font-black text-xs tracking-wider uppercase flex items-center space-x-1.5 transition shadow-lg shadow-emerald-500/30 disabled:opacity-40"
+                className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs tracking-wider uppercase flex items-center space-x-1.5 transition shadow-sm disabled:opacity-40"
               >
                 <CheckCircle2 className="w-4 h-4" />
                 <span>HAMMER DOWN (SOLD)</span>
@@ -379,9 +379,9 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
               <button
                 onClick={() => executeAction('UNSOLD', () => biddingApi.markUnsold(auctionId))}
                 disabled={!!loadingAction || !hasPlayer}
-                className="px-3 py-2 rounded-xl bg-slate-900 border border-red-500/30 hover:bg-red-500/10 text-red-400 font-bold text-xs flex items-center space-x-1.5 transition disabled:opacity-40"
+                className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs flex items-center space-x-1.5 transition disabled:opacity-40"
               >
-                <XCircle className="w-3.5 h-3.5" />
+                <XCircle className="w-3.5 h-3.5 text-slate-400" />
                 <span>UNSOLD</span>
               </button>
 
@@ -389,10 +389,10 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
               <button
                 onClick={() => executeAction('SKIP', () => biddingApi.skipPlayer(auctionId))}
                 disabled={!!loadingAction || !hasPlayer}
-                className="px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-400 text-xs flex items-center space-x-1 transition disabled:opacity-40"
+                className="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs flex items-center space-x-1 transition disabled:opacity-40"
                 title="Skip current player and move to next"
               >
-                <SkipForward className="w-3.5 h-3.5" />
+                <SkipForward className="w-3.5 h-3.5 text-slate-400" />
                 <span className="hidden sm:inline">Skip</span>
               </button>
 
@@ -402,14 +402,14 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                 <button
                   onClick={() => toggleTimerDisabled()}
                   disabled={!!loadingAction}
-                  className={`px-3 py-2 rounded-xl border font-bold text-xs flex items-center space-x-1.5 transition shadow-sm ${
+                  className={`px-3 py-2 rounded-xl border font-bold text-xs flex items-center space-x-1.5 transition ${
                     isTimerDisabled
-                      ? 'bg-cyan-500/20 border-cyan-500/50 text-cyan-300 hover:bg-cyan-500/30'
-                      : 'bg-slate-900 border-amber-500/30 text-amber-300 hover:border-amber-400'
+                      ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
+                      : 'bg-slate-800 border-slate-700 text-slate-200 hover:border-blue-500/40'
                   }`}
                   title={isTimerDisabled ? "Timer is currently Disabled (Manual Mode). Click to Enable Timer." : "Timer is Active. Click to Disable Timer (Manual Mode)."}
                 >
-                  <Clock className={`w-3.5 h-3.5 ${isTimerDisabled ? 'text-cyan-400' : 'text-amber-400'}`} />
+                  <Clock className={`w-3.5 h-3.5 ${isTimerDisabled ? 'text-slate-400' : 'text-blue-400'}`} />
                   <span>{isTimerDisabled ? 'ENABLE TIMER' : 'DISABLE TIMER'}</span>
                 </button>
 
@@ -420,8 +420,8 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                     disabled={!!loadingAction || !isLive}
                     className={`px-2.5 py-2 rounded-xl border font-bold text-xs flex items-center space-x-1 transition ${
                       isTimerPaused
-                        ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/30 shadow-md shadow-emerald-500/10'
-                        : 'bg-slate-900 border-slate-700 hover:border-amber-500/40 text-amber-400'
+                        ? 'bg-slate-800 border-slate-700 text-blue-400 hover:bg-slate-700'
+                        : 'bg-slate-800 border-slate-700 hover:border-blue-500/40 text-slate-200'
                     }`}
                     title={isTimerPaused ? "Resume countdown timer" : "Pause countdown timer"}
                   >
@@ -445,7 +445,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                     <button
                       onClick={() => handleUpdateTimer(state.remainingTimerSeconds + 10)}
                       disabled={!!loadingAction || !isLive}
-                      className="px-2.5 py-2 rounded-xl bg-slate-900 border border-amber-500/30 hover:border-amber-400 text-amber-400 font-mono font-bold text-xs flex items-center space-x-1 transition disabled:opacity-40"
+                      className="px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-700 hover:border-blue-500/40 text-slate-200 font-mono font-bold text-xs flex items-center space-x-1 transition disabled:opacity-40"
                       title="Add 10 seconds to current countdown"
                     >
                       <span>+10s</span>
@@ -453,7 +453,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                     <button
                       onClick={() => handleUpdateTimer(20)}
                       disabled={!!loadingAction || !isLive}
-                      className="px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-slate-500 text-slate-300 font-mono font-bold text-xs transition disabled:opacity-40"
+                      className="px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-700 hover:border-slate-600 text-slate-300 font-mono font-bold text-xs transition disabled:opacity-40"
                       title="Reset countdown to 20 seconds"
                     >
                       20s
@@ -542,7 +542,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                   onClick={() => setSelectedStatusFilter('ALL')}
                   className={`px-3 py-1 rounded-xl font-bold transition whitespace-nowrap ${
                     selectedStatusFilter === 'ALL'
-                      ? 'bg-amber-500 text-black shadow-md shadow-amber-500/20'
+                      ? 'bg-amber-500 text-black shadow-md shadow-sm'
                       : 'bg-slate-950 border border-slate-800 text-slate-400 hover:text-white'
                   }`}
                 >
@@ -553,7 +553,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                   onClick={() => setSelectedStatusFilter('AVAILABLE')}
                   className={`px-3 py-1 rounded-xl font-bold transition whitespace-nowrap ${
                     selectedStatusFilter === 'AVAILABLE'
-                      ? 'bg-amber-400 text-black shadow-md shadow-amber-400/20'
+                      ? 'bg-amber-400 text-black shadow-md shadow-sm'
                       : 'bg-slate-950 border border-slate-800 text-amber-400/80 hover:text-amber-300'
                   }`}
                 >
@@ -564,8 +564,8 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                   onClick={() => setSelectedStatusFilter('SOLD')}
                   className={`px-3 py-1 rounded-xl font-bold transition whitespace-nowrap ${
                     selectedStatusFilter === 'SOLD'
-                      ? 'bg-emerald-500 text-black shadow-md shadow-emerald-500/20'
-                      : 'bg-slate-950 border border-slate-800 text-emerald-400 hover:text-emerald-300'
+                      ? 'bg-blue-600 text-white shadow-md shadow-sm'
+                      : 'bg-slate-950 border border-slate-800 text-blue-400 hover:text-blue-300'
                   }`}
                 >
                   🟢 Sold ({statusCounts.sold})
@@ -590,7 +590,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                   onClick={() => setSelectedRoleFilter(undefined)}
                   className={`px-2.5 py-0.5 rounded-lg font-semibold transition whitespace-nowrap text-[10px] ${
                     selectedRoleFilter === undefined
-                      ? 'bg-slate-800 text-amber-400 border border-amber-500/40'
+                      ? 'bg-slate-800 text-blue-400 border border-blue-500/40'
                       : 'bg-slate-950/60 border border-slate-800/80 text-slate-400 hover:text-white'
                   }`}
                 >
@@ -601,7 +601,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                   onClick={() => setSelectedRoleFilter(PlayerType.Batsman)}
                   className={`px-2.5 py-0.5 rounded-lg font-semibold transition whitespace-nowrap text-[10px] ${
                     selectedRoleFilter === PlayerType.Batsman
-                      ? 'bg-slate-800 text-amber-400 border border-amber-500/40'
+                      ? 'bg-slate-800 text-blue-400 border border-blue-500/40'
                       : 'bg-slate-950/60 border border-slate-800/80 text-slate-400 hover:text-white'
                   }`}
                 >
@@ -612,7 +612,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                   onClick={() => setSelectedRoleFilter(PlayerType.Bowler)}
                   className={`px-2.5 py-0.5 rounded-lg font-semibold transition whitespace-nowrap text-[10px] ${
                     selectedRoleFilter === PlayerType.Bowler
-                      ? 'bg-slate-800 text-amber-400 border border-amber-500/40'
+                      ? 'bg-slate-800 text-blue-400 border border-blue-500/40'
                       : 'bg-slate-950/60 border border-slate-800/80 text-slate-400 hover:text-white'
                   }`}
                 >
@@ -623,7 +623,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                   onClick={() => setSelectedRoleFilter(PlayerType.AllRounder)}
                   className={`px-2.5 py-0.5 rounded-lg font-semibold transition whitespace-nowrap text-[10px] ${
                     selectedRoleFilter === PlayerType.AllRounder
-                      ? 'bg-slate-800 text-amber-400 border border-amber-500/40'
+                      ? 'bg-slate-800 text-blue-400 border border-blue-500/40'
                       : 'bg-slate-950/60 border border-slate-800/80 text-slate-400 hover:text-white'
                   }`}
                 >
@@ -634,7 +634,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                   onClick={() => setSelectedRoleFilter(PlayerType.WicketKeeper)}
                   className={`px-2.5 py-0.5 rounded-lg font-semibold transition whitespace-nowrap text-[10px] ${
                     selectedRoleFilter === PlayerType.WicketKeeper
-                      ? 'bg-slate-800 text-amber-400 border border-amber-500/40'
+                      ? 'bg-slate-800 text-blue-400 border border-blue-500/40'
                       : 'bg-slate-950/60 border border-slate-800/80 text-slate-400 hover:text-white'
                   }`}
                 >
@@ -664,9 +664,9 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                       onClick={() => setSelectedQueueItem(q)}
                       className={`p-2.5 rounded-2xl border transition cursor-pointer flex items-center justify-between ${
                         isSelected
-                          ? 'bg-gradient-to-r from-amber-500/20 to-purple-500/20 border-amber-400 text-white shadow-lg'
+                          ? 'bg-blue-600/20 border-blue-400 text-white shadow-lg'
                           : isSold
-                          ? 'bg-emerald-950/20 border-emerald-500/30 hover:border-emerald-500/50 text-slate-300'
+                          ? 'bg-blue-950/20 border-blue-500/30 hover:border-blue-500/50 text-slate-300'
                           : isUnsold
                           ? 'bg-red-950/20 border-red-500/30 hover:border-red-500/50 text-slate-300'
                           : 'bg-slate-950/70 border-slate-800 hover:border-slate-700 hover:bg-slate-900/60 text-slate-300'
@@ -683,7 +683,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                             }}
                           />
                           {isSold && (
-                            <span className="absolute inset-0 bg-emerald-950/70 flex items-center justify-center text-emerald-300 font-black text-[9px] font-mono tracking-wider">
+                            <span className="absolute inset-0 bg-blue-950/80 flex items-center justify-center text-blue-300 font-black text-[9px] font-mono tracking-wider">
                               SOLD
                             </span>
                           )}
@@ -692,7 +692,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                           <div className="font-bold text-white text-xs truncate flex items-center space-x-1.5">
                             <span>{q.playerName}</span>
                             {q.isOverseas && (
-                              <span className="text-[9px] px-1.5 py-0.2 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                              <span className="text-[9px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-300 border border-slate-700">
                                 OS
                               </span>
                             )}
@@ -700,7 +700,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                           
                           {/* Per-Player Status / Details */}
                           {isSold ? (
-                            <div className="text-[10px] text-emerald-400 flex items-center space-x-1 mt-0.5 truncate font-mono">
+                            <div className="text-[10px] text-blue-400 flex items-center space-x-1 mt-0.5 truncate font-mono">
                               <span className="font-bold">✓ {q.winningTeamName || 'Sold'}</span>
                               <span>•</span>
                               <span>{formatCurrency(q.soldPrice || q.basePrice)}</span>
@@ -713,7 +713,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                             </div>
                           ) : (
                             <div className="text-[10px] text-slate-400 flex items-center space-x-1 mt-0.5">
-                              <span className="text-amber-400 font-semibold">{formatPlayerType(q.playerType)}</span>
+                              <span className="text-slate-300 font-semibold">{formatPlayerType(q.playerType)}</span>
                               <span>•</span>
                               <span>{q.country}</span>
                               <span>•</span>
@@ -726,7 +726,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                       {/* Right Status Badge */}
                       <div className="shrink-0 flex flex-col items-end">
                         {isSold ? (
-                          <span className="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 text-[9px] font-black font-mono">
+                          <span className="px-2 py-0.5 rounded-lg bg-blue-500/20 text-blue-400 border border-blue-500/40 text-[9px] font-black font-mono">
                             SOLD
                           </span>
                         ) : isUnsold ? (
@@ -738,7 +738,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                             LIVE
                           </span>
                         ) : isSelected ? (
-                          <span className="px-2 py-0.5 rounded-lg bg-amber-400 text-black font-black text-[9px]">
+                          <span className="px-2 py-0.5 rounded-lg bg-blue-600 text-white font-black text-[9px]">
                             SELECTED
                           </span>
                         ) : (
@@ -774,7 +774,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                       />
                     </div>
                     <div>
-                      <span className="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-bold uppercase font-mono">
+                      <span className="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-slate-800 text-[10px] font-bold uppercase font-mono">
                         {formatPlayerType(selectedQueueItem.playerType)}
                       </span>
                       <h4 className="text-base font-black text-white font-display mt-1">
@@ -788,14 +788,14 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
 
                   {/* Status Banner */}
                   {isPlayerSold(selectedQueueItem) ? (
-                    <div className="my-3 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-center space-y-1">
-                      <div className="text-[10px] uppercase font-mono font-bold text-emerald-400 tracking-wider">
+                    <div className="my-3 p-3 rounded-xl bg-blue-500/10 border border-blue-500/30 text-center space-y-1">
+                      <div className="text-[10px] uppercase font-mono font-bold text-blue-400 tracking-wider">
                         ✓ AUCTION RESULT: SOLD
                       </div>
                       <div className="text-xs font-semibold text-slate-300">
-                        Acquired by: <strong className="text-emerald-400">{selectedQueueItem.winningTeamName || 'Franchise Team'}</strong>
+                        Acquired by: <strong className="text-blue-400">{selectedQueueItem.winningTeamName || 'Franchise Team'}</strong>
                       </div>
-                      <div className="text-lg font-black text-amber-400 font-mono">
+                      <div className="text-lg font-black text-white font-mono">
                         {formatCurrency(selectedQueueItem.soldPrice || selectedQueueItem.basePrice)}
                       </div>
                     </div>
@@ -807,7 +807,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                       <p className="text-xs text-slate-300">
                         Player went unsold in initial round. Eligible for re-auction.
                       </p>
-                      <div className="text-sm font-black text-amber-400 font-mono">
+                      <div className="text-sm font-black text-white font-mono">
                         Base Price: {formatCurrency(selectedQueueItem.basePrice)}
                       </div>
                     </div>
@@ -822,7 +822,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                       </div>
                       <div className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800/80 text-center">
                         <div className="text-[10px] text-slate-400 uppercase font-mono">Queue Position</div>
-                        <div className="text-sm font-black text-cyan-400 font-mono mt-0.5">
+                        <div className="text-sm font-black text-blue-400 font-mono mt-0.5">
                           #{selectedQueueItem.orderIndex || selectedQueueItem.id}
                         </div>
                       </div>
@@ -857,7 +857,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                     disabled
                     className="px-5 py-2 rounded-xl bg-slate-800 text-slate-500 font-bold uppercase tracking-wider flex items-center space-x-1.5 text-xs cursor-not-allowed border border-slate-700"
                   >
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                    <CheckCircle2 className="w-4 h-4 text-blue-400" />
                     <span>ALREADY SOLD</span>
                   </button>
                 ) : selectedQueueItem && isPlayerUnsold(selectedQueueItem) ? (
@@ -865,7 +865,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                     type="button"
                     onClick={handleSpotlightSubmit}
                     disabled={!!loadingAction}
-                    className="px-5 py-2 rounded-xl bg-gradient-to-r from-purple-500 to-indigo-500 hover:from-purple-400 hover:to-indigo-400 text-white font-black uppercase tracking-wider shadow-lg shadow-purple-500/25 flex items-center space-x-1.5 transition text-xs"
+                    className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold uppercase tracking-wider shadow-sm flex items-center space-x-1.5 transition text-xs"
                   >
                     <RotateCcw className="w-4 h-4" />
                     <span>RE-AUCTION ON LIVE TABLE</span>
@@ -875,7 +875,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                     type="button"
                     onClick={handleSpotlightSubmit}
                     disabled={!selectedQueueItem || !!loadingAction}
-                    className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-black font-black uppercase tracking-wider shadow-lg shadow-amber-500/25 disabled:opacity-40 flex items-center space-x-1.5 transition text-xs"
+                    className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold uppercase tracking-wider shadow-sm disabled:opacity-40 flex items-center space-x-1.5 transition text-xs"
                   >
                     <Zap className="w-4 h-4 fill-current" />
                     <span>SET ON LIVE TABLE NOW</span>
@@ -895,19 +895,19 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
         subtitle="This will atomically deduct the franchise purse and assign the player to the squad."
       >
         <div className="space-y-4">
-          <div className="p-4 rounded-xl bg-slate-950 border border-amber-500/30 text-center">
+          <div className="p-4 rounded-xl bg-slate-950 border border-blue-500/30 text-center">
             <div className="text-xs text-slate-400 uppercase font-mono">Spotlight Player</div>
             <div className="text-xl font-bold text-white mt-0.5">{state.currentPlayer?.displayName}</div>
             
             <div className="my-3 py-3 border-y border-slate-800">
               <div className="text-xs text-slate-400 uppercase font-mono">Final Sale Price</div>
-              <div className="text-3xl font-black text-amber-400 font-mono mt-1">
+              <div className="text-3xl font-black text-white font-mono mt-1">
                 {formatCurrency(state.currentBid)}
               </div>
             </div>
 
             <div className="text-xs text-slate-400 uppercase font-mono">Winning Franchise</div>
-            <div className="text-base font-extrabold text-emerald-400 mt-0.5">
+            <div className="text-base font-extrabold text-blue-400 mt-0.5">
               {state.currentWinningTeamName}
             </div>
           </div>
@@ -921,7 +921,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
             </button>
             <button
               onClick={handleSoldConfirm}
-              className="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs uppercase tracking-wider transition shadow-lg shadow-emerald-500/25"
+              className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs uppercase tracking-wider transition shadow-sm"
             >
               CONFIRM SOLD 🔨
             </button>
@@ -954,7 +954,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
             </button>
             <button
               onClick={handleCompleteConfirm}
-              className="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-black text-xs uppercase tracking-wider transition shadow-lg shadow-rose-500/25"
+              className="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-black text-xs uppercase tracking-wider transition shadow-sm"
             >
               END AUCTION NOW
             </button>
@@ -976,7 +976,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
               <div className="font-bold text-white text-sm flex items-center space-x-2">
                 <span>Countdown Timer Mode</span>
                 <span className={`px-2 py-0.5 text-[10px] font-mono font-bold rounded-full ${
-                  isTimerDisabled ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                  isTimerDisabled ? 'bg-slate-800 text-slate-300 border border-slate-700' : 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
                 }`}>
                   {isTimerDisabled ? 'DISABLED (MANUAL AUCTION)' : 'ENABLED (TIMED AUCTION)'}
                 </span>
@@ -991,8 +991,8 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
               onClick={() => toggleTimerDisabled()}
               className={`px-4 py-2 rounded-xl font-bold text-xs transition ${
                 isTimerDisabled
-                  ? 'bg-cyan-500 hover:bg-cyan-400 text-black shadow-lg shadow-cyan-500/20'
-                  : 'bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40'
+                  ? 'bg-blue-600 hover:bg-blue-500 text-white shadow-sm'
+                  : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700'
               }`}
             >
               {isTimerDisabled ? 'ENABLE TIMER' : 'DISABLE TIMER'}
@@ -1014,8 +1014,8 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                   }}
                   className={`py-2 rounded-xl font-mono font-bold text-xs border transition ${
                     state.remainingTimerSeconds === sec
-                      ? 'bg-amber-500 text-black border-amber-400 shadow-md shadow-amber-500/20'
-                      : 'bg-slate-950 border-slate-700 hover:border-amber-400 text-slate-300'
+                      ? 'bg-amber-500 text-black border-amber-400 shadow-md shadow-sm'
+                      : 'bg-slate-950 border-slate-700 hover:border-slate-700 text-slate-300'
                   }`}
                 >
                   {sec}s
@@ -1091,7 +1091,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                 }}
                 className={`px-3 py-1.5 rounded-xl font-mono font-bold text-xs border transition ${
                   autoAdvanceEnabled
-                    ? 'bg-cyan-500/20 border-cyan-500/50 text-cyan-300'
+                    ? 'bg-blue-600/15 border-blue-600/50 text-blue-300'
                     : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
                 }`}
               >
@@ -1112,7 +1112,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                     }}
                     className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold border transition ${
                       autoAdvanceDelay === sec
-                        ? 'bg-cyan-500 text-black border-cyan-400 shadow-sm'
+                        ? 'bg-blue-600 text-black border-blue-500 shadow-sm'
                         : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500'
                     }`}
                   >

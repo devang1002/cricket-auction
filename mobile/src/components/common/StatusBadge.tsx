@@ -14,7 +14,7 @@ export interface StatusBadgeProps {
 
 export const StatusBadge: React.FC<StatusBadgeProps> = ({
   label,
-  color = '#38BDF8',
+  color = '#2563EB',
   bg,
   bgColor,
   dot = false,

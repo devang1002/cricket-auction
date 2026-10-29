@@ -144,7 +144,7 @@ export const PlayerManagement: React.FC = () => {
       >
         <button
           onClick={handleOpenCreate}
-          className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs flex items-center space-x-2 transition shadow-lg shadow-amber-500/20"
+          className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs flex items-center space-x-2 transition shadow-sm"
         >
           <Plus className="w-4 h-4" />
           <span>Register New Player</span>
@@ -203,11 +203,11 @@ export const PlayerManagement: React.FC = () => {
         {playersData?.items.map((player) => (
           <div
             key={player.id}
-            className="glass-panel rounded-2xl p-4 border border-slate-800 bg-slate-900/60 flex flex-col justify-between hover:border-amber-500/30 transition group"
+            className="glass-panel rounded-2xl p-4 border border-slate-800 bg-slate-900/60 flex flex-col justify-between hover:border-slate-700/30 transition group"
           >
             <div>
               <div className="flex items-start space-x-3">
-                <div className="w-14 h-14 rounded-xl overflow-hidden bg-slate-950 border border-slate-700 shrink-0 group-hover:border-amber-400 transition">
+                <div className="w-14 h-14 rounded-xl overflow-hidden bg-slate-950 border border-slate-700 shrink-0 group-hover:border-slate-700 transition">
                   <img
                     src={player.profileImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100&auto=format&fit=crop&q=80'}
                     alt={player.displayName}
@@ -226,7 +226,7 @@ export const PlayerManagement: React.FC = () => {
                     {formatPlayerType(player.playerType)}
                   </div>
                   <div className="text-[10px] text-slate-400 flex items-center space-x-1 mt-0.5">
-                    <Globe className="w-3 h-3 text-cyan-400" />
+                    <Globe className="w-3 h-3 text-blue-400" />
                     <span>{player.country}</span>
                     {player.isOverseas && <span className="text-amber-400 font-bold">(O)</span>}
                   </div>
@@ -242,7 +242,7 @@ export const PlayerManagement: React.FC = () => {
                   </div>
                   <div className="p-1.5 rounded-lg bg-slate-950">
                     <div className="text-slate-500">SR</div>
-                    <div className="font-bold text-cyan-400 mt-0.5">{player.careerStats.strikeRate.toFixed(1)}</div>
+                    <div className="font-bold text-blue-400 mt-0.5">{player.careerStats.strikeRate.toFixed(1)}</div>
                   </div>
                   <div className="p-1.5 rounded-lg bg-slate-950">
                     <div className="text-slate-500">WKTS</div>
@@ -460,7 +460,7 @@ export const PlayerManagement: React.FC = () => {
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold uppercase tracking-wider shadow-lg shadow-amber-500/20"
+              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold uppercase tracking-wider shadow-sm"
             >
               {editingPlayer ? 'Save Player' : 'Register Player'}
             </button>

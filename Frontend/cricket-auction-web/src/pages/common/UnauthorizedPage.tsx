@@ -38,7 +38,7 @@ export const UnauthorizedPage: React.FC<UnauthorizedPageProps> = ({
       <div className="max-w-md w-full glass-panel border border-red-500/30 bg-slate-950/90 rounded-3xl p-8 text-center shadow-2xl shadow-red-500/10 relative overflow-hidden animate-in fade-in zoom-in-95 duration-200">
         
         {/* Ambient Top Glow */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-20 bg-red-500/15 blur-2xl pointer-events-none rounded-full" />
+        
 
         {/* Warning Icon with Pulsing Halo */}
         <div className="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-tr from-red-600 via-rose-500 to-amber-500 p-0.5 shadow-xl shadow-red-500/30 mb-6 flex items-center justify-center">
@@ -73,7 +73,7 @@ export const UnauthorizedPage: React.FC<UnauthorizedPageProps> = ({
 
           <div className="flex items-center justify-between border-b border-slate-800/80 pb-2">
             <span className="text-slate-400">Your Current Role:</span>
-            <span className="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30">
+            <span className="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-amber-500/15 text-amber-400 border border-slate-800">
               {user ? formatRoleType(user.roleType) : 'Unauthenticated'}
             </span>
           </div>
@@ -100,7 +100,7 @@ export const UnauthorizedPage: React.FC<UnauthorizedPageProps> = ({
           {isViewer && (
             <Link
               to="/player/my-hub"
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
             >
               <span>🏏 Go to My Player Hub</span>
             </Link>
@@ -109,7 +109,7 @@ export const UnauthorizedPage: React.FC<UnauthorizedPageProps> = ({
           {isTeamManager && (
             <Link
               to="/register-franchise"
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 transition cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
             >
               <span>💼 Go to Franchise Console</span>
             </Link>

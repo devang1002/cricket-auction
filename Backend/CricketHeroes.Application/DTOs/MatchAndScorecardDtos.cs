@@ -36,6 +36,7 @@ namespace CricketHeroes.Application.DTOs
         // Live Scores Summary
         public string? Team1ScoreSummary { get; set; } // "182/4 (20.0 ov)"
         public string? Team2ScoreSummary { get; set; } // "145/6 (17.2 ov)"
+        public int? CurrentBattingTeamId { get; set; } // ID of team currently batting
         public string? LiveMatchStatusText { get; set; } // "India won by 37 runs" or "India need 38 runs in 16 balls"
         public int? CreatedByUserId { get; set; }
         public string? CreatedByUserName { get; set; }

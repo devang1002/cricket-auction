@@ -89,7 +89,7 @@ export const ReportsAndAnalyticsPage: React.FC = () => {
     ? analytics.roleBreakdown.map((r: any, idx: number) => ({
         name: formatPlayerType(r.playerType),
         value: r.totalPlayers || r.soldCount || 0,
-        color: ['#38bdf8', '#c084fc', '#f59e0b', '#10b981', '#f43f5e'][idx % 5]
+        color: ['#2563eb', '#c084fc', '#f59e0b', '#2563eb', '#f43f5e'][idx % 5]
       })).filter((item: any) => item.value > 0)
     : [];
 
@@ -97,7 +97,7 @@ export const ReportsAndAnalyticsPage: React.FC = () => {
   const totalOverseas = (analytics?.teamSpendings || []).reduce((sum: number, t: any) => sum + (t.overseasBought || 0), 0);
 
   const regionDistributionData = [
-    { name: 'Domestic Players', value: totalDomestic, color: '#0ea5e9' },
+    { name: 'Domestic Players', value: totalDomestic, color: '#2563eb' },
     { name: 'Overseas Players', value: totalOverseas, color: '#f59e0b' }
   ].filter(item => item.value > 0);
 
@@ -112,7 +112,7 @@ export const ReportsAndAnalyticsPage: React.FC = () => {
           <select
             value={selectedAuctionId}
             onChange={(e) => setSelectedAuctionId(Number(e.target.value))}
-            className="px-3.5 py-2 rounded-xl bg-slate-900 border border-amber-500/40 text-xs font-bold text-amber-300 focus:outline-none"
+            className="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-amber-300 focus:outline-none"
           >
             {auctions.map((a) => (
               <option key={a.id} value={a.id}>
@@ -151,7 +151,7 @@ export const ReportsAndAnalyticsPage: React.FC = () => {
               key={rpt.id}
               onClick={() => handleDownload(rpt.id)}
               disabled={downloadingReport === rpt.id}
-              className="p-4 rounded-2xl bg-slate-950 border border-slate-800 hover:border-amber-500/40 text-left transition group flex flex-col justify-between"
+              className="p-4 rounded-2xl bg-slate-950 border border-slate-800 hover:border-slate-700 text-left transition group flex flex-col justify-between"
             >
               <div>
                 <div className="text-xs font-bold text-white group-hover:text-amber-400 transition">
@@ -178,7 +178,7 @@ export const ReportsAndAnalyticsPage: React.FC = () => {
         {/* Franchise Spending & Remaining Purse Bar Chart */}
         <div className="lg:col-span-8 glass-panel p-6 rounded-3xl border border-slate-800 bg-slate-900/60 shadow-xl">
           <div className="flex items-center space-x-2 pb-4 border-b border-slate-800 mb-4">
-            <BarChart3 className="w-5 h-5 text-emerald-400" />
+            <BarChart3 className="w-5 h-5 text-blue-400" />
             <div>
               <h3 className="text-base font-bold text-white font-display">Franchise Purse Spending (in ₹ Crores)</h3>
               <p className="text-xs text-slate-400">Spent Amount vs Remaining Balance per Team</p>
@@ -196,7 +196,7 @@ export const ReportsAndAnalyticsPage: React.FC = () => {
                 />
                 <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
                 <Bar dataKey="spent" name="Amount Spent" fill="#f59e0b" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="remaining" name="Purse Remaining" fill="#10b981" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="remaining" name="Purse Remaining" fill="#2563eb" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -206,7 +206,7 @@ export const ReportsAndAnalyticsPage: React.FC = () => {
         <div className="lg:col-span-4 space-y-6">
           <div className="glass-panel p-5 rounded-3xl border border-slate-800 bg-slate-900/60 shadow-xl">
             <h4 className="text-xs font-bold text-slate-300 uppercase font-mono mb-2 flex items-center space-x-2">
-              <PieIcon className="w-4 h-4 text-cyan-400" />
+              <PieIcon className="w-4 h-4 text-blue-400" />
               <span>Player Role Distribution</span>
             </h4>
 

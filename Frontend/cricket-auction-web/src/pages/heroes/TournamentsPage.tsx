@@ -51,7 +51,7 @@ export const TournamentsPage: React.FC = () => {
         <div>
           <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight flex items-center gap-3">
             <Trophy className="w-8 h-8 text-amber-400 shrink-0" />
-            <span>Cricket <span className="emerald-gradient-text">Tournaments & Leagues</span></span>
+            <span>Cricket <span className="blue-gradient-text">Tournaments & Leagues</span></span>
           </h1>
           <p className="text-sm text-slate-400 mt-1">
             Host or follow Box Cricket, Tennis Ball, Corporate, and Leather Ball Tournaments with live points tables.
@@ -70,14 +70,14 @@ export const TournamentsPage: React.FC = () => {
 
             <button
               onClick={() => setShowStartMatch(true)}
-              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-emerald-400 font-bold text-xs transition cursor-pointer shadow-md"
+              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-blue-400 font-bold text-xs transition cursor-pointer shadow-md"
             >
-              <Zap className="w-4 h-4 text-emerald-400" /> Start Match
+              <Zap className="w-4 h-4 text-blue-400" /> Start Match
             </button>
 
             <button
               onClick={() => setShowCreateTournament(true)}
-              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/20 transition cursor-pointer"
+              className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-400 text-slate-950 font-black text-xs shadow-sm transition cursor-pointer"
             >
               <Plus className="w-4 h-4" /> Host New Tournament
             </button>
@@ -95,7 +95,7 @@ export const TournamentsPage: React.FC = () => {
             placeholder="Search tournament by name or city..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-xs text-white placeholder-slate-500 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/30 outline-none shadow-inner"
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-xs text-white placeholder-slate-500 focus:border-blue-600 focus:ring-1 focus:ring-blue-600/30 outline-none shadow-inner"
           />
         </div>
 
@@ -107,7 +107,7 @@ export const TournamentsPage: React.FC = () => {
               onClick={() => setFormatFilter(fmt)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer ${
                 formatFilter === fmt
-                  ? 'bg-emerald-500 text-slate-950 shadow-md font-black'
+                  ? 'bg-blue-600 text-slate-950 shadow-md font-black'
                   : 'bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 shadow-sm'
               }`}
             >
@@ -120,7 +120,7 @@ export const TournamentsPage: React.FC = () => {
       {/* Tournaments Grid */}
       {loading ? (
         <div className="py-24 text-center">
-          <div className="w-10 h-10 border-4 border-emerald-500/20 border-t-emerald-500 rounded-full animate-spin mx-auto mb-3" />
+          <div className="w-10 h-10 border-4 border-slate-800 border-t-blue-600 rounded-full animate-spin mx-auto mb-3" />
           <p className="text-xs text-slate-400 font-mono">Loading tournaments...</p>
         </div>
       ) : filteredTournaments.length === 0 ? (
@@ -130,7 +130,7 @@ export const TournamentsPage: React.FC = () => {
           <p className="text-xs text-slate-400">Be the first to create a grassroots cricket league!</p>
           <button
             onClick={() => setShowCreateTournament(true)}
-            className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs hover:bg-emerald-400 transition"
+            className="px-4 py-2 rounded-xl bg-blue-600 text-slate-950 font-bold text-xs hover:bg-blue-400 transition"
           >
             Create Tournament Now
           </button>
@@ -140,7 +140,7 @@ export const TournamentsPage: React.FC = () => {
           {filteredTournaments.map((t) => (
             <div
               key={t.id}
-              className="group p-6 rounded-3xl glass-panel bg-slate-900/80 hover:bg-slate-900/95 border border-slate-800/90 hover:border-emerald-500/50 shadow-xl transition-all block space-y-4"
+              className="group p-6 rounded-3xl glass-panel bg-slate-900/80 hover:bg-slate-900/95 border border-slate-800/90 hover:border-blue-600/50 shadow-xl transition-all block space-y-4"
             >
               <div className="flex items-center gap-4">
                 <div className="w-16 h-16 rounded-2xl bg-slate-950 p-2 border border-slate-800 flex items-center justify-center shrink-0 shadow-inner">
@@ -151,10 +151,10 @@ export const TournamentsPage: React.FC = () => {
                   />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <span className="text-[10px] font-mono font-bold text-emerald-400 uppercase tracking-wider block">
+                  <span className="text-[10px] font-mono font-bold text-blue-400 uppercase tracking-wider block">
                     {t.tournamentType} • {t.format}
                   </span>
-                  <h3 className="text-base font-black text-white group-hover:text-emerald-400 font-display transition-colors truncate">
+                  <h3 className="text-base font-black text-white group-hover:text-blue-400 font-display transition-colors truncate">
                     {t.tournamentName}
                   </h3>
                   <p className="text-xs font-mono text-slate-400">Season: {t.season || '2026'}</p>
@@ -168,13 +168,13 @@ export const TournamentsPage: React.FC = () => {
               <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs font-mono">
                 <Link
                   to={`/tournaments/${t.id}`}
-                  className="font-bold text-emerald-400 hover:text-emerald-300 transition flex items-center gap-1.5"
+                  className="font-bold text-blue-400 hover:text-blue-300 transition flex items-center gap-1.5"
                 >
                   <span>View Standings & Matches</span> <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
                 <button
                   onClick={() => setShowStartMatch(true)}
-                  className="px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-emerald-500 hover:text-slate-950 text-slate-300 hover:shadow-lg hover:shadow-emerald-500/20 text-[11px] font-bold transition flex items-center gap-1.5 border border-slate-700/80 cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-blue-600 hover:text-slate-950 text-slate-300 hover:shadow-lg hover:shadow-sm text-[11px] font-bold transition flex items-center gap-1.5 border border-slate-700/80 cursor-pointer"
                 >
                   <Zap className="w-3 h-3 text-amber-400 group-hover:text-slate-950" /> <span>Play</span>
                 </button>
