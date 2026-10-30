@@ -17,6 +17,7 @@ import {
   Lock,
   Trophy,
   Filter,
+  Coins,
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useCricketHeroesAuth } from '@/contexts/CricketHeroesAuthContext';
@@ -108,6 +109,8 @@ export default function AdminMatches() {
     const defaultTourneyId = tournaments[0]?.id || 1;
     const tourneyTeams = getTournamentTeams(defaultTourneyId);
     const tourney = tournaments.find(t => t.id === defaultTourneyId);
+    const now = new Date();
+    const localDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
     setFormData({
       tournamentId: defaultTourneyId,
@@ -116,7 +119,7 @@ export default function AdminMatches() {
       team2Id: tourneyTeams[1]?.id || tourneyTeams[0]?.id || teams[1]?.id || 2,
       venue: 'Local Cricket Ground',
       city: 'Mumbai',
-      matchDate: new Date().toISOString().split('T')[0],
+      matchDate: localDate,
       startTime: '14:00',
       status: 'Scheduled',
       tossWinnerId: tourneyTeams[0]?.id || teams[0]?.id || 1,
@@ -153,7 +156,7 @@ export default function AdminMatches() {
       matchDate: m.matchDate ? m.matchDate.split('T')[0] : '',
       startTime: m.startTime || '',
       status: m.status,
-      tossWinnerId: m.team1Id,
+      tossWinnerId: m.tossWinnerId || m.team1Id,
       tossDecision: m.tossDecision || 'Bat',
       winnerTeamId: m.winnerTeamId || 0,
       resultSummary: m.resultSummary || '',
@@ -630,6 +633,46 @@ export default function AdminMatches() {
                     <option value="Completed">Completed</option>
                     <option value="Abandoned">Abandoned</option>
                   </select>
+                </div>
+              </div>
+
+              {/* Toss & Batting/Bowling Decision */}
+              <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+                <div className="flex items-center gap-2">
+                  <Coins className="w-4 h-4 text-amber-400" />
+                  <span className="text-xs font-bold text-amber-400 uppercase tracking-wider font-mono">
+                    Match Toss & Decision
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-300">Toss Winner</label>
+                    <select
+                      value={formData.tossWinnerId || formData.team1Id}
+                      onChange={(e) => setFormData({ ...formData, tossWinnerId: Number(e.target.value) })}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500 font-semibold cursor-pointer"
+                    >
+                      <option value={formData.team1Id}>
+                        {teams.find((t) => t.id === formData.team1Id)?.teamName || 'Team 1'}
+                      </option>
+                      <option value={formData.team2Id}>
+                        {teams.find((t) => t.id === formData.team2Id)?.teamName || 'Team 2'}
+                      </option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-xs font-bold text-slate-300">Elected To</label>
+                    <select
+                      value={formData.tossDecision || 'Bat'}
+                      onChange={(e) => setFormData({ ...formData, tossDecision: e.target.value })}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500 font-semibold cursor-pointer"
+                    >
+                      <option value="Bat">Bat (Batting First)</option>
+                      <option value="Bowl">Bowl (Fielding First)</option>
+                    </select>
+                  </div>
                 </div>
               </div>
 
