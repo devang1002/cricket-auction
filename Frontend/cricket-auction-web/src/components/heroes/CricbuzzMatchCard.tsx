@@ -22,7 +22,7 @@ export const CricbuzzMatchCard: React.FC<CricbuzzMatchCardProps> = ({
   const isLive = match.status === 'Live';
   const isCompleted = match.status === 'Completed';
   const isUpcoming = match.status === 'Upcoming' || match.status === 'Scheduled';
-  const isScheduled = match.status === 'Scheduled';
+  const isScheduled = match.status === 'Scheduled' || match.status === 'Upcoming';
 
   const team1Score = match.team1ScoreSummary || match.team1Score;
   const team2Score = match.team2ScoreSummary || match.team2Score;
@@ -197,13 +197,13 @@ export const CricbuzzMatchCard: React.FC<CricbuzzMatchCardProps> = ({
 
         {/* Status Text Line — for scheduled matches, show live countdown */}
         <div className="pt-1 text-xs truncate">
-          {isScheduled && match.matchDate ? (
+          {(isScheduled || isUpcoming) && match.matchDate ? (
             <MatchCountdown
               matchDate={match.matchDate}
               startTime={match.startTime}
               status={match.status}
               variant="pill"
-              className="items-start"
+              className="!items-start"
             />
           ) : (
             <span className={`truncate block font-mono text-[11px] leading-relaxed ${statusTextColor}`}>

@@ -755,156 +755,151 @@ export const OverviewDashboard: React.FC = () => {
           />
         )}
 
-        {/* 1. Live Matches Strip (Cricbuzz-Inspired Layout Adapted to Dark Neon Theme) */}
+        {/* 1. Live & Upcoming Matches Strip (Cricbuzz-Inspired Layout Adapted to Dark Neon Theme) */}
         <div className="space-y-3.5 relative z-10">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <span className="relative flex h-3 w-3">
-                <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${liveMatches.length > 0 ? 'bg-rose-400' : 'bg-blue-400'} opacity-75`}></span>
-                <span className={`relative inline-flex rounded-full h-3 w-3 ${liveMatches.length > 0 ? 'bg-rose-500' : 'bg-blue-500'}`}></span>
-              </span>
-              <h2 className="text-sm sm:text-base font-black text-white font-display uppercase tracking-tight">
-                {liveMatches.length > 0 ? 'Live Matches' : 'Upcoming Matches'}
-              </h2>
-              {liveMatches.length > 0 ? (
-                <span className="px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[10px] font-mono font-bold">
-                  {liveMatches.length} {liveMatches.length === 1 ? 'Match' : 'Matches'} Ongoing
-                </span>
-              ) : (() => {
-                const upcomingCount = allMatches.filter(m => m.status === 'Scheduled' || m.status === 'Upcoming').length;
-                return upcomingCount > 0 ? (
-                  <span className="px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30 text-[10px] font-mono font-bold">
-                    {upcomingCount} {upcomingCount === 1 ? 'Match' : 'Matches'} Scheduled
-                  </span>
-                ) : (
-                  <span className="px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700 text-[10px] font-mono">
-                    0 Ongoing
-                  </span>
-                );
-              })()}
-            </div>
-
-            <div className="flex items-center gap-3">
-              <Link
-                to="/heroes/matches?tab=live"
-                className="text-xs font-mono font-bold text-blue-400 hover:text-blue-300 flex items-center gap-1 transition"
-              >
-                <span>See All Matches</span>
-                <ChevronRight className="w-4 h-4" />
-              </Link>
-            </div>
-          </div>
-
-          {/* Matches Presentation:
-              - If more than 2 matches are live: show only the first 2 live matches, plus a "See All Matches" card.
-              - If 1 or 2 matches are live: show them directly.
-              - If 0 matches are live: show upcoming/scheduled matches with countdown, or a clean banner.
-          */}
-          {liveMatches.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 pt-1">
-              {/* First 2 Live Matches */}
-              {liveMatches.slice(0, 2).map((m) => (
-                <CricbuzzMatchCard
-                  key={m.id}
-                  match={m}
-                  isSelected={activeMatch?.id === m.id}
-                  onSelect={(sel) => setActiveMatch(sel)}
-                  showPointsTableModal={(tId) => setPointsTableTournamentId(tId)}
-                />
-              ))}
-
-              {/* If more than two matches are live, show the 'See All Matches' option card */}
-              {liveMatches.length > 2 && (
-                <div
-                  onClick={() => navigate('/heroes/matches?tab=live')}
-                  className="rounded-2xl border border-dashed border-slate-700 hover:border-blue-500 bg-slate-950/60 hover:bg-slate-900/90 p-4 sm:p-5 flex flex-col items-center justify-center text-center cursor-pointer transition group shadow-sm min-h-[140px] select-none"
-                  title="Click to view all live matches in Match Center"
-                >
-                  <div className="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 group-hover:bg-rose-500 group-hover:text-white text-rose-400 flex items-center justify-center transition mb-2 shadow-xs">
-                    <Radio className="w-5 h-5 animate-pulse" />
-                  </div>
-                  <span className="text-sm font-bold text-white font-display group-hover:text-blue-400 transition">
-                    +{liveMatches.length - 2} More Live {liveMatches.length - 2 === 1 ? 'Match' : 'Matches'}
-                  </span>
-                  <p className="text-[11px] text-slate-400 font-mono mt-0.5">
-                    View all {liveMatches.length} ongoing matches
-                  </p>
-                  <span className="mt-2.5 px-3 py-1 rounded-xl bg-blue-600/20 text-blue-300 group-hover:bg-blue-600 group-hover:text-white text-xs font-mono font-bold flex items-center gap-1 transition">
-                    See All Matches →
-                  </span>
-                </div>
-              )}
-            </div>
-          ) : (() => {
-            // Show upcoming/scheduled matches when no live matches
+          {(() => {
             const upcomingMatches = allMatches
               .filter(m => m.status === 'Scheduled' || m.status === 'Upcoming')
               .sort((a, b) => new Date(a.matchDate).getTime() - new Date(b.matchDate).getTime());
 
-            if (upcomingMatches.length > 0) {
-              return (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 pt-1">
-                  {upcomingMatches.slice(0, 2).map((m) => (
-                    <CricbuzzMatchCard
-                      key={m.id}
-                      match={m}
-                      isSelected={activeMatch?.id === m.id}
-                      onSelect={(sel) => setActiveMatch(sel)}
-                      showPointsTableModal={(tId) => setPointsTableTournamentId(tId)}
-                    />
-                  ))}
-                  {upcomingMatches.length > 2 && (
-                    <div
-                      onClick={() => navigate('/heroes/matches?tab=upcoming')}
-                      className="rounded-2xl border border-dashed border-blue-700/40 hover:border-blue-500 bg-slate-950/60 hover:bg-slate-900/90 p-4 sm:p-5 flex flex-col items-center justify-center text-center cursor-pointer transition group shadow-sm min-h-[140px] select-none"
-                      title="Click to view all upcoming matches in Match Center"
-                    >
-                      <div className="w-10 h-10 rounded-xl bg-blue-500/15 border border-blue-500/30 group-hover:bg-blue-500 group-hover:text-white text-blue-400 flex items-center justify-center transition mb-2">
-                        <Calendar className="w-5 h-5" />
-                      </div>
-                      <span className="text-sm font-bold text-white font-display group-hover:text-blue-400 transition">
-                        +{upcomingMatches.length - 2} More Upcoming
-                      </span>
-                      <span className="mt-2.5 px-3 py-1 rounded-xl bg-blue-600/20 text-blue-300 group-hover:bg-blue-600 group-hover:text-white text-xs font-mono font-bold flex items-center gap-1 transition">
-                        See All Matches →
-                      </span>
-                    </div>
-                  )}
-                </div>
-              );
-            }
+            // If we have live matches: show up to 2 live matches.
+            // In addition, if we have upcoming matches, show up to (3 - displayedLive.length) upcoming matches,
+            // so upcoming fixtures (with live countdown clock) are always visible on the dashboard!
+            const displayedLive = liveMatches.slice(0, 2);
+            const remainingSlots = Math.max(1, 3 - displayedLive.length);
+            const displayedUpcoming = upcomingMatches.slice(0, remainingSlots);
 
-            // Truly no matches at all
+            const hasAnyMatches = displayedLive.length > 0 || displayedUpcoming.length > 0;
+
             return (
-              <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-400 shrink-0">
-                    <Radio className="w-4 h-4 text-slate-500" />
-                  </div>
-                  <div>
-                    <span className="text-slate-200 font-bold block text-sm">No Live Matches Ongoing Right Now</span>
-                    <span className="text-slate-400 text-[11px]">
-                      Explore upcoming fixtures or start scoring a new match.
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="relative flex h-3 w-3">
+                      <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${displayedLive.length > 0 ? 'bg-rose-400' : 'bg-blue-400'} opacity-75`}></span>
+                      <span className={`relative inline-flex rounded-full h-3 w-3 ${displayedLive.length > 0 ? 'bg-rose-500' : 'bg-blue-500'}`}></span>
                     </span>
+                    <h2 className="text-sm sm:text-base font-black text-white font-display uppercase tracking-tight">
+                      {displayedLive.length > 0 && displayedUpcoming.length > 0
+                        ? 'Live & Upcoming Matches'
+                        : displayedLive.length > 0
+                        ? 'Live Matches'
+                        : displayedUpcoming.length > 0
+                        ? 'Upcoming Matches'
+                        : 'Matches'}
+                    </h2>
+
+                    {displayedLive.length > 0 && (
+                      <span className="px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[10px] font-mono font-bold flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse" />
+                        {liveMatches.length} {liveMatches.length === 1 ? 'Live' : 'Live'}
+                      </span>
+                    )}
+
+                    {upcomingMatches.length > 0 && (
+                      <span className="px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30 text-[10px] font-mono font-bold flex items-center gap-1">
+                        <Calendar className="w-3 h-3 text-blue-400" />
+                        {upcomingMatches.length} {upcomingMatches.length === 1 ? 'Upcoming' : 'Upcoming'}
+                      </span>
+                    )}
+
+                    {!hasAnyMatches && (
+                      <span className="px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700 text-[10px] font-mono">
+                        0 Active
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <Link
+                      to="/heroes/matches"
+                      className="text-xs font-mono font-bold text-blue-400 hover:text-blue-300 flex items-center gap-1 transition"
+                    >
+                      <span>See All Matches</span>
+                      <ChevronRight className="w-4 h-4" />
+                    </Link>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2.5 shrink-0">
-                  <Link
-                    to="/heroes/matches"
-                    className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-blue-400 border border-slate-800 font-bold text-xs transition"
-                  >
-                    See All Matches →
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => setShowStartMatch(true)}
-                    className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition"
-                  >
-                    + Start Match
-                  </button>
-                </div>
-              </div>
+                {hasAnyMatches ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 pt-1">
+                    {/* Live Matches (up to 2) */}
+                    {displayedLive.map((m) => (
+                      <CricbuzzMatchCard
+                        key={m.id}
+                        match={m}
+                        isSelected={activeMatch?.id === m.id}
+                        onSelect={(sel) => setActiveMatch(sel)}
+                        showPointsTableModal={(tId) => setPointsTableTournamentId(tId)}
+                      />
+                    ))}
+
+                    {/* Upcoming Matches with Countdown Timer */}
+                    {displayedUpcoming.map((m) => (
+                      <CricbuzzMatchCard
+                        key={m.id}
+                        match={m}
+                        isSelected={activeMatch?.id === m.id}
+                        onSelect={(sel) => setActiveMatch(sel)}
+                        showPointsTableModal={(tId) => setPointsTableTournamentId(tId)}
+                      />
+                    ))}
+
+                    {/* More Matches Option Card if extra matches exist */}
+                    {(liveMatches.length > 2 || (upcomingMatches.length > displayedUpcoming.length && (displayedLive.length + displayedUpcoming.length) < 3)) && (
+                      <div
+                        onClick={() => navigate('/heroes/matches')}
+                        className="rounded-2xl border border-dashed border-slate-700 hover:border-blue-500 bg-slate-950/60 hover:bg-slate-900/90 p-4 sm:p-5 flex flex-col items-center justify-center text-center cursor-pointer transition group shadow-sm min-h-[140px] select-none"
+                        title="Click to view all matches in Match Center"
+                      >
+                        <div className="w-10 h-10 rounded-xl bg-blue-500/15 border border-blue-500/30 group-hover:bg-blue-500 group-hover:text-white text-blue-400 flex items-center justify-center transition mb-2 shadow-xs">
+                          <Layers className="w-5 h-5" />
+                        </div>
+                        <span className="text-sm font-bold text-white font-display group-hover:text-blue-400 transition">
+                          View All Matches
+                        </span>
+                        <p className="text-[11px] text-slate-400 font-mono mt-0.5">
+                          {allMatches.length} total fixtures scheduled
+                        </p>
+                        <span className="mt-2.5 px-3 py-1 rounded-xl bg-blue-600/20 text-blue-300 group-hover:bg-blue-600 group-hover:text-white text-xs font-mono font-bold flex items-center gap-1 transition">
+                          Open Match Center →
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  /* Clean 0 Matches Banner */
+                  <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs font-mono">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-400 shrink-0">
+                        <Radio className="w-4 h-4 text-slate-500" />
+                      </div>
+                      <div>
+                        <span className="text-slate-200 font-bold block text-sm">No Matches Scheduled Right Now</span>
+                        <span className="text-slate-400 text-[11px]">
+                          Create a new fixture or launch the match scorer to get started.
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <Link
+                        to="/heroes/matches"
+                        className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-blue-400 border border-slate-800 font-bold text-xs transition"
+                      >
+                        See All Matches →
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setShowStartMatch(true)}
+                        className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition"
+                      >
+                        + Start Match
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
             );
           })()}
         </div>
