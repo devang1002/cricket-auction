@@ -698,6 +698,23 @@ namespace CricketHeroes.Infrastructure.Services
             }
         }
 
+        private MatchInnings? GetCurrentActiveInnings(List<MatchInnings> allInnings, Match? match = null)
+        {
+            if (allInnings == null || allInnings.Count == 0) return null;
+
+            if (match != null && match.CurrentInningsNumber > 0)
+            {
+                var target = allInnings.FirstOrDefault(i => i.InningsNumber == match.CurrentInningsNumber);
+                if (target != null && !target.IsCompleted) return target;
+            }
+
+            return allInnings.Where(i => !i.IsCompleted)
+                .OrderBy(i => i.InningsNumber)
+                .ThenBy(i => i.Id)
+                .FirstOrDefault()
+                ?? allInnings.OrderBy(i => i.InningsNumber).ThenBy(i => i.Id).LastOrDefault();
+        }
+
         public async Task<int> AutoStartScheduledMatchesAsync(CancellationToken ct = default)
         {
             return await MatchAutoStartHelper.AutoStartScheduledMatchesInternalAsync(_uow, _auditLog, ct);
@@ -1130,11 +1147,7 @@ namespace CricketHeroes.Infrastructure.Services
                 .Where(i => i.MatchId == matchId)
                 .ToListAsync(ct);
 
-            var currentInnings = allInnings.Where(i => !i.IsCompleted)
-                .OrderBy(i => i.InningsNumber)
-                .ThenBy(i => i.Id)
-                .FirstOrDefault()
-                ?? allInnings.OrderBy(i => i.InningsNumber).ThenBy(i => i.Id).LastOrDefault();
+            var currentInnings = GetCurrentActiveInnings(allInnings, match);
 
             if (currentInnings == null)
             {
@@ -1482,8 +1495,7 @@ namespace CricketHeroes.Infrastructure.Services
                 var allInnings = await _uow.Repository<MatchInnings>().Query(asNoTracking: false)
                     .Where(i => i.MatchId == match.Id)
                     .ToListAsync(ct);
-                inn = allInnings.OrderBy(i => i.InningsNumber).LastOrDefault(i => !i.IsCompleted) 
-                    ?? allInnings.OrderBy(i => i.InningsNumber).LastOrDefault();
+                inn = GetCurrentActiveInnings(allInnings, match);
             }
 
             if (inn == null) return ApiResponse<LiveMatchStateDto>.Fail("Innings not found.");
@@ -1898,8 +1910,7 @@ namespace CricketHeroes.Infrastructure.Services
                 var allInnings = await _uow.Repository<MatchInnings>().Query(asNoTracking: false)
                     .Where(i => i.MatchId == match.Id)
                     .ToListAsync(ct);
-                inn = allInnings.OrderBy(i => i.InningsNumber).LastOrDefault(i => !i.IsCompleted) 
-                    ?? allInnings.OrderBy(i => i.InningsNumber).LastOrDefault();
+                inn = GetCurrentActiveInnings(allInnings, match);
             }
 
             if (inn == null) return ApiResponse<LiveMatchStateDto>.Fail("Innings not found.");
@@ -1934,6 +1945,7 @@ namespace CricketHeroes.Infrastructure.Services
 
             inn.CurrentBowlerPlayerId = request.BowlerId;
             await _uow.SaveChangesAsync(ct);
+            InvalidateMatchCache(request.MatchId);
 
             return await GetLiveStateAsync(request.MatchId, ct);
         }
@@ -1961,8 +1973,7 @@ namespace CricketHeroes.Infrastructure.Services
                 var allInnings = await _uow.Repository<MatchInnings>().Query(asNoTracking: false)
                     .Where(i => i.MatchId == match.Id)
                     .ToListAsync(ct);
-                inn = allInnings.OrderBy(i => i.InningsNumber).LastOrDefault(i => !i.IsCompleted) 
-                    ?? allInnings.OrderBy(i => i.InningsNumber).LastOrDefault();
+                inn = GetCurrentActiveInnings(allInnings, match);
             }
 
             if (inn == null) return ApiResponse<LiveMatchStateDto>.Fail("Innings not found.");
@@ -2070,6 +2081,7 @@ namespace CricketHeroes.Infrastructure.Services
                         _uow.Repository<BattingPerformance>().Update(currentStriker);
                         _uow.Repository<BattingPerformance>().Update(currentNonStriker);
                         await _uow.SaveChangesAsync(ct);
+                        InvalidateMatchCache(request.MatchId);
                         return await GetLiveStateAsync(request.MatchId, ct);
                     }
 
@@ -2094,6 +2106,7 @@ namespace CricketHeroes.Infrastructure.Services
                         _uow.Repository<BattingPerformance>().Update(currentStriker);
                         _uow.Repository<BattingPerformance>().Update(currentNonStriker);
                         await _uow.SaveChangesAsync(ct);
+                        InvalidateMatchCache(request.MatchId);
                         return await GetLiveStateAsync(request.MatchId, ct);
                     }
 
@@ -2103,6 +2116,7 @@ namespace CricketHeroes.Infrastructure.Services
             }
 
             await _uow.SaveChangesAsync(ct);
+            InvalidateMatchCache(request.MatchId);
             return await GetLiveStateAsync(request.MatchId, ct);
         }
 
@@ -2129,8 +2143,7 @@ namespace CricketHeroes.Infrastructure.Services
                 .Where(i => i.MatchId == matchId)
                 .ToListAsync(ct);
 
-            var currentInnings = allInnings.OrderBy(i => i.InningsNumber).LastOrDefault(i => !i.IsCompleted) 
-                ?? allInnings.OrderBy(i => i.InningsNumber).LastOrDefault();
+            var currentInnings = GetCurrentActiveInnings(allInnings, match);
 
             if (currentInnings != null)
             {
@@ -2150,8 +2163,16 @@ namespace CricketHeroes.Infrastructure.Services
                     _uow.Repository<BattingPerformance>().Update(notOutBatsmen[1]);
                     await _uow.SaveChangesAsync(ct);
                 }
+                else if (notOutBatsmen.Count == 1)
+                {
+                    // Single batsman on pitch: toggle between Striker (position 1) and Non-Striker (position 2)
+                    notOutBatsmen[0].BattingPosition = notOutBatsmen[0].BattingPosition == 1 ? 2 : 1;
+                    _uow.Repository<BattingPerformance>().Update(notOutBatsmen[0]);
+                    await _uow.SaveChangesAsync(ct);
+                }
             }
 
+            InvalidateMatchCache(matchId);
             return await GetLiveStateAsync(matchId, ct);
         }
 
@@ -2178,8 +2199,7 @@ namespace CricketHeroes.Infrastructure.Services
                 .Where(i => i.MatchId == matchId)
                 .ToListAsync(ct);
 
-            var currentInnings = allInnings.OrderBy(i => i.InningsNumber).LastOrDefault(i => !i.IsCompleted) 
-                ?? allInnings.OrderBy(i => i.InningsNumber).LastOrDefault();
+            var currentInnings = GetCurrentActiveInnings(allInnings, match);
 
             if (currentInnings == null) return ApiResponse<LiveMatchStateDto>.Fail("Innings not found.");
 
@@ -2192,18 +2212,18 @@ namespace CricketHeroes.Infrastructure.Services
                 return ApiResponse<LiveMatchStateDto>.Fail("Cannot reset batsmen and bowler after deliveries have already been bowled in this innings.");
             }
 
-            // Remove 0-ball batting performances for this innings
+            // Remove all batting performances for this innings
             var bats = await _uow.Repository<BattingPerformance>().Query(asNoTracking: false)
-                .Where(b => b.InningsId == currentInnings.Id && b.Balls == 0 && b.Runs == 0)
+                .Where(b => b.InningsId == currentInnings.Id)
                 .ToListAsync(ct);
             if (bats.Count > 0)
             {
                 _uow.Repository<BattingPerformance>().RemoveRange(bats);
             }
 
-            // Remove 0-over bowling performances for this innings
+            // Remove all bowling performances for this innings
             var bowls = await _uow.Repository<BowlingPerformance>().Query(asNoTracking: false)
-                .Where(b => b.InningsId == currentInnings.Id && b.Overs == 0 && b.RunsConceded == 0 && b.Wickets == 0)
+                .Where(b => b.InningsId == currentInnings.Id)
                 .ToListAsync(ct);
             if (bowls.Count > 0)
             {
@@ -2211,7 +2231,36 @@ namespace CricketHeroes.Infrastructure.Services
             }
 
             currentInnings.CurrentBowlerPlayerId = null;
+            _uow.Repository<MatchInnings>().Update(currentInnings);
+
+            // Also remove any 0-ball/0-run batting and 0-over bowling for this match across all innings
+            var extraBats = await _uow.Repository<BattingPerformance>().Query(asNoTracking: false)
+                .Where(b => b.MatchId == matchId && b.Balls == 0 && b.Runs == 0)
+                .ToListAsync(ct);
+            if (extraBats.Count > 0)
+            {
+                _uow.Repository<BattingPerformance>().RemoveRange(extraBats);
+            }
+
+            var extraBowls = await _uow.Repository<BowlingPerformance>().Query(asNoTracking: false)
+                .Where(b => b.MatchId == matchId && b.Overs == 0 && b.RunsConceded == 0 && b.Wickets == 0)
+                .ToListAsync(ct);
+            if (extraBowls.Count > 0)
+            {
+                _uow.Repository<BowlingPerformance>().RemoveRange(extraBowls);
+            }
+
+            foreach (var inn in allInnings)
+            {
+                if (inn.TotalRuns == 0 && inn.Wickets == 0 && inn.Overs == 0)
+                {
+                    inn.CurrentBowlerPlayerId = null;
+                    _uow.Repository<MatchInnings>().Update(inn);
+                }
+            }
+
             await _uow.SaveChangesAsync(ct);
+            InvalidateMatchCache(matchId);
 
             return await GetLiveStateAsync(matchId, ct);
         }
@@ -2239,8 +2288,7 @@ namespace CricketHeroes.Infrastructure.Services
                 .Where(i => i.MatchId == matchId)
                 .ToListAsync(ct);
 
-            var currentInnings = allInnings.OrderBy(i => i.InningsNumber).LastOrDefault(i => !i.IsCompleted) 
-                ?? allInnings.OrderBy(i => i.InningsNumber).LastOrDefault();
+            var currentInnings = GetCurrentActiveInnings(allInnings, match);
 
             if (currentInnings == null)
             {
@@ -2324,6 +2372,7 @@ namespace CricketHeroes.Infrastructure.Services
             }
 
             await _uow.SaveChangesAsync(ct);
+            InvalidateMatchCache(matchId);
 
             return await GetLiveStateAsync(matchId, ct);
         }

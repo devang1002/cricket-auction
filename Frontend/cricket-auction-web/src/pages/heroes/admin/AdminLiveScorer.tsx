@@ -730,10 +730,10 @@ export default function AdminLiveScorer() {
   const handleSwapStrike = async () => {
     if (!selectedMatchId || !liveState || !canScore) return;
     
-    if (!liveState.striker || !liveState.nonStriker) {
-      setBatsmanReplacingPosition(!liveState.striker ? 'Striker' : 'NonStriker');
+    if (!liveState.striker && !liveState.nonStriker) {
+      setBatsmanReplacingPosition('Striker');
       setShowChangeBatsmanModal(true);
-      setSuccessMessage('Please assign both Striker and Non-Striker on pitch first.');
+      setSuccessMessage('Please assign a batsman on pitch first.');
       return;
     }
 
@@ -741,10 +741,14 @@ export default function AdminLiveScorer() {
       const res = await cricketApi.swapStrike(selectedMatchId);
       if (res.data.success && res.data.data) {
         setLiveState(res.data.data);
-        setSuccessMessage(`Strike rotated: ${res.data.data.striker?.playerName} is now on strike.`);
+        const strikerName = res.data.data.striker?.playerName;
+        setSuccessMessage(strikerName ? `Strike rotated: ${strikerName} is now on strike.` : 'Strike rotated.');
+      } else {
+        setSuccessMessage(res.data.message || 'Cannot swap strike.');
       }
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      console.error('Strike swap error:', err);
+      setSuccessMessage(err?.response?.data?.message || 'Failed to rotate strike.');
     }
   };
 
@@ -811,6 +815,7 @@ export default function AdminLiveScorer() {
       }
     } catch (err: any) {
       console.error('Failed to reset pitch selection:', err);
+      setSuccessMessage(err?.response?.data?.message || 'Failed to reset pitch selection.');
     }
   };
 
