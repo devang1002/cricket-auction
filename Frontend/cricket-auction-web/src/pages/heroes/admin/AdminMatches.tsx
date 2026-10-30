@@ -108,6 +108,8 @@ export default function AdminMatches() {
     const defaultTourneyId = tournaments[0]?.id || 1;
     const tourneyTeams = getTournamentTeams(defaultTourneyId);
     const tourney = tournaments.find(t => t.id === defaultTourneyId);
+    const now = new Date();
+    const localDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
     setFormData({
       tournamentId: defaultTourneyId,
@@ -116,7 +118,7 @@ export default function AdminMatches() {
       team2Id: tourneyTeams[1]?.id || tourneyTeams[0]?.id || teams[1]?.id || 2,
       venue: 'Local Cricket Ground',
       city: 'Mumbai',
-      matchDate: new Date().toISOString().split('T')[0],
+      matchDate: localDate,
       startTime: '14:00',
       status: 'Scheduled',
       tossWinnerId: tourneyTeams[0]?.id || teams[0]?.id || 1,
