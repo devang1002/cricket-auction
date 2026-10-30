@@ -538,7 +538,43 @@ namespace CricketHeroes.Infrastructure.Services
             match.PlayerOfMatchId = request.PlayerOfMatchId;
             match.UpdatedAt = DateTime.UtcNow;
 
+            // If match hasn't started scoring yet, update innings batting/bowling teams to match the toss
+            if (request.TossWinnerId.HasValue && request.TossWinnerId.Value > 0)
+            {
+                int twId = request.TossWinnerId.Value;
+                bool isBowling = (request.TossDecision ?? "").ToLower().StartsWith("bowl");
+                int battingTeamId = (twId == match.Team1Id)
+                    ? (isBowling ? match.Team2Id : match.Team1Id)
+                    : (isBowling ? match.Team1Id : match.Team2Id);
+                int bowlingTeamId = (battingTeamId == match.Team1Id) ? match.Team2Id : match.Team1Id;
+
+                var inningsList = await _uow.Repository<MatchInnings>().Query(asNoTracking: false)
+                    .Where(i => i.MatchId == match.Id)
+                    .ToListAsync(ct);
+
+                var inn1 = inningsList.FirstOrDefault(i => i.InningsNumber == 1);
+                var inn2 = inningsList.FirstOrDefault(i => i.InningsNumber == 2);
+
+                if (inn1 != null && inn1.TotalRuns == 0 && inn1.Wickets == 0 && inn1.Overs == 0)
+                {
+                    inn1.BattingTeamId = battingTeamId;
+                    inn1.BowlingTeamId = bowlingTeamId;
+                    _uow.Repository<MatchInnings>().Update(inn1);
+                }
+
+                if (inn2 != null && inn2.TotalRuns == 0 && inn2.Wickets == 0 && inn2.Overs == 0)
+                {
+                    inn2.BattingTeamId = bowlingTeamId;
+                    inn2.BowlingTeamId = battingTeamId;
+                    _uow.Repository<MatchInnings>().Update(inn2);
+                }
+            }
+
             await _uow.SaveChangesAsync(ct);
+
+            // Invalidate live state cache so all clients receive updated toss immediately
+            string cacheKey = $"heroes_live_state_{id}";
+            _cache?.Remove(cacheKey);
 
             await _auditLog.LogActionAsync(userId, "Update", "Match", match.Id.ToString(), null, $"Updated match #{match.Id}", null, ct);
 
