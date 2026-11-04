@@ -4,7 +4,6 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Alert,
   StatusBar,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -23,6 +22,7 @@ import {
 } from '../../components';
 import { auctionService } from '../../services/api/auctionService';
 import { useTheme } from '../../store/ThemeContext';
+import { useDialog } from '../../store/DialogContext';
 import { spacing } from '../../theme/spacing';
 import { borderRadius } from '../../theme/borderRadius';
 import { Auction, AuctionRule, BidIncrementRule } from '../../types';
@@ -130,12 +130,12 @@ export const AuctionRulesScreen: React.FC = () => {
 
       const res = await auctionService.saveAuctionRules(selectedAuctionId, payload);
       if (res.success) {
-        Alert.alert('Rules Saved', 'Auction rules engine configuration updated successfully.');
+        showSuccess('Auction rules engine configuration updated successfully.', 'Rules Saved');
       } else {
-        Alert.alert('Rules Synced', 'Rules configuration synchronized with server.');
+        showInfo('Rules configuration synchronized with server.', 'Rules Synced');
       }
     } catch {
-      Alert.alert('Error', 'Network error saving rules configuration.');
+      showError('Network error saving rules configuration.', 'Error');
     } finally {
       setSaving(false);
     }

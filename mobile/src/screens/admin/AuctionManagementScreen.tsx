@@ -4,7 +4,6 @@ import {
   StyleSheet,
   FlatList,
   TouchableOpacity,
-  Alert,
   ScrollView,
   Image,
   RefreshControl,
@@ -45,7 +44,7 @@ export const AuctionManagementScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { colors, isDark } = useTheme();
-  const { confirm, showSuccess, showError } = useDialog();
+  const { confirm, showSuccess, showError, showInfo, showWarning } = useDialog();
   const { hasAdminPrivileges, isAuctioneer } = useAuth();
   const initialSeasonId = route.params?.seasonId;
 
@@ -252,7 +251,7 @@ export const AuctionManagementScreen: React.FC = () => {
 
   const handleSaveAuction = async () => {
     if (!name.trim()) {
-      Alert.alert('Validation Error', 'Auction name is required.');
+      showWarning('Auction name is required.', 'Validation Error');
       return;
     }
 
@@ -268,11 +267,11 @@ export const AuctionManagementScreen: React.FC = () => {
         });
 
         if (res.success) {
-          Alert.alert('Success', 'Auction updated successfully.');
+          showSuccess('Auction updated successfully.', 'Success');
           setModalVisible(false);
           loadData();
         } else {
-          Alert.alert('Error', res.message || 'Failed to update auction.');
+          showError(res.message || 'Failed to update auction.', 'Error');
         }
       } else {
         const res = await auctionService.createAuction({
@@ -284,15 +283,15 @@ export const AuctionManagementScreen: React.FC = () => {
         });
 
         if (res.success) {
-          Alert.alert('Success', 'Auction created successfully.');
+          showSuccess('Auction created successfully.', 'Success');
           setModalVisible(false);
           loadData();
         } else {
-          Alert.alert('Error', res.message || 'Failed to create auction.');
+          showError(res.message || 'Failed to create auction.', 'Error');
         }
       }
     } catch {
-      Alert.alert('Error', 'Network error saving auction.');
+      showError('Network error saving auction.', 'Error');
     } finally {
       setSubmitting(false);
     }
@@ -329,17 +328,17 @@ export const AuctionManagementScreen: React.FC = () => {
     try {
       const res = await auctionService.generateQueue(targetAuctionForQueue.id, queueStrategy);
       if (res.success) {
-        Alert.alert('Queue Generated', 'Player bidding order and sets configured.');
+        showSuccess('Player bidding order and sets configured.', 'Queue Generated');
         setQueueModalVisible(false);
         if (targetAuctionForQueue.id === selectedAuctionId) {
           loadQueue(targetAuctionForQueue.id);
         }
       } else {
-        Alert.alert('Notice', res.message || 'Queue generated with registered players.');
+        showInfo(res.message || 'Queue generated with registered players.', 'Notice');
         setQueueModalVisible(false);
       }
     } catch {
-      Alert.alert('Error', 'Network error generating auction queue.');
+      showError('Network error generating auction queue.', 'Error');
     } finally {
       setGeneratingQueue(false);
     }
@@ -351,12 +350,12 @@ export const AuctionManagementScreen: React.FC = () => {
         tournamentName: auction.name,
       });
       if (res.success) {
-        Alert.alert('CricketHeroes Synced', 'Auction tournament structure exported to CricketHeroes.');
+        showSuccess('Auction tournament structure exported to CricketHeroes.', 'CricketHeroes Synced');
       } else {
-        Alert.alert('Notice', 'CricketHeroes integration payload sent.');
+        showInfo('CricketHeroes integration payload sent.', 'Notice');
       }
     } catch {
-      Alert.alert('Error', 'Network error triggering CricketHeroes sync.');
+      showError('Network error triggering CricketHeroes sync.', 'Error');
     }
   };
 

@@ -4,7 +4,6 @@ import {
   StyleSheet,
   FlatList,
   TouchableOpacity,
-  Alert,
   ScrollView,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -210,24 +209,24 @@ export const SeasonManagementScreen: React.FC = () => {
       if (editingSeason) {
         const res = await seasonService.updateSeason(editingSeason.id, payload);
         if (res.success) {
-          Alert.alert('Success', 'Tournament season updated successfully.');
+          showSuccess('Tournament season updated successfully.', 'Success');
           setModalVisible(false);
           loadSeasonsData();
         } else {
-          Alert.alert('Error', res.message || 'Failed to update season.');
+          showError(res.message || 'Failed to update season.', 'Error');
         }
       } else {
         const res = await seasonService.createSeason(payload);
         if (res.success) {
-          Alert.alert('Success', 'Tournament season created successfully.');
+          showSuccess('Tournament season created successfully.', 'Success');
           setModalVisible(false);
           loadSeasonsData();
         } else {
-          Alert.alert('Error', res.message || 'Failed to create season.');
+          showError(res.message || 'Failed to create season.', 'Error');
         }
       }
     } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Network error occurred');
+      showError(err?.message || 'Network error occurred', 'Error');
     } finally {
       setSubmitting(false);
     }

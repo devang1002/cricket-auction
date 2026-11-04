@@ -4,7 +4,6 @@ import {
   StyleSheet,
   FlatList,
   TouchableOpacity,
-  Alert,
   ScrollView,
   Image,
   RefreshControl,
@@ -29,6 +28,7 @@ import { seasonService } from '../../services/api/seasonService';
 import { teamService } from '../../services/api/teamService';
 import { playerService } from '../../services/api/playerService';
 import { useTheme } from '../../store/ThemeContext';
+import { useDialog } from '../../store/DialogContext';
 import { spacing } from '../../theme/spacing';
 import { borderRadius } from '../../theme/borderRadius';
 import { Season, Team, TeamSquadMember, PlayerType } from '../../types';
@@ -165,16 +165,16 @@ export const RetentionReleaseScreen: React.FC = () => {
       });
 
       if (res.success) {
-        Alert.alert('Player Retained', `${targetMember.playerName} has been marked as retained for the upcoming season.`);
+        showSuccess(`${targetMember.playerName} has been marked as retained for the upcoming season.`, 'Player Retained');
         setRetainModalVisible(false);
         loadSquad();
       } else {
-        Alert.alert('Notice', res.message || 'Player retention registered.');
+        showInfo(res.message || 'Player retention registered.', 'Notice');
         setRetainModalVisible(false);
         loadSquad();
       }
     } catch {
-      Alert.alert('Error', 'Network error registering retention.');
+      showError('Network error registering retention.', 'Error');
     } finally {
       setRetaining(false);
     }
@@ -199,14 +199,14 @@ export const RetentionReleaseScreen: React.FC = () => {
               });
 
               if (res.success) {
-                Alert.alert('Released', `${member.playerName} released to auction pool.`);
+                showSuccess(`${member.playerName} released to auction pool.`, 'Released');
                 loadSquad();
               } else {
-                Alert.alert('Notice', res.message || 'Player released.');
+                showInfo(res.message || 'Player released.', 'Notice');
                 loadSquad();
               }
             } catch {
-              Alert.alert('Error', 'Network error releasing player.');
+              showError('Network error releasing player.', 'Error');
             }
           },
         },

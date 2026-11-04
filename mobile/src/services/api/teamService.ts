@@ -3,7 +3,7 @@ import { ApiResponse, Team, TeamSquadMember, TeamPurseTransaction } from '../../
 
 export const teamService = {
   async getTeams(params?: { seasonId?: number; status?: boolean; pageNumber?: number; pageSize?: number }): Promise<ApiResponse<Team[]>> {
-    return apiClient.get<Team[]>('/api/teams', { pageSize: 30, ...params });
+    return apiClient.get<Team[]>('/api/teams', { pageSize: 20, ...params });
   },
 
   async getTeamById(id: number): Promise<ApiResponse<Team>> {

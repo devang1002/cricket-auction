@@ -68,6 +68,11 @@ export const normalizeLiveState = (data: any): LiveAuctionState => {
     maxForeign: t.maxForeignPlayers ?? t.maxForeign ?? 8,
     maxForeignPlayers: t.maxForeignPlayers ?? t.maxForeign ?? 8,
     isPurseLow: (t.currentPurse ?? 0) < 50000000,
+    ownerName: t.ownerName || '',
+    managerName: t.managerName || '',
+    ownerEmail: t.ownerEmail || '',
+    status: t.status,
+    seasonId: t.seasonId ?? 0,
   }));
 
   const basePrice = Number(data.currentRegistration?.basePrice || data.currentPlayerRegistration?.basePrice || data.basePrice || 0);

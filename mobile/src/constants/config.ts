@@ -15,7 +15,7 @@ export const CONFIG = {
   APP_NAME: 'Cricket Auction',
   APP_VERSION: '1.0.0',
   DEFAULT_API_URL: SKYSIX_CLOUD_HOST,
-  API_TIMEOUT_MS: 15000,
+  API_TIMEOUT_MS: 60000,
   SIGNALR_HUB_PATH: '/hubs/auction',
   STORAGE_KEYS: {
     AUTH_TOKEN: '@cricket_auction_token',

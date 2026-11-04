@@ -24,7 +24,7 @@ export const matchService = {
   }): Promise<ApiResponse<MatchFixture[]>> {
     try {
       const queryParams = {
-        pageSize: 15,
+        pageSize: 10,
         ...params,
       };
       const res = await apiClient.get<any>('/api/matches', queryParams);
@@ -142,6 +142,7 @@ export const matchService = {
 
   // Get Live Match State (with local fallback/caching)
   async getLiveState(matchId: number): Promise<ApiResponse<LiveMatchState>> {
+    if (!matchId || matchId <= 0) return { success: false, message: "Invalid ID" };
     try {
       const res = await apiClient.get<LiveMatchState>(`/api/live-matches/${matchId}`);
       if (res.success && res.data) {

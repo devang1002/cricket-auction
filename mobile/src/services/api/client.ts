@@ -65,16 +65,17 @@ class ApiClient {
         headers['Authorization'] = `Bearer ${token}`;
       }
 
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 10000);
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timeoutMs = CONFIG.API_TIMEOUT_MS || 60000;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
 
       const response = await fetch(url, {
         ...options,
         headers,
-        signal: controller.signal,
+        signal: controller ? controller.signal : undefined,
       });
 
-      clearTimeout(timeoutId);
+      if (timeoutId) clearTimeout(timeoutId);
 
       const responseText = await response.text();
       let responseData: any;
@@ -92,10 +93,10 @@ class ApiClient {
             responseData?.title ||
             `HTTP ${response.status}: Request failed`,
           errors: responseData?.errors
-            ? Array.isArray(responseData.errors)
+            ? (Array.isArray(responseData.errors)
               ? responseData.errors
-              : Object.values(responseData.errors).flat()
-            : [response.statusText],
+              : Object.values(responseData.errors).flat())
+            : [responseData?.message || response.statusText],
         };
       }
 

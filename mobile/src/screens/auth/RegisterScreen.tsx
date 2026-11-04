@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, Alert } from 'react-native';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import {
   AppText,
@@ -10,6 +10,7 @@ import {
   ScreenContainer,
 } from '../../components';
 import { useAuth } from '../../store/AuthContext';
+import { useDialog } from '../../store/DialogContext';
 import { useTheme } from '../../store/ThemeContext';
 import { spacing } from '../../theme/spacing';
 import { isValidEmail, validatePassword } from '../../utils/validation';
@@ -17,6 +18,7 @@ import { isValidEmail, validatePassword } from '../../utils/validation';
 export const RegisterScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const { signup } = useAuth();
+  const { showError } = useDialog();
   const { colors } = useTheme();
 
   const [fullName, setFullName] = useState('');
@@ -55,10 +57,10 @@ export const RegisterScreen: React.FC = () => {
       });
 
       if (!res.success) {
-        Alert.alert('Registration Failed', res.message || 'Unable to create account');
+        showError(res.message || 'Unable to create account', 'Registration Failed');
       }
     } catch (err: any) {
-      Alert.alert('Error', err?.message || 'Network error occurred');
+      showError(err?.message || 'Network error occurred', 'Error');
     } finally {
       setLoading(false);
     }

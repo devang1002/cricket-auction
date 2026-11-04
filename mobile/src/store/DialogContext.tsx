@@ -41,6 +41,7 @@ interface DialogContextType {
   showError: (message: string, title?: string) => void;
   showInfo: (message: string, title?: string) => void;
   showWarning: (message: string, title?: string) => void;
+  alert: (title: string, message?: string, onOk?: () => void) => void;
   confirm: (options: ConfirmDialogOptions) => void;
   closeConfirm: () => void;
 }
@@ -161,11 +162,30 @@ export const DialogProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     [showToast]
   );
 
+
   const confirm = useCallback((options: ConfirmDialogOptions) => {
     setConfirmState(options);
     setConfirmVisible(true);
     setIsConfirming(false);
   }, []);
+
+  const alert = useCallback(
+    (title: string, message?: string, onOk?: () => void) => {
+      confirm({
+        title,
+        message: message || '',
+        confirmText: 'OK',
+        cancelText: '',
+        type: 'primary',
+        icon: 'info',
+        onConfirm: () => {
+          if (onOk) onOk();
+        },
+      });
+    },
+    [confirm]
+  );
+
 
   const closeConfirm = useCallback(() => {
     if (confirmState?.onCancel) {
@@ -231,10 +251,11 @@ export const DialogProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       showError,
       showInfo,
       showWarning,
+      alert,
       confirm,
       closeConfirm,
     }),
-    [showToast, showSuccess, showError, showInfo, showWarning, confirm, closeConfirm]
+    [showToast, showSuccess, showError, showInfo, showWarning, alert, confirm, closeConfirm]
   );
 
   return (
@@ -371,17 +392,19 @@ export const DialogProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
                 {/* Actions Row */}
                 <View style={styles.dialogActionsRow}>
-                  {/* Cancel (No) Button */}
-                  <TouchableOpacity
-                    onPress={closeConfirm}
-                    disabled={isConfirming}
-                    style={styles.dialogCancelBtn}
-                    activeOpacity={0.75}
-                  >
-                    <AppText variant="body2" weight="800" color={THEME.textSecondary}>
-                      {confirmState.cancelText || 'Cancel'}
-                    </AppText>
-                  </TouchableOpacity>
+                  {/* Cancel (No) Button (Hidden for simple alerts) */}
+                  {confirmState.cancelText !== '' && (
+                    <TouchableOpacity
+                      onPress={closeConfirm}
+                      disabled={isConfirming}
+                      style={styles.dialogCancelBtn}
+                      activeOpacity={0.75}
+                    >
+                      <AppText variant="body2" weight="800" color={THEME.textSecondary}>
+                        {confirmState.cancelText || 'Cancel'}
+                      </AppText>
+                    </TouchableOpacity>
+                  )}
 
                   {/* Confirm (Yes / Delete / Sign Out) Button */}
                   <TouchableOpacity
