@@ -179,11 +179,11 @@ namespace CricketHeroes.Infrastructure.Services
                     Team1Id = m.Team1Id,
                     Team1Name = t1?.TeamName ?? $"Team {m.Team1Id}",
                     Team1ShortName = t1?.ShortName ?? "T1",
-                    Team1Logo = t1?.TeamLogo,
+                    Team1Logo = (t1?.TeamLogo != null && t1.TeamLogo.Length > 32768) ? null : t1?.TeamLogo,
                     Team2Id = m.Team2Id,
                     Team2Name = t2?.TeamName ?? $"Team {m.Team2Id}",
                     Team2ShortName = t2?.ShortName ?? "T2",
-                    Team2Logo = t2?.TeamLogo,
+                    Team2Logo = (t2?.TeamLogo != null && t2.TeamLogo.Length > 32768) ? null : t2?.TeamLogo,
                     Venue = m.Venue,
                     City = m.City,
                     MatchDate = m.MatchDate,
@@ -557,15 +557,34 @@ namespace CricketHeroes.Infrastructure.Services
 
                 if (inn1 != null && inn1.TotalRuns == 0 && inn1.Wickets == 0 && inn1.Overs == 0)
                 {
+                    bool teamsFlipped = inn1.BattingTeamId != battingTeamId;
                     inn1.BattingTeamId = battingTeamId;
                     inn1.BowlingTeamId = bowlingTeamId;
+                    if (teamsFlipped)
+                    {
+                        inn1.CurrentBowlerPlayerId = null;
+                        var bats = await _uow.Repository<BattingPerformance>().Query(asNoTracking: false)
+                            .Where(b => b.InningsId == inn1.Id && b.Balls == 0 && b.Runs == 0)
+                            .ToListAsync(ct);
+                        if (bats.Count > 0) _uow.Repository<BattingPerformance>().RemoveRange(bats);
+
+                        var bowls = await _uow.Repository<BowlingPerformance>().Query(asNoTracking: false)
+                            .Where(b => b.InningsId == inn1.Id && b.Overs == 0 && b.RunsConceded == 0)
+                            .ToListAsync(ct);
+                        if (bowls.Count > 0) _uow.Repository<BowlingPerformance>().RemoveRange(bowls);
+                    }
                     _uow.Repository<MatchInnings>().Update(inn1);
                 }
 
                 if (inn2 != null && inn2.TotalRuns == 0 && inn2.Wickets == 0 && inn2.Overs == 0)
                 {
+                    bool teamsFlipped = inn2.BattingTeamId != bowlingTeamId;
                     inn2.BattingTeamId = bowlingTeamId;
                     inn2.BowlingTeamId = battingTeamId;
+                    if (teamsFlipped)
+                    {
+                        inn2.CurrentBowlerPlayerId = null;
+                    }
                     _uow.Repository<MatchInnings>().Update(inn2);
                 }
             }
@@ -840,11 +859,11 @@ namespace CricketHeroes.Infrastructure.Services
                     Team1Id = m.Team1Id,
                     Team1Name = t1?.TeamName ?? $"Team {m.Team1Id}",
                     Team1ShortName = t1?.ShortName ?? "T1",
-                    Team1Logo = t1?.TeamLogo,
+                    Team1Logo = (t1?.TeamLogo != null && t1.TeamLogo.Length > 32768) ? null : t1?.TeamLogo,
                     Team2Id = m.Team2Id,
                     Team2Name = t2?.TeamName ?? $"Team {m.Team2Id}",
                     Team2ShortName = t2?.ShortName ?? "T2",
-                    Team2Logo = t2?.TeamLogo,
+                    Team2Logo = (t2?.TeamLogo != null && t2.TeamLogo.Length > 32768) ? null : t2?.TeamLogo,
                     Venue = m.Venue,
                     MatchDate = m.MatchDate,
                     Status = m.Status,
@@ -1271,16 +1290,33 @@ namespace CricketHeroes.Infrastructure.Services
             }
             else
             {
-                var lastBall = recentOverBalls.FirstOrDefault();
-                if (lastBall != null && lastBall.BowlerId > 0)
+                // Only resolve bowler from last ball if the current over is actively in progress (balls 1 to 5)
+                int ballsInCurrentOver = (int)Math.Round((currentInnings.Overs - Math.Floor(currentInnings.Overs)) * 10);
+                if (ballsInCurrentOver > 0)
                 {
-                    currentBowler = bowlingPerformances.FirstOrDefault(b => b.PlayerId == lastBall.BowlerId);
+                    var lastBall = recentOverBalls.FirstOrDefault();
+                    if (lastBall != null && lastBall.BowlerId > 0)
+                    {
+                        currentBowler = bowlingPerformances.FirstOrDefault(b => b.PlayerId == lastBall.BowlerId);
+                        if (currentBowler != null)
+                        {
+                            currentInnings.CurrentBowlerPlayerId = currentBowler.PlayerId;
+                        }
+                    }
                 }
-
-                if (currentBowler == null)
+                else if (isInningsCompleted)
                 {
-                    currentBowler = bowlingPerformances.OrderByDescending(b => b.LastBowledAt ?? DateTime.MinValue).ThenByDescending(b => b.Id).FirstOrDefault();
+                    var lastBall = recentOverBalls.FirstOrDefault();
+                    if (lastBall != null && lastBall.BowlerId > 0)
+                    {
+                        currentBowler = bowlingPerformances.FirstOrDefault(b => b.PlayerId == lastBall.BowlerId);
+                    }
+                    if (currentBowler == null)
+                    {
+                        currentBowler = bowlingPerformances.OrderByDescending(b => b.LastBowledAt ?? DateTime.MinValue).ThenByDescending(b => b.Id).FirstOrDefault();
+                    }
                 }
+                // When 0 balls bowled or over is completed (ballsInCurrentOver == 0), currentBowler cleanly remains null until chosen!
             }
 
             var recentBallsDto = recentOverBalls.Select(bb =>
@@ -1788,6 +1824,12 @@ namespace CricketHeroes.Infrastructure.Services
             bool isOverEnd = (isLegalBall && ballNum == 0);
             bool shouldRotateStrike = isOddRuns ^ isOverEnd;
 
+            if (isOverEnd && !inn.IsCompleted)
+            {
+                // Over ended: Clear CurrentBowlerPlayerId so that a new bowler must be chosen for the next over
+                inn.CurrentBowlerPlayerId = null;
+            }
+
             if (shouldRotateStrike)
             {
                 var notOutBatsmen = battingPerformances.Where(b => b.IsNotOut).OrderBy(b => b.BattingPosition).ToList();
@@ -1944,6 +1986,7 @@ namespace CricketHeroes.Infrastructure.Services
             }
 
             inn.CurrentBowlerPlayerId = request.BowlerId;
+            _uow.Repository<MatchInnings>().Update(inn);
             await _uow.SaveChangesAsync(ct);
             InvalidateMatchCache(request.MatchId);
 

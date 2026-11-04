@@ -122,7 +122,7 @@ namespace CricketHeroes.Infrastructure.Services
                     CountryId = t.CountryId,
                     CountryName = country?.Name,
                     CountryFlagImage = country?.FlagImage,
-                    TeamLogo = t.TeamLogo,
+                    TeamLogo = (t.TeamLogo != null && t.TeamLogo.Length > 32768) ? null : t.TeamLogo,
                     BannerImage = null, // Do not send large base64 banners in list view
                     TeamType = t.TeamType,
                     FoundedYear = t.FoundedYear,

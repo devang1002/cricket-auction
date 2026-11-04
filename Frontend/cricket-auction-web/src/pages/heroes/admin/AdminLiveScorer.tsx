@@ -141,12 +141,12 @@ export default function AdminLiveScorer() {
         const totalRuns = balls.reduce((sum, b) => sum + (b.runsScored || 0) + (b.extras || 0), 0);
         const wickets = balls.filter((b) => b.isWicket).length;
         const bowlerName = balls[balls.length - 1]?.bowlerName || balls[0]?.bowlerName || '';
-        
+
         // Count legal deliveries in this over
         const legalBallsCount = balls.filter(
           (b) => !b.extraType || (b.extraType !== 'WIDE' && b.extraType !== 'NOBALL')
         ).length;
-        
+
         const isCompleted = legalBallsCount >= 6;
 
         return {
@@ -234,7 +234,7 @@ export default function AdminLiveScorer() {
     }
   ) => {
     if (!liveState) return { status: 'AVAILABLE', label: 'Yet to Bat', isOut: false, disabled: false };
-    
+
     // 1. In Wicket context: check if this player is the one currently being dismissed
     if (options?.context === 'WICKET' && options.dismissedPlayerId && playerId === options.dismissedPlayerId) {
       return {
@@ -259,8 +259,8 @@ export default function AdminLiveScorer() {
     // 3. In Wicket context: the partner who survives on pitch cannot be selected as next incoming batsman!
     if (options?.context === 'WICKET') {
       const activeDismissedId = options.dismissedPlayerId ?? liveState.striker?.playerId;
-      const partnerId = liveState.striker?.playerId === activeDismissedId 
-        ? liveState.nonStriker?.playerId 
+      const partnerId = liveState.striker?.playerId === activeDismissedId
+        ? liveState.nonStriker?.playerId
         : liveState.striker?.playerId;
       if (partnerId && playerId === partnerId) {
         return {
@@ -347,7 +347,7 @@ export default function AdminLiveScorer() {
       if (effTeamId && (p.currentTeamId === effTeamId || (Array.isArray(p.teamIds) && p.teamIds.includes(effTeamId)))) {
         return true;
       }
-      
+
       // 2. Exact or substring match on player's currentTeamName
       const pTeamName = (p.currentTeamName || '').trim().toLowerCase();
       if (targetName && pTeamName && (pTeamName === targetName || (targetName.length > 2 && pTeamName.includes(targetName)))) {
@@ -362,7 +362,7 @@ export default function AdminLiveScorer() {
         if (!tn || typeof tn !== 'string') return false;
         const tnl = tn.trim().toLowerCase();
         return (targetName && (tnl === targetName || (targetName.length > 2 && tnl.includes(targetName)))) ||
-               (targetShort && targetShort.length > 1 && (tnl === targetShort || tnl.includes(targetShort)));
+          (targetShort && targetShort.length > 1 && (tnl === targetShort || tnl.includes(targetShort)));
       })) {
         return true;
       }
@@ -634,6 +634,12 @@ export default function AdminLiveScorer() {
       return;
     }
 
+    if (!liveState.currentBowler) {
+      setShowChangeBowlerModal(true);
+      setSuccessMessage('⚠️ Please select a Bowler before recording a wicket.');
+      return;
+    }
+
     const dismissedPlayer = dismissedBatsmanPosition === 'NonStriker' ? liveState.nonStriker : liveState.striker;
     const dismissedPlayerId = dismissedPlayer?.playerId || liveState.striker?.playerId || 1;
     const dismissedPlayerName = dismissedPlayer?.playerName || liveState.striker?.playerName || 'Batsman';
@@ -658,7 +664,7 @@ export default function AdminLiveScorer() {
         isWicket: true,
         dismissalType: wicketType,
         batsmanId: liveState.striker?.playerId || 1,
-        bowlerId: liveState.currentBowler?.playerId || 2,
+        bowlerId: liveState.currentBowler.playerId,
         dismissedBatsmanId: dismissedPlayerId,
         fielderId: wicketFielderId,
         newBatsmanId: willBeAllOutOnWicket ? null : newBatsmanId,
@@ -729,7 +735,7 @@ export default function AdminLiveScorer() {
 
   const handleSwapStrike = async () => {
     if (!selectedMatchId || !liveState || !canScore) return;
-    
+
     if (!liveState.striker && !liveState.nonStriker) {
       setBatsmanReplacingPosition('Striker');
       setShowChangeBatsmanModal(true);
@@ -845,7 +851,7 @@ export default function AdminLiveScorer() {
       }
     } catch (err: any) {
       console.error('Failed to update toss:', err);
-      setErrorMessage(err?.response?.data?.message || 'Failed to update toss.');
+      setSuccessMessage(err?.response?.data?.message || 'Failed to update toss.');
     } finally {
       setSavingToss(false);
     }
@@ -979,28 +985,28 @@ export default function AdminLiveScorer() {
 
         {/* Top Actions: Match Selector + Report + Start Match Button */}
         <div className="flex flex-wrap items-center gap-3">
-            <span className="text-xs font-bold text-slate-400 font-mono">Active Match:</span>
-            <select
-              value={selectedMatchId || ''}
-              onChange={(e) => setSelectedMatchId(Number(e.target.value))}
-              disabled={loading}
-              className="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono focus:border-blue-500 outline-none max-w-xs sm:max-w-md truncate cursor-pointer shadow-xs disabled:opacity-50"
-            >
-              {loading ? (
-                <option value="" disabled>⚡ Loading matches...</option>
-              ) : matches.length === 0 ? (
-                <option value="" disabled>No Matches Scheduled (Click 'Start New Match')</option>
-              ) : (
-                matches.map((m) => {
-                  const isMine = userCanScore(m);
-                  return (
-                    <option key={m.id} value={m.id}>
-                      🏏 {m.team1ShortName || m.team1Name || 'Team 1'} vs {m.team2ShortName || m.team2Name || 'Team 2'} • {m.tournamentName || m.matchType || ''} [{m.status}]{isMine ? ' ⭐' : ''}
-                    </option>
-                  );
-                })
-              )}
-            </select>
+          <span className="text-xs font-bold text-slate-400 font-mono">Active Match:</span>
+          <select
+            value={selectedMatchId || ''}
+            onChange={(e) => setSelectedMatchId(Number(e.target.value))}
+            disabled={loading}
+            className="px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono focus:border-blue-500 outline-none max-w-xs sm:max-w-md truncate cursor-pointer shadow-xs disabled:opacity-50"
+          >
+            {loading ? (
+              <option value="" disabled>⚡ Loading matches...</option>
+            ) : matches.length === 0 ? (
+              <option value="" disabled>No Matches Scheduled (Click 'Start New Match')</option>
+            ) : (
+              matches.map((m) => {
+                const isMine = userCanScore(m);
+                return (
+                  <option key={m.id} value={m.id}>
+                    🏏 {m.team1ShortName || m.team1Name || 'Team 1'} vs {m.team2ShortName || m.team2Name || 'Team 2'} • {m.tournamentName || m.matchType || ''} [{m.status}]{isMine ? ' ⭐' : ''}
+                  </option>
+                );
+              })
+            )}
+          </select>
 
           {selectedMatchId && (
             <button
@@ -1108,19 +1114,17 @@ export default function AdminLiveScorer() {
       {/* Match Creator & Scoring Permission Status Banner */}
       {selectedMatch && (
         <div
-          className={`p-4 rounded-2xl border flex flex-col sm:flex-row items-center justify-between gap-3 shadow-md animate-fadeIn transition-colors ${
-            canManageMatch
+          className={`p-4 rounded-2xl border flex flex-col sm:flex-row items-center justify-between gap-3 shadow-md animate-fadeIn transition-colors ${canManageMatch
               ? 'bg-blue-600/10 border-blue-600/30 text-blue-300'
               : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
-          }`}
+            }`}
         >
           <div className="flex items-center gap-3.5">
             <div
-              className={`p-2.5 rounded-xl border shrink-0 ${
-                canManageMatch
+              className={`p-2.5 rounded-xl border shrink-0 ${canManageMatch
                   ? 'bg-blue-600/15 border-blue-600/30 text-blue-400'
                   : 'bg-rose-500/20 border-rose-500/40 text-rose-400'
-              }`}
+                }`}
             >
               {canManageMatch ? <ShieldCheck className="w-5 h-5" /> : <Lock className="w-5 h-5" />}
             </div>
@@ -1190,712 +1194,694 @@ export default function AdminLiveScorer() {
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* LEFT COLUMN: LIVE SCORECARD DISPLAY (STADIUM ELECTRONIC SCOREBOARD) */}
-        <div className="lg:col-span-5 space-y-6">
-          <div className={`relative rounded-3xl overflow-hidden glass-panel bg-slate-950 border-2 p-6 shadow-xl space-y-5 text-white transition-all duration-500 ${
-            celebrationEvent?.type === 'WICKET'
-              ? 'border-rose-500 ring-2 ring-rose-500/80 '
-              : celebrationEvent?.type === 'SIX'
-              ? 'border-blue-500  '
-              : celebrationEvent?.type === 'FOUR'
-              ? 'border-blue-500  '
-              : 'border-slate-800'
-          }`}>
-            {celebrationEvent && (
-              <ScoreSideShotAnimation
-                event={celebrationEvent}
-                autoCloseMs={2300}
-                onClose={() => setCelebrationEvent(null)}
-              />
-            )}
-            {/* Status Header */}
-            <div className="flex items-center justify-between">
-              <span className="px-3 py-1 rounded-full bg-blue-600/15 border border-blue-600/30 text-blue-600 dark:text-blue-400 text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-xs">
-                <Radio className="w-3 h-3 animate-pulse text-blue-600 dark:text-blue-400" /> {selectedMatch?.status || 'Live'}
-              </span>
-              <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                Innings {liveState?.currentInningsNumber || 1}
-              </span>
-            </div>
-
-            {/* Big Score Display */}
-            <div className="text-center space-y-1.5 py-1">
-              <div className="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-widest">
-                {liveState?.battingTeamName || selectedMatch?.team1Name || 'Batting Team'}
+          {/* LEFT COLUMN: LIVE SCORECARD DISPLAY (STADIUM ELECTRONIC SCOREBOARD) */}
+          <div className="lg:col-span-5 space-y-6">
+            <div className={`relative rounded-3xl overflow-hidden glass-panel bg-slate-950 border-2 p-6 shadow-xl space-y-5 text-white transition-all duration-500 ${celebrationEvent?.type === 'WICKET'
+                ? 'border-rose-500 ring-2 ring-rose-500/80 '
+                : celebrationEvent?.type === 'SIX'
+                  ? 'border-blue-500  '
+                  : celebrationEvent?.type === 'FOUR'
+                    ? 'border-blue-500  '
+                    : 'border-slate-800'
+              }`}>
+              {celebrationEvent && (
+                <ScoreSideShotAnimation
+                  event={celebrationEvent}
+                  autoCloseMs={2300}
+                  onClose={() => setCelebrationEvent(null)}
+                />
+              )}
+              {/* Status Header */}
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-full bg-blue-600/15 border border-blue-600/30 text-blue-600 dark:text-blue-400 text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-xs">
+                  <Radio className="w-3 h-3 animate-pulse text-blue-600 dark:text-blue-400" /> {selectedMatch?.status || 'Live'}
+                </span>
+                <span className="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                  Innings {liveState?.currentInningsNumber || 1}
+                </span>
               </div>
-              <div className="text-5xl sm:text-6xl font-black text-slate-950 dark:text-white tracking-tight font-mono">
-                {liveState?.totalRuns ?? 0}
-                <span className="text-blue-600 dark:text-blue-400">/{liveState?.wickets ?? 0}</span>
-                {isAllOut && (
-                  <span className="ml-2.5 text-xs font-black uppercase px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/40 align-middle">
-                    ALL OUT
-                  </span>
+
+              {/* Big Score Display */}
+              <div className="text-center space-y-1.5 py-1">
+                <div className="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-widest">
+                  {liveState?.battingTeamName || selectedMatch?.team1Name || 'Batting Team'}
+                </div>
+                <div className="text-5xl sm:text-6xl font-black text-slate-950 dark:text-white tracking-tight font-mono">
+                  {liveState?.totalRuns ?? 0}
+                  <span className="text-blue-600 dark:text-blue-400">/{liveState?.wickets ?? 0}</span>
+                  {isAllOut && (
+                    <span className="ml-2.5 text-xs font-black uppercase px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/40 align-middle">
+                      ALL OUT
+                    </span>
+                  )}
+                </div>
+                <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                  ({liveState?.overs.toFixed(1) ?? '0.0'} Overs) • CRR: <strong className="text-slate-900 dark:text-slate-200">{liveState?.currentRunRate.toFixed(2) ?? '0.00'}</strong>
+                  {liveState?.requiredRunRate ? <span className="text-amber-500 dark:text-amber-400"> • RRR: <strong>{liveState.requiredRunRate.toFixed(2)}</strong></span> : ''}
+                </div>
+              </div>
+
+              {/* Status & Target Summary */}
+              <div className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center text-xs font-bold text-blue-700 dark:text-blue-400 shadow-inner flex items-center justify-between gap-2">
+                <span className="truncate">{liveState?.statusSummary || 'First innings in progress'}</span>
+                {canScore && (!liveState || (liveState.overs === 0 && liveState.totalRuns === 0 && liveState.wickets === 0)) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedTossWinnerId(selectedMatch?.tossWinnerId || selectedMatch?.team1Id || null);
+                      setSelectedTossDecision(selectedMatch?.tossDecision?.toLowerCase().startsWith('bowl') ? 'Bowl' : 'Bat');
+                      setShowTossModal(true);
+                    }}
+                    className="px-2.5 py-1 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-[10px] font-mono font-bold flex items-center gap-1 shrink-0 transition cursor-pointer"
+                    title="Change who won the toss and batting/bowling decision"
+                  >
+                    <Coins className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Change Toss</span>
+                  </button>
                 )}
               </div>
-              <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                ({liveState?.overs.toFixed(1) ?? '0.0'} Overs) • CRR: <strong className="text-slate-900 dark:text-slate-200">{liveState?.currentRunRate.toFixed(2) ?? '0.00'}</strong>
-                {liveState?.requiredRunRate ? <span className="text-amber-500 dark:text-amber-400"> • RRR: <strong>{liveState.requiredRunRate.toFixed(2)}</strong></span> : ''}
-              </div>
-            </div>
 
-            {/* Status & Target Summary */}
-            <div className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center text-xs font-bold text-blue-700 dark:text-blue-400 shadow-inner flex items-center justify-between gap-2">
-              <span className="truncate">{liveState?.statusSummary || 'First innings in progress'}</span>
-              {canScore && (!liveState || (liveState.overs === 0 && liveState.totalRuns === 0 && liveState.wickets === 0)) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSelectedTossWinnerId(selectedMatch?.tossWinnerId || selectedMatch?.team1Id || null);
-                    setSelectedTossDecision(selectedMatch?.tossDecision?.toLowerCase().startsWith('bowl') ? 'Bowl' : 'Bat');
-                    setShowTossModal(true);
-                  }}
-                  className="px-2.5 py-1 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-[10px] font-mono font-bold flex items-center gap-1 shrink-0 transition cursor-pointer"
-                  title="Change who won the toss and batting/bowling decision"
-                >
-                  <Coins className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Change Toss</span>
-                </button>
-              )}
-            </div>
-
-            {/* Batsmen Pair on Pitch */}
-            <div className="space-y-2.5 pt-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Batsmen on Pitch</span>
-                <div className="flex items-center gap-2">
-                  {liveState && liveState.overs === 0 && liveState.totalRuns === 0 && liveState.wickets === 0 && (!liveState.recentOverBalls || liveState.recentOverBalls.length === 0) && (liveState.striker || liveState.nonStriker || liveState.currentBowler) && (
+              {/* Batsmen Pair on Pitch */}
+              <div className="space-y-2.5 pt-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Batsmen on Pitch</span>
+                  <div className="flex items-center gap-2">
+                    {liveState && liveState.overs === 0 && liveState.totalRuns === 0 && liveState.wickets === 0 && (!liveState.recentOverBalls || liveState.recentOverBalls.length === 0) && (liveState.striker || liveState.nonStriker || liveState.currentBowler) && (
+                      <button
+                        type="button"
+                        disabled={!canScore}
+                        onClick={handleResetOpeners}
+                        className="text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-slate-800 transition active:scale-95 shadow-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        title={canScore ? "Clear batsmen and bowler to re-select from scratch" : "Only match creator can edit pitch"}
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" /> Clear Pitch
+                      </button>
+                    )}
                     <button
                       type="button"
                       disabled={!canScore}
-                      onClick={handleResetOpeners}
-                      className="text-[11px] font-bold text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-slate-800 transition active:scale-95 shadow-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                      title={canScore ? "Clear batsmen and bowler to re-select from scratch" : "Only match creator can edit pitch"}
+                      onClick={handleSwapStrike}
+                      className="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-600/15 border border-blue-600/30 transition active:scale-95 shadow-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                      title={canScore ? "Swap Striker & Non-Striker" : "Only match creator can swap strike"}
                     >
-                      <RotateCcw className="w-3.5 h-3.5" /> Clear Pitch
+                      <ArrowLeftRight className="w-3.5 h-3.5" /> Swap Strike
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    disabled={!canScore}
-                    onClick={handleSwapStrike}
-                    className="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-600/15 border border-blue-600/30 transition active:scale-95 shadow-xs cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                    title={canScore ? "Swap Striker & Non-Striker" : "Only match creator can swap strike"}
-                  >
-                    <ArrowLeftRight className="w-3.5 h-3.5" /> Swap Strike
-                  </button>
+                  </div>
                 </div>
-              </div>
 
-              <div className="grid grid-cols-2 gap-2.5 text-xs">
-                {/* Striker Card */}
-                {liveState?.striker ? (
-                  <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-blue-600/60 space-y-2 relative shadow-md">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-950 dark:text-white flex items-center gap-1.5 truncate">
-                        <span className="w-2 h-2 rounded-full bg-blue-600 dark:bg-blue-400 shadow-sm shadow-blue-400 animate-pulse" />
-                        <span className="truncate">{liveState.striker.playerName} *</span>
-                      </span>
-                      <button
-                        type="button"
-                        disabled={!canScore}
-                        onClick={() => {
-                          setBatsmanReplacingPosition('Striker');
-                          setShowChangeBatsmanModal(true);
-                        }}
-                        className="text-[10px] font-bold text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        Change
-                      </button>
-                    </div>
-                    <div className="text-slate-500 dark:text-slate-400 font-mono text-[11px] flex items-center justify-between">
-                      <div className="flex items-center gap-1">
-                        <span className="text-blue-600 dark:text-blue-400 font-black text-base">{liveState.striker.runs ?? 0}</span>
-                        <span className="text-xs">({liveState.striker.balls ?? 0}b)</span>
+                <div className="grid grid-cols-2 gap-2.5 text-xs">
+                  {/* Striker Card */}
+                  {liveState?.striker ? (
+                    <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border-2 border-blue-600/60 space-y-2 relative shadow-md">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-slate-950 dark:text-white flex items-center gap-1.5 truncate">
+                          <span className="w-2 h-2 rounded-full bg-blue-600 dark:bg-blue-400 shadow-sm shadow-blue-400 animate-pulse" />
+                          <span className="truncate">{liveState.striker.playerName} *</span>
+                        </span>
+                        <button
+                          type="button"
+                          disabled={!canScore}
+                          onClick={() => {
+                            setBatsmanReplacingPosition('Striker');
+                            setShowChangeBatsmanModal(true);
+                          }}
+                          className="text-[10px] font-bold text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                          Change
+                        </button>
                       </div>
-                      <span className="text-[10px] text-slate-500 dark:text-slate-400">4s:{liveState.striker.fours ?? 0} 6s:{liveState.striker.sixes ?? 0}</span>
-                    </div>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={!canScore}
-                    onClick={() => {
-                      setBatsmanReplacingPosition('Striker');
-                      setShowChangeBatsmanModal(true);
-                    }}
-                    className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border-2 border-dashed border-blue-600/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-blue-600 dark:text-blue-400 text-center font-bold flex flex-col items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    <PlusCircle className="w-4 h-4" />
-                    <span>+ Select Striker</span>
-                  </button>
-                )}
-
-                {/* Non-Striker Card */}
-                {liveState?.nonStriker ? (
-                  <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 relative shadow-md">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-slate-950 dark:text-slate-200 truncate">
-                        {liveState.nonStriker.playerName}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={!canScore}
-                        onClick={() => {
-                          setBatsmanReplacingPosition('NonStriker');
-                          setShowChangeBatsmanModal(true);
-                        }}
-                        className="text-[10px] font-bold text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        Change
-                      </button>
-                    </div>
-                    <div className="text-slate-500 dark:text-slate-400 font-mono text-[11px] flex items-center justify-between">
-                      <div className="flex items-center gap-1">
-                        <span className="text-slate-950 dark:text-slate-200 font-black text-base">{liveState.nonStriker.runs ?? 0}</span>
-                        <span className="text-xs">({liveState.nonStriker.balls ?? 0}b)</span>
+                      <div className="text-slate-500 dark:text-slate-400 font-mono text-[11px] flex items-center justify-between">
+                        <div className="flex items-center gap-1">
+                          <span className="text-blue-600 dark:text-blue-400 font-black text-base">{liveState.striker.runs ?? 0}</span>
+                          <span className="text-xs">({liveState.striker.balls ?? 0}b)</span>
+                        </div>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400">4s:{liveState.striker.fours ?? 0} 6s:{liveState.striker.sixes ?? 0}</span>
                       </div>
-                      <span className="text-[10px] text-slate-500 dark:text-slate-400">4s:{liveState.nonStriker.fours ?? 0} 6s:{liveState.nonStriker.sixes ?? 0}</span>
                     </div>
-                  </div>
-                ) : isAllOut ? (
-                  <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-center flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 font-mono text-[11px]">
-                    <span className="font-bold text-rose-600 dark:text-rose-400">Team is ALL OUT</span>
-                    <span className="text-[10px]">No batting partner remaining</span>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={!canScore}
-                    onClick={() => {
-                      setBatsmanReplacingPosition('NonStriker');
-                      setShowChangeBatsmanModal(true);
-                    }}
-                    className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-center font-bold flex flex-col items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                  >
-                    <PlusCircle className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                    <span>+ Select Non-Striker</span>
-                  </button>
-                )}
-              </div>
-
-              {/* Bowler Figures Card */}
-              {liveState?.currentBowler ? (
-                <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs shadow-md">
-                  <div className="flex items-center gap-2.5">
-                    <Activity className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
-                    <div>
-                      <span className="font-bold text-slate-950 dark:text-white block">
-                        {liveState.currentBowler.playerName}
-                      </span>
-                      <span className="text-[10px] text-slate-500 dark:text-slate-400">Bowling figures</span>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="font-mono text-blue-600 dark:text-blue-400 font-black text-base">
-                      {liveState.currentBowler.wickets ?? 0}-{liveState.currentBowler.runsConceded ?? 0}
-                      <span className="text-xs text-slate-500 dark:text-slate-400 font-normal"> ({liveState.currentBowler.overs.toFixed(1) ?? '0.0'})</span>
-                    </span>
+                  ) : (
                     <button
                       type="button"
-                      disabled={!canManageMatch}
+                      disabled={!canScore}
                       onClick={() => {
-                        setSelectedNewBowlerId(liveState?.currentBowler?.playerId || null);
-                        setShowChangeBowlerModal(true);
+                        setBatsmanReplacingPosition('Striker');
+                        setShowChangeBatsmanModal(true);
                       }}
-                      className="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-[10px] font-bold disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
+                      className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border-2 border-dashed border-blue-600/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-blue-600 dark:text-blue-400 text-center font-bold flex flex-col items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                     >
-                      Change
+                      <PlusCircle className="w-4 h-4" />
+                      <span>+ Select Striker</span>
                     </button>
-                  </div>
+                  )}
+
+                  {/* Non-Striker Card */}
+                  {liveState?.nonStriker ? (
+                    <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 relative shadow-md">
+                      <div className="flex items-center justify-between">
+                        <span className="font-bold text-slate-950 dark:text-slate-200 truncate">
+                          {liveState.nonStriker.playerName}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={!canScore}
+                          onClick={() => {
+                            setBatsmanReplacingPosition('NonStriker');
+                            setShowChangeBatsmanModal(true);
+                          }}
+                          className="text-[10px] font-bold text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white px-2 py-0.5 rounded-md bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                          Change
+                        </button>
+                      </div>
+                      <div className="text-slate-500 dark:text-slate-400 font-mono text-[11px] flex items-center justify-between">
+                        <div className="flex items-center gap-1">
+                          <span className="text-slate-950 dark:text-slate-200 font-black text-base">{liveState.nonStriker.runs ?? 0}</span>
+                          <span className="text-xs">({liveState.nonStriker.balls ?? 0}b)</span>
+                        </div>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400">4s:{liveState.nonStriker.fours ?? 0} 6s:{liveState.nonStriker.sixes ?? 0}</span>
+                      </div>
+                    </div>
+                  ) : isAllOut ? (
+                    <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 text-center flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 font-mono text-[11px]">
+                      <span className="font-bold text-rose-600 dark:text-rose-400">Team is ALL OUT</span>
+                      <span className="text-[10px]">No batting partner remaining</span>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={!canScore}
+                      onClick={() => {
+                        setBatsmanReplacingPosition('NonStriker');
+                        setShowChangeBatsmanModal(true);
+                      }}
+                      className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-center font-bold flex flex-col items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    >
+                      <PlusCircle className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                      <span>+ Select Non-Striker</span>
+                    </button>
+                  )}
                 </div>
-              ) : (
+
+                {/* Bowler Figures Card */}
+                {liveState?.currentBowler ? (
+                  <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs shadow-md">
+                    <div className="flex items-center gap-2.5">
+                      <Activity className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                      <div>
+                        <span className="font-bold text-slate-950 dark:text-white block">
+                          {liveState.currentBowler.playerName}
+                        </span>
+                        <span className="text-[10px] text-slate-500 dark:text-slate-400">Bowling figures</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="font-mono text-blue-600 dark:text-blue-400 font-black text-base">
+                        {liveState.currentBowler.wickets ?? 0}-{liveState.currentBowler.runsConceded ?? 0}
+                        <span className="text-xs text-slate-500 dark:text-slate-400 font-normal"> ({liveState.currentBowler.overs.toFixed(1) ?? '0.0'})</span>
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={!canManageMatch}
+                    onClick={() => {
+                      setSelectedNewBowlerId(null);
+                      setShowChangeBowlerModal(true);
+                    }}
+                    className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border-2 border-dashed border-blue-500/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-blue-600 dark:text-blue-400 text-center font-bold flex items-center justify-center gap-2 transition cursor-pointer w-full shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <PlusCircle className="w-4 h-4" />
+                    <span>+ Select Bowler</span>
+                  </button>
+                )}
+              </div>
+
+              {/* Recent Deliveries Separated By Over */}
+              <div className="space-y-2 pt-2 border-t border-slate-800">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-black text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span>
+                      Overs Breakdown
+                    </span>
+                    {groupedOvers.length > 0 && (
+                      <span className="text-[10px] font-bold text-blue-400 bg-blue-950/60 border border-blue-800/40 px-2 py-0.5 rounded-full">
+                        {groupedOvers.length} {groupedOvers.length === 1 ? 'Over' : 'Overs'} Bowled
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!canManageMatch || selectedMatch?.status === 'Completed'}
+                    onClick={handleUndo}
+                    className="text-[11px] font-bold text-rose-400 hover:text-rose-300 flex items-center gap-1 transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer bg-rose-950/30 hover:bg-rose-950/50 px-2 py-1 rounded-lg border border-rose-900/30"
+                    title="Undo Last Ball"
+                  >
+                    <Undo2 className="w-3.5 h-3.5" /> Undo Last Ball
+                  </button>
+                </div>
+
+                {groupedOvers.length > 0 ? (
+                  <div
+                    ref={oversContainerRef}
+                    className="flex items-stretch gap-2.5 overflow-x-auto pb-2 pt-1 scrollbar-thin scrollbar-thumb-slate-700 select-none"
+                  >
+                    {groupedOvers.map((over, idx) => {
+                      const isLatest = idx === groupedOvers.length - 1;
+                      const isCurrentActive = !over.isCompleted;
+
+                      return (
+                        <div
+                          key={over.overNum}
+                          className={`flex flex-col justify-between p-3 rounded-2xl border shrink-0 transition-all shadow-md min-w-[215px] max-w-[260px] ${isCurrentActive
+                              ? 'bg-slate-900 border-slate-800  shadow-sm'
+                              : 'bg-slate-900/80 border-slate-800/90 hover:border-slate-700/80'
+                            }`}
+                        >
+                          {/* Over Top Bar */}
+                          <div className="flex items-center justify-between gap-1.5 pb-2 mb-2 border-b border-slate-800/80">
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className={`text-[11px] font-black px-2 py-0.5 rounded-lg flex items-center gap-1 ${isCurrentActive
+                                    ? 'bg-blue-500 text-slate-950 shadow-sm'
+                                    : 'bg-slate-800 text-blue-400 border border-slate-700/60'
+                                  }`}
+                              >
+                                Over {over.displayOverNum}
+                              </span>
+                              {over.bowlerName && (
+                                <span
+                                  className="text-[11px] font-bold text-slate-300 truncate max-w-[85px]"
+                                  title={`Bowler: ${over.bowlerName}`}
+                                >
+                                  {over.bowlerName}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-1 shrink-0">
+                              <span className="text-[11px] font-black text-amber-400 bg-amber-950/60 border border-amber-900/50 px-1.5 py-0.5 rounded-md">
+                                {over.totalRuns} {over.totalRuns === 1 ? 'run' : 'runs'}
+                              </span>
+                              {over.wickets > 0 && (
+                                <span className="text-[11px] font-black text-white bg-rose-600 px-1.5 py-0.5 rounded-md shadow-sm">
+                                  {over.wickets}w
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Deliveries Row */}
+                          <div className="flex items-center gap-1.5 flex-wrap min-h-[34px] py-1">
+                            {over.balls.map((b, bIdx) => (
+                              <span
+                                key={b.id || bIdx}
+                                onClick={() => {
+                                  if (b.isWicket) {
+                                    setCelebrationEvent({
+                                      type: 'WICKET',
+                                      batsmanName: b.batsmanName || liveState?.striker?.playerName || 'Batsman',
+                                      bowlerName: b.bowlerName || over.bowlerName,
+                                      id: b.id || Date.now()
+                                    });
+                                  } else if (b.runsScored === 4) {
+                                    setCelebrationEvent({
+                                      type: 'FOUR',
+                                      batsmanName: b.batsmanName || liveState?.striker?.playerName || 'Striker',
+                                      bowlerName: b.bowlerName || over.bowlerName,
+                                      id: b.id || Date.now()
+                                    });
+                                  } else if (b.runsScored === 6) {
+                                    setCelebrationEvent({
+                                      type: 'SIX',
+                                      batsmanName: b.batsmanName || liveState?.striker?.playerName || 'Striker',
+                                      bowlerName: b.bowlerName || over.bowlerName,
+                                      id: b.id || Date.now(),
+                                      distanceMeters: Math.floor(Math.random() * 25) + 88
+                                    });
+                                  }
+                                }}
+                                title={`Ball ${b.ballNumber}: ${b.runsScored} runs${b.extraType ? ` (${b.extraType})` : ''}${b.isWicket ? ' • WICKET (Click to replay animation)' : ''}${b.runsScored === 4 || b.runsScored === 6 ? ' (Click to replay cricket animation)' : ''}`}
+                                className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-black shrink-0 transition-transform hover:scale-125 shadow-sm ${b.runsScored === 4 || b.runsScored === 6 || b.isWicket ? 'cursor-pointer active:scale-90' : 'cursor-default'
+                                  } ${b.isWicket
+                                    ? 'bg-rose-500 text-white shadow-sm ring-1 ring-rose-400'
+                                    : b.runsScored === 4
+                                      ? 'bg-gradient-to-tr from-blue-400 to-blue-500 text-slate-950 font-black shadow-sm ring-2 ring-blue-300 animate-badge-four'
+                                      : b.runsScored === 6
+                                        ? 'bg-gradient-to-tr from-amber-400 to-orange-500 text-slate-950 font-black shadow-sm ring-2 ring-amber-300 animate-badge-six'
+                                        : b.extras > 0
+                                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50'
+                                          : 'bg-slate-800 text-slate-200 border border-slate-700/60'
+                                  }`}
+                              >
+                                {b.ballDisplay || (b.isWicket ? 'W' : b.runsScored)}
+                              </span>
+                            ))}
+
+                            {/* If current over in progress, show dashed placeholder slots for remaining balls up to 6 */}
+                            {isCurrentActive && over.legalBallsCount < 6 && (
+                              Array.from({ length: 6 - over.legalBallsCount }).map((_, phIdx) => (
+                                <span
+                                  key={`ph-${phIdx}`}
+                                  className="w-7 h-7 rounded-full border border-dashed border-slate-700/70 flex items-center justify-center text-[10px] text-slate-500 font-bold shrink-0"
+                                  title={`Ball ${over.legalBallsCount + phIdx + 1} (pending)`}
+                                >
+                                  {over.legalBallsCount + phIdx + 1}
+                                </span>
+                              ))
+                            )}
+                          </div>
+
+                          {/* Over Footer Status */}
+                          <div className="pt-2 mt-2 border-t border-slate-800/60 flex items-center justify-between text-[10px]">
+                            <span className="text-slate-400 font-medium">
+                              {over.legalBallsCount}/6 legal {over.legalBallsCount === 1 ? 'ball' : 'balls'}
+                              {over.balls.length > over.legalBallsCount && ` (${over.balls.length - over.legalBallsCount} extra)`}
+                            </span>
+                            <span className="font-bold flex items-center gap-1">
+                              {isCurrentActive ? (
+                                <span className="text-blue-400 flex items-center gap-1 font-extrabold">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-ping"></span>
+                                  In Progress
+                                </span>
+                              ) : (
+                                <span className="text-slate-400 flex items-center gap-1">
+                                  <CheckCircle2 className="w-3 h-3 text-blue-400" />
+                                  Completed
+                                </span>
+                              )}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="py-4 px-3 rounded-xl bg-slate-900/60 border border-dashed border-slate-800 text-center space-y-1">
+                    <span className="text-xs text-slate-400 font-medium">No deliveries bowled in this innings yet</span>
+                    <p className="text-[10px] text-slate-500">Tap runs or extras on the scoring keypad to record balls</p>
+                  </div>
+                )}
+              </div>
+
+              {/* Quick Match Control Buttons */}
+              <div className="grid grid-cols-2 gap-2.5 pt-3 border-t border-slate-800">
+                <button
+                  type="button"
+                  disabled={!canManageMatch || isMatchCompleted || liveState?.currentInningsNumber === 2}
+                  onClick={() => setShowEndInningsModal(true)}
+                  className="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  title={liveState?.currentInningsNumber === 2 ? "Already in 2nd Innings. Click Finalize Match to conclude the match." : undefined}
+                >
+                  <ArrowLeftRight className="w-3.5 h-3.5" /> End / Switch Innings
+                </button>
                 <button
                   type="button"
                   disabled={!canManageMatch}
-                  onClick={() => {
-                    setSelectedNewBowlerId(null);
-                    setShowChangeBowlerModal(true);
-                  }}
-                  className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border-2 border-dashed border-blue-500/50 hover:bg-slate-100 dark:hover:bg-slate-800 text-blue-600 dark:text-blue-400 text-center font-bold flex items-center justify-center gap-2 transition cursor-pointer w-full shadow-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                  onClick={openCompleteMatchModal}
+                  className="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed shadow-md cursor-pointer"
                 >
-                  <PlusCircle className="w-4 h-4" />
-                  <span>+ Select Bowler</span>
+                  <Trophy className="w-3.5 h-3.5" /> Finalize Match
                 </button>
-              )}
+              </div>
             </div>
+          </div>
 
-            {/* Recent Deliveries Separated By Over */}
-            <div className="space-y-2 pt-2 border-t border-slate-800">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-black text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span>
-                    Overs Breakdown
+          {/* RIGHT COLUMN: CRICHEROES INSTANT KEYPAD */}
+          <div className="lg:col-span-7 space-y-6">
+            <div className="glass-panel bg-slate-900/80 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-xl relative overflow-hidden transition-colors">
+              {/* Lock Overlay Banner if Match is Completed */}
+              {isMatchCompleted && (
+                <div className="p-4 rounded-2xl bg-amber-500/10 border border-slate-800 flex items-center justify-between gap-3 shadow-md mb-4">
+                  <div className="flex items-center gap-2.5">
+                    <Lock className="w-5 h-5 text-amber-400" />
+                    <div>
+                      <span className="text-xs font-black text-amber-300 block font-mono">
+                        Scorecard is Finalized & Locked
+                      </span>
+                      <span className="text-[11px] text-slate-400 font-mono">
+                        Keypad is disabled. You can view all match awards and player impact ratings.
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (selectedMatchId) {
+                        fetchMatchReport(selectedMatchId);
+                        setShowReportModal(true);
+                      }
+                    }}
+                    className="px-3.5 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs hover:bg-amber-400 transition cursor-pointer font-mono"
+                  >
+                    View Report
+                  </button>
+                </div>
+              )}
+
+              {/* 1st Innings Completed (ALL OUT / Overs) Banner */}
+              {isInnings1Ended && !isMatchCompleted && (
+                <div className="p-4 rounded-2xl bg-blue-500/10 border border-blue-500/40 flex items-center justify-between gap-3 shadow-md mb-4 animate-fadeIn">
+                  <div className="flex items-center gap-2.5">
+                    <ArrowLeftRight className="w-5 h-5 text-blue-400 shrink-0" />
+                    <div>
+                      <span className="text-xs font-black text-blue-300 block font-mono">
+                        1st Innings Completed {isAllOut ? '(ALL OUT)' : '(Overs Complete)'}
+                      </span>
+                      <span className="text-[11px] text-slate-400 font-mono">
+                        Target: <strong className="text-white">{liveState?.targetRuns || (liveState?.totalRuns ?? 0) + 1} runs</strong> needed by {liveState?.bowlingTeamName || '2nd Batting Team'} in Innings 2.
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowEndInningsModal(true)}
+                    className="px-3.5 py-1.5 rounded-xl bg-blue-500 text-slate-950 font-black text-xs hover:bg-blue-400 transition cursor-pointer font-mono shrink-0 shadow-md"
+                  >
+                    Start 2nd Innings
+                  </button>
+                </div>
+              )}
+
+              {/* Lock Overlay Banner if User is Not Match Creator */}
+              {!isMatchCreator && !isMatchCompleted && (
+                <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-between gap-3 shadow-md mb-4 animate-fadeIn">
+                  <div className="flex items-center gap-2.5">
+                    <Lock className="w-5 h-5 text-rose-400 shrink-0" />
+                    <div>
+                      <span className="text-xs font-black text-rose-300 block font-mono">
+                        Scoring Keypad Locked (View-Only)
+                      </span>
+                      <span className="text-[11px] text-slate-400 font-mono">
+                        Only the match creator ({matchCreatorName}) can score this match.
+                      </span>
+                    </div>
+                  </div>
+                  {!isAuthenticated && (
+                    <Link
+                      to="/heroes/login"
+                      className="px-3.5 py-1.5 rounded-xl bg-blue-500 text-slate-950 font-black text-xs hover:bg-blue-400 transition cursor-pointer font-mono shrink-0"
+                    >
+                      Log In
+                    </Link>
+                  )}
+                </div>
+              )}
+
+              <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+                <h3 className="text-base font-black text-white flex items-center gap-2 font-display">
+                  <Zap className="w-5 h-5 text-blue-400 fill-blue-400" /> CricHeroes Scoring Keypad
+                </h3>
+                <div className="flex items-center gap-3">
+                  <label className="hidden sm:flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 cursor-pointer select-none font-mono">
+                    <input
+                      type="checkbox"
+                      checked={autoResetDirection}
+                      onChange={(e) => setAutoResetDirection(e.target.checked)}
+                      className="rounded border-slate-700 bg-slate-950 text-blue-500 focus:ring-blue-500"
+                    />
+                    <span>Auto-reset direction</span>
+                  </label>
+                  <span className={`text-xs font-bold px-3 py-1 rounded-full border font-mono ${isMatchCompleted
+                      ? 'bg-amber-500/10 text-amber-400 border-amber-500/30'
+                      : !isMatchCreator
+                        ? 'bg-rose-500/10 text-rose-400 border-rose-500/30'
+                        : 'bg-blue-500/10 text-blue-400 border-blue-500/30'
+                    }`}>
+                    {isMatchCompleted ? '🔒 Locked' : !isMatchCreator ? '🔒 View-Only' : '⚡ 1-Touch Instant Scoring'}
                   </span>
-                  {groupedOvers.length > 0 && (
-                    <span className="text-[10px] font-bold text-blue-400 bg-blue-950/60 border border-blue-800/40 px-2 py-0.5 rounded-full">
-                      {groupedOvers.length} {groupedOvers.length === 1 ? 'Over' : 'Overs'} Bowled
+                </div>
+              </div>
+
+              {/* Ball Direction / Wagon Wheel Sector Selector */}
+              <BallDirectionWheel
+                selectedDirection={selectedBallDirection}
+                onSelectDirection={setSelectedBallDirection}
+                disabled={!canScore || submitting}
+              />
+
+              {/* Standard Runs Scoring Buttons */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider font-mono">
+                    Run Scoring Buttons:
+                  </div>
+                  {selectedBallDirection && (
+                    <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 animate-pulse font-mono">
+                      ⚡ Scoring with shot towards: {selectedBallDirection.label} {selectedBallDirection.arrow}
                     </span>
                   )}
                 </div>
-                <button
-                  type="button"
-                  disabled={!canManageMatch || selectedMatch?.status === 'Completed'}
-                  onClick={handleUndo}
-                  className="text-[11px] font-bold text-rose-400 hover:text-rose-300 flex items-center gap-1 transition disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer bg-rose-950/30 hover:bg-rose-950/50 px-2 py-1 rounded-lg border border-rose-900/30"
-                  title="Undo Last Ball"
-                >
-                  <Undo2 className="w-3.5 h-3.5" /> Undo Last Ball
-                </button>
-              </div>
-
-              {groupedOvers.length > 0 ? (
-                <div
-                  ref={oversContainerRef}
-                  className="flex items-stretch gap-2.5 overflow-x-auto pb-2 pt-1 scrollbar-thin scrollbar-thumb-slate-700 select-none"
-                >
-                  {groupedOvers.map((over, idx) => {
-                    const isLatest = idx === groupedOvers.length - 1;
-                    const isCurrentActive = !over.isCompleted;
-
-                    return (
-                      <div
-                        key={over.overNum}
-                        className={`flex flex-col justify-between p-3 rounded-2xl border shrink-0 transition-all shadow-md min-w-[215px] max-w-[260px] ${
-                          isCurrentActive
-                            ? 'bg-slate-900 border-slate-800  shadow-sm'
-                            : 'bg-slate-900/80 border-slate-800/90 hover:border-slate-700/80'
+                <div className="grid grid-cols-4 sm:grid-cols-7 gap-2.5">
+                  {[0, 1, 2, 3, 4, 5, 6].map((num) => (
+                    <button
+                      type="button"
+                      key={num}
+                      disabled={!canScore || submitting}
+                      onClick={() => handleScoreBall(num)}
+                      className={`h-16 rounded-2xl font-black text-xl transition-all flex flex-col items-center justify-center shadow-md active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer ${num === 4
+                          ? 'bg-gradient-to-br from-blue-400 via-blue-500 to-blue-600 hover:from-blue-300 hover:to-blue-500 text-slate-950 ring-2 ring-blue-300/80 shadow-sm hover:scale-105'
+                          : num === 6
+                            ? 'bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 hover:from-amber-300 hover:to-orange-500 text-slate-950 ring-2 ring-amber-300/80 shadow-sm font-extrabold hover:scale-105'
+                            : 'bg-slate-950 hover:bg-slate-800 text-white border-slate-800 hover:border-blue-500'
                         }`}
-                      >
-                        {/* Over Top Bar */}
-                        <div className="flex items-center justify-between gap-1.5 pb-2 mb-2 border-b border-slate-800/80">
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className={`text-[11px] font-black px-2 py-0.5 rounded-lg flex items-center gap-1 ${
-                                isCurrentActive
-                                  ? 'bg-blue-500 text-slate-950 shadow-sm'
-                                  : 'bg-slate-800 text-blue-400 border border-slate-700/60'
-                              }`}
-                            >
-                              Over {over.displayOverNum}
-                            </span>
-                            {over.bowlerName && (
-                              <span
-                                className="text-[11px] font-bold text-slate-300 truncate max-w-[85px]"
-                                title={`Bowler: ${over.bowlerName}`}
-                              >
-                                {over.bowlerName}
-                              </span>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-1 shrink-0">
-                            <span className="text-[11px] font-black text-amber-400 bg-amber-950/60 border border-amber-900/50 px-1.5 py-0.5 rounded-md">
-                              {over.totalRuns} {over.totalRuns === 1 ? 'run' : 'runs'}
-                            </span>
-                            {over.wickets > 0 && (
-                              <span className="text-[11px] font-black text-white bg-rose-600 px-1.5 py-0.5 rounded-md shadow-sm">
-                                {over.wickets}w
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Deliveries Row */}
-                        <div className="flex items-center gap-1.5 flex-wrap min-h-[34px] py-1">
-                          {over.balls.map((b, bIdx) => (
-                            <span
-                              key={b.id || bIdx}
-                              onClick={() => {
-                                if (b.isWicket) {
-                                  setCelebrationEvent({
-                                    type: 'WICKET',
-                                    batsmanName: b.batsmanName || liveState?.striker?.playerName || 'Batsman',
-                                    bowlerName: b.bowlerName || over.bowlerName,
-                                    id: b.id || Date.now()
-                                  });
-                                } else if (b.runsScored === 4) {
-                                  setCelebrationEvent({
-                                    type: 'FOUR',
-                                    batsmanName: b.batsmanName || liveState?.striker?.playerName || 'Striker',
-                                    bowlerName: b.bowlerName || over.bowlerName,
-                                    id: b.id || Date.now()
-                                  });
-                                } else if (b.runsScored === 6) {
-                                  setCelebrationEvent({
-                                    type: 'SIX',
-                                    batsmanName: b.batsmanName || liveState?.striker?.playerName || 'Striker',
-                                    bowlerName: b.bowlerName || over.bowlerName,
-                                    id: b.id || Date.now(),
-                                    distanceMeters: Math.floor(Math.random() * 25) + 88
-                                  });
-                                }
-                              }}
-                              title={`Ball ${b.ballNumber}: ${b.runsScored} runs${b.extraType ? ` (${b.extraType})` : ''}${b.isWicket ? ' • WICKET (Click to replay animation)' : ''}${b.runsScored === 4 || b.runsScored === 6 ? ' (Click to replay cricket animation)' : ''}`}
-                              className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-black shrink-0 transition-transform hover:scale-125 shadow-sm ${
-                                b.runsScored === 4 || b.runsScored === 6 || b.isWicket ? 'cursor-pointer active:scale-90' : 'cursor-default'
-                              } ${
-                                b.isWicket
-                                  ? 'bg-rose-500 text-white shadow-sm ring-1 ring-rose-400'
-                                  : b.runsScored === 4
-                                  ? 'bg-gradient-to-tr from-blue-400 to-blue-500 text-slate-950 font-black shadow-sm ring-2 ring-blue-300 animate-badge-four'
-                                  : b.runsScored === 6
-                                  ? 'bg-gradient-to-tr from-amber-400 to-orange-500 text-slate-950 font-black shadow-sm ring-2 ring-amber-300 animate-badge-six'
-                                  : b.extras > 0
-                                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50'
-                                  : 'bg-slate-800 text-slate-200 border border-slate-700/60'
-                              }`}
-                            >
-                              {b.ballDisplay || (b.isWicket ? 'W' : b.runsScored)}
-                            </span>
-                          ))}
-
-                          {/* If current over in progress, show dashed placeholder slots for remaining balls up to 6 */}
-                          {isCurrentActive && over.legalBallsCount < 6 && (
-                            Array.from({ length: 6 - over.legalBallsCount }).map((_, phIdx) => (
-                              <span
-                                key={`ph-${phIdx}`}
-                                className="w-7 h-7 rounded-full border border-dashed border-slate-700/70 flex items-center justify-center text-[10px] text-slate-500 font-bold shrink-0"
-                                title={`Ball ${over.legalBallsCount + phIdx + 1} (pending)`}
-                              >
-                                {over.legalBallsCount + phIdx + 1}
-                              </span>
-                            ))
-                          )}
-                        </div>
-
-                        {/* Over Footer Status */}
-                        <div className="pt-2 mt-2 border-t border-slate-800/60 flex items-center justify-between text-[10px]">
-                          <span className="text-slate-400 font-medium">
-                            {over.legalBallsCount}/6 legal {over.legalBallsCount === 1 ? 'ball' : 'balls'}
-                            {over.balls.length > over.legalBallsCount && ` (${over.balls.length - over.legalBallsCount} extra)`}
-                          </span>
-                          <span className="font-bold flex items-center gap-1">
-                            {isCurrentActive ? (
-                              <span className="text-blue-400 flex items-center gap-1 font-extrabold">
-                                <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-ping"></span>
-                                In Progress
-                              </span>
-                            ) : (
-                              <span className="text-slate-400 flex items-center gap-1">
-                                <CheckCircle2 className="w-3 h-3 text-blue-400" />
-                                Completed
-                              </span>
-                            )}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
+                    >
+                      <span>{num}</span>
+                      <span className="text-[10px] font-semibold opacity-90 font-mono">
+                        {num === 0 ? 'Dot' : num === 4 ? '⚡ Boundary' : num === 6 ? '🔥 Maximum' : 'Runs'}
+                      </span>
+                    </button>
+                  ))}
                 </div>
-              ) : (
-                <div className="py-4 px-3 rounded-xl bg-slate-900/60 border border-dashed border-slate-800 text-center space-y-1">
-                  <span className="text-xs text-slate-400 font-medium">No deliveries bowled in this innings yet</span>
-                  <p className="text-[10px] text-slate-500">Tap runs or extras on the scoring keypad to record balls</p>
-                </div>
-              )}
-            </div>
-
-            {/* Quick Match Control Buttons */}
-            <div className="grid grid-cols-2 gap-2.5 pt-3 border-t border-slate-800">
-              <button
-                type="button"
-                disabled={!canManageMatch || isMatchCompleted || liveState?.currentInningsNumber === 2}
-                onClick={() => setShowEndInningsModal(true)}
-                className="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                title={liveState?.currentInningsNumber === 2 ? "Already in 2nd Innings. Click Finalize Match to conclude the match." : undefined}
-              >
-                <ArrowLeftRight className="w-3.5 h-3.5" /> End / Switch Innings
-              </button>
-              <button
-                type="button"
-                disabled={!canManageMatch}
-                onClick={openCompleteMatchModal}
-                className="py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition flex items-center justify-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed shadow-md cursor-pointer"
-              >
-                <Trophy className="w-3.5 h-3.5" /> Finalize Match
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* RIGHT COLUMN: CRICHEROES INSTANT KEYPAD */}
-        <div className="lg:col-span-7 space-y-6">
-          <div className="glass-panel bg-slate-900/80 border border-slate-800 rounded-2xl p-6 space-y-6 shadow-xl relative overflow-hidden transition-colors">
-            {/* Lock Overlay Banner if Match is Completed */}
-            {isMatchCompleted && (
-              <div className="p-4 rounded-2xl bg-amber-500/10 border border-slate-800 flex items-center justify-between gap-3 shadow-md mb-4">
-                <div className="flex items-center gap-2.5">
-                  <Lock className="w-5 h-5 text-amber-400" />
-                  <div>
-                    <span className="text-xs font-black text-amber-300 block font-mono">
-                      Scorecard is Finalized & Locked
-                    </span>
-                    <span className="text-[11px] text-slate-400 font-mono">
-                      Keypad is disabled. You can view all match awards and player impact ratings.
-                    </span>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (selectedMatchId) {
-                      fetchMatchReport(selectedMatchId);
-                      setShowReportModal(true);
-                    }
-                  }}
-                  className="px-3.5 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs hover:bg-amber-400 transition cursor-pointer font-mono"
-                >
-                  View Report
-                </button>
               </div>
-            )}
 
-            {/* 1st Innings Completed (ALL OUT / Overs) Banner */}
-            {isInnings1Ended && !isMatchCompleted && (
-              <div className="p-4 rounded-2xl bg-blue-500/10 border border-blue-500/40 flex items-center justify-between gap-3 shadow-md mb-4 animate-fadeIn">
-                <div className="flex items-center gap-2.5">
-                  <ArrowLeftRight className="w-5 h-5 text-blue-400 shrink-0" />
-                  <div>
-                    <span className="text-xs font-black text-blue-300 block font-mono">
-                      1st Innings Completed {isAllOut ? '(ALL OUT)' : '(Overs Complete)'}
-                    </span>
-                    <span className="text-[11px] text-slate-400 font-mono">
-                      Target: <strong className="text-white">{liveState?.targetRuns || (liveState?.totalRuns ?? 0) + 1} runs</strong> needed by {liveState?.bowlingTeamName || '2nd Batting Team'} in Innings 2.
-                    </span>
-                  </div>
+              {/* Extras & Wicket Triggers */}
+              <div className="space-y-3 pt-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider font-mono">Extras & Event Triggers:</span>
+                  <span className="text-[11px] text-amber-600 dark:text-amber-400 font-bold font-mono">Tap to select runs (e.g. 1 Wide + 4 Runs)</span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowEndInningsModal(true)}
-                  className="px-3.5 py-1.5 rounded-xl bg-blue-500 text-slate-950 font-black text-xs hover:bg-blue-400 transition cursor-pointer font-mono shrink-0 shadow-md"
-                >
-                  Start 2nd Innings
-                </button>
-              </div>
-            )}
-
-            {/* Lock Overlay Banner if User is Not Match Creator */}
-            {!isMatchCreator && !isMatchCompleted && (
-              <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-between gap-3 shadow-md mb-4 animate-fadeIn">
-                <div className="flex items-center gap-2.5">
-                  <Lock className="w-5 h-5 text-rose-400 shrink-0" />
-                  <div>
-                    <span className="text-xs font-black text-rose-300 block font-mono">
-                      Scoring Keypad Locked (View-Only)
-                    </span>
-                    <span className="text-[11px] text-slate-400 font-mono">
-                      Only the match creator ({matchCreatorName}) can score this match.
-                    </span>
-                  </div>
-                </div>
-                {!isAuthenticated && (
-                  <Link
-                    to="/heroes/login"
-                    className="px-3.5 py-1.5 rounded-xl bg-blue-500 text-slate-950 font-black text-xs hover:bg-blue-400 transition cursor-pointer font-mono shrink-0"
-                  >
-                    Log In
-                  </Link>
-                )}
-              </div>
-            )}
-
-            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-              <h3 className="text-base font-black text-white flex items-center gap-2 font-display">
-                <Zap className="w-5 h-5 text-blue-400 fill-blue-400" /> CricHeroes Scoring Keypad
-              </h3>
-              <div className="flex items-center gap-3">
-                <label className="hidden sm:flex items-center gap-1.5 text-[11px] font-semibold text-slate-400 cursor-pointer select-none font-mono">
-                  <input
-                    type="checkbox"
-                    checked={autoResetDirection}
-                    onChange={(e) => setAutoResetDirection(e.target.checked)}
-                    className="rounded border-slate-700 bg-slate-950 text-blue-500 focus:ring-blue-500"
-                  />
-                  <span>Auto-reset direction</span>
-                </label>
-                <span className={`text-xs font-bold px-3 py-1 rounded-full border font-mono ${
-                  isMatchCompleted 
-                    ? 'bg-amber-500/10 text-amber-400 border-amber-500/30' 
-                    : !isMatchCreator
-                    ? 'bg-rose-500/10 text-rose-400 border-rose-500/30'
-                    : 'bg-blue-500/10 text-blue-400 border-blue-500/30'
-                }`}>
-                  {isMatchCompleted ? '🔒 Locked' : !isMatchCreator ? '🔒 View-Only' : '⚡ 1-Touch Instant Scoring'}
-                </span>
-              </div>
-            </div>
-
-            {/* Ball Direction / Wagon Wheel Sector Selector */}
-            <BallDirectionWheel
-              selectedDirection={selectedBallDirection}
-              onSelectDirection={setSelectedBallDirection}
-              disabled={!canScore || submitting}
-            />
-
-            {/* Standard Runs Scoring Buttons */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider font-mono">
-                  Run Scoring Buttons:
-                </div>
-                {selectedBallDirection && (
-                  <span className="text-[11px] font-bold text-blue-600 dark:text-blue-400 animate-pulse font-mono">
-                    ⚡ Scoring with shot towards: {selectedBallDirection.label} {selectedBallDirection.arrow}
-                  </span>
-                )}
-              </div>
-              <div className="grid grid-cols-4 sm:grid-cols-7 gap-2.5">
-                {[0, 1, 2, 3, 4, 5, 6].map((num) => (
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                   <button
                     type="button"
-                    key={num}
                     disabled={!canScore || submitting}
-                    onClick={() => handleScoreBall(num)}
-                    className={`h-16 rounded-2xl font-black text-xl transition-all flex flex-col items-center justify-center shadow-md active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer ${
-                      num === 4
-                        ? 'bg-gradient-to-br from-blue-400 via-blue-500 to-blue-600 hover:from-blue-300 hover:to-blue-500 text-slate-950 ring-2 ring-blue-300/80 shadow-sm hover:scale-105'
-                        : num === 6
-                        ? 'bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 hover:from-amber-300 hover:to-orange-500 text-slate-950 ring-2 ring-amber-300/80 shadow-sm font-extrabold hover:scale-105'
-                        : 'bg-slate-950 hover:bg-slate-800 text-white border-slate-800 hover:border-blue-500'
-                    }`}
+                    onClick={() => {
+                      setExtrasModalType('WIDE');
+                      setShowExtrasModal(true);
+                    }}
+                    className="p-3.5 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 border border-slate-800 text-amber-700 dark:text-amber-300 font-bold text-xs flex flex-col items-center justify-center gap-1 active:scale-95 transition disabled:opacity-30 disabled:cursor-not-allowed shadow-xs cursor-pointer font-mono"
                   >
-                    <span>{num}</span>
-                    <span className="text-[10px] font-semibold opacity-90 font-mono">
-                      {num === 0 ? 'Dot' : num === 4 ? '⚡ Boundary' : num === 6 ? '🔥 Maximum' : 'Runs'}
-                    </span>
+                    <span className="text-base font-black">WD</span>
+                    <span>Wide Ball ▾</span>
                   </button>
-                ))}
+
+                  <button
+                    type="button"
+                    disabled={!canScore || submitting}
+                    onClick={() => {
+                      setExtrasModalType('NOBALL');
+                      setShowExtrasModal(true);
+                    }}
+                    className="p-3.5 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 border border-slate-800 text-amber-700 dark:text-amber-300 font-bold text-xs flex flex-col items-center justify-center gap-1 active:scale-95 transition disabled:opacity-30 disabled:cursor-not-allowed shadow-xs cursor-pointer font-mono"
+                  >
+                    <span className="text-base font-black">NB</span>
+                    <span>No Ball ▾</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={!canScore || submitting}
+                    onClick={() => {
+                      setExtrasModalType('LEGBYE');
+                      setShowExtrasModal(true);
+                    }}
+                    className="p-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800 dark:bg-slate-950 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-200 font-bold text-xs flex flex-col items-center justify-center gap-1 active:scale-95 transition disabled:opacity-30 disabled:cursor-not-allowed shadow-xs cursor-pointer font-mono border"
+                  >
+                    <span className="text-base font-black">LB</span>
+                    <span>Leg Bye ▾</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={!canScore || submitting}
+                    onClick={() => {
+                      setExtrasModalType('BYE');
+                      setShowExtrasModal(true);
+                    }}
+                    className="p-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800 dark:bg-slate-950 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-200 font-bold text-xs flex flex-col items-center justify-center gap-1 active:scale-95 transition disabled:opacity-30 disabled:cursor-not-allowed shadow-xs cursor-pointer font-mono border"
+                  >
+                    <span className="text-base font-black">BYE</span>
+                    <span>Bye ▾</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={!canScore || submitting}
+                    onClick={() => setShowWicketModal(true)}
+                    className="p-3.5 rounded-2xl bg-gradient-to-br from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 text-white font-black text-xs flex flex-col items-center justify-center gap-1 shadow-sm active:scale-95 transition disabled:opacity-30 disabled:cursor-not-allowed sm:col-span-1 col-span-2 cursor-pointer font-mono"
+                  >
+                    <span className="text-base font-black">WICKET</span>
+                    <span>Dismissal (Out)</span>
+                  </button>
+                </div>
+
+                {/* Quick 1-Touch Boundary Extras Combos */}
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 font-mono">Quick Combos:</span>
+                  <button
+                    type="button"
+                    disabled={!canScore || submitting}
+                    onClick={() => handleScoreBall(0, 'WIDE', false, 5)}
+                    className="px-3.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-slate-800 text-amber-700 dark:text-amber-300 font-black text-xs flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer font-mono disabled:opacity-30 disabled:cursor-not-allowed"
+                  >
+                    <span>⚡ 1 WD + 4 (5 Wides)</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!canScore || submitting}
+                    onClick={() => handleScoreBall(4, 'NOBALL', false, 1)}
+                    className="px-3.5 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/40 text-indigo-700 dark:text-indigo-300 font-black text-xs flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer font-mono disabled:opacity-30 disabled:cursor-not-allowed"
+                  >
+                    <span>⚡ NB + 4 (5 Runs)</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!canScore || submitting}
+                    onClick={() => handleScoreBall(0, 'LEGBYE', false, 4)}
+                    className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800 dark:bg-slate-950 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer font-mono disabled:opacity-30 disabled:cursor-not-allowed border"
+                  >
+                    <span>4 Leg Byes</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!canScore || submitting}
+                    onClick={() => handleScoreBall(0, 'BYE', false, 4)}
+                    className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800 dark:bg-slate-950 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer font-mono disabled:opacity-30 disabled:cursor-not-allowed border"
+                  >
+                    <span>4 Byes</span>
+                  </button>
+                </div>
               </div>
-            </div>
 
-            {/* Extras & Wicket Triggers */}
-            <div className="space-y-3 pt-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider font-mono">Extras & Event Triggers:</span>
-                <span className="text-[11px] text-amber-600 dark:text-amber-400 font-bold font-mono">Tap to select runs (e.g. 1 Wide + 4 Runs)</span>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-                <button
-                  type="button"
-                  disabled={!canScore || submitting}
-                  onClick={() => {
-                    setExtrasModalType('WIDE');
-                    setShowExtrasModal(true);
-                  }}
-                  className="p-3.5 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 border border-slate-800 text-amber-700 dark:text-amber-300 font-bold text-xs flex flex-col items-center justify-center gap-1 active:scale-95 transition disabled:opacity-30 disabled:cursor-not-allowed shadow-xs cursor-pointer font-mono"
-                >
-                  <span className="text-base font-black">WD</span>
-                  <span>Wide Ball ▾</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={!canScore || submitting}
-                  onClick={() => {
-                    setExtrasModalType('NOBALL');
-                    setShowExtrasModal(true);
-                  }}
-                  className="p-3.5 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 border border-slate-800 text-amber-700 dark:text-amber-300 font-bold text-xs flex flex-col items-center justify-center gap-1 active:scale-95 transition disabled:opacity-30 disabled:cursor-not-allowed shadow-xs cursor-pointer font-mono"
-                >
-                  <span className="text-base font-black">NB</span>
-                  <span>No Ball ▾</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={!canScore || submitting}
-                  onClick={() => {
-                    setExtrasModalType('LEGBYE');
-                    setShowExtrasModal(true);
-                  }}
-                  className="p-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800 dark:bg-slate-950 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-200 font-bold text-xs flex flex-col items-center justify-center gap-1 active:scale-95 transition disabled:opacity-30 disabled:cursor-not-allowed shadow-xs cursor-pointer font-mono border"
-                >
-                  <span className="text-base font-black">LB</span>
-                  <span>Leg Bye ▾</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={!canScore || submitting}
-                  onClick={() => {
-                    setExtrasModalType('BYE');
-                    setShowExtrasModal(true);
-                  }}
-                  className="p-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800 dark:bg-slate-950 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-200 font-bold text-xs flex flex-col items-center justify-center gap-1 active:scale-95 transition disabled:opacity-30 disabled:cursor-not-allowed shadow-xs cursor-pointer font-mono border"
-                >
-                  <span className="text-base font-black">BYE</span>
-                  <span>Bye ▾</span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={!canScore || submitting}
-                  onClick={() => setShowWicketModal(true)}
-                  className="p-3.5 rounded-2xl bg-gradient-to-br from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 text-white font-black text-xs flex flex-col items-center justify-center gap-1 shadow-sm active:scale-95 transition disabled:opacity-30 disabled:cursor-not-allowed sm:col-span-1 col-span-2 cursor-pointer font-mono"
-                >
-                  <span className="text-base font-black">WICKET</span>
-                  <span>Dismissal (Out)</span>
-                </button>
-              </div>
-
-              {/* Quick 1-Touch Boundary Extras Combos */}
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 font-mono">Quick Combos:</span>
-                <button
-                  type="button"
-                  disabled={!canScore || submitting}
-                  onClick={() => handleScoreBall(0, 'WIDE', false, 5)}
-                  className="px-3.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-slate-800 text-amber-700 dark:text-amber-300 font-black text-xs flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer font-mono disabled:opacity-30 disabled:cursor-not-allowed"
-                >
-                  <span>⚡ 1 WD + 4 (5 Wides)</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={!canScore || submitting}
-                  onClick={() => handleScoreBall(4, 'NOBALL', false, 1)}
-                  className="px-3.5 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/40 text-indigo-700 dark:text-indigo-300 font-black text-xs flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer font-mono disabled:opacity-30 disabled:cursor-not-allowed"
-                >
-                  <span>⚡ NB + 4 (5 Runs)</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={!canScore || submitting}
-                  onClick={() => handleScoreBall(0, 'LEGBYE', false, 4)}
-                  className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800 dark:bg-slate-950 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer font-mono disabled:opacity-30 disabled:cursor-not-allowed border"
-                >
-                  <span>4 Leg Byes</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={!canScore || submitting}
-                  onClick={() => handleScoreBall(0, 'BYE', false, 4)}
-                  className="px-3.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800 dark:bg-slate-950 dark:hover:bg-slate-800 dark:border-slate-800 dark:text-slate-200 font-bold text-xs flex items-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer font-mono disabled:opacity-30 disabled:cursor-not-allowed border"
-                >
-                  <span>4 Byes</span>
-                </button>
-              </div>
-            </div>
-
-            {/* Custom Ball Commentary Field */}
-            <div className="space-y-2 pt-3 border-t border-slate-200 dark:border-slate-800">
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 font-mono">
-                <Volume2 className="w-4 h-4 text-blue-500 dark:text-blue-400" /> Optional Custom Commentary:
-              </label>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  disabled={!canScore}
-                  placeholder="e.g. In the air and taken brilliantly at deep mid-wicket!"
-                  value={commentary}
-                  onChange={(e) => setCommentary(e.target.value)}
-                  className="flex-1 px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-xs font-medium text-white placeholder-slate-500 focus:border-blue-500 outline-none shadow-xs font-mono disabled:opacity-40 disabled:cursor-not-allowed"
-                />
+              {/* Custom Ball Commentary Field */}
+              <div className="space-y-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <label className="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 font-mono">
+                  <Volume2 className="w-4 h-4 text-blue-500 dark:text-blue-400" /> Optional Custom Commentary:
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    disabled={!canScore}
+                    placeholder="e.g. In the air and taken brilliantly at deep mid-wicket!"
+                    value={commentary}
+                    onChange={(e) => setCommentary(e.target.value)}
+                    className="flex-1 px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 text-xs font-medium text-white placeholder-slate-500 focus:border-blue-500 outline-none shadow-xs font-mono disabled:opacity-40 disabled:cursor-not-allowed"
+                  />
+                </div>
               </div>
             </div>
           </div>
         </div>
-      </div>
       )}
 
       {/* MODAL 1: START MATCH MODAL */}
@@ -1932,18 +1918,16 @@ export default function AdminLiveScorer() {
               <button
                 type="button"
                 onClick={() => setBatsmanReplacingPosition('Striker')}
-                className={`flex-1 py-2 text-xs font-black rounded-lg transition cursor-pointer font-mono ${
-                  batsmanReplacingPosition === 'Striker' ? 'bg-blue-500 text-slate-950 shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
+                className={`flex-1 py-2 text-xs font-black rounded-lg transition cursor-pointer font-mono ${batsmanReplacingPosition === 'Striker' ? 'bg-blue-500 text-slate-950 shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
               >
                 Striker
               </button>
               <button
                 type="button"
                 onClick={() => setBatsmanReplacingPosition('NonStriker')}
-                className={`flex-1 py-2 text-xs font-black rounded-lg transition cursor-pointer font-mono ${
-                  batsmanReplacingPosition === 'NonStriker' ? 'bg-blue-500 text-slate-950 shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
+                className={`flex-1 py-2 text-xs font-black rounded-lg transition cursor-pointer font-mono ${batsmanReplacingPosition === 'NonStriker' ? 'bg-blue-500 text-slate-950 shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                  }`}
               >
                 Non-Striker
               </button>
@@ -2004,15 +1988,14 @@ export default function AdminLiveScorer() {
                         onClick={() => {
                           if (!status.disabled) setSelectedNewBatsmanId(p.id);
                         }}
-                        className={`p-2.5 rounded-xl border flex items-center justify-between text-xs transition cursor-pointer ${
-                          status.isOut
+                        className={`p-2.5 rounded-xl border flex items-center justify-between text-xs transition cursor-pointer ${status.isOut
                             ? 'bg-rose-50 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900/40 opacity-60 cursor-not-allowed'
                             : status.status === 'STRIKER' || status.status === 'NON_STRIKER'
-                            ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-900/40 opacity-90 cursor-not-allowed'
-                            : isSelected
-                            ? 'bg-blue-500/20 border-blue-500 text-slate-950 dark:text-white shadow-md'
-                            : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-blue-500 text-slate-900 dark:text-slate-200'
-                        }`}
+                              ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-900/40 opacity-90 cursor-not-allowed'
+                              : isSelected
+                                ? 'bg-blue-500/20 border-blue-500 text-slate-950 dark:text-white shadow-md'
+                                : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-blue-500 text-slate-900 dark:text-slate-200'
+                          }`}
                       >
                         <div className="flex items-center gap-2">
                           <div className="w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center font-bold text-[10px] text-slate-800 dark:text-white font-mono">
@@ -2034,9 +2017,8 @@ export default function AdminLiveScorer() {
                               🟢 ON PITCH ({status.status === 'STRIKER' ? 'Striker' : 'Non-Striker'})
                             </span>
                           ) : (
-                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold font-mono ${
-                              isSelected ? 'bg-blue-500 text-slate-950 font-black' : 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/20'
-                            }`}>
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold font-mono ${isSelected ? 'bg-blue-500 text-slate-950 font-black' : 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/20'
+                              }`}>
                               {isSelected ? '✓ Selected' : '🏏 Yet to Bat'}
                             </span>
                           )}
@@ -2092,11 +2074,10 @@ export default function AdminLiveScorer() {
                     setDismissedBatsmanPosition('Striker');
                     setNewBatsmanId(null);
                   }}
-                  className={`py-2 text-xs font-black rounded-lg transition cursor-pointer font-mono ${
-                    dismissedBatsmanPosition === 'Striker'
+                  className={`py-2 text-xs font-black rounded-lg transition cursor-pointer font-mono ${dismissedBatsmanPosition === 'Striker'
                       ? 'bg-rose-500 text-white shadow-sm'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
+                    }`}
                 >
                   Striker ({liveState?.striker?.playerName || 'Striker'})
                 </button>
@@ -2106,11 +2087,10 @@ export default function AdminLiveScorer() {
                     setDismissedBatsmanPosition('NonStriker');
                     setNewBatsmanId(null);
                   }}
-                  className={`py-2 text-xs font-black rounded-lg transition cursor-pointer font-mono ${
-                    dismissedBatsmanPosition === 'NonStriker'
+                  className={`py-2 text-xs font-black rounded-lg transition cursor-pointer font-mono ${dismissedBatsmanPosition === 'NonStriker'
                       ? 'bg-rose-500 text-white shadow-sm'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
+                    }`}
                 >
                   Non-Striker ({liveState?.nonStriker?.playerName || 'Non-Striker'})
                 </button>
@@ -2213,13 +2193,12 @@ export default function AdminLiveScorer() {
                                 onClick={() => {
                                   if (!status.disabled) setNewBatsmanId(p.id);
                                 }}
-                                className={`p-2.5 rounded-xl border flex items-center justify-between text-xs transition ${
-                                  status.disabled
+                                className={`p-2.5 rounded-xl border flex items-center justify-between text-xs transition ${status.disabled
                                     ? 'bg-rose-50/50 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900/40 opacity-60 cursor-not-allowed'
                                     : isSelected
-                                    ? 'bg-blue-500/20 border-blue-500 text-slate-950 dark:text-white shadow-md cursor-pointer'
-                                    : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-blue-500 text-slate-900 dark:text-slate-200 cursor-pointer'
-                                }`}
+                                      ? 'bg-blue-500/20 border-blue-500 text-slate-950 dark:text-white shadow-md cursor-pointer'
+                                      : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-blue-500 text-slate-900 dark:text-slate-200 cursor-pointer'
+                                  }`}
                               >
                                 <div className="flex items-center gap-2">
                                   <div className="w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center font-bold text-[10px] text-slate-800 dark:text-white font-mono">
@@ -2241,9 +2220,8 @@ export default function AdminLiveScorer() {
                                       🟢 ON PITCH (Partner)
                                     </span>
                                   ) : (
-                                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold font-mono ${
-                                      isSelected ? 'bg-blue-500 text-slate-950 font-black' : 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/20'
-                                    }`}>
+                                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold font-mono ${isSelected ? 'bg-blue-500 text-slate-950 font-black' : 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/20'
+                                      }`}>
                                       {isSelected ? '✓ Selected' : '🏏 Yet to Bat'}
                                     </span>
                                   )}
@@ -2263,11 +2241,10 @@ export default function AdminLiveScorer() {
                           <button
                             type="button"
                             onClick={() => setNextStrikePosition('Incoming')}
-                            className={`py-3 px-3 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer border ${
-                              nextStrikePosition === 'Incoming'
+                            className={`py-3 px-3 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer border ${nextStrikePosition === 'Incoming'
                                 ? 'bg-blue-500 text-slate-950 border-blue-500 shadow-md font-black'
                                 : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300 dark:bg-slate-950 dark:text-slate-300 dark:border-slate-800 dark:hover:bg-slate-800'
-                            }`}
+                              }`}
                           >
                             <span className="text-sm">🏏</span>
                             <span>Incoming Player (On Strike)</span>
@@ -2275,11 +2252,10 @@ export default function AdminLiveScorer() {
                           <button
                             type="button"
                             onClick={() => setNextStrikePosition('NonStriker')}
-                            className={`py-3 px-3 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer border ${
-                              nextStrikePosition === 'NonStriker'
+                            className={`py-3 px-3 rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer border ${nextStrikePosition === 'NonStriker'
                                 ? 'bg-blue-500 text-slate-950 border-blue-500 shadow-md font-black'
                                 : 'bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300 dark:bg-slate-950 dark:text-slate-300 dark:border-slate-800 dark:hover:bg-slate-800'
-                            }`}
+                              }`}
                           >
                             <span>Non-Striker Partner</span>
                           </button>
@@ -2292,11 +2268,10 @@ export default function AdminLiveScorer() {
                     type="button"
                     onClick={handleConfirmWicket}
                     disabled={submitting || (!willBeAllOutOnWicket && !newBatsmanId)}
-                    className={`w-full py-3 rounded-2xl font-black text-xs uppercase tracking-wider shadow-lg transition cursor-pointer font-mono ${
-                      willBeAllOutOnWicket
+                    className={`w-full py-3 rounded-2xl font-black text-xs uppercase tracking-wider shadow-lg transition cursor-pointer font-mono ${willBeAllOutOnWicket
                         ? 'bg-gradient-to-r from-rose-600 via-red-600 to-amber-600 hover:from-rose-500 hover:to-amber-500 text-white shadow-sm'
                         : 'bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-400 hover:to-red-500 text-white shadow-sm disabled:opacity-50 disabled:cursor-not-allowed'
-                    }`}
+                      }`}
                   >
                     {willBeAllOutOnWicket ? 'Confirm Wicket & Team ALL OUT 🏁' : 'Confirm Wicket & Bring Next Batsman'}
                   </button>
@@ -2387,13 +2362,12 @@ export default function AdminLiveScorer() {
                       <div
                         key={p.id}
                         onClick={() => setSelectedNewBowlerId(p.id)}
-                        className={`p-2.5 rounded-xl border flex items-center justify-between text-xs transition cursor-pointer ${
-                          isSelected
+                        className={`p-2.5 rounded-xl border flex items-center justify-between text-xs transition cursor-pointer ${isSelected
                             ? 'bg-blue-500/20 border-blue-500 text-slate-950 dark:text-white shadow-md'
                             : isCurrentBowler
-                            ? 'bg-amber-50 dark:bg-amber-950/20 border-amber-300 dark:border-amber-900/40 text-amber-800 dark:text-amber-200'
-                            : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-blue-500 text-slate-900 dark:text-slate-200'
-                        }`}
+                              ? 'bg-amber-50 dark:bg-amber-950/20 border-amber-300 dark:border-amber-900/40 text-amber-800 dark:text-amber-200'
+                              : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 hover:border-blue-500 text-slate-900 dark:text-slate-200'
+                          }`}
                       >
                         <div className="flex items-center gap-2">
                           <div className="w-7 h-7 rounded-full bg-slate-200 dark:bg-slate-800 flex items-center justify-center font-bold text-[10px] text-slate-800 dark:text-white font-mono">
@@ -2415,9 +2389,8 @@ export default function AdminLiveScorer() {
                               {bowlerStats.wickets}w / {bowlerStats.runsConceded}r ({bowlerStats.overs} ov)
                             </span>
                           ) : (
-                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold font-mono ${
-                              isSelected ? 'bg-blue-500 text-slate-950 font-black' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
-                            }`}>
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold font-mono ${isSelected ? 'bg-blue-500 text-slate-950 font-black' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                              }`}>
                               {isSelected ? '✓ Selected' : 'Ready'}
                             </span>
                           )}
@@ -2786,11 +2759,10 @@ export default function AdminLiveScorer() {
                     type="button"
                     disabled={submitting}
                     onClick={() => handleScoreBall(0, extrasModalType, false, r)}
-                    className={`p-3.5 rounded-xl text-center font-bold text-sm border transition active:scale-95 cursor-pointer shadow-xs ${
-                      r === 4
+                    className={`p-3.5 rounded-xl text-center font-bold text-sm border transition active:scale-95 cursor-pointer shadow-xs ${r === 4
                         ? 'bg-gradient-to-br from-indigo-500 to-blue-600 hover:from-indigo-600 hover:to-blue-700 border-indigo-500 text-white font-black shadow-md'
                         : 'bg-white hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-800 border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white'
-                    }`}
+                      }`}
                   >
                     <div className="text-base font-black">+{r}</div>
                     <div className="text-[10px] text-slate-500 dark:text-slate-400 font-semibold opacity-90">
@@ -2839,22 +2811,20 @@ export default function AdminLiveScorer() {
                 <button
                   type="button"
                   onClick={() => setSelectedTossWinnerId(selectedMatch.team1Id)}
-                  className={`p-3 rounded-2xl border text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
-                    selectedTossWinnerId === selectedMatch.team1Id
+                  className={`p-3 rounded-2xl border text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${selectedTossWinnerId === selectedMatch.team1Id
                       ? 'bg-blue-600/20 border-blue-500 text-blue-300 font-black shadow-sm'
                       : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
-                  }`}
+                    }`}
                 >
                   <span className="truncate">{selectedMatch.team1ShortName || selectedMatch.team1Name}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedTossWinnerId(selectedMatch.team2Id)}
-                  className={`p-3 rounded-2xl border text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
-                    selectedTossWinnerId === selectedMatch.team2Id
+                  className={`p-3 rounded-2xl border text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${selectedTossWinnerId === selectedMatch.team2Id
                       ? 'bg-blue-600/20 border-blue-500 text-blue-300 font-black shadow-sm'
                       : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
-                  }`}
+                    }`}
                 >
                   <span className="truncate">{selectedMatch.team2ShortName || selectedMatch.team2Name}</span>
                 </button>
@@ -2870,22 +2840,20 @@ export default function AdminLiveScorer() {
                 <button
                   type="button"
                   onClick={() => setSelectedTossDecision('Bat')}
-                  className={`p-3 rounded-2xl border text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
-                    selectedTossDecision === 'Bat'
+                  className={`p-3 rounded-2xl border text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${selectedTossDecision === 'Bat'
                       ? 'bg-amber-500/20 border-amber-500 text-amber-300 font-black shadow-sm'
                       : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
-                  }`}
+                    }`}
                 >
                   🏏 Batting First
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedTossDecision('Bowl')}
-                  className={`p-3 rounded-2xl border text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
-                    selectedTossDecision === 'Bowl'
+                  className={`p-3 rounded-2xl border text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${selectedTossDecision === 'Bowl'
                       ? 'bg-amber-500/20 border-amber-500 text-amber-300 font-black shadow-sm'
                       : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
-                  }`}
+                    }`}
                 >
                   ⚾ Bowling First
                 </button>
