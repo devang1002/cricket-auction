@@ -25,6 +25,7 @@ import {
   Calendar,
   ShieldCheck,
   Swords,
+  Coins,
   X
 } from 'lucide-react';
 import { StartMatchModal } from '@/components/heroes/StartMatchModal';
@@ -79,6 +80,12 @@ export default function AdminLiveScorer() {
   const [matchReport, setMatchReport] = useState<MatchReport | null>(null);
   const [showReportModal, setShowReportModal] = useState(false);
   const [loadingReport, setLoadingReport] = useState(false);
+
+  // Match Toss Modal State (For Scheduled matches)
+  const [showTossModal, setShowTossModal] = useState(false);
+  const [selectedTossWinnerId, setSelectedTossWinnerId] = useState<number | null>(null);
+  const [selectedTossDecision, setSelectedTossDecision] = useState<'Bat' | 'Bowl'>('Bat');
+  const [savingToss, setSavingToss] = useState(false);
 
   // Cricket 4 & 6 Celebration Animation State
   const [celebrationEvent, setCelebrationEvent] = useState<ScoreSideShotEvent | null>(null);
@@ -723,10 +730,10 @@ export default function AdminLiveScorer() {
   const handleSwapStrike = async () => {
     if (!selectedMatchId || !liveState || !canScore) return;
     
-    if (!liveState.striker || !liveState.nonStriker) {
-      setBatsmanReplacingPosition(!liveState.striker ? 'Striker' : 'NonStriker');
+    if (!liveState.striker && !liveState.nonStriker) {
+      setBatsmanReplacingPosition('Striker');
       setShowChangeBatsmanModal(true);
-      setSuccessMessage('Please assign both Striker and Non-Striker on pitch first.');
+      setSuccessMessage('Please assign a batsman on pitch first.');
       return;
     }
 
@@ -734,10 +741,14 @@ export default function AdminLiveScorer() {
       const res = await cricketApi.swapStrike(selectedMatchId);
       if (res.data.success && res.data.data) {
         setLiveState(res.data.data);
-        setSuccessMessage(`Strike rotated: ${res.data.data.striker?.playerName} is now on strike.`);
+        const strikerName = res.data.data.striker?.playerName;
+        setSuccessMessage(strikerName ? `Strike rotated: ${strikerName} is now on strike.` : 'Strike rotated.');
+      } else {
+        setSuccessMessage(res.data.message || 'Cannot swap strike.');
       }
-    } catch (err) {
-      console.error(err);
+    } catch (err: any) {
+      console.error('Strike swap error:', err);
+      setSuccessMessage(err?.response?.data?.message || 'Failed to rotate strike.');
     }
   };
 
@@ -804,6 +815,39 @@ export default function AdminLiveScorer() {
       }
     } catch (err: any) {
       console.error('Failed to reset pitch selection:', err);
+      setSuccessMessage(err?.response?.data?.message || 'Failed to reset pitch selection.');
+    }
+  };
+
+  const handleSaveToss = async () => {
+    if (!selectedMatch || !selectedTossWinnerId || !canScore) return;
+    setSavingToss(true);
+    try {
+      const payload = {
+        tournamentId: selectedMatch.tournamentId,
+        matchType: selectedMatch.matchType,
+        team1Id: selectedMatch.team1Id,
+        team2Id: selectedMatch.team2Id,
+        venue: selectedMatch.venue,
+        city: selectedMatch.city,
+        matchDate: selectedMatch.matchDate ? selectedMatch.matchDate.split('T')[0] : '',
+        startTime: selectedMatch.startTime,
+        status: selectedMatch.status,
+        tossWinnerId: selectedTossWinnerId,
+        tossDecision: selectedTossDecision,
+      };
+      const res = await cricketApi.updateMatch(selectedMatch.id, payload);
+      if (res.data.success) {
+        setSuccessMessage('Match Toss updated successfully! Batting team adjusted.');
+        setShowTossModal(false);
+        await fetchLiveState(selectedMatch.id);
+        await fetchMatches();
+      }
+    } catch (err: any) {
+      console.error('Failed to update toss:', err);
+      setErrorMessage(err?.response?.data?.message || 'Failed to update toss.');
+    } finally {
+      setSavingToss(false);
     }
   };
 
@@ -1195,8 +1239,23 @@ export default function AdminLiveScorer() {
             </div>
 
             {/* Status & Target Summary */}
-            <div className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center text-xs font-bold text-blue-700 dark:text-blue-400 shadow-inner">
-              {liveState?.statusSummary || 'First innings in progress'}
+            <div className="p-3 rounded-2xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-center text-xs font-bold text-blue-700 dark:text-blue-400 shadow-inner flex items-center justify-between gap-2">
+              <span className="truncate">{liveState?.statusSummary || 'First innings in progress'}</span>
+              {canScore && (!liveState || (liveState.overs === 0 && liveState.totalRuns === 0 && liveState.wickets === 0)) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedTossWinnerId(selectedMatch?.tossWinnerId || selectedMatch?.team1Id || null);
+                    setSelectedTossDecision(selectedMatch?.tossDecision?.toLowerCase().startsWith('bowl') ? 'Bowl' : 'Bat');
+                    setShowTossModal(true);
+                  }}
+                  className="px-2.5 py-1 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-[10px] font-mono font-bold flex items-center gap-1 shrink-0 transition cursor-pointer"
+                  title="Change who won the toss and batting/bowling decision"
+                >
+                  <Coins className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Change Toss</span>
+                </button>
+              )}
             </div>
 
             {/* Batsmen Pair on Pitch */}
@@ -2741,6 +2800,131 @@ export default function AdminLiveScorer() {
                 ))}
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* MODAL: CONDUCT / CHANGE MATCH TOSS */}
+      {showTossModal && selectedMatch && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="relative w-full max-w-md rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl p-6 space-y-5 animate-in zoom-in-95 duration-200">
+            {/* Header */}
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
+                  <Coins className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-white font-display">Conduct Match Toss</h3>
+                  <p className="text-[11px] text-slate-400 font-mono">
+                    {selectedMatch.team1Name} vs {selectedMatch.team2Name}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowTossModal(false)}
+                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Toss Winner Selection */}
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-slate-300 uppercase tracking-wider font-mono block">
+                Who Won The Toss?
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setSelectedTossWinnerId(selectedMatch.team1Id)}
+                  className={`p-3 rounded-2xl border text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
+                    selectedTossWinnerId === selectedMatch.team1Id
+                      ? 'bg-blue-600/20 border-blue-500 text-blue-300 font-black shadow-sm'
+                      : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+                  }`}
+                >
+                  <span className="truncate">{selectedMatch.team1ShortName || selectedMatch.team1Name}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedTossWinnerId(selectedMatch.team2Id)}
+                  className={`p-3 rounded-2xl border text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
+                    selectedTossWinnerId === selectedMatch.team2Id
+                      ? 'bg-blue-600/20 border-blue-500 text-blue-300 font-black shadow-sm'
+                      : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+                  }`}
+                >
+                  <span className="truncate">{selectedMatch.team2ShortName || selectedMatch.team2Name}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Decision: Batting or Bowling */}
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-slate-300 uppercase tracking-wider font-mono block">
+                Elected To?
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setSelectedTossDecision('Bat')}
+                  className={`p-3 rounded-2xl border text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
+                    selectedTossDecision === 'Bat'
+                      ? 'bg-amber-500/20 border-amber-500 text-amber-300 font-black shadow-sm'
+                      : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+                  }`}
+                >
+                  🏏 Batting First
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedTossDecision('Bowl')}
+                  className={`p-3 rounded-2xl border text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
+                    selectedTossDecision === 'Bowl'
+                      ? 'bg-amber-500/20 border-amber-500 text-amber-300 font-black shadow-sm'
+                      : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+                  }`}
+                >
+                  ⚾ Bowling First
+                </button>
+              </div>
+            </div>
+
+            {/* Live Preview Summary */}
+            {selectedTossWinnerId && (
+              <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 text-xs font-mono text-slate-300">
+                <span className="text-amber-400 font-bold">Outcome: </span>
+                {(() => {
+                  const winnerName = selectedTossWinnerId === selectedMatch.team1Id ? selectedMatch.team1Name : selectedMatch.team2Name;
+                  const battingName = (selectedTossWinnerId === selectedMatch.team1Id)
+                    ? (selectedTossDecision === 'Bat' ? selectedMatch.team1Name : selectedMatch.team2Name)
+                    : (selectedTossDecision === 'Bat' ? selectedMatch.team2Name : selectedMatch.team1Name);
+                  const bowlingName = battingName === selectedMatch.team1Name ? selectedMatch.team2Name : selectedMatch.team1Name;
+                  return `${winnerName} won toss & elected to ${selectedTossDecision.toLowerCase()} first (${battingName} bats, ${bowlingName} bowls).`;
+                })()}
+              </div>
+            )}
+
+            {/* Actions */}
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowTossModal(false)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={savingToss || !selectedTossWinnerId}
+                onClick={handleSaveToss}
+                className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition active:scale-95 disabled:opacity-50 cursor-pointer shadow-md"
+              >
+                {savingToss ? 'Saving Toss...' : 'Confirm Toss'}
+              </button>
+            </div>
           </div>
         </div>
       )}

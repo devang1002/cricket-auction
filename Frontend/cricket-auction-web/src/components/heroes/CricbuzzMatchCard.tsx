@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Radio, Trophy, Calendar, ExternalLink } from 'lucide-react';
 import { Match } from '@/types/cricketHeroes';
+import { MatchCountdown } from './MatchCountdown';
 
 interface CricbuzzMatchCardProps {
   match: Match;
@@ -20,7 +21,8 @@ export const CricbuzzMatchCard: React.FC<CricbuzzMatchCardProps> = ({
 }) => {
   const isLive = match.status === 'Live';
   const isCompleted = match.status === 'Completed';
-  const isUpcoming = match.status === 'Upcoming';
+  const isUpcoming = match.status === 'Upcoming' || match.status === 'Scheduled';
+  const isScheduled = match.status === 'Scheduled' || match.status === 'Upcoming';
 
   const team1Score = match.team1ScoreSummary || match.team1Score;
   const team2Score = match.team2ScoreSummary || match.team2Score;
@@ -101,6 +103,9 @@ export const CricbuzzMatchCard: React.FC<CricbuzzMatchCardProps> = ({
         <div className="flex items-center gap-1.5 min-w-0">
           {isLive && (
             <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0" />
+          )}
+          {isScheduled && (
+            <Calendar className="w-3 h-3 text-blue-400 shrink-0" />
           )}
           <span className="text-xs font-mono font-medium text-slate-300 truncate" title={`${match.matchNumber || ''} ${match.tournamentName || match.matchType}`}>
             {match.matchNumber ? `${match.matchNumber} • ` : ''}
@@ -190,11 +195,21 @@ export const CricbuzzMatchCard: React.FC<CricbuzzMatchCardProps> = ({
           </div>
         </div>
 
-        {/* Status Text Line */}
+        {/* Status Text Line — for scheduled matches, show live countdown */}
         <div className="pt-1 text-xs truncate">
-          <span className={`truncate block font-mono text-[11px] leading-relaxed ${statusTextColor}`}>
-            {getStatusText()}
-          </span>
+          {(isScheduled || isUpcoming) && match.matchDate ? (
+            <MatchCountdown
+              matchDate={match.matchDate}
+              startTime={match.startTime}
+              status={match.status}
+              variant="pill"
+              className="!items-start"
+            />
+          ) : (
+            <span className={`truncate block font-mono text-[11px] leading-relaxed ${statusTextColor}`}>
+              {getStatusText()}
+            </span>
+          )}
         </div>
       </div>
 
