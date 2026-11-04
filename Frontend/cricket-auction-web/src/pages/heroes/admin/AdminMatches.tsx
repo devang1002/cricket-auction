@@ -18,6 +18,7 @@ import {
   Trophy,
   Filter,
   Coins,
+  RefreshCw,
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useCricketHeroesAuth } from '@/contexts/CricketHeroesAuthContext';
@@ -66,34 +67,66 @@ export default function AdminMatches() {
   const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  const fetchData = async () => {
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const fetchMatchesList = async (isBackground = false) => {
     try {
-      setLoading(true);
-      const [mRes, tRes, tournRes] = await Promise.all([
-        cricketApi.getMatches({
-          tournamentId: selectedTournamentFilter === 'ALL' ? undefined : selectedTournamentFilter,
-          pageSize: 50,
-        }),
+      if (!isBackground) {
+        setLoading(true);
+      } else {
+        setIsRefreshing(true);
+      }
+      const mRes = await cricketApi.getMatches({
+        tournamentId: selectedTournamentFilter === 'ALL' ? undefined : selectedTournamentFilter,
+        pageSize: 50,
+      });
+
+      if (mRes.data?.success && mRes.data?.data) {
+        setMatches(mRes.data.data.items || []);
+      }
+    } catch (err) {
+      console.error('Error fetching matches data:', err);
+    } finally {
+      if (!isBackground) setLoading(false);
+      setIsRefreshing(false);
+    }
+  };
+
+  const fetchStaticMetadata = async () => {
+    try {
+      const [tRes, tournRes] = await Promise.all([
         cricketApi.getTeams({ pageSize: 50 }),
         cricketApi.getTournaments({ pageSize: 50 }),
       ]);
 
-      if (mRes.data.success && mRes.data.data) setMatches(mRes.data.data.items || []);
-      if (tRes.data.success && tRes.data.data) setTeams(tRes.data.data.items || []);
-      if (tournRes.data.success && tournRes.data.data) setTournaments(tournRes.data.data.items || []);
+      if (tRes.data?.success && tRes.data?.data) setTeams(tRes.data.data.items || []);
+      if (tournRes.data?.success && tournRes.data?.data) setTournaments(tournRes.data.data.items || []);
     } catch (err) {
-      console.error('Error fetching matches data:', err);
-    } finally {
-      setLoading(false);
+      console.error('Error fetching metadata:', err);
     }
   };
 
+  // 1. Fetch static metadata once on mount
   useEffect(() => {
-    fetchData();
+    fetchStaticMetadata();
+  }, []);
+
+  // 2. Fetch matches on filter change, poll silently in background, and auto-sync on tab focus
+  useEffect(() => {
+    fetchMatchesList(false);
     const interval = setInterval(() => {
-      fetchData();
-    }, 15000);
-    return () => clearInterval(interval);
+      fetchMatchesList(true);
+    }, 12000);
+
+    const handleFocus = () => {
+      fetchMatchesList(true);
+    };
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', handleFocus);
+    };
   }, [selectedTournamentFilter]);
 
   const getTournamentTeams = (tourneyId: number) => {
@@ -175,7 +208,7 @@ export default function AdminMatches() {
         if (res.data.success) {
           setMessage({ type: 'success', text: 'Match updated!' });
           setIsModalOpen(false);
-          fetchData();
+          fetchMatchesList(false);
         }
       } else {
         const payload = {
@@ -187,7 +220,7 @@ export default function AdminMatches() {
         if (res.data.success) {
           setMessage({ type: 'success', text: 'New match scheduled!' });
           setIsModalOpen(false);
-          fetchData();
+          fetchMatchesList(false);
         }
       }
     } catch (err: any) {
@@ -203,7 +236,7 @@ export default function AdminMatches() {
       if (res.data.success) {
         setMessage({ type: 'success', text: 'Match deleted' });
         setDeleteConfirmId(null);
-        fetchData();
+        fetchMatchesList(false);
       }
     } catch (err) {
       setMessage({ type: 'error', text: 'Failed to delete match' });
@@ -227,7 +260,18 @@ export default function AdminMatches() {
           <p className="text-sm text-slate-400 mt-1">Schedule encounters, update match outcomes, and trigger live ball scorer</p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => fetchMatchesList(false)}
+            disabled={loading || isRefreshing}
+            className="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 hover:border-slate-600 font-bold text-xs flex items-center gap-2 shadow-xs transition cursor-pointer disabled:opacity-50"
+            title="Refresh Fixtures"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-amber-400' : 'text-slate-400'}`} />
+            <span className="hidden sm:inline">Refresh</span>
+          </button>
+
           <Link
             to="/heroes/admin/scorer"
             className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-400 font-bold text-xs flex items-center gap-2 border border-slate-700 shadow-xs transition"
@@ -394,14 +438,27 @@ export default function AdminMatches() {
 
                     <td className="py-4 px-5 text-right">
                       <div className="flex items-center justify-end gap-2">
-                        {(currentUserId && (m.createdByUserId == currentUserId || Number(m.createdByUserId) === Number(currentUserId))) || isAdmin || isSuperAdmin ? (
+                        {m.status === 'Completed' ? (
+                          <Link
+                            to={`/heroes/matches/${m.id}`}
+                            className="px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition shadow-xs bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 hover:border-slate-600"
+                            title="View Completed Scorecard & Result"
+                          >
+                            <Trophy className="w-3 h-3 text-amber-400" />
+                            <span>Scorecard</span>
+                          </Link>
+                        ) : (currentUserId && (m.createdByUserId == currentUserId || Number(m.createdByUserId) === Number(currentUserId))) || isAdmin || isSuperAdmin ? (
                           <Link
                             to={`/heroes/admin/scorer?matchId=${m.id}`}
-                            className="px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition shadow-xs bg-blue-600/15 hover:bg-blue-600 hover:text-slate-950 text-blue-400 border border-blue-600/30"
-                            title="Open Live Scorer (Authorized Match Creator)"
+                            className={`px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition shadow-xs ${
+                              m.status === 'Live'
+                                ? 'bg-rose-500/15 hover:bg-rose-500 hover:text-white text-rose-400 border border-rose-500/30'
+                                : 'bg-blue-600/15 hover:bg-blue-600 hover:text-white text-blue-400 border border-blue-600/30'
+                            }`}
+                            title={m.status === 'Live' ? 'Score Live Match' : 'Start Scoring Match'}
                           >
-                            <Radio className="w-3 h-3 animate-pulse" />
-                            <span>Score Live</span>
+                            <Radio className={`w-3 h-3 ${m.status === 'Live' ? 'animate-pulse text-rose-500' : ''}`} />
+                            <span>{m.status === 'Live' ? 'Score Live' : 'Start Match'}</span>
                           </Link>
                         ) : (
                           <Link

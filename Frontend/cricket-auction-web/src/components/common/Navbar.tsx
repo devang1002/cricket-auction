@@ -85,8 +85,8 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
           )}
 
           <Link to="/" className="flex items-center space-x-3 group">
-            {/* Glowing Logo Beacon */}
-            <div className="relative p-1.5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800/80 shadow-md group-hover:border-slate-700 group-hover: transition-all">
+            {/* Logo Container */}
+            <div className="relative p-1.5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800/80 shadow-md group-hover:border-slate-700 transition-all">
               <CricketAuctionLogo size="md" />
               <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-blue-400 animate-ping" />
               <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-blue-600" />
@@ -102,26 +102,8 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
                   LIVE ECOSYSTEM
                 </span>
               </div>
-              <p className="text-[10px] sm:text-[11px] text-amber-400/90 font-mono tracking-wide font-semibold flex items-center gap-1.5">
-                <span>Unified Auction & Match War-Room</span>
-              </p>
             </div>
           </Link>
-        </div>
-
-        {/* ========================================================================= */}
-        {/* CENTER / BROADCAST STATUS PILL (Hidden on smaller screens)                */}
-        {/* ========================================================================= */}
-        <div className="hidden xl:flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-slate-900/60 border border-slate-800/80 shadow-inner text-xs font-mono">
-          <div className="flex items-center space-x-1.5">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-600" />
-            </span>
-            <span className="text-slate-300 font-bold text-[11px]">SIGNALR ENGINE</span>
-          </div>
-          <span className="text-slate-600">|</span>
-          <span className="text-amber-400 font-semibold text-[11px]">IPL 2026 OFFICIAL FLOOR</span>
         </div>
 
         {/* ========================================================================= */}

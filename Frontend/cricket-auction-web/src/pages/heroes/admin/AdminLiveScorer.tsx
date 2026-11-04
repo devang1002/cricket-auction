@@ -634,6 +634,12 @@ export default function AdminLiveScorer() {
       return;
     }
 
+    if (!liveState.currentBowler) {
+      setShowChangeBowlerModal(true);
+      setSuccessMessage('⚠️ Please select a Bowler before recording a wicket.');
+      return;
+    }
+
     const dismissedPlayer = dismissedBatsmanPosition === 'NonStriker' ? liveState.nonStriker : liveState.striker;
     const dismissedPlayerId = dismissedPlayer?.playerId || liveState.striker?.playerId || 1;
     const dismissedPlayerName = dismissedPlayer?.playerName || liveState.striker?.playerName || 'Batsman';
@@ -658,7 +664,7 @@ export default function AdminLiveScorer() {
         isWicket: true,
         dismissalType: wicketType,
         batsmanId: liveState.striker?.playerId || 1,
-        bowlerId: liveState.currentBowler?.playerId || 2,
+        bowlerId: liveState.currentBowler.playerId,
         dismissedBatsmanId: dismissedPlayerId,
         fielderId: wicketFielderId,
         newBatsmanId: willBeAllOutOnWicket ? null : newBatsmanId,
@@ -1395,17 +1401,6 @@ export default function AdminLiveScorer() {
                       {liveState.currentBowler.wickets ?? 0}-{liveState.currentBowler.runsConceded ?? 0}
                       <span className="text-xs text-slate-500 dark:text-slate-400 font-normal"> ({liveState.currentBowler.overs.toFixed(1) ?? '0.0'})</span>
                     </span>
-                    <button
-                      type="button"
-                      disabled={!canManageMatch}
-                      onClick={() => {
-                        setSelectedNewBowlerId(liveState?.currentBowler?.playerId || null);
-                        setShowChangeBowlerModal(true);
-                      }}
-                      className="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-[10px] font-bold disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer"
-                    >
-                      Change
-                    </button>
                   </div>
                 </div>
               ) : (
