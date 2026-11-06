@@ -77,22 +77,22 @@ export const HeroesPage: React.FC = () => {
           <span className="text-[10px] text-slate-500">Bat/Bowl Average</span>
         </div>
         <div className="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-center">
-          <span className="text-[10px] uppercase font-bold text-amber-400">Recent Form</span>
+          <span className="text-[10px] uppercase font-bold text-blue-400">Recent Form</span>
           <span className="block text-xl font-black text-white mt-0.5">20%</span>
           <span className="text-[10px] text-slate-500">Last 5 Outings</span>
         </div>
         <div className="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-center">
-          <span className="text-[10px] uppercase font-bold text-purple-400">Match Impact</span>
+          <span className="text-[10px] uppercase font-bold text-blue-400">Match Impact</span>
           <span className="block text-xl font-black text-white mt-0.5">15%</span>
           <span className="text-[10px] text-slate-500">Pressure Inning</span>
         </div>
         <div className="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-center">
-          <span className="text-[10px] uppercase font-bold text-yellow-400">Awards & Honors</span>
+          <span className="text-[10px] uppercase font-bold text-blue-400">Awards & Honors</span>
           <span className="block text-xl font-black text-white mt-0.5">10%</span>
           <span className="text-[10px] text-slate-500">ICC Trophies</span>
         </div>
         <div className="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-center">
-          <span className="text-[10px] uppercase font-bold text-rose-400">Big Matches</span>
+          <span className="text-[10px] uppercase font-bold text-red-400">Big Matches</span>
           <span className="block text-xl font-black text-white mt-0.5">5%</span>
           <span className="text-[10px] text-slate-500">World Cup Knockouts</span>
         </div>

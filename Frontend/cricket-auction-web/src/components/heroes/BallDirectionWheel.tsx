@@ -183,7 +183,7 @@ export const BallDirectionWheel: React.FC<BallDirectionWheelProps> = ({
               type="button"
               disabled={disabled}
               onClick={() => onSelectDirection(null)}
-              className="px-2.5 py-1 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-600 dark:text-rose-400 text-[11px] font-mono font-bold transition flex items-center gap-1 cursor-pointer"
+              className="px-2.5 py-1 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-rose-600 dark:text-red-400 text-[11px] font-mono font-bold transition flex items-center gap-1 cursor-pointer"
               title="Clear selection"
             >
               <X className="w-3 h-3" />

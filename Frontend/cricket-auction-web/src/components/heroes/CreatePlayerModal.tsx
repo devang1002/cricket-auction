@@ -85,12 +85,12 @@ export const CreatePlayerModal: React.FC<CreatePlayerModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900/90">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-500/20 border border-slate-800 flex items-center justify-center text-purple-400">
+            <div className="w-10 h-10 rounded-xl bg-blue-600/20 border border-slate-800 flex items-center justify-center text-blue-400">
               <User className="w-5 h-5" />
             </div>
             <div>
               <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                Register Local Player <span className="text-xs px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-400 border border-slate-800 font-semibold">CricHeroes Player</span>
+                Register Local Player <span className="text-xs px-2 py-0.5 rounded-full bg-blue-600/20 text-blue-400 border border-slate-800 font-semibold">CricHeroes Player</span>
               </h2>
               <p className="text-xs text-slate-400">Add players to teams and calculate live Hero Scores</p>
             </div>
@@ -121,7 +121,7 @@ export const CreatePlayerModal: React.FC<CreatePlayerModalProps> = ({
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="e.g. Sameer Patel"
-                className="w-full px-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-sm focus:border-purple-500 outline-none"
+                className="w-full px-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-sm focus:border-blue-500 outline-none"
               />
             </div>
             <div>
@@ -131,7 +131,7 @@ export const CreatePlayerModal: React.FC<CreatePlayerModalProps> = ({
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="e.g. Sam"
-                className="w-full px-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-sm focus:border-purple-500 outline-none"
+                className="w-full px-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-sm focus:border-blue-500 outline-none"
               />
             </div>
           </div>
@@ -146,7 +146,7 @@ export const CreatePlayerModal: React.FC<CreatePlayerModalProps> = ({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="e.g. 9876543210"
-                  className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-purple-500 outline-none"
+                  className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-blue-500 outline-none"
                 />
               </div>
             </div>
@@ -159,7 +159,7 @@ export const CreatePlayerModal: React.FC<CreatePlayerModalProps> = ({
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   placeholder="e.g. Surat, Pune, Delhi"
-                  className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-purple-500 outline-none"
+                  className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-blue-500 outline-none"
                 />
               </div>
             </div>
@@ -175,7 +175,7 @@ export const CreatePlayerModal: React.FC<CreatePlayerModalProps> = ({
                   value={nationality}
                   onChange={(e) => setNationality(e.target.value)}
                   placeholder="e.g. India, Australia, England"
-                  className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-purple-500 outline-none"
+                  className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-blue-500 outline-none"
                 />
               </div>
             </div>
@@ -188,7 +188,7 @@ export const CreatePlayerModal: React.FC<CreatePlayerModalProps> = ({
                   value={profileImage}
                   onChange={(e) => setProfileImage(e.target.value)}
                   placeholder="https://... (Optional)"
-                  className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-purple-500 outline-none"
+                  className="w-full pl-9 pr-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-blue-500 outline-none"
                 />
               </div>
             </div>
@@ -210,7 +210,7 @@ export const CreatePlayerModal: React.FC<CreatePlayerModalProps> = ({
                       setBowlingStyle('Right-arm medium');
                     }
                   }}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-purple-500 outline-none"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-blue-500 outline-none"
                 >
                   <option value="Batsman">🏏 Batsman</option>
                   <option value="Bowler">🎯 Bowler</option>
@@ -226,7 +226,7 @@ export const CreatePlayerModal: React.FC<CreatePlayerModalProps> = ({
                   <select
                     value={battingStyle}
                     onChange={(e) => setBattingStyle(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-purple-500 outline-none"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-blue-500 outline-none"
                   >
                     <option value="Right-hand bat">Right-hand bat</option>
                     <option value="Left-hand bat">Left-hand bat</option>
@@ -237,11 +237,11 @@ export const CreatePlayerModal: React.FC<CreatePlayerModalProps> = ({
               {/* Bowler or AllRounder: Show Bowling Style */}
               {(playingRole === 'Bowler' || playingRole === 'AllRounder') && (
                 <div className="animate-in fade-in">
-                  <label className="block text-xs font-semibold text-purple-400 mb-1.5">🎯 Bowling Style *</label>
+                  <label className="block text-xs font-semibold text-blue-400 mb-1.5">🎯 Bowling Style *</label>
                   <select
                     value={bowlingStyle === 'None' ? 'Right-arm medium' : bowlingStyle}
                     onChange={(e) => setBowlingStyle(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-purple-500 outline-none"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-blue-500 outline-none"
                   >
                     <option value="Right-arm fast">Right-arm fast</option>
                     <option value="Right-arm medium">Right-arm medium</option>
@@ -261,7 +261,7 @@ export const CreatePlayerModal: React.FC<CreatePlayerModalProps> = ({
               value={jerseyNumber}
               onChange={(e) => setJerseyNumber(e.target.value ? Number(e.target.value) : '')}
               placeholder="e.g. 7, 18, 45, 99"
-              className="w-full px-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-purple-500 outline-none"
+              className="w-full px-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-blue-500 outline-none"
             />
           </div>
 

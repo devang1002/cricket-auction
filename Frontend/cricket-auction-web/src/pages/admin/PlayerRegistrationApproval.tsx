@@ -413,7 +413,7 @@ export const PlayerRegistrationApproval: React.FC = () => {
           <select
             value={selectedAuctionId}
             onChange={(e) => setSelectedAuctionId(Number(e.target.value))}
-            className="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-amber-300 focus:outline-none"
+            className="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-blue-300 focus:outline-none"
           >
             {auctions.map((a) => (
               <option key={a.id} value={a.id}>
@@ -436,7 +436,7 @@ export const PlayerRegistrationApproval: React.FC = () => {
             type="button"
             onClick={handleBulkRegisterAll}
             disabled={isBulkRegistering}
-            className="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 border border-slate-800 text-xs font-bold flex items-center space-x-1.5 transition disabled:opacity-50 cursor-pointer"
+            className="px-3.5 py-2 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-slate-800 text-xs font-bold flex items-center space-x-1.5 transition disabled:opacity-50 cursor-pointer"
             title="Register all master pool players to the current auction in one click"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isBulkRegistering ? 'animate-spin' : ''}`} />
@@ -474,13 +474,13 @@ export const PlayerRegistrationApproval: React.FC = () => {
       {/* Dynamic Player Categories Strip */}
       <div className="glass-panel p-4 rounded-2xl border border-slate-800 bg-slate-900/60">
         <div className="text-xs font-bold text-slate-400 font-mono uppercase mb-3 flex items-center space-x-2">
-          <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+          <Sparkles className="w-3.5 h-3.5 text-blue-400" />
           <span>Active Auction Categories & Base Price Brackets</span>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {categories.map((cat) => (
             <div key={cat.id} className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-center">
-              <div className="text-xs font-bold text-amber-300 font-display">{cat.name}</div>
+              <div className="text-xs font-bold text-blue-300 font-display">{cat.name}</div>
               <div className="text-sm font-black text-white font-mono mt-1">
                 {formatCurrency(cat.defaultBasePrice)}
               </div>
@@ -498,7 +498,7 @@ export const PlayerRegistrationApproval: React.FC = () => {
             placeholder="Filter registered players by name, category, or country..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-3 py-1.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400"
+            className="w-full pl-9 pr-3 py-1.5 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
           />
         </div>
 
@@ -513,7 +513,7 @@ export const PlayerRegistrationApproval: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleOpenBulkPriceModal('selected')}
-                className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-md shadow-sm"
+                className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-600 text-white font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-md shadow-sm"
               >
                 <DollarSign className="w-3.5 h-3.5" /> Update Price ({selectedRegIds.length})
               </button>
@@ -527,7 +527,7 @@ export const PlayerRegistrationApproval: React.FC = () => {
               <button
                 type="button"
                 onClick={handleBulkRejectSelected}
-                className="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/40 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
               >
                 <XCircle className="w-3.5 h-3.5" /> Reject Selected
               </button>
@@ -564,13 +564,13 @@ export const PlayerRegistrationApproval: React.FC = () => {
             onClick={() => setFilterStatus(RegistrationStatus.Pending)}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
               filterStatus === RegistrationStatus.Pending
-                ? 'bg-amber-500/20 text-amber-300 border border-slate-800 shadow-sm'
-                : 'text-slate-400 hover:text-amber-300'
+                ? 'bg-blue-600/20 text-blue-300 border border-slate-800 shadow-sm'
+                : 'text-slate-400 hover:text-blue-300'
             }`}
           >
-            <Clock className="w-3 h-3 text-amber-400" />
+            <Clock className="w-3 h-3 text-blue-400" />
             <span>Pending</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-500/20 text-amber-300 font-mono font-bold">
+            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-blue-600/20 text-blue-300 font-mono font-bold">
               {pendingCount}
             </span>
           </button>
@@ -596,13 +596,13 @@ export const PlayerRegistrationApproval: React.FC = () => {
             onClick={() => setFilterStatus(RegistrationStatus.Rejected)}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
               filterStatus === RegistrationStatus.Rejected
-                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 shadow-sm'
-                : 'text-slate-400 hover:text-rose-300'
+                ? 'bg-red-500/20 text-red-300 border border-red-500/40 shadow-sm'
+                : 'text-slate-400 hover:text-red-300'
             }`}
           >
-            <XCircle className="w-3 h-3 text-rose-400" />
+            <XCircle className="w-3 h-3 text-red-400" />
             <span>Rejected</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-500/20 text-rose-300 font-mono font-bold">
+            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-red-500/20 text-red-300 font-mono font-bold">
               {rejectedCount}
             </span>
           </button>
@@ -620,7 +620,7 @@ export const PlayerRegistrationApproval: React.FC = () => {
                     type="checkbox"
                     checked={filteredRegistrations.length > 0 && filteredRegistrations.every(r => selectedRegIds.includes(r.id))}
                     onChange={() => handleSelectAllFiltered(filteredRegistrations)}
-                    className="w-3.5 h-3.5 rounded border-slate-700 text-amber-500 focus:ring-amber-400 cursor-pointer"
+                    className="w-3.5 h-3.5 rounded border-slate-700 text-blue-400 focus:ring-blue-500/20 cursor-pointer"
                   />
                 </th>
                 <th className="py-3 px-4">Player</th>
@@ -655,7 +655,7 @@ export const PlayerRegistrationApproval: React.FC = () => {
                           type="checkbox"
                           checked={isSelected}
                           onChange={() => handleToggleSelectReg(reg.id)}
-                          className="w-3.5 h-3.5 rounded border-slate-700 text-amber-500 focus:ring-amber-400 cursor-pointer"
+                          className="w-3.5 h-3.5 rounded border-slate-700 text-blue-400 focus:ring-blue-500/20 cursor-pointer"
                         />
                       </td>
                       <td className="py-3.5 px-4">
@@ -673,7 +673,7 @@ export const PlayerRegistrationApproval: React.FC = () => {
                           <div>
                             <div className="font-bold text-white text-sm">{reg.playerName}</div>
                             <div className="text-[10px] text-slate-400">
-                              {reg.country} {reg.isOverseas && <span className="text-amber-400 font-bold">• Overseas</span>}
+                              {reg.country} {reg.isOverseas && <span className="text-blue-400 font-bold">• Overseas</span>}
                             </div>
                           </div>
                         </div>
@@ -684,12 +684,12 @@ export const PlayerRegistrationApproval: React.FC = () => {
                       </td>
 
                       <td className="py-3.5 px-4">
-                        <span className="px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-300 border border-slate-800 text-[11px] font-bold">
+                        <span className="px-2.5 py-1 rounded-md bg-blue-600/15 text-blue-300 border border-slate-800 text-[11px] font-bold">
                           {reg.categoryName}
                         </span>
                       </td>
 
-                      <td className="py-3.5 px-4 text-right font-mono font-bold text-amber-400 text-sm">
+                      <td className="py-3.5 px-4 text-right font-mono font-bold text-blue-400 text-sm">
                         {formatCurrency(reg.basePrice)}
                       </td>
 
@@ -701,13 +701,13 @@ export const PlayerRegistrationApproval: React.FC = () => {
                           </span>
                         )}
                         {isPending && (
-                          <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400 text-[10px] font-bold uppercase font-mono">
+                          <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-blue-600/20 text-blue-400 text-[10px] font-bold uppercase font-mono">
                             <Clock className="w-3 h-3" />
                             <span>Pending Review</span>
                           </span>
                         )}
                         {isRejected && (
-                          <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-400 text-[10px] font-bold uppercase font-mono">
+                          <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-400 text-[10px] font-bold uppercase font-mono">
                             <XCircle className="w-3 h-3" />
                             <span>Rejected</span>
                           </span>
@@ -735,7 +735,7 @@ export const PlayerRegistrationApproval: React.FC = () => {
                               </button>
                               <button
                                 onClick={() => handleApprove(reg.id, RegistrationStatus.Rejected)}
-                                className="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-bold transition cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-300 border border-red-500/30 text-xs font-bold transition cursor-pointer"
                               >
                                 Reject
                               </button>
@@ -743,7 +743,7 @@ export const PlayerRegistrationApproval: React.FC = () => {
                           ) : isApproved ? (
                             <button
                               onClick={() => handleApprove(reg.id, RegistrationStatus.Rejected)}
-                              className="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-bold transition cursor-pointer"
+                              className="px-2.5 py-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-300 border border-red-500/30 text-xs font-bold transition cursor-pointer"
                               title="Reject registration"
                             >
                               Reject
@@ -788,14 +788,14 @@ export const PlayerRegistrationApproval: React.FC = () => {
                 placeholder="Search player name, country or role (e.g. devang)..."
                 value={modalPlayerSearch}
                 onChange={(e) => setModalPlayerSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs placeholder:text-slate-500 focus:outline-none focus:border-amber-400"
+                className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
               />
             </div>
             <select
               value={selectedPlayerId}
               onChange={(e) => setSelectedPlayerId(Number(e.target.value))}
               required
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
             >
               {filteredModalPlayers.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -811,7 +811,7 @@ export const PlayerRegistrationApproval: React.FC = () => {
               value={selectedCategoryId}
               onChange={(e) => handleCategoryChange(Number(e.target.value))}
               required
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
             >
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -831,7 +831,7 @@ export const PlayerRegistrationApproval: React.FC = () => {
                 required
                 value={customBasePrice}
                 onChange={(e) => setCustomBasePrice(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none font-mono"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none font-mono"
               />
             </div>
             <div>
@@ -842,7 +842,7 @@ export const PlayerRegistrationApproval: React.FC = () => {
                 max={20}
                 value={setNumber}
                 onChange={(e) => setSetNumber(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none font-mono"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none font-mono"
               />
             </div>
           </div>
@@ -858,7 +858,7 @@ export const PlayerRegistrationApproval: React.FC = () => {
             <button
               type="submit"
               disabled={submitting}
-              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold uppercase tracking-wider shadow-sm disabled:opacity-50"
+              className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-600 text-white font-bold uppercase tracking-wider shadow-sm disabled:opacity-50"
             >
               {submitting ? 'Registering...' : 'Register & Approve'}
             </button>
@@ -885,7 +885,7 @@ export const PlayerRegistrationApproval: React.FC = () => {
             </div>
             <div className="flex justify-between">
               <span className="text-slate-400">Current Base Price:</span>
-              <strong className="text-amber-400">{formatCurrency(editingReg?.basePrice || 0)}</strong>
+              <strong className="text-blue-400">{formatCurrency(editingReg?.basePrice || 0)}</strong>
             </div>
           </div>
 
@@ -922,7 +922,7 @@ export const PlayerRegistrationApproval: React.FC = () => {
                 onChange={(e) => setEditBasePrice(Number(e.target.value))}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-400 focus:outline-none font-mono"
               />
-              <p className="text-[10px] text-amber-400 font-mono mt-1">
+              <p className="text-[10px] text-blue-400 font-mono mt-1">
                 {editBasePrice >= 10000000 
                   ? `₹${(editBasePrice / 10000000).toFixed(2)} Crore`
                   : `₹${(editBasePrice / 100000).toFixed(2)} Lakh`}
@@ -978,7 +978,7 @@ export const PlayerRegistrationApproval: React.FC = () => {
                 disabled={selectedRegIds.length === 0}
                 className={`p-2 rounded-xl border text-center font-bold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                   bulkPriceTargetScope === 'selected'
-                    ? 'bg-amber-500/20 border-amber-500/60 text-amber-300'
+                    ? 'bg-blue-600/20 border-blue-500/60 text-blue-300'
                     : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
                 }`}
               >
@@ -991,7 +991,7 @@ export const PlayerRegistrationApproval: React.FC = () => {
                 onClick={() => setBulkPriceTargetScope('all')}
                 className={`p-2 rounded-xl border text-center font-bold transition cursor-pointer ${
                   bulkPriceTargetScope === 'all'
-                    ? 'bg-amber-500/20 border-amber-500/60 text-amber-300'
+                    ? 'bg-blue-600/20 border-blue-500/60 text-blue-300'
                     : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
                 }`}
               >
@@ -1004,7 +1004,7 @@ export const PlayerRegistrationApproval: React.FC = () => {
                 onClick={() => setBulkPriceTargetScope('pending')}
                 className={`p-2 rounded-xl border text-center font-bold transition cursor-pointer ${
                   bulkPriceTargetScope === 'pending'
-                    ? 'bg-amber-500/20 border-amber-500/60 text-amber-300'
+                    ? 'bg-blue-600/20 border-blue-500/60 text-blue-300'
                     : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
                 }`}
               >
@@ -1017,7 +1017,7 @@ export const PlayerRegistrationApproval: React.FC = () => {
                 onClick={() => setBulkPriceTargetScope('approved')}
                 className={`p-2 rounded-xl border text-center font-bold transition cursor-pointer ${
                   bulkPriceTargetScope === 'approved'
-                    ? 'bg-amber-500/20 border-amber-500/60 text-amber-300'
+                    ? 'bg-blue-600/20 border-blue-500/60 text-blue-300'
                     : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
                 }`}
               >
@@ -1043,7 +1043,7 @@ export const PlayerRegistrationApproval: React.FC = () => {
                     if (matched) setBulkUpdateBasePrice(matched.defaultBasePrice);
                   }
                 }}
-                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-amber-400 font-mono"
+                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-blue-500 font-mono"
               >
                 <option value="keep">Keep Current Categories</option>
                 {categories.map((c) => (
@@ -1063,9 +1063,9 @@ export const PlayerRegistrationApproval: React.FC = () => {
                 required
                 value={bulkUpdateBasePrice}
                 onChange={(e) => setBulkUpdateBasePrice(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-amber-400 font-mono"
+                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-blue-500 font-mono"
               />
-              <p className="text-[10px] text-amber-400 font-mono mt-1">
+              <p className="text-[10px] text-blue-400 font-mono mt-1">
                 {bulkUpdateBasePrice >= 10000000 
                   ? `₹${(bulkUpdateBasePrice / 10000000).toFixed(2)} Crore`
                   : `₹${(bulkUpdateBasePrice / 100000).toFixed(2)} Lakh`}
@@ -1082,7 +1082,7 @@ export const PlayerRegistrationApproval: React.FC = () => {
               type="checkbox"
               checked={bulkPriceAutoApprove}
               onChange={(e) => setBulkPriceAutoApprove(e.target.checked)}
-              className="w-4 h-4 rounded border-slate-700 text-amber-500 focus:ring-amber-400 cursor-pointer"
+              className="w-4 h-4 rounded border-slate-700 text-blue-400 focus:ring-blue-500/20 cursor-pointer"
             />
           </div>
 
@@ -1097,7 +1097,7 @@ export const PlayerRegistrationApproval: React.FC = () => {
             <button
               type="submit"
               disabled={submitting}
-              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold uppercase tracking-wider shadow-sm disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
+              className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-600 text-white font-extrabold uppercase tracking-wider shadow-sm disabled:opacity-50 flex items-center gap-1.5 cursor-pointer"
             >
               <Sparkles className="w-4 h-4" />
               {submitting ? 'Updating...' : `Apply Bulk Price (${formatCurrency(bulkUpdateBasePrice)})`}

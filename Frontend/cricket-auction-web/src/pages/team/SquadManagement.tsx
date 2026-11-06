@@ -249,18 +249,18 @@ export const SquadManagement: React.FC = () => {
                 <div>
                   <div className="font-bold text-white text-xs flex items-center space-x-1.5">
                     <span>{member.playerName}</span>
-                    {member.isCaptain && <span className="px-1.5 py-0.2 rounded bg-amber-500 text-black font-black text-[9px]">C</span>}
+                    {member.isCaptain && <span className="px-1.5 py-0.2 rounded bg-blue-600 text-white font-black text-[9px]">C</span>}
                     {member.isViceCaptain && <span className="px-1.5 py-0.2 rounded bg-slate-700 text-white font-black text-[9px]">VC</span>}
                   </div>
                   <div className="text-[10px] text-slate-400 mt-0.5">
-                    {member.country} {member.isOverseas && <span className="text-amber-400 font-bold">• (O)</span>}
+                    {member.country} {member.isOverseas && <span className="text-blue-400 font-bold">• (O)</span>}
                   </div>
                 </div>
               </div>
 
               <div className="flex items-center space-x-2">
                 <div className="text-right font-mono">
-                  <div className="text-xs font-bold text-amber-400">{formatCurrency(member.boughtPrice)}</div>
+                  <div className="text-xs font-bold text-blue-400">{formatCurrency(member.boughtPrice)}</div>
                   <div className="text-[9px] text-slate-500">
                     {member.isRetained ? 'Retained' : member.boughtPrice > 0 ? 'Auction Buy' : 'Direct Add'}
                   </div>
@@ -271,7 +271,7 @@ export const SquadManagement: React.FC = () => {
                     type="button"
                     title={`Release ${member.playerName} from squad`}
                     onClick={() => handleRemoveMember(member.id, member.playerName)}
-                    className="p-1.5 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition opacity-0 group-hover:opacity-100 cursor-pointer"
+                    className="p-1.5 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition opacity-0 group-hover:opacity-100 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -319,7 +319,7 @@ export const SquadManagement: React.FC = () => {
           <button
             disabled={squad.length === 0}
             onClick={() => setIsCaptainModalOpen(true)}
-            className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs flex items-center space-x-2 transition shadow-sm disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-600 text-white font-bold text-xs flex items-center space-x-2 transition shadow-sm disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
           >
             <Award className="w-4 h-4" />
             <span>Assign Captaincy</span>
@@ -331,7 +331,7 @@ export const SquadManagement: React.FC = () => {
       {hasAdminPrivileges && teams.length > 1 && (
         <div className="glass-panel p-4 rounded-2xl border border-slate-800 bg-slate-900/60 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center space-x-2">
-            <Shield className="w-4 h-4 text-amber-400" />
+            <Shield className="w-4 h-4 text-blue-400" />
             <span className="text-xs font-bold text-slate-300 font-mono">SELECT FRANCHISE (ADMIN VIEW):</span>
           </div>
 
@@ -343,12 +343,12 @@ export const SquadManagement: React.FC = () => {
                 onClick={() => handleSelectTeam(t.id)}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold font-mono transition flex items-center space-x-1.5 border ${
                   selectedTeamId === t.id
-                    ? 'bg-amber-500 text-black border-amber-400 shadow-md shadow-sm font-extrabold'
+                    ? 'bg-blue-600 text-white border-blue-500 shadow-md shadow-sm font-extrabold'
                     : 'bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-700 hover:bg-slate-800'
                 }`}
               >
                 <span>{t.teamName}</span>
-                <span className={`px-1.5 py-0.2 rounded text-[10px] ${selectedTeamId === t.id ? 'bg-black text-amber-400' : 'bg-slate-800 text-slate-400'}`}>
+                <span className={`px-1.5 py-0.2 rounded text-[10px] ${selectedTeamId === t.id ? 'bg-black text-blue-400' : 'bg-slate-800 text-slate-400'}`}>
                   {t.playersBoughtCount || 0}
                 </span>
               </button>
@@ -363,7 +363,7 @@ export const SquadManagement: React.FC = () => {
           <div className="flex items-center space-x-3">
             <div
               className="w-12 h-12 rounded-xl flex items-center justify-center font-black text-sm text-black font-mono shadow-md"
-              style={{ backgroundColor: activeTeam.primaryColor || '#f59e0b' }}
+              style={{ backgroundColor: activeTeam.primaryColor || '#2563eb' }}
             >
               {activeTeam.shortCode || activeTeam.teamName.slice(0, 3)}
             </div>
@@ -388,7 +388,7 @@ export const SquadManagement: React.FC = () => {
             </div>
             <div>
               <div className="text-slate-400">OVERSEAS</div>
-              <div className="font-extrabold text-amber-400 text-sm">{squad.filter(s => s.isOverseas).length} / {activeTeam.maxForeignPlayers}</div>
+              <div className="font-extrabold text-blue-400 text-sm">{squad.filter(s => s.isOverseas).length} / {activeTeam.maxForeignPlayers}</div>
             </div>
           </div>
         </div>
@@ -441,8 +441,8 @@ export const SquadManagement: React.FC = () => {
       >
         <div className="space-y-4 text-xs">
           {directAddError && (
-            <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+            <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-red-300 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
               <span>{directAddError}</span>
             </div>
           )}
@@ -507,7 +507,7 @@ export const SquadManagement: React.FC = () => {
                       <div>
                         <div className="font-bold text-xs text-white flex items-center gap-1.5">
                           <span>{p.displayName || `${p.firstName} ${p.lastName}`}</span>
-                          {p.isOverseas && <span className="text-[9px] px-1 py-0.2 bg-amber-500/20 text-amber-300 rounded font-mono font-bold">OS</span>}
+                          {p.isOverseas && <span className="text-[9px] px-1 py-0.2 bg-blue-600/20 text-blue-300 rounded font-mono font-bold">OS</span>}
                         </div>
                         <div className="text-[10px] text-slate-400 font-mono">
                           {formatPlayerType(p.playerType)} • {p.country || 'India'}
@@ -516,7 +516,7 @@ export const SquadManagement: React.FC = () => {
                     </div>
 
                     <div className="text-right">
-                      <div className="text-xs font-mono font-bold text-amber-400">
+                      <div className="text-xs font-mono font-bold text-blue-400">
                         {formatCurrency(p.basePrice || 20000000)}
                       </div>
                       <span className={`text-[10px] font-bold ${isSelected ? 'text-blue-400' : 'text-slate-500'}`}>
@@ -657,7 +657,7 @@ export const SquadManagement: React.FC = () => {
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold uppercase tracking-wider shadow-sm"
+              className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-600 text-white font-bold uppercase tracking-wider shadow-sm"
             >
               Save Leadership
             </button>

@@ -43,8 +43,8 @@ export const getRoleBadge = (role: string, isWk?: boolean) => {
   switch (cat) {
     case 'wk':
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black tracking-wider bg-amber-500/15 text-amber-300 border border-slate-800 font-mono shadow-sm">
-          <span className="w-1.5 h-1.5 rounded-full bg-amber-400 shadow-sm" />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black tracking-wider bg-blue-600/15 text-blue-300 border border-slate-800 font-mono shadow-sm">
+          <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shadow-sm" />
           WK-BATTER
         </span>
       );
@@ -57,7 +57,7 @@ export const getRoleBadge = (role: string, isWk?: boolean) => {
       );
     case 'bowl':
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black tracking-wider bg-purple-500/15 text-purple-300 border border-slate-800 font-mono shadow-sm">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black tracking-wider bg-blue-600/15 text-blue-300 border border-slate-800 font-mono shadow-sm">
           <span className="w-1.5 h-1.5 rounded-full bg-purple-400 shadow-sm" />
           BOWLER
         </span>
@@ -521,10 +521,10 @@ export const MatchDetailPage: React.FC = () => {
 
   // Cricbuzz Ball Badge Color Theme
   const getBallBadgeStyle = (ball: string) => {
-    if (ball === 'W') return 'bg-rose-500 text-white font-black  animate-pulse';
-    if (ball === '6') return 'bg-purple-600 text-white font-black  ring-1 ring-purple-400';
+    if (ball === 'W') return 'bg-red-600 text-white font-black  animate-pulse';
+    if (ball === '6') return 'bg-blue-600 text-white font-black  ring-1 ring-purple-400';
     if (ball === '4') return 'bg-blue-600 text-white font-black  ring-1 ring-blue-400';
-    if (ball.includes('Wd') || ball.includes('Nb') || ball.includes('wd') || ball.includes('nb')) return 'bg-amber-400 text-slate-950 font-black';
+    if (ball.includes('Wd') || ball.includes('Nb') || ball.includes('wd') || ball.includes('nb')) return 'bg-blue-600 text-white font-black';
     if (ball === '0' || ball === '•') return 'bg-slate-800 text-slate-400 font-bold border border-slate-700/80';
     return 'bg-blue-600 text-slate-950 font-extrabold shadow-sm';
   };
@@ -696,8 +696,8 @@ export const MatchDetailPage: React.FC = () => {
 
         <div className="flex items-center gap-2">
           {isLive && (
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-400 font-mono text-[11px] font-bold">
-              <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />
+            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-500/10 border border-red-500/30 text-red-400 font-mono text-[11px] font-bold">
+              <span className="w-2 h-2 rounded-full bg-red-600 animate-ping" />
               <span>LIVE TELEMETRY</span>
             </div>
           )}
@@ -730,7 +730,7 @@ export const MatchDetailPage: React.FC = () => {
       {/* ========================================================================= */}
       <section className={`glass-panel p-5 sm:p-7 rounded-3xl border bg-gradient-to-br from-[#0b1329] via-[#090e1d] to-[#060913] shadow-2xl relative overflow-hidden transition-all duration-500 ${
         shotCelebration?.type === 'WICKET'
-          ? 'border-2 border-rose-500 ring-2 ring-rose-500/80 '
+          ? 'border-2 border-red-500 ring-2 ring-rose-500/80 '
           : shotCelebration?.type === 'SIX'
           ? 'border-2 border-blue-500  '
           : shotCelebration?.type === 'FOUR'
@@ -767,7 +767,7 @@ export const MatchDetailPage: React.FC = () => {
           <div className="flex items-center gap-2 shrink-0">
             <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wider uppercase font-mono ${
               isLive
-                ? 'bg-rose-500 text-white shadow-md shadow-sm animate-pulse'
+                ? 'bg-red-600 text-white shadow-md shadow-sm animate-pulse'
                 : isCompleted
                 ? 'bg-blue-600/15 text-blue-300 border border-blue-600/30'
                 : 'bg-slate-800 text-slate-300'
@@ -788,7 +788,7 @@ export const MatchDetailPage: React.FC = () => {
                   {match.team1Logo ? (
                     <img src={match.team1Logo} alt={match.team1Name} className="w-full h-full object-cover" />
                   ) : (
-                    <span className="text-lg sm:text-xl font-black text-amber-400 font-mono">
+                    <span className="text-lg sm:text-xl font-black text-blue-400 font-mono">
                       {match.team1ShortName || match.team1Name.substring(0, 3).toUpperCase()}
                     </span>
                   )}
@@ -850,7 +850,7 @@ export const MatchDetailPage: React.FC = () => {
                   {match.team1Logo ? (
                     <img src={match.team1Logo} alt={match.team1Name} className="w-full h-full object-cover" />
                   ) : (
-                    <span className="text-lg font-black text-amber-400 font-mono">
+                    <span className="text-lg font-black text-blue-400 font-mono">
                       {match.team1ShortName || match.team1Name.substring(0, 3).toUpperCase()}
                     </span>
                   )}
@@ -929,8 +929,8 @@ export const MatchDetailPage: React.FC = () => {
 
         {/* Cricbuzz Match Equation / Toss Status Line */}
         <div className="pt-3 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2 text-amber-300 font-bold">
-            <Trophy className="w-4 h-4 text-amber-400 shrink-0" />
+          <div className="flex items-center gap-2 text-blue-300 font-bold">
+            <Trophy className="w-4 h-4 text-blue-400 shrink-0" />
             <span>
               {match.resultSummary || (
                 isScheduled
@@ -964,7 +964,7 @@ export const MatchDetailPage: React.FC = () => {
               }}
               className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white font-bold text-xs flex items-center gap-1.5 border border-slate-700 transition cursor-pointer"
             >
-              <Award className="w-3.5 h-3.5 text-amber-400" />
+              <Award className="w-3.5 h-3.5 text-blue-400" />
               <span>Awards & Report</span>
             </button>
           </div>
@@ -1075,7 +1075,7 @@ export const MatchDetailPage: React.FC = () => {
                   <Activity className="w-4 h-4 text-blue-400" />
                   <span>Current Batters</span>
                 </div>
-                <div className="text-[11px] font-mono font-bold text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded-full border border-amber-500/20">
+                <div className="text-[11px] font-mono font-bold text-blue-400 bg-blue-600/10 px-2.5 py-0.5 rounded-full border border-blue-500/20">
                   Partnership: {livePartnershipRuns}* ({livePartnershipBalls}b) • RR {livePartnershipRR}
                 </div>
               </div>
@@ -1104,7 +1104,7 @@ export const MatchDetailPage: React.FC = () => {
                       <td className="p-2.5 text-right font-black text-blue-400 text-sm">{striker?.runs ?? 0}</td>
                       <td className="p-2.5 text-right text-slate-400">{striker?.balls ?? 0}</td>
                       <td className="p-2.5 text-right text-blue-400 font-bold">{striker?.fours ?? 0}</td>
-                      <td className="p-2.5 text-right text-purple-400 font-bold">{striker?.sixes ?? 0}</td>
+                      <td className="p-2.5 text-right text-blue-400 font-bold">{striker?.sixes ?? 0}</td>
                       <td className="p-2.5 text-right font-bold text-white">
                         {striker && striker.balls > 0 ? ((striker.runs / striker.balls) * 100).toFixed(1) : (striker?.strikeRate?.toFixed(1) || '0.0')}
                       </td>
@@ -1251,7 +1251,7 @@ export const MatchDetailPage: React.FC = () => {
                   <span className="font-bold text-blue-400">{crr.toFixed(2)}</span>
                 </div>
                 {liveState?.requiredRunRate ? (
-                  <div className="flex justify-between text-amber-300 font-bold">
+                  <div className="flex justify-between text-blue-300 font-bold">
                     <span>Required Run Rate:</span>
                     <span>{liveState.requiredRunRate.toFixed(2)}</span>
                   </div>
@@ -1270,7 +1270,7 @@ export const MatchDetailPage: React.FC = () => {
           <div className="glass-panel p-5 sm:p-6 rounded-3xl border border-slate-800 bg-slate-900/70 space-y-4 shadow-xl">
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <h3 className="text-sm font-extrabold text-white font-mono uppercase tracking-wider flex items-center gap-2">
-                <Radio className="w-4 h-4 text-rose-500 animate-pulse" />
+                <Radio className="w-4 h-4 text-red-500 animate-pulse" />
                 <span>Live Commentary & Ball-by-Ball</span>
               </h3>
               <span className="text-[11px] font-mono text-slate-400">
@@ -1295,8 +1295,8 @@ export const MatchDetailPage: React.FC = () => {
                         <span className="text-slate-500">to</span>
                         <span className="text-blue-400 font-extrabold">{ball.batsmanName || 'Batsman'}</span>
                         {ball.runsScored === 4 && <span className="text-[10px] px-1.5 py-0.2 rounded bg-blue-500/20 text-blue-300 font-black">FOUR</span>}
-                        {ball.runsScored === 6 && <span className="text-[10px] px-1.5 py-0.2 rounded bg-purple-500/20 text-purple-300 font-black">SIX</span>}
-                        {ball.isWicket && <span className="text-[10px] px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-300 font-black">WICKET</span>}
+                        {ball.runsScored === 6 && <span className="text-[10px] px-1.5 py-0.2 rounded bg-blue-600/20 text-blue-300 font-black">SIX</span>}
+                        {ball.isWicket && <span className="text-[10px] px-1.5 py-0.2 rounded bg-red-500/20 text-red-300 font-black">WICKET</span>}
                       </div>
                       <p className="text-xs text-slate-400 leading-relaxed font-sans">
                         {ball.commentary || `${ball.bowlerName} delivers to ${ball.batsmanName}, score outcome is ${ball.ballDisplay}.`}
@@ -1444,7 +1444,7 @@ export const MatchDetailPage: React.FC = () => {
                                   id: Date.now(),
                                   distanceMeters: Math.floor(Math.random() * 25) + 88
                                 })}
-                                className="px-2 py-0.5 rounded-md bg-purple-500/20 hover:bg-purple-500/40 text-purple-300 font-black hover:scale-110 active:scale-95 transition cursor-pointer border border-slate-800"
+                                className="px-2 py-0.5 rounded-md bg-blue-600/20 hover:bg-blue-600/40 text-blue-300 font-black hover:scale-110 active:scale-95 transition cursor-pointer border border-slate-800"
                                 title={`Replay ${b.playerName}'s SIX`}
                               >
                                 {b.sixes}
@@ -1462,7 +1462,7 @@ export const MatchDetailPage: React.FC = () => {
                         <td colSpan={2} className="p-3 text-slate-400">
                           Extras (w {selectedInnings.wides}, nb {selectedInnings.noBalls}, b {selectedInnings.byes}, lb {selectedInnings.legByes})
                         </td>
-                        <td colSpan={5} className="p-3 text-right text-amber-400 font-black text-sm">{selectedInnings.extras}</td>
+                        <td colSpan={5} className="p-3 text-right text-blue-400 font-black text-sm">{selectedInnings.extras}</td>
                       </tr>
 
                       {/* Total Score Row */}
@@ -1512,7 +1512,7 @@ export const MatchDetailPage: React.FC = () => {
                                   .filter(b => b && !b.isNotOut)
                                   .map((b, idx) => (
                                     <span key={b.id || idx} className="bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-800 text-slate-300">
-                                      <span className="text-rose-400 font-bold">{idx + 1}-{b.runs}</span> ({b.playerName || 'Batter'}, {selectedInnings.overs} ov)
+                                      <span className="text-red-400 font-bold">{idx + 1}-{b.runs}</span> ({b.playerName || 'Batter'}, {selectedInnings.overs} ov)
                                     </span>
                                   ))}
                               </div>
@@ -1567,7 +1567,7 @@ export const MatchDetailPage: React.FC = () => {
                                   bowlerName: bowl.playerName,
                                   id: Date.now()
                                 })}
-                                className="px-2 py-0.5 rounded-md bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 font-black hover:scale-110 active:scale-95 transition cursor-pointer border border-rose-500/30"
+                                className="px-2 py-0.5 rounded-md bg-red-500/20 hover:bg-red-500/40 text-red-300 font-black hover:scale-110 active:scale-95 transition cursor-pointer border border-red-500/30"
                                 title={`Replay ${bowl.playerName}'s WICKET celebration`}
                               >
                                 {bowl.wickets}
@@ -1626,7 +1626,7 @@ export const MatchDetailPage: React.FC = () => {
                   {match.team1Logo ? (
                     <img src={match.team1Logo} alt={match.team1Name} className="w-4 h-4 rounded-full object-cover" />
                   ) : (
-                    <span className="w-2 h-2 rounded-full bg-amber-400" />
+                    <span className="w-2 h-2 rounded-full bg-blue-500" />
                   )}
                   <span>{match.team1ShortName || match.team1Name}</span>
                   <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-slate-900/60 font-mono">
@@ -1719,7 +1719,7 @@ export const MatchDetailPage: React.FC = () => {
                 {/* Team Header */}
                 <div className="flex items-center justify-between pb-4 border-b border-slate-800 relative z-10">
                   <div className="flex items-center gap-3.5">
-                    <div className="w-13 h-13 rounded-2xl bg-slate-950 border border-slate-700/80 overflow-hidden flex items-center justify-center font-bold text-amber-400 shadow-xl p-0.5 shrink-0">
+                    <div className="w-13 h-13 rounded-2xl bg-slate-950 border border-slate-700/80 overflow-hidden flex items-center justify-center font-bold text-blue-400 shadow-xl p-0.5 shrink-0">
                       {match.team1Logo ? (
                         <img src={match.team1Logo} alt={match.team1Name} className="w-full h-full object-cover rounded-xl" />
                       ) : (
@@ -1743,7 +1743,7 @@ export const MatchDetailPage: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                  <span className="px-3 py-1 rounded-xl text-xs font-black uppercase font-mono bg-amber-500/15 text-amber-300 border border-slate-800 shadow-sm">
+                  <span className="px-3 py-1 rounded-xl text-xs font-black uppercase font-mono bg-blue-600/15 text-blue-300 border border-slate-800 shadow-sm">
                     {match.team1ShortName}
                   </span>
                 </div>
@@ -1756,7 +1756,7 @@ export const MatchDetailPage: React.FC = () => {
                   </div>
                   <div className="px-3 py-2 rounded-2xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between text-xs">
                     <span className="text-slate-400">🧤 Keepers</span>
-                    <span className="font-mono font-bold text-amber-400">{team1Metrics.wks}</span>
+                    <span className="font-mono font-bold text-blue-400">{team1Metrics.wks}</span>
                   </div>
                   <div className="px-3 py-2 rounded-2xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between text-xs">
                     <span className="text-slate-400">⚡ All-Round</span>
@@ -1764,7 +1764,7 @@ export const MatchDetailPage: React.FC = () => {
                   </div>
                   <div className="px-3 py-2 rounded-2xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between text-xs">
                     <span className="text-slate-400">🎯 Bowlers</span>
-                    <span className="font-mono font-bold text-purple-400">{team1Metrics.bowlers}</span>
+                    <span className="font-mono font-bold text-blue-400">{team1Metrics.bowlers}</span>
                   </div>
                 </div>
 
@@ -1805,7 +1805,7 @@ export const MatchDetailPage: React.FC = () => {
                                     ? 'bg-blue-600/15 text-blue-300 border border-blue-600/30'
                                     : playerIndex < 6
                                     ? 'bg-blue-600/15 text-blue-300 border border-blue-600/30'
-                                    : 'bg-purple-500/15 text-purple-300 border border-slate-800'
+                                    : 'bg-blue-600/15 text-blue-300 border border-slate-800'
                                 }`}
                                 title={`Batting Position #${playerIndex + 1}`}
                               >
@@ -1827,11 +1827,11 @@ export const MatchDetailPage: React.FC = () => {
                                 <div
                                   className={`w-full h-full flex items-center justify-center text-xs font-black font-mono uppercase ${
                                     cat === 'wk'
-                                      ? 'bg-amber-500/15 text-amber-300'
+                                      ? 'bg-blue-600/15 text-blue-300'
                                       : cat === 'ar'
                                       ? 'bg-blue-600/15 text-blue-300'
                                       : cat === 'bowl'
-                                      ? 'bg-purple-500/15 text-purple-300'
+                                      ? 'bg-blue-600/15 text-blue-300'
                                       : 'bg-blue-600/15 text-blue-300'
                                   }`}
                                 >
@@ -1840,7 +1840,7 @@ export const MatchDetailPage: React.FC = () => {
                                 <span
                                   className={`absolute bottom-0.5 right-0.5 w-2.5 h-2.5 rounded-full border border-slate-950 ${
                                     cat === 'wk'
-                                      ? 'bg-amber-400'
+                                      ? 'bg-blue-500'
                                       : cat === 'ar'
                                       ? 'bg-blue-400'
                                       : cat === 'bowl'
@@ -1860,8 +1860,8 @@ export const MatchDetailPage: React.FC = () => {
                                     {p.name}
                                   </Link>
                                   {p.isCaptain && (
-                                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[10px] font-black bg-gradient-to-r from-amber-500/25 to-yellow-500/20 text-amber-300 border border-slate-800 font-mono shrink-0 shadow-sm">
-                                      <Crown className="w-2.5 h-2.5 text-amber-400" />
+                                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[10px] font-black bg-gradient-to-r from-amber-500/25 to-yellow-500/20 text-blue-300 border border-slate-800 font-mono shrink-0 shadow-sm">
+                                      <Crown className="w-2.5 h-2.5 text-blue-400" />
                                       (C)
                                     </span>
                                   )}
@@ -2018,7 +2018,7 @@ export const MatchDetailPage: React.FC = () => {
                   </div>
                   <div className="px-3 py-2 rounded-2xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between text-xs">
                     <span className="text-slate-400">🧤 Keepers</span>
-                    <span className="font-mono font-bold text-amber-400">{team2Metrics.wks}</span>
+                    <span className="font-mono font-bold text-blue-400">{team2Metrics.wks}</span>
                   </div>
                   <div className="px-3 py-2 rounded-2xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between text-xs">
                     <span className="text-slate-400">⚡ All-Round</span>
@@ -2026,7 +2026,7 @@ export const MatchDetailPage: React.FC = () => {
                   </div>
                   <div className="px-3 py-2 rounded-2xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-between text-xs">
                     <span className="text-slate-400">🎯 Bowlers</span>
-                    <span className="font-mono font-bold text-purple-400">{team2Metrics.bowlers}</span>
+                    <span className="font-mono font-bold text-blue-400">{team2Metrics.bowlers}</span>
                   </div>
                 </div>
 
@@ -2067,7 +2067,7 @@ export const MatchDetailPage: React.FC = () => {
                                     ? 'bg-blue-600/15 text-blue-300 border border-blue-600/30'
                                     : playerIndex < 6
                                     ? 'bg-blue-600/15 text-blue-300 border border-blue-600/30'
-                                    : 'bg-purple-500/15 text-purple-300 border border-slate-800'
+                                    : 'bg-blue-600/15 text-blue-300 border border-slate-800'
                                 }`}
                                 title={`Batting Position #${playerIndex + 1}`}
                               >
@@ -2089,11 +2089,11 @@ export const MatchDetailPage: React.FC = () => {
                                 <div
                                   className={`w-full h-full flex items-center justify-center text-xs font-black font-mono uppercase ${
                                     cat === 'wk'
-                                      ? 'bg-amber-500/15 text-amber-300'
+                                      ? 'bg-blue-600/15 text-blue-300'
                                       : cat === 'ar'
                                       ? 'bg-blue-600/15 text-blue-300'
                                       : cat === 'bowl'
-                                      ? 'bg-purple-500/15 text-purple-300'
+                                      ? 'bg-blue-600/15 text-blue-300'
                                       : 'bg-blue-600/15 text-blue-300'
                                   }`}
                                 >
@@ -2102,7 +2102,7 @@ export const MatchDetailPage: React.FC = () => {
                                 <span
                                   className={`absolute bottom-0.5 right-0.5 w-2.5 h-2.5 rounded-full border border-slate-950 ${
                                     cat === 'wk'
-                                      ? 'bg-amber-400'
+                                      ? 'bg-blue-500'
                                       : cat === 'ar'
                                       ? 'bg-blue-400'
                                       : cat === 'bowl'
@@ -2122,8 +2122,8 @@ export const MatchDetailPage: React.FC = () => {
                                     {p.name}
                                   </Link>
                                   {p.isCaptain && (
-                                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[10px] font-black bg-gradient-to-r from-amber-500/25 to-yellow-500/20 text-amber-300 border border-slate-800 font-mono shrink-0 shadow-sm">
-                                      <Crown className="w-2.5 h-2.5 text-amber-400" />
+                                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded text-[10px] font-black bg-gradient-to-r from-amber-500/25 to-yellow-500/20 text-blue-300 border border-slate-800 font-mono shrink-0 shadow-sm">
+                                      <Crown className="w-2.5 h-2.5 text-blue-400" />
                                       (C)
                                     </span>
                                   )}
@@ -2240,13 +2240,13 @@ export const MatchDetailPage: React.FC = () => {
             <div className="p-5 sm:p-6 rounded-3xl bg-slate-900/60 border border-slate-800/80 space-y-4 shadow-xl">
               <div className="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-slate-800/60">
                 <div className="flex items-center gap-2">
-                  <Swords className="w-4 h-4 text-amber-400" />
+                  <Swords className="w-4 h-4 text-blue-400" />
                   <h5 className="text-xs sm:text-sm font-black uppercase tracking-wider text-white font-mono">
                     Head-to-Head Squad Balance & Tactical Matrix
                   </h5>
                 </div>
                 <div className="flex items-center gap-3 text-[11px] font-mono font-bold">
-                  <span className="text-amber-400">{match.team1ShortName || match.team1Name}</span>
+                  <span className="text-blue-400">{match.team1ShortName || match.team1Name}</span>
                   <span className="text-slate-600">VS</span>
                   <span className="text-blue-400">{match.team2ShortName || match.team2Name}</span>
                 </div>
@@ -2256,7 +2256,7 @@ export const MatchDetailPage: React.FC = () => {
                 <div className="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800/80 flex flex-col justify-between">
                   <span className="text-[11px] text-slate-400 font-bold">🏏 Pure Batters</span>
                   <div className="flex items-baseline justify-between pt-2">
-                    <span className="text-lg font-black font-mono text-amber-400">{team1Metrics.batters}</span>
+                    <span className="text-lg font-black font-mono text-blue-400">{team1Metrics.batters}</span>
                     <span className="text-[10px] text-slate-600 font-mono">VS</span>
                     <span className="text-lg font-black font-mono text-blue-400">{team2Metrics.batters}</span>
                   </div>
@@ -2274,16 +2274,16 @@ export const MatchDetailPage: React.FC = () => {
                 <div className="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800/80 flex flex-col justify-between">
                   <span className="text-[11px] text-slate-400 font-bold">🎯 Specialist Bowlers</span>
                   <div className="flex items-baseline justify-between pt-2">
-                    <span className="text-lg font-black font-mono text-purple-400">{team1Metrics.bowlers}</span>
+                    <span className="text-lg font-black font-mono text-blue-400">{team1Metrics.bowlers}</span>
                     <span className="text-[10px] text-slate-600 font-mono">VS</span>
-                    <span className="text-lg font-black font-mono text-purple-400">{team2Metrics.bowlers}</span>
+                    <span className="text-lg font-black font-mono text-blue-400">{team2Metrics.bowlers}</span>
                   </div>
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800/80 flex flex-col justify-between">
                   <span className="text-[11px] text-slate-400 font-bold">🧤 Glovemen (WKs)</span>
                   <div className="flex items-baseline justify-between pt-2">
-                    <span className="text-lg font-black font-mono text-amber-400">{team1Metrics.wks}</span>
+                    <span className="text-lg font-black font-mono text-blue-400">{team1Metrics.wks}</span>
                     <span className="text-[10px] text-slate-600 font-mono">VS</span>
                     <span className="text-lg font-black font-mono text-blue-400">{team2Metrics.wks}</span>
                   </div>
@@ -2312,7 +2312,7 @@ export const MatchDetailPage: React.FC = () => {
                 onClick={() => setHighlightFilter(f.id as any)}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold font-mono transition cursor-pointer ${
                   highlightFilter === f.id
-                    ? 'bg-amber-500 text-slate-950 font-black shadow-md'
+                    ? 'bg-blue-600 text-white font-black shadow-md'
                     : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-white'
                 }`}
               >
@@ -2354,7 +2354,7 @@ export const MatchDetailPage: React.FC = () => {
                       <div className="text-[11px] text-slate-400 truncate">{b.bowlerName} to {b.batsmanName}</div>
                     </div>
                   </div>
-                  <div className="text-right font-mono text-[11px] text-amber-400 font-bold">
+                  <div className="text-right font-mono text-[11px] text-blue-400 font-bold">
                     {b.runsScored} runs
                   </div>
                 </div>
@@ -2397,7 +2397,7 @@ export const MatchDetailPage: React.FC = () => {
 
             <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-1">
               <span className="text-[10px] text-slate-400 uppercase tracking-wider">Toss Details</span>
-              <div className="font-bold text-amber-400 font-sans text-sm">
+              <div className="font-bold text-blue-400 font-sans text-sm">
                 {match.tossWinnerName 
                   ? `${match.tossWinnerName} won the toss and elected to ${match.tossDecision || 'bat'}`
                   : 'Toss details pending match start'}
@@ -2498,7 +2498,7 @@ export const MatchDetailPage: React.FC = () => {
                           isSelected
                             ? 'bg-blue-500/20 border-blue-500 text-white shadow-md'
                             : isCurrent
-                            ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
+                            ? 'bg-blue-600/10 border-blue-500/30 text-blue-300'
                             : 'bg-slate-950 border-slate-800 hover:border-blue-500/50 text-slate-200'
                         }`}
                       >
@@ -2514,7 +2514,7 @@ export const MatchDetailPage: React.FC = () => {
 
                         <div>
                           {isCurrent ? (
-                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-400 border border-slate-800 font-mono">
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600/20 text-blue-400 border border-slate-800 font-mono">
                               Active Bowler
                             </span>
                           ) : stats ? (

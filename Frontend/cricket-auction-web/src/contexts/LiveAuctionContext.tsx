@@ -55,7 +55,7 @@ export const LiveAuctionProvider: React.FC<{ children: React.ReactNode }> = ({ c
       shortCode: t.shortCode || '',
       logo: t.logo,
       primaryColor: t.primaryColor || '#1E40AF',
-      secondaryColor: t.secondaryColor || '#F59E0B',
+      secondaryColor: t.secondaryColor || '#2563eb',
       currentPurse: t.currentPurse ?? 0,
       initialPurse: t.initialPurse ?? 0,
       spentAmount: t.spentAmount ?? 0,
@@ -222,7 +222,7 @@ export const LiveAuctionProvider: React.FC<{ children: React.ReactNode }> = ({ c
           particleCount: 120,
           spread: 80,
           origin: { y: 0.6 },
-          colors: ['#f59e0b', '#2563eb', '#2563eb', '#fbbf24', '#ffffff']
+          colors: ['#2563eb', '#2563eb', '#2563eb', '#3b82f6', '#ffffff']
         });
       } catch (e) {
         console.warn('Confetti animation error:', e);

@@ -70,7 +70,7 @@ export const RetentionReleaseManager: React.FC = () => {
       >
         <button
           onClick={() => setIsModalOpen(true)}
-          className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs flex items-center space-x-2 transition shadow-sm"
+          className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-600 text-white font-bold text-xs flex items-center space-x-2 transition shadow-sm"
         >
           <Plus className="w-4 h-4" />
           <span>Retain Player</span>
@@ -114,7 +114,7 @@ export const RetentionReleaseManager: React.FC = () => {
 
               <div className="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs font-mono">
                 <span className="text-slate-400">Retention Deducted:</span>
-                <span className="font-bold text-amber-400 text-sm">{formatCurrency(item.retentionPrice)}</span>
+                <span className="font-bold text-blue-400 text-sm">{formatCurrency(item.retentionPrice)}</span>
               </div>
             </div>
           </div>
@@ -180,7 +180,7 @@ export const RetentionReleaseManager: React.FC = () => {
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold uppercase tracking-wider shadow-sm"
+              className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-600 text-white font-bold uppercase tracking-wider shadow-sm"
             >
               Confirm Retention
             </button>

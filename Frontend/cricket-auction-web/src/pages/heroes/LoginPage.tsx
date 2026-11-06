@@ -69,7 +69,7 @@ export default function LoginPage() {
         {/* Quick Demo Login Cards */}
         <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 space-y-2.5 shadow-inner">
           <div className="flex items-center gap-1.5 text-xs font-bold text-slate-400 uppercase tracking-wider">
-            <Zap className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+            <Zap className="w-3.5 h-3.5 text-blue-400 fill-blue-400" />
             Quick Demo Auto-Fill:
           </div>
           <div className="grid grid-cols-3 gap-2">
@@ -83,7 +83,7 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={() => handleQuickLogin('manager@cricketheroes.com', 'Manager@123')}
-              className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-indigo-500/20 hover:text-indigo-400 border border-slate-700 text-[11px] font-bold text-slate-300 transition-all text-center"
+              className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-blue-600/20 hover:text-blue-400 border border-slate-700 text-[11px] font-bold text-slate-300 transition-all text-center"
             >
               Scorer / Mgr
             </button>
@@ -100,7 +100,7 @@ export default function LoginPage() {
         {/* Form Card */}
         <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-8 shadow-2xl space-y-6">
           {error && (
-            <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-semibold">
+            <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs font-semibold">
               {error}
             </div>
           )}

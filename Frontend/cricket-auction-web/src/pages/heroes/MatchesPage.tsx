@@ -155,7 +155,7 @@ export const MatchesPage: React.FC = () => {
       <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-4 border-b border-slate-800">
         <div>
           <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-3 font-display">
-            <Radio className="w-7 h-7 text-rose-500 animate-pulse" />
+            <Radio className="w-7 h-7 text-red-500 animate-pulse" />
             <span>Cricket <span className="text-blue-400">Match Center</span></span>
           </h1>
           <p className="text-xs text-slate-400 mt-1 font-mono">
@@ -193,7 +193,7 @@ export const MatchesPage: React.FC = () => {
             onClick={() => handleTabChange('live')}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all whitespace-nowrap cursor-pointer ${
               activeTab === 'live'
-                ? 'bg-rose-500 text-white shadow-sm ring-1 ring-rose-400/40'
+                ? 'bg-red-600 text-white shadow-sm ring-1 ring-rose-400/40'
                 : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
             }`}
           >
@@ -201,7 +201,7 @@ export const MatchesPage: React.FC = () => {
             <span>Live Matches</span>
             {globalLiveCount > 0 && (
               <span className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold ${
-                activeTab === 'live' ? 'bg-white/20 text-white' : 'bg-rose-500/30 text-rose-300'
+                activeTab === 'live' ? 'bg-white/20 text-white' : 'bg-red-500/30 text-red-300'
               }`}>
                 {globalLiveCount}
               </span>
@@ -242,7 +242,7 @@ export const MatchesPage: React.FC = () => {
             onClick={() => handleTabChange('past')}
             className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-mono font-bold transition-all whitespace-nowrap cursor-pointer ${
               activeTab === 'past'
-                ? 'bg-amber-500 text-slate-950 shadow-sm ring-1 ring-amber-400/40'
+                ? 'bg-blue-600 text-white shadow-sm ring-1 ring-amber-400/40'
                 : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
             }`}
           >
@@ -280,7 +280,7 @@ export const MatchesPage: React.FC = () => {
 
         <div className="flex items-center gap-2 flex-wrap">
           <div className="flex items-center gap-2 text-xs font-mono text-slate-300">
-            <Trophy className="w-3.5 h-3.5 text-amber-400" />
+            <Trophy className="w-3.5 h-3.5 text-blue-400" />
             <span>Tournament:</span>
           </div>
           <select
@@ -310,9 +310,9 @@ export const MatchesPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowTournamentReport(true)}
-              className="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-mono font-bold transition flex items-center gap-1 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/40 text-xs font-mono font-bold transition flex items-center gap-1 cursor-pointer"
             >
-              <Trophy className="w-3 h-3 text-amber-400" /> Report
+              <Trophy className="w-3 h-3 text-blue-400" /> Report
             </button>
           )}
         </div>
@@ -328,11 +328,11 @@ export const MatchesPage: React.FC = () => {
         <div className="py-20 text-center rounded-3xl bg-slate-900/60 border border-slate-800 space-y-3">
           <div className="w-12 h-12 mx-auto rounded-2xl bg-slate-800/80 flex items-center justify-center text-slate-400">
             {activeTab === 'live' ? (
-              <Radio className="w-6 h-6 text-rose-500" />
+              <Radio className="w-6 h-6 text-red-500" />
             ) : activeTab === 'upcoming' ? (
               <Calendar className="w-6 h-6 text-blue-400" />
             ) : (
-              <Trophy className="w-6 h-6 text-amber-400" />
+              <Trophy className="w-6 h-6 text-blue-400" />
             )}
           </div>
           <h3 className="text-base font-bold text-white font-display">

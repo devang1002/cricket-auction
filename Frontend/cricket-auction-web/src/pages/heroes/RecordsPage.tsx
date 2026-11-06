@@ -36,7 +36,7 @@ export const RecordsPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
         <div>
-          <div className="flex items-center gap-2 text-amber-400 text-xs font-bold uppercase tracking-wider mb-1">
+          <div className="flex items-center gap-2 text-blue-400 text-xs font-bold uppercase tracking-wider mb-1">
             <BookOpen className="w-4 h-4" /> Hall of Fame
           </div>
           <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
@@ -91,10 +91,10 @@ export const RecordsPage: React.FC = () => {
               className="p-6 rounded-3xl bg-slate-900 border border-slate-800 hover:border-slate-700 shadow-xl space-y-4 transition-all"
             >
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold text-amber-400 uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20">
+                <span className="text-[10px] font-bold text-blue-400 uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-600/10 border border-blue-500/20">
                   {r.category} • {r.format}
                 </span>
-                <Trophy className="w-4 h-4 text-amber-400" />
+                <Trophy className="w-4 h-4 text-blue-400" />
               </div>
 
               <div>

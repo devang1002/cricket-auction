@@ -55,7 +55,7 @@ export default function NewsPage() {
         
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-xs font-bold uppercase tracking-wider">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-600/10 border border-blue-500/20 text-blue-400 text-xs font-bold uppercase tracking-wider">
               <Newspaper className="w-3.5 h-3.5" />
               Cricket Heroes Newsroom
             </div>
@@ -91,7 +91,7 @@ export default function NewsPage() {
             }}
             className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
               category === cat
-                ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/25'
+                ? 'bg-blue-600 text-white shadow-md shadow-indigo-600/25'
                 : 'bg-slate-900 text-slate-400 hover:text-white hover:bg-slate-800'
             }`}
           >
@@ -102,7 +102,7 @@ export default function NewsPage() {
 
       {/* Hero Featured Article (If on Page 1 and no search) */}
       {page === 1 && !search && featured && (
-        <div className="group relative rounded-3xl overflow-hidden bg-slate-900 border border-slate-800 hover:border-indigo-500/40 transition-all shadow-xl grid grid-cols-1 lg:grid-cols-12 gap-0">
+        <div className="group relative rounded-3xl overflow-hidden bg-slate-900 border border-slate-800 hover:border-blue-500/40 transition-all shadow-xl grid grid-cols-1 lg:grid-cols-12 gap-0">
           <div className="lg:col-span-7 relative h-72 lg:h-auto min-h-[320px] overflow-hidden bg-slate-950">
             <img
               src={featured.featuredImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80'}
@@ -110,7 +110,7 @@ export default function NewsPage() {
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent lg:bg-gradient-to-r lg:from-transparent lg:to-slate-900"></div>
-            <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-600 text-white text-xs font-black uppercase tracking-wider shadow-lg">
+            <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-600 text-white text-xs font-black uppercase tracking-wider shadow-lg">
               <Flame className="w-3.5 h-3.5 fill-white" /> Featured Story
             </div>
           </div>
@@ -118,7 +118,7 @@ export default function NewsPage() {
           <div className="lg:col-span-5 p-8 flex flex-col justify-between space-y-6">
             <div className="space-y-4">
               <div className="flex items-center gap-3 text-xs text-slate-400">
-                <span className="px-2.5 py-0.5 rounded-md bg-slate-800 text-indigo-400 font-bold border border-indigo-500/20">
+                <span className="px-2.5 py-0.5 rounded-md bg-slate-800 text-blue-400 font-bold border border-blue-500/20">
                   {featured.category}
                 </span>
                 <span className="flex items-center gap-1">
@@ -132,7 +132,7 @@ export default function NewsPage() {
               </div>
 
               <Link to={`/news/${featured.slug || featured.id}`}>
-                <h2 className="text-2xl lg:text-3xl font-black text-white hover:text-indigo-400 transition-colors leading-tight">
+                <h2 className="text-2xl lg:text-3xl font-black text-white hover:text-blue-400 transition-colors leading-tight">
                   {featured.title}
                 </h2>
               </Link>
@@ -144,12 +144,12 @@ export default function NewsPage() {
 
             <div className="flex items-center justify-between pt-4 border-t border-slate-800">
               <div className="flex items-center gap-2 text-xs text-slate-300 font-medium">
-                <User className="w-4 h-4 text-indigo-400" />
+                <User className="w-4 h-4 text-blue-400" />
                 <span>{featured.author || 'Cricket Heroes Editorial'}</span>
               </div>
               <Link
                 to={`/news/${featured.slug || featured.id}`}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-all shadow-md shadow-indigo-600/20"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-600 text-white text-xs font-bold transition-all shadow-md shadow-indigo-600/20"
               >
                 Read Full Story <ArrowRight className="w-3.5 h-3.5" />
               </Link>
@@ -196,7 +196,7 @@ export default function NewsPage() {
                   alt={item.title}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
-                <div className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-slate-950/80 backdrop-blur border border-slate-700 text-indigo-400 text-[10px] font-black uppercase tracking-wider">
+                <div className="absolute top-3 left-3 px-2.5 py-1 rounded-md bg-slate-950/80 backdrop-blur border border-slate-700 text-blue-400 text-[10px] font-black uppercase tracking-wider">
                   {item.category}
                 </div>
               </div>
@@ -216,7 +216,7 @@ export default function NewsPage() {
                   </div>
 
                   <Link to={`/news/${item.slug || item.id}`}>
-                    <h3 className="text-lg font-bold text-white group-hover:text-indigo-400 transition-colors line-clamp-2 leading-snug">
+                    <h3 className="text-lg font-bold text-white group-hover:text-blue-400 transition-colors line-clamp-2 leading-snug">
                       {item.title}
                     </h3>
                   </Link>
@@ -228,12 +228,12 @@ export default function NewsPage() {
 
                 <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
                   <span className="text-slate-400 flex items-center gap-1.5 font-medium text-[11px]">
-                    <User className="w-3.5 h-3.5 text-indigo-400" />
+                    <User className="w-3.5 h-3.5 text-blue-400" />
                     {item.author || 'Cricket Heroes'}
                   </span>
                   <Link
                     to={`/news/${item.slug || item.id}`}
-                    className="text-indigo-400 font-bold hover:text-indigo-300 inline-flex items-center gap-1 group-hover:translate-x-1 transition-transform text-xs"
+                    className="text-blue-400 font-bold hover:text-blue-300 inline-flex items-center gap-1 group-hover:translate-x-1 transition-transform text-xs"
                   >
                     Read <ArrowRight className="w-3 h-3" />
                   </Link>

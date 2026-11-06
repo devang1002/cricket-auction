@@ -89,7 +89,7 @@ export const ReportsAndAnalyticsPage: React.FC = () => {
     ? analytics.roleBreakdown.map((r: any, idx: number) => ({
         name: formatPlayerType(r.playerType),
         value: r.totalPlayers || r.soldCount || 0,
-        color: ['#2563eb', '#c084fc', '#f59e0b', '#2563eb', '#f43f5e'][idx % 5]
+        color: ['#2563eb', '#c084fc', '#2563eb', '#2563eb', '#f43f5e'][idx % 5]
       })).filter((item: any) => item.value > 0)
     : [];
 
@@ -98,7 +98,7 @@ export const ReportsAndAnalyticsPage: React.FC = () => {
 
   const regionDistributionData = [
     { name: 'Domestic Players', value: totalDomestic, color: '#2563eb' },
-    { name: 'Overseas Players', value: totalOverseas, color: '#f59e0b' }
+    { name: 'Overseas Players', value: totalOverseas, color: '#2563eb' }
   ].filter(item => item.value > 0);
 
   return (
@@ -112,7 +112,7 @@ export const ReportsAndAnalyticsPage: React.FC = () => {
           <select
             value={selectedAuctionId}
             onChange={(e) => setSelectedAuctionId(Number(e.target.value))}
-            className="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-amber-300 focus:outline-none"
+            className="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-blue-300 focus:outline-none"
           >
             {auctions.map((a) => (
               <option key={a.id} value={a.id}>
@@ -133,7 +133,7 @@ export const ReportsAndAnalyticsPage: React.FC = () => {
       {/* Reports Download Center */}
       <div className="glass-panel p-6 rounded-3xl border border-slate-800 bg-slate-900/60 shadow-xl">
         <div className="flex items-center space-x-2.5 pb-4 border-b border-slate-800 mb-4">
-          <FileText className="w-5 h-5 text-amber-400" />
+          <FileText className="w-5 h-5 text-blue-400" />
           <div>
             <h3 className="text-base font-bold text-white font-display">Downloadable Official League Reports</h3>
             <p className="text-xs text-slate-400">Export high-resolution CSV spreadsheets and audit summaries</p>
@@ -154,7 +154,7 @@ export const ReportsAndAnalyticsPage: React.FC = () => {
               className="p-4 rounded-2xl bg-slate-950 border border-slate-800 hover:border-slate-700 text-left transition group flex flex-col justify-between"
             >
               <div>
-                <div className="text-xs font-bold text-white group-hover:text-amber-400 transition">
+                <div className="text-xs font-bold text-white group-hover:text-blue-400 transition">
                   {rpt.title}
                 </div>
                 <p className="text-[10px] text-slate-400 mt-1">{rpt.desc}</p>
@@ -162,7 +162,7 @@ export const ReportsAndAnalyticsPage: React.FC = () => {
 
               <div className="mt-4 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-400 font-mono">
                 <span>CSV Export</span>
-                <span className="text-amber-400 font-bold flex items-center space-x-1">
+                <span className="text-blue-400 font-bold flex items-center space-x-1">
                   <Download className="w-3.5 h-3.5" />
                   <span>{downloadingReport === rpt.id ? 'Generating...' : 'Download'}</span>
                 </span>
@@ -195,7 +195,7 @@ export const ReportsAndAnalyticsPage: React.FC = () => {
                   formatter={(val: any) => [`₹${val} Cr`, '']}
                 />
                 <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
-                <Bar dataKey="spent" name="Amount Spent" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="spent" name="Amount Spent" fill="#2563eb" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="remaining" name="Purse Remaining" fill="#2563eb" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>

@@ -196,7 +196,7 @@ export const AuctionRulesConfig: React.FC = () => {
             </div>
           )}
           {saveError && (
-            <div className="px-3.5 py-1.5 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-400 text-xs font-bold flex items-center space-x-1.5 animate-in fade-in">
+            <div className="px-3.5 py-1.5 rounded-xl bg-red-500/20 border border-red-500/40 text-red-400 text-xs font-bold flex items-center space-x-1.5 animate-in fade-in">
               <AlertTriangle className="w-4 h-4" />
               <span>{saveError}</span>
             </div>
@@ -208,7 +208,7 @@ export const AuctionRulesConfig: React.FC = () => {
       {auctions.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-slate-900/80 border border-slate-800">
           <div className="flex items-center space-x-3">
-            <Trophy className="w-5 h-5 text-amber-400" />
+            <Trophy className="w-5 h-5 text-blue-400" />
             <span className="text-xs font-bold text-slate-300 uppercase tracking-wider font-mono">
               Active Tournament / Auction:
             </span>
@@ -216,7 +216,7 @@ export const AuctionRulesConfig: React.FC = () => {
           <select
             value={selectedAuctionId}
             onChange={(e) => setSelectedAuctionId(Number(e.target.value))}
-            className="px-4 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-display text-sm focus:border-amber-400 focus:outline-none"
+            className="px-4 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-display text-sm focus:border-blue-500 focus:outline-none"
           >
             {auctions.map((auc) => (
               <option key={auc.id} value={auc.id}>
@@ -234,7 +234,7 @@ export const AuctionRulesConfig: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-800">
             <div>
               <h3 className="text-base font-bold text-white font-display flex items-center space-x-2">
-                <Sparkles className="w-4 h-4 text-amber-400" />
+                <Sparkles className="w-4 h-4 text-blue-400" />
                 <span>Dynamic Bid Increment Engine</span>
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
@@ -245,7 +245,7 @@ export const AuctionRulesConfig: React.FC = () => {
             <button
               type="button"
               onClick={handleAddIncrement}
-              className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-bold flex items-center space-x-1.5 transition border border-slate-700 hover:border-slate-700"
+              className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-400 text-xs font-bold flex items-center space-x-1.5 transition border border-slate-700 hover:border-slate-700"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Custom Tier</span>
@@ -265,9 +265,9 @@ export const AuctionRulesConfig: React.FC = () => {
                   onClick={() => handleApplyPreset(p.id)}
                   className="p-3.5 rounded-2xl bg-slate-950/70 hover:bg-slate-800/80 border border-slate-800 hover:border-slate-700/60 text-left transition-all group"
                 >
-                  <div className="font-bold text-xs text-white group-hover:text-amber-400 flex items-center justify-between font-display">
+                  <div className="font-bold text-xs text-white group-hover:text-blue-400 flex items-center justify-between font-display">
                     <span>{p.name}</span>
-                    <span className="text-[10px] text-amber-400 font-mono opacity-80">Apply</span>
+                    <span className="text-[10px] text-blue-400 font-mono opacity-80">Apply</span>
                   </div>
                   <div className="text-[11px] text-slate-400 mt-1 line-clamp-2 leading-relaxed">
                     {p.description}
@@ -302,7 +302,7 @@ export const AuctionRulesConfig: React.FC = () => {
                     type="number"
                     value={inc.minPrice}
                     onChange={(e) => handleUpdateIncrement(index, 'minPrice', parseFloat(e.target.value) || 0)}
-                    className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 focus:border-amber-400 text-white font-mono text-xs focus:outline-none"
+                    className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 focus:border-blue-500 text-white font-mono text-xs focus:outline-none"
                     placeholder="Min Price"
                   />
                   <span className="text-[10px] text-slate-500 block mt-0.5 font-sans">
@@ -316,7 +316,7 @@ export const AuctionRulesConfig: React.FC = () => {
                     type="number"
                     value={inc.maxPrice}
                     onChange={(e) => handleUpdateIncrement(index, 'maxPrice', parseFloat(e.target.value) || 0)}
-                    className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 focus:border-amber-400 text-white font-mono text-xs focus:outline-none"
+                    className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 focus:border-blue-500 text-white font-mono text-xs focus:outline-none"
                     placeholder="Max Price"
                   />
                   <span className="text-[10px] text-slate-500 block mt-0.5 font-sans">
@@ -327,16 +327,16 @@ export const AuctionRulesConfig: React.FC = () => {
                 {/* Increment Amount */}
                 <div className="col-span-4">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-amber-400 font-bold">+₹</span>
+                    <span className="text-blue-400 font-bold">+₹</span>
                     <input
                       type="number"
                       value={inc.incrementAmount}
                       onChange={(e) => handleUpdateIncrement(index, 'incrementAmount', parseFloat(e.target.value) || 0)}
-                      className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 focus:border-amber-400 text-amber-300 font-mono text-xs font-bold focus:outline-none"
+                      className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 focus:border-blue-500 text-blue-300 font-mono text-xs font-bold focus:outline-none"
                       placeholder="Increment"
                     />
                   </div>
-                  <span className="text-[10px] text-amber-400/80 block mt-0.5 font-sans">
+                  <span className="text-[10px] text-blue-400/80 block mt-0.5 font-sans">
                     Step: +{formatCurrency(inc.incrementAmount)}
                   </span>
                 </div>
@@ -346,7 +346,7 @@ export const AuctionRulesConfig: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleRemoveIncrement(index)}
-                    className="p-2 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition"
+                    className="p-2 rounded-lg text-slate-500 hover:text-red-400 hover:bg-red-500/10 transition"
                     title="Delete tier"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -360,7 +360,7 @@ export const AuctionRulesConfig: React.FC = () => {
         {/* Purse & Squad Caps */}
         <div className="glass-panel p-6 rounded-3xl border border-slate-800 bg-slate-900/60 shadow-xl space-y-4">
           <h3 className="text-base font-bold text-white font-display flex items-center space-x-2">
-            <Sliders className="w-4 h-4 text-amber-400" />
+            <Sliders className="w-4 h-4 text-blue-400" />
             <span>Franchise Financial & Squad Quotas</span>
           </h3>
 
@@ -371,7 +371,7 @@ export const AuctionRulesConfig: React.FC = () => {
                 type="number"
                 value={rules.defaultTeamPurse}
                 onChange={(e) => setRules({ ...rules, defaultTeamPurse: parseFloat(e.target.value) || 0 })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-sm focus:border-amber-400 focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-sm focus:border-blue-500 focus:outline-none"
               />
               <span className="text-[11px] text-slate-500 mt-1 block">
                 {formatCurrency(rules.defaultTeamPurse)}
@@ -384,7 +384,7 @@ export const AuctionRulesConfig: React.FC = () => {
                 type="number"
                 value={rules.maxTeamPurse}
                 onChange={(e) => setRules({ ...rules, maxTeamPurse: parseFloat(e.target.value) || 0 })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-sm focus:border-amber-400 focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-sm focus:border-blue-500 focus:outline-none"
               />
               <span className="text-[11px] text-slate-500 mt-1 block">
                 {formatCurrency(rules.maxTeamPurse)}
@@ -399,7 +399,7 @@ export const AuctionRulesConfig: React.FC = () => {
                 type="number"
                 value={rules.minSquadSize}
                 onChange={(e) => setRules({ ...rules, minSquadSize: parseInt(e.target.value) || 0 })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
               />
             </div>
 
@@ -409,7 +409,7 @@ export const AuctionRulesConfig: React.FC = () => {
                 type="number"
                 value={rules.maxSquadSize}
                 onChange={(e) => setRules({ ...rules, maxSquadSize: parseInt(e.target.value) || 0 })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
               />
             </div>
 
@@ -419,7 +419,7 @@ export const AuctionRulesConfig: React.FC = () => {
                 type="number"
                 value={rules.maxForeignPlayers}
                 onChange={(e) => setRules({ ...rules, maxForeignPlayers: parseInt(e.target.value) || 0 })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-amber-400 focus:border-amber-400 focus:outline-none font-bold"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-blue-400 focus:border-blue-500 focus:outline-none font-bold"
               />
             </div>
 
@@ -429,7 +429,7 @@ export const AuctionRulesConfig: React.FC = () => {
                 type="number"
                 value={rules.minDomesticPlayers}
                 onChange={(e) => setRules({ ...rules, minDomesticPlayers: parseInt(e.target.value) || 0 })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
               />
             </div>
           </div>

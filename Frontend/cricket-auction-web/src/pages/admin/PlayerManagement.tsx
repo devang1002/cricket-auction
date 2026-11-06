@@ -144,7 +144,7 @@ export const PlayerManagement: React.FC = () => {
       >
         <button
           onClick={handleOpenCreate}
-          className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs flex items-center space-x-2 transition shadow-sm"
+          className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-600 text-white font-bold text-xs flex items-center space-x-2 transition shadow-sm"
         >
           <Plus className="w-4 h-4" />
           <span>Register New Player</span>
@@ -222,13 +222,13 @@ export const PlayerManagement: React.FC = () => {
                   <h4 className="text-sm font-black text-white font-display truncate">
                     {player.displayName}
                   </h4>
-                  <div className="text-[11px] text-amber-400 font-semibold mt-0.5">
+                  <div className="text-[11px] text-blue-400 font-semibold mt-0.5">
                     {formatPlayerType(player.playerType)}
                   </div>
                   <div className="text-[10px] text-slate-400 flex items-center space-x-1 mt-0.5">
                     <Globe className="w-3 h-3 text-blue-400" />
                     <span>{player.country}</span>
-                    {player.isOverseas && <span className="text-amber-400 font-bold">(O)</span>}
+                    {player.isOverseas && <span className="text-blue-400 font-bold">(O)</span>}
                   </div>
                 </div>
               </div>
@@ -246,7 +246,7 @@ export const PlayerManagement: React.FC = () => {
                   </div>
                   <div className="p-1.5 rounded-lg bg-slate-950">
                     <div className="text-slate-500">WKTS</div>
-                    <div className="font-bold text-purple-400 mt-0.5">{player.careerStats.wickets}</div>
+                    <div className="font-bold text-blue-400 mt-0.5">{player.careerStats.wickets}</div>
                   </div>
                 </div>
               )}
@@ -307,7 +307,7 @@ export const PlayerManagement: React.FC = () => {
                 value={formData.displayName}
                 onChange={(e) => setFormData({ ...formData, displayName: e.target.value })}
                 placeholder="e.g. Virat Kohli"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
               />
             </div>
             <div>
@@ -323,7 +323,7 @@ export const PlayerManagement: React.FC = () => {
                   isOverseas: e.target.value.toLowerCase() !== 'india'
                 })}
                 placeholder="India / Australia / England"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
               />
             </div>
           </div>
@@ -334,7 +334,7 @@ export const PlayerManagement: React.FC = () => {
               <select
                 value={formData.playerType}
                 onChange={(e) => setFormData({ ...formData, playerType: parseInt(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
               >
                 <option value={PlayerType.Batsman}>Batsman</option>
                 <option value={PlayerType.Bowler}>Bowler</option>
@@ -347,7 +347,7 @@ export const PlayerManagement: React.FC = () => {
               <select
                 value={formData.battingStyle}
                 onChange={(e) => setFormData({ ...formData, battingStyle: parseInt(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
               >
                 <option value={BattingStyle.RightHand}>Right-Hand Bat</option>
                 <option value={BattingStyle.LeftHand}>Left-Hand Bat</option>
@@ -361,7 +361,7 @@ export const PlayerManagement: React.FC = () => {
               <select
                 value={formData.bowlingStyle}
                 onChange={(e) => setFormData({ ...formData, bowlingStyle: parseInt(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
               >
                 <option value={BowlingStyle.None}>None</option>
                 <option value={BowlingStyle.RightArmFast}>Right-Arm Fast</option>
@@ -379,14 +379,14 @@ export const PlayerManagement: React.FC = () => {
                 value={formData.profileImage}
                 onChange={(e) => setFormData({ ...formData, profileImage: e.target.value })}
                 placeholder="https://..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
               />
             </div>
           </div>
 
           {/* Stats Inputs */}
           <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
-            <div className="text-[11px] font-bold text-amber-400 uppercase tracking-wider font-mono">
+            <div className="text-[11px] font-bold text-blue-400 uppercase tracking-wider font-mono">
               Career Statistics Entry
             </div>
             <div className="grid grid-cols-3 gap-2 font-mono">
@@ -460,7 +460,7 @@ export const PlayerManagement: React.FC = () => {
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold uppercase tracking-wider shadow-sm"
+              className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-600 text-white font-bold uppercase tracking-wider shadow-sm"
             >
               {editingPlayer ? 'Save Player' : 'Register Player'}
             </button>

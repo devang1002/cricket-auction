@@ -52,7 +52,7 @@ export const PurseTicker: React.FC<PurseTickerProps> = ({ teams = [], activeWinn
                 </span>
                 {isLow && (
                   <span title="Low Purse Warning">
-                    <AlertCircle className="w-3.5 h-3.5 text-rose-400" />
+                    <AlertCircle className="w-3.5 h-3.5 text-red-400" />
                   </span>
                 )}
               </div>

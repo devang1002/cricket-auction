@@ -264,11 +264,11 @@ export default function AdminPlayers() {
           className={`p-4 rounded-xl text-xs font-bold flex items-center justify-between gap-2 shadow-lg ${
             message.type === 'success'
               ? 'bg-blue-600/10 border border-blue-600/30 text-blue-400'
-              : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'
+              : 'bg-red-500/10 border border-red-500/30 text-red-400'
           }`}
         >
           <div className="flex items-center gap-2">
-            {message.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-blue-600" /> : <AlertTriangle className="w-4 h-4 text-rose-500" />}
+            {message.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-blue-600" /> : <AlertTriangle className="w-4 h-4 text-red-500" />}
             {message.text}
           </div>
           <button type="button" onClick={() => setMessage(null)} className="text-slate-400 hover:text-white cursor-pointer">
@@ -311,10 +311,10 @@ export default function AdminPlayers() {
                 className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   statusFilter === s.value
                     ? s.value === 'INACTIVE'
-                      ? 'bg-amber-500/20 text-amber-300 border border-slate-800'
+                      ? 'bg-blue-600/20 text-blue-300 border border-slate-800'
                       : s.value === 'ACTIVE'
                       ? 'bg-blue-600/15 text-blue-300 border border-blue-600/30'
-                      : 'bg-indigo-600 text-white shadow-xs'
+                      : 'bg-blue-600 text-white shadow-xs'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -325,7 +325,7 @@ export default function AdminPlayers() {
 
           {/* Team Filter Dropdown */}
           <div className="flex items-center gap-1.5 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
-            <Shield className="w-3.5 h-3.5 text-indigo-400" />
+            <Shield className="w-3.5 h-3.5 text-blue-400" />
             <select
               value={teamFilter}
               onChange={(e) => {
@@ -427,14 +427,14 @@ export default function AdminPlayers() {
                           {player.teamNames.filter(Boolean).map((tName, i) => (
                             <span
                               key={i}
-                              className="px-2 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-[10px] font-bold"
+                              className="px-2 py-0.5 rounded-full bg-blue-600/15 border border-blue-500/30 text-blue-300 text-[10px] font-bold"
                             >
                               {tName}
                             </span>
                           ))}
                         </div>
                       ) : player.currentTeamName ? (
-                        <span className="px-2 py-0.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-[10px] font-bold">
+                        <span className="px-2 py-0.5 rounded-full bg-blue-600/15 border border-blue-500/30 text-blue-300 text-[10px] font-bold">
                           {player.currentTeamName}
                         </span>
                       ) : (
@@ -458,10 +458,10 @@ export default function AdminPlayers() {
                           type="button"
                           onClick={() => handleTogglePlayerStatus(player)}
                           disabled={togglingId === player.id}
-                          className="group inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-600/10 border border-blue-600/30 hover:bg-rose-500/15 hover:border-rose-500/40 text-blue-700 dark:text-blue-400 hover:text-rose-600 dark:hover:text-rose-300 transition-all cursor-pointer shadow-xs"
+                          className="group inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-600/10 border border-blue-600/30 hover:bg-red-500/15 hover:border-red-500/40 text-blue-700 dark:text-blue-400 hover:text-rose-600 dark:hover:text-red-300 transition-all cursor-pointer shadow-xs"
                           title="Player is currently ACTIVE. Click to deactivate."
                         >
-                          <span className={`w-2 h-2 rounded-full ${togglingId === player.id ? 'bg-amber-400 animate-ping' : 'bg-blue-600 group-hover:bg-rose-500'}`} />
+                          <span className={`w-2 h-2 rounded-full ${togglingId === player.id ? 'bg-blue-500 animate-ping' : 'bg-blue-600 group-hover:bg-red-600'}`} />
                           <span className="text-[11px] font-bold group-hover:hidden">
                             {player.isRetired ? 'Retired' : 'Active'}
                           </span>
@@ -474,10 +474,10 @@ export default function AdminPlayers() {
                           type="button"
                           onClick={() => handleTogglePlayerStatus(player)}
                           disabled={togglingId === player.id}
-                          className="group inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-slate-800 hover:bg-blue-600/15 hover:border-blue-600/50 text-amber-800 dark:text-amber-300 hover:text-blue-700 dark:hover:text-blue-300 transition-all cursor-pointer shadow-xs"
+                          className="group inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-600/15 border border-slate-800 hover:bg-blue-600/15 hover:border-blue-600/50 text-blue-400 dark:text-blue-300 hover:text-blue-700 dark:hover:text-blue-300 transition-all cursor-pointer shadow-xs"
                           title="Player is INACTIVE. Click to REACTIVATE this player!"
                         >
-                          <span className={`w-2 h-2 rounded-full ${togglingId === player.id ? 'bg-amber-400 animate-ping' : 'bg-amber-400 group-hover:bg-blue-400'}`} />
+                          <span className={`w-2 h-2 rounded-full ${togglingId === player.id ? 'bg-blue-500 animate-ping' : 'bg-blue-500 group-hover:bg-blue-400'}`} />
                           <span className="text-[11px] font-bold group-hover:hidden flex items-center gap-1">
                             Inactive <span className="text-[9px] opacity-75 font-normal">(Click)</span>
                           </span>
@@ -501,7 +501,7 @@ export default function AdminPlayers() {
                         <button
                           type="button"
                           onClick={() => handleOpenEdit(player)}
-                          className="p-2 rounded-lg bg-slate-100 hover:bg-indigo-600 hover:text-white dark:bg-slate-800 dark:hover:bg-indigo-600 dark:hover:text-white text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
+                          className="p-2 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white dark:bg-slate-800 dark:hover:bg-blue-600 dark:hover:text-white text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
                           title="Edit Profile"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
@@ -509,7 +509,7 @@ export default function AdminPlayers() {
                         <button
                           type="button"
                           onClick={() => setDeleteConfirmId(player.id)}
-                          className="p-2 rounded-lg bg-slate-100 hover:bg-rose-600 hover:text-white dark:bg-slate-800 dark:hover:bg-rose-600 dark:hover:text-white text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
+                          className="p-2 rounded-lg bg-slate-100 hover:bg-red-600 hover:text-white dark:bg-slate-800 dark:hover:bg-red-600 dark:hover:text-white text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
                           title="Delete"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -555,7 +555,7 @@ export default function AdminPlayers() {
       {deleteConfirmId && (
         <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn">
           <div className="w-full max-w-sm glass-panel bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-2xl transition-colors">
-            <div className="w-12 h-12 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/30 flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-full bg-red-500/10 text-red-400 border border-red-500/30 flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6" />
             </div>
             <div className="text-center space-y-1">
@@ -575,7 +575,7 @@ export default function AdminPlayers() {
               <button
                 type="button"
                 onClick={() => handleDelete(deleteConfirmId)}
-                className="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white shadow-sm cursor-pointer"
+                className="flex-1 py-2 rounded-xl bg-red-600 hover:bg-red-600 text-xs font-bold text-white shadow-sm cursor-pointer"
               >
                 Confirm Delete
               </button>
@@ -590,7 +590,7 @@ export default function AdminPlayers() {
           <div className="w-full max-w-2xl glass-panel bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-5 shadow-2xl my-6 transition-colors">
             <div className="flex items-center justify-between border-b border-slate-800 pb-4">
               <h3 className="text-lg font-black text-white flex items-center gap-2 font-display">
-                {editingPlayer ? <Edit2 className="w-5 h-5 text-indigo-400" /> : <Plus className="w-5 h-5 text-blue-400" />}
+                {editingPlayer ? <Edit2 className="w-5 h-5 text-blue-400" /> : <Plus className="w-5 h-5 text-blue-400" />}
                 {editingPlayer ? `Edit Player: ${editingPlayer.displayName}` : 'Add New Cricket Legend'}
               </h3>
               <button
@@ -699,7 +699,7 @@ export default function AdminPlayers() {
 
               {/* Team Assignment Checklist */}
               <div className="space-y-2 bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800">
-                <label className="text-xs font-bold text-indigo-400 flex items-center gap-1.5 font-mono">
+                <label className="text-xs font-bold text-blue-400 flex items-center gap-1.5 font-mono">
                   <Shield className="w-3.5 h-3.5" /> Assign to Teams (Team-wise Squad Selection)
                 </label>
                 <div className="max-h-32 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-2 pr-1 custom-scrollbar">
@@ -712,12 +712,12 @@ export default function AdminPlayers() {
                         onClick={() => toggleTeamSelection(t.id)}
                         className={`p-2 rounded-xl text-left text-xs font-bold transition-all border flex items-center gap-2 cursor-pointer ${
                           isSelected
-                            ? 'bg-indigo-600/20 border-indigo-500 text-indigo-300'
+                            ? 'bg-blue-600/20 border-indigo-500 text-blue-300'
                             : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
                         }`}
                       >
                         <span className={`w-3.5 h-3.5 rounded-md flex items-center justify-center border text-[9px] ${
-                          isSelected ? 'bg-indigo-500 border-indigo-400 text-white' : 'border-slate-700 bg-slate-950'
+                          isSelected ? 'bg-blue-600 border-indigo-400 text-white' : 'border-slate-700 bg-slate-950'
                         }`}>
                           {isSelected && '✓'}
                         </span>
@@ -746,12 +746,12 @@ export default function AdminPlayers() {
                   className={`p-3.5 rounded-2xl border cursor-pointer transition-all flex items-center justify-between ${
                     formData.isActive
                       ? 'bg-blue-600/10 border-blue-600/30 text-blue-300'
-                      : 'bg-amber-500/10 border-amber-500/40 text-amber-300'
+                      : 'bg-blue-600/10 border-blue-500/40 text-blue-300'
                   }`}
                 >
                   <div className="space-y-0.5">
                     <div className="text-xs font-bold flex items-center gap-1.5">
-                      <span className={`w-2 h-2 rounded-full ${formData.isActive ? 'bg-blue-600' : 'bg-amber-500'}`} />
+                      <span className={`w-2 h-2 rounded-full ${formData.isActive ? 'bg-blue-600' : 'bg-blue-600'}`} />
                       Status: {formData.isActive ? 'Active Player' : 'Inactive Player'}
                     </div>
                     <div className="text-[10px] text-slate-400 font-mono">
@@ -762,7 +762,7 @@ export default function AdminPlayers() {
                     className={`px-2.5 py-1 rounded-lg text-xs font-black transition-all ${
                       formData.isActive
                         ? 'bg-blue-600 text-slate-950 shadow-xs'
-                        : 'bg-amber-500 text-slate-950 shadow-xs'
+                        : 'bg-blue-600 text-white shadow-xs'
                     }`}
                   >
                     {formData.isActive ? 'ACTIVE' : 'INACTIVE'}
@@ -773,13 +773,13 @@ export default function AdminPlayers() {
                   onClick={() => setFormData({ ...formData, isRetired: !formData.isRetired })}
                   className={`p-3.5 rounded-2xl border cursor-pointer transition-all flex items-center justify-between ${
                     formData.isRetired
-                      ? 'bg-indigo-500/10 border-indigo-500/40 text-indigo-300'
+                      ? 'bg-blue-600/10 border-blue-500/40 text-blue-300'
                       : 'bg-slate-950/60 border-slate-800 text-slate-300 hover:border-slate-700'
                   }`}
                 >
                   <div className="space-y-0.5">
                     <div className="text-xs font-bold flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+                      <Sparkles className="w-3.5 h-3.5 text-blue-400" />
                       {formData.isRetired ? 'Retired Legend' : 'Current Active Pro'}
                     </div>
                     <div className="text-[10px] text-slate-400 font-mono">
@@ -789,7 +789,7 @@ export default function AdminPlayers() {
                   <div
                     className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
                       formData.isRetired
-                        ? 'bg-indigo-600 text-white shadow-xs'
+                        ? 'bg-blue-600 text-white shadow-xs'
                         : 'bg-slate-800 text-slate-400'
                     }`}
                   >

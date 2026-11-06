@@ -216,7 +216,7 @@ export default function AdminTeams() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <h1 className="text-2xl font-black text-white flex items-center gap-2 font-display">
-            <Shield className="w-6 h-6 text-indigo-400" /> Team & Franchise Management
+            <Shield className="w-6 h-6 text-blue-400" /> Team & Franchise Management
           </h1>
           <p className="text-xs text-slate-400 font-mono">
             Manage teams, franchises, custom squads, and team-wise players dynamically
@@ -237,11 +237,11 @@ export default function AdminTeams() {
           className={`p-4 rounded-xl text-xs font-bold flex items-center justify-between gap-2 shadow-lg ${
             message.type === 'success'
               ? 'bg-blue-600/10 border border-blue-600/30 text-blue-400'
-              : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'
+              : 'bg-red-500/10 border border-red-500/30 text-red-400'
           }`}
         >
           <div className="flex items-center gap-2">
-            {message.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-blue-600" /> : <AlertTriangle className="w-4 h-4 text-rose-500" />}
+            {message.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-blue-600" /> : <AlertTriangle className="w-4 h-4 text-red-500" />}
             {message.text}
           </div>
           <button type="button" onClick={() => setMessage(null)} className="text-slate-400 hover:text-white cursor-pointer">
@@ -271,7 +271,7 @@ export default function AdminTeams() {
               onClick={() => setTypeFilter(t)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                 typeFilter === t
-                  ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30 border border-indigo-500'
+                  ? 'bg-blue-600 text-white shadow-md shadow-indigo-600/30 border border-indigo-500'
                   : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
               }`}
             >
@@ -297,7 +297,7 @@ export default function AdminTeams() {
           teams.map((team) => (
             <div
               key={team.id}
-              className="glass-panel bg-slate-900/80 border border-slate-800 hover:border-indigo-500/50 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4 flex flex-col justify-between transition-all group hover:shadow-2xl hover:shadow-indigo-500/5"
+              className="glass-panel bg-slate-900/80 border border-slate-800 hover:border-blue-500/50 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4 flex flex-col justify-between transition-all group hover:shadow-2xl hover:shadow-indigo-500/5"
             >
               {/* Team Top Card Info */}
               <div className="space-y-3">
@@ -309,13 +309,13 @@ export default function AdminTeams() {
                       className="w-13 h-13 rounded-2xl object-cover border border-slate-800 bg-slate-950 p-1 shadow-md shrink-0"
                     />
                     <div>
-                      <h3 className="font-bold text-white text-base leading-tight group-hover:text-indigo-300 transition-colors">
+                      <h3 className="font-bold text-white text-base leading-tight group-hover:text-blue-300 transition-colors">
                         {team.teamName}
                       </h3>
                       <div className="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5">
                         <span className="font-bold text-slate-300">{team.shortName}</span>
                         <span>•</span>
-                        <span className="px-2 py-0.5 rounded-full bg-slate-950 text-[10px] font-bold text-indigo-300 border border-slate-800">
+                        <span className="px-2 py-0.5 rounded-full bg-slate-950 text-[10px] font-bold text-blue-300 border border-slate-800">
                           {team.teamType}
                         </span>
                       </div>
@@ -323,7 +323,7 @@ export default function AdminTeams() {
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0">
-                    <span className="px-2.5 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-[11px] font-black flex items-center gap-1 font-mono" title="Total squad size">
+                    <span className="px-2.5 py-1 rounded-full bg-blue-600/10 border border-blue-500/30 text-blue-300 text-[11px] font-black flex items-center gap-1 font-mono" title="Total squad size">
                       <Users className="w-3 h-3" /> {team.playersCount || 0}
                     </span>
                     {(() => {
@@ -335,7 +335,7 @@ export default function AdminTeams() {
                             p11Count === 11
                               ? 'bg-blue-600/15 border-blue-600/30 text-blue-400'
                               : p11Count > 0
-                              ? 'bg-amber-500/15 border-amber-500/40 text-amber-300'
+                              ? 'bg-blue-600/15 border-blue-500/40 text-blue-300'
                               : 'bg-slate-800/60 border-slate-700 text-slate-400'
                           }`}
                           title="Playing 11 Selected"
@@ -351,7 +351,7 @@ export default function AdminTeams() {
                 <div className="space-y-1.5 text-xs text-slate-300 bg-slate-950/60 p-3 rounded-xl border border-slate-800">
                   {team.homeGround && (
                     <div className="flex items-center gap-1.5 text-slate-400 truncate">
-                      <MapPin className="w-3.5 h-3.5 text-indigo-400 shrink-0" />
+                      <MapPin className="w-3.5 h-3.5 text-blue-400 shrink-0" />
                       <span className="truncate">{team.homeGround}</span>
                     </div>
                   )}
@@ -361,7 +361,7 @@ export default function AdminTeams() {
                     </div>
                   )}
                   {team.captain && (team.playersCount || 0) > 0 && (
-                    <div className="text-amber-400 font-semibold flex items-center gap-1.5 truncate">
+                    <div className="text-blue-400 font-semibold flex items-center gap-1.5 truncate">
                       <Crown className="w-3.5 h-3.5 shrink-0" />
                       <span>Captain: <strong className="text-white">{team.captain}</strong></span>
                     </div>
@@ -374,9 +374,9 @@ export default function AdminTeams() {
                 <button
                   type="button"
                   onClick={() => handleOpenSquad(team.id)}
-                  className="w-full py-2.5 px-4 rounded-xl bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white border border-indigo-500/30 hover:border-transparent font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-xs group/btn cursor-pointer"
+                  className="w-full py-2.5 px-4 rounded-xl bg-blue-600/20 hover:bg-blue-600 text-blue-300 hover:text-white border border-blue-500/30 hover:border-transparent font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-xs group/btn cursor-pointer"
                 >
-                  <Users className="w-4 h-4 text-indigo-400 group-hover/btn:text-white" />
+                  <Users className="w-4 h-4 text-blue-400 group-hover/btn:text-white" />
                   Manage Squad & Playing 11 ({team.playersCount || 0})
                 </button>
 
@@ -384,7 +384,7 @@ export default function AdminTeams() {
                   <Link
                     to={`/teams/${team.id}`}
                     target="_blank"
-                    className="text-xs font-bold text-slate-400 hover:text-indigo-400 flex items-center gap-1 transition-colors"
+                    className="text-xs font-bold text-slate-400 hover:text-blue-400 flex items-center gap-1 transition-colors"
                   >
                     Public Profile <ExternalLink className="w-3 h-3" />
                   </Link>
@@ -394,7 +394,7 @@ export default function AdminTeams() {
                       type="button"
                       onClick={() => handleOpenEdit(team)}
                       title="Edit Team Details"
-                      className="p-2 rounded-xl bg-slate-800/80 hover:bg-indigo-600 hover:text-white text-slate-300 transition-colors cursor-pointer border border-slate-700/60"
+                      className="p-2 rounded-xl bg-slate-800/80 hover:bg-blue-600 hover:text-white text-slate-300 transition-colors cursor-pointer border border-slate-700/60"
                     >
                       <Edit2 className="w-3.5 h-3.5" />
                     </button>
@@ -402,7 +402,7 @@ export default function AdminTeams() {
                       type="button"
                       onClick={() => setDeleteConfirmId(team.id)}
                       title="Delete Team"
-                      className="p-2 rounded-xl bg-slate-800/80 hover:bg-rose-600 hover:text-white text-slate-300 transition-colors cursor-pointer border border-slate-700/60"
+                      className="p-2 rounded-xl bg-slate-800/80 hover:bg-red-600 hover:text-white text-slate-300 transition-colors cursor-pointer border border-slate-700/60"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -418,7 +418,7 @@ export default function AdminTeams() {
       {deleteConfirmId && (
         <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn">
           <div className="w-full max-w-sm glass-panel bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-2xl transition-colors">
-            <div className="w-12 h-12 rounded-full bg-rose-500/10 text-rose-400 border border-rose-500/30 flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-full bg-red-500/10 text-red-400 border border-red-500/30 flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6" />
             </div>
             <div className="text-center space-y-1">
@@ -438,7 +438,7 @@ export default function AdminTeams() {
               <button
                 type="button"
                 onClick={() => handleDelete(deleteConfirmId)}
-                className="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white shadow-sm cursor-pointer"
+                className="flex-1 py-2 rounded-xl bg-red-600 hover:bg-red-600 text-xs font-bold text-white shadow-sm cursor-pointer"
               >
                 Confirm Delete
               </button>
@@ -453,7 +453,7 @@ export default function AdminTeams() {
           <div className="w-full max-w-lg glass-panel bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6 shadow-2xl my-8 transition-colors">
             <div className="flex items-center justify-between border-b border-slate-800 pb-4">
               <h3 className="text-lg font-black text-white flex items-center gap-2 font-display">
-                <Shield className="w-5 h-5 text-indigo-400" />
+                <Shield className="w-5 h-5 text-blue-400" />
                 {editingTeam ? `Edit Team: ${editingTeam.teamName}` : 'Add New Cricket Team'}
               </h3>
               <button type="button" onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-white p-1 rounded-lg cursor-pointer">
