@@ -42,7 +42,7 @@ export const ScoreSideShotAnimation: React.FC<ScoreSideShotAnimationProps> = ({
     >
       {/* Main Container positioned across the score card */}
       <div className="relative w-full max-w-2xl h-52 sm:h-64 flex flex-col items-center justify-center overflow-visible select-none">
-        
+
         {/* SVG Curved Flight Trail and Trajectory */}
         <svg
           className="absolute inset-0 w-full h-full overflow-visible pointer-events-none"
@@ -152,7 +152,7 @@ export const ScoreSideShotAnimation: React.FC<ScoreSideShotAnimationProps> = ({
               />
               <path
                 d="M 130 102 Q 240 88 355 97"
-                stroke="#6ee7b7"
+                stroke="#60a5fa"
                 strokeWidth="1.5"
                 strokeDasharray="8 6"
                 opacity="0.9"
@@ -206,9 +206,9 @@ export const ScoreSideShotAnimation: React.FC<ScoreSideShotAnimationProps> = ({
                 <rect x="8" y="-12" width="4" height="32" rx="2" fill="#ffffff" stroke="#9f1239" strokeWidth="1" transform="rotate(38, 10, 10)" />
 
                 {/* Flying Bail 1 */}
-                <rect x="-12" y="-18" width="10" height="3" rx="1.5" fill="#fde047" stroke="#b45309" strokeWidth="0.8" transform="rotate(-35, -7, -16)" />
+                <rect x="-12" y="-18" width="10" height="3" rx="1.5" fill="#ef4444" stroke="#991b1b" strokeWidth="0.8" transform="rotate(-35, -7, -16)" />
                 {/* Flying Bail 2 */}
-                <rect x="6" y="-24" width="10" height="3" rx="1.5" fill="#fde047" stroke="#b45309" strokeWidth="0.8" transform="rotate(45, 11, -22)" />
+                <rect x="6" y="-24" width="10" height="3" rx="1.5" fill="#ef4444" stroke="#991b1b" strokeWidth="0.8" transform="rotate(45, 11, -22)" />
               </g>
             </>
           )}
@@ -243,78 +243,63 @@ export const ScoreSideShotAnimation: React.FC<ScoreSideShotAnimationProps> = ({
         {/* Radiating Confetti & Sparks in all 360 directions */}
         <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
           {/* Top Sparks */}
-          <span className={`absolute -top-3 left-[46%] w-1.5 h-4 rounded-full transform -rotate-25 animate-pulse ${
-            isWicket ? 'bg-rose-400 ' : 'bg-amber-400 '
-          }`} />
-          <span className={`absolute -top-1 left-[54%] w-1 h-3.5 rounded-full transform rotate-35 ${
-            isWicket ? 'bg-amber-300 ' : 'bg-yellow-300 '
-          }`} />
-          <span className={`absolute top-2 left-[38%] w-1.5 h-3 rounded-full transform -rotate-45 ${
-            isWicket ? 'bg-red-400 ' : 'bg-blue-300 '
-          }`} />
-          <span className={`absolute top-1 right-[36%] w-2 h-1 rounded-full transform rotate-30 ${
-            isWicket ? 'bg-rose-300 ' : 'bg-blue-400 '
-          }`} />
+          <span className={`absolute -top-3 left-[46%] w-1.5 h-4 rounded-full transform -rotate-25 animate-pulse ${isWicket ? 'bg-red-500' : 'bg-blue-400'
+            }`} />
+          <span className={`absolute -top-1 left-[54%] w-1 h-3.5 rounded-full transform rotate-35 ${isWicket ? 'bg-red-400' : 'bg-blue-300'
+            }`} />
+          <span className={`absolute top-2 left-[38%] w-1.5 h-3 rounded-full transform -rotate-45 ${isWicket ? 'bg-red-400' : 'bg-blue-300'
+            }`} />
+          <span className={`absolute top-1 right-[36%] w-2 h-1 rounded-full transform rotate-30 ${isWicket ? 'bg-red-300' : 'bg-blue-400'
+            }`} />
 
           {/* Left Sparks */}
-          <span className={`absolute top-[38%] left-[26%] w-3.5 h-1.5 rounded-full transform -rotate-12 ${
-            isWicket ? 'bg-rose-400 ' : 'bg-blue-400 '
-          }`} />
-          <span className={`absolute top-[48%] left-[28%] w-1.5 h-3.5 rounded-full transform rotate-45 ${
-            isWicket ? 'bg-amber-400 ' : 'bg-amber-400 '
-          }`} />
-          <span className="absolute top-[28%] left-[32%] w-2 h-2 bg-white rounded-full  animate-ping" />
+          <span className={`absolute top-[38%] left-[26%] w-3.5 h-1.5 rounded-full transform -rotate-12 ${isWicket ? 'bg-red-400' : 'bg-blue-400'
+            }`} />
+          <span className={`absolute top-[48%] left-[28%] w-1.5 h-3.5 rounded-full transform rotate-45 ${isWicket ? 'bg-red-500' : 'bg-blue-500'
+            }`} />
+          <span className="absolute top-[28%] left-[32%] w-2 h-2 bg-white rounded-full animate-ping" />
 
           {/* Right Sparks */}
-          <span className={`absolute top-[35%] right-[25%] w-3.5 h-1.5 rounded-full transform rotate-20 ${
-            isWicket ? 'bg-rose-400 ' : 'bg-blue-300 '
-          }`} />
-          <span className={`absolute top-[48%] right-[27%] w-1.5 h-3.5 rounded-full transform -rotate-30 ${
-            isWicket ? 'bg-amber-300 ' : 'bg-amber-300 '
-          }`} />
-          <span className={`absolute top-[28%] right-[32%] w-2 h-2 rounded-full ${
-            isWicket ? 'bg-rose-200 ' : 'bg-blue-200 '
-          }`} />
+          <span className={`absolute top-[35%] right-[25%] w-3.5 h-1.5 rounded-full transform rotate-20 ${isWicket ? 'bg-red-400' : 'bg-blue-300'
+            }`} />
+          <span className={`absolute top-[48%] right-[27%] w-1.5 h-3.5 rounded-full transform -rotate-30 ${isWicket ? 'bg-red-300' : 'bg-blue-400'
+            }`} />
+          <span className={`absolute top-[28%] right-[32%] w-2 h-2 rounded-full ${isWicket ? 'bg-red-200' : 'bg-blue-200'
+            }`} />
 
           {/* Bottom Sparks */}
-          <span className={`absolute -bottom-2 left-[44%] w-1.5 h-3.5 rounded-full transform rotate-30 ${
-            isWicket ? 'bg-rose-400 ' : 'bg-amber-400 '
-          }`} />
-          <span className={`absolute -bottom-1 right-[44%] w-2.5 h-1 rounded-full transform -rotate-25 ${
-            isWicket ? 'bg-amber-400 ' : 'bg-blue-400 '
-          }`} />
-          <span className={`absolute bottom-2 left-[50%] w-1.5 h-4 rounded-full transform rotate-12 ${
-            isWicket ? 'bg-yellow-200 ' : 'bg-yellow-200 '
-          }`} />
-          <span className={`absolute bottom-3 left-[36%] w-2 h-1 rounded-full transform -rotate-35 ${
-            isWicket ? 'bg-rose-400 ' : 'bg-blue-300 '
-          }`} />
-          <span className={`absolute bottom-4 right-[36%] w-1.5 h-2.5 rounded-full transform rotate-40 ${
-            isWicket ? 'bg-amber-400 ' : 'bg-amber-400 '
-          }`} />
+          <span className={`absolute -bottom-2 left-[44%] w-1.5 h-3.5 rounded-full transform rotate-30 ${isWicket ? 'bg-red-400' : 'bg-blue-400'
+            }`} />
+          <span className={`absolute -bottom-1 right-[44%] w-2.5 h-1 rounded-full transform -rotate-25 ${isWicket ? 'bg-red-500' : 'bg-blue-400'
+            }`} />
+          <span className={`absolute bottom-2 left-[50%] w-1.5 h-4 rounded-full transform rotate-12 ${isWicket ? 'bg-red-300' : 'bg-blue-200'
+            }`} />
+          <span className={`absolute bottom-3 left-[36%] w-2 h-1 rounded-full transform -rotate-35 ${isWicket ? 'bg-red-400' : 'bg-blue-300'
+            }`} />
+          <span className={`absolute bottom-4 right-[36%] w-1.5 h-2.5 rounded-full transform rotate-40 ${isWicket ? 'bg-red-500' : 'bg-blue-500'
+            }`} />
         </div>
 
         {/* 3D Punchy Broadcast Text (SIX!, FOUR!, or WICKET!) */}
         <div className="relative z-10 flex flex-col items-center justify-center transform -rotate-3 animate-in zoom-in-75 duration-300">
           <h1
-            className={`font-black tracking-tighter italic leading-none select-none text-5xl sm:text-7xl md:text-8xl font-display ${
-              isWicket
-                ? 'text-white '
-                : isSix
+            className={`font-black tracking-tighter italic leading-none select-none text-5xl sm:text-7xl md:text-8xl font-display ${isWicket
+              ? 'text-white '
+              : isSix
                 ? 'text-white '
                 : 'text-white '
-            }`}
+              }`}
             style={{
-              }}
+            }}
           >
             {isWicket ? 'WICKET!' : isSix ? 'SIX!' : 'FOUR!'}
           </h1>
 
           {/* Contextual Sub-Badge */}
           {isWicket && (event.batsmanName || event.bowlerName) && (
-            <div className="mt-2 px-3 py-1 rounded-full bg-rose-950/85 border border-rose-500/60 text-rose-200 text-[11px] sm:text-xs font-black tracking-wider uppercase backdrop-blur-md  flex items-center gap-1.5">
+            <div className="mt-2 px-3 py-1 rounded-full bg-red-950/85 border border-red-500/60 text-red-200 text-[11px] sm:text-xs font-black tracking-wider uppercase backdrop-blur-md flex items-center gap-1.5">
               <span>{event.batsmanName ? `${event.batsmanName} OUT` : 'BIG BREAKTHROUGH'}</span>
-              {event.bowlerName && <span className="text-rose-400">• b. {event.bowlerName}</span>}
+              {event.bowlerName && <span className="text-red-400">• b. {event.bowlerName}</span>}
             </div>
           )}
 

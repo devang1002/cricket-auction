@@ -120,8 +120,8 @@ export const MatchCountdown: React.FC<MatchCountdownProps> = ({
     return (
       <div className={`flex flex-col items-end gap-1 font-mono ${className}`}>
         {isImminent ? (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-500/20 text-amber-300 border border-slate-800 text-[11px] font-bold animate-pulse">
-            <Clock className="w-3.5 h-3.5 text-amber-400" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-red-500/20 text-red-300 border border-red-500/30 text-[11px] font-bold animate-pulse">
+            <Clock className="w-3.5 h-3.5 text-red-400" />
             <span>Match Starting Soon</span>
           </span>
         ) : (
@@ -194,7 +194,7 @@ export const MatchCountdown: React.FC<MatchCountdownProps> = ({
         </div>
       ) : (
         <div className="py-2 text-center">
-          <p className="text-sm font-bold text-amber-300 font-mono">
+          <p className="text-sm font-bold text-red-300 font-mono">
             Scheduled time reached ({scheduleText}). Players taking the field!
           </p>
         </div>
@@ -215,8 +215,8 @@ export const MatchCountdown: React.FC<MatchCountdownProps> = ({
         )}
 
         {tossWinnerName ? (
-          <div className="flex items-center gap-1.5 font-bold text-amber-300 bg-amber-500/10 px-2.5 py-1 rounded-xl border border-amber-500/20">
-            <Award className="w-3.5 h-3.5 text-amber-400" />
+          <div className="flex items-center gap-1.5 font-bold text-blue-300 bg-blue-600/10 px-2.5 py-1 rounded-xl border border-blue-500/20">
+            <Award className="w-3.5 h-3.5 text-blue-400" />
             <span>{tossWinnerName} won the toss &amp; elected to {tossDecision || 'bat'}</span>
           </div>
         ) : (

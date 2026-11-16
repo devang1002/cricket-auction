@@ -80,7 +80,7 @@ export class ErrorBoundary extends Component<Props, State> {
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <button
                 onClick={this.handleReload}
-                className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition cursor-pointer"
+                className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm transition cursor-pointer"
               >
                 <RefreshCw className="w-4 h-4" />
                 Try Again
@@ -115,7 +115,7 @@ export const SectionErrorBoundary: React.FC<{ children: ReactNode; label?: strin
         </p>
         <button
           onClick={() => window.location.reload()}
-          className="mt-3 text-xs text-amber-400 hover:underline cursor-pointer"
+          className="mt-3 text-xs text-blue-400 hover:underline cursor-pointer"
         >
           Refresh page
         </button>

@@ -101,7 +101,7 @@ export default function AdminHeroConfig() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <h1 className="text-2xl font-black text-white flex items-center gap-2">
-            <Sparkles className="w-6 h-6 text-amber-400 fill-amber-400" /> Hero Score™ Formula Engine Configuration
+            <Sparkles className="w-6 h-6 text-blue-400 fill-blue-400" /> Hero Score™ Formula Engine Configuration
           </h1>
           <p className="text-xs text-slate-400">
             Tune the mathematical factor weights that calculate real-time 0–100 Hero Ratings for players across all formats.
@@ -120,11 +120,10 @@ export default function AdminHeroConfig() {
 
       {message && (
         <div
-          className={`p-4 rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg ${
-            message.type === 'success'
-              ? 'bg-blue-600/10 border border-blue-600/30 text-blue-400'
-              : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'
-          }`}
+          className={`p-4 rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg ${message.type === 'success'
+            ? 'bg-blue-600/10 border border-blue-600/30 text-blue-400'
+            : 'bg-red-500/10 border border-red-500/30 text-red-400'
+            }`}
         >
           {message.type === 'success' ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
           {message.text}
@@ -143,11 +142,10 @@ export default function AdminHeroConfig() {
               <div className="flex items-center gap-2">
                 <span className="text-xs text-slate-400">Total Sum:</span>
                 <span
-                  className={`text-xs font-black font-mono px-2 py-0.5 rounded-md ${
-                    totalWeight === 100
-                      ? 'bg-blue-600/15 text-blue-400 border border-blue-600/30'
-                      : 'bg-amber-500/20 text-amber-400 border border-slate-800'
-                  }`}
+                  className={`text-xs font-black font-mono px-2 py-0.5 rounded-md ${totalWeight === 100
+                    ? 'bg-blue-600/15 text-blue-400 border border-blue-600/30'
+                    : 'bg-red-500/20 text-red-400 border border-red-500/30'
+                    }`}
                 >
                   {totalWeight}%
                 </span>
@@ -176,9 +174,9 @@ export default function AdminHeroConfig() {
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs font-bold">
                 <span className="text-white flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-indigo-400" /> 2. Statistical Consistency (Conversion Rates & Dot-ball Ratio)
+                  <Layers className="w-4 h-4 text-blue-400" /> 2. Statistical Consistency (Conversion Rates & Dot-ball Ratio)
                 </span>
-                <span className="text-indigo-400 font-mono">{config.consistencyWeight}%</span>
+                <span className="text-blue-400 font-mono">{config.consistencyWeight}%</span>
               </div>
               <input
                 type="range"
@@ -186,7 +184,7 @@ export default function AdminHeroConfig() {
                 max={50}
                 value={config.consistencyWeight}
                 onChange={(e) => setConfig({ ...config, consistencyWeight: Number(e.target.value) })}
-                className="w-full accent-indigo-500 bg-slate-950 h-2 rounded-lg cursor-pointer"
+                className="w-full accent-blue-600 bg-slate-950 h-2 rounded-lg cursor-pointer"
               />
             </div>
 
@@ -194,9 +192,9 @@ export default function AdminHeroConfig() {
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs font-bold">
                 <span className="text-white flex items-center gap-2">
-                  <Flame className="w-4 h-4 text-amber-400" /> 3. Recent 10 Match Form Index
+                  <Flame className="w-4 h-4 text-red-400" /> 3. Recent 10 Match Form Index
                 </span>
-                <span className="text-amber-400 font-mono">{config.recentFormWeight}%</span>
+                <span className="text-red-400 font-mono">{config.recentFormWeight}%</span>
               </div>
               <input
                 type="range"
@@ -204,7 +202,7 @@ export default function AdminHeroConfig() {
                 max={50}
                 value={config.recentFormWeight}
                 onChange={(e) => setConfig({ ...config, recentFormWeight: Number(e.target.value) })}
-                className="w-full accent-amber-500 bg-slate-950 h-2 rounded-lg cursor-pointer"
+                className="w-full accent-red-500 bg-slate-950 h-2 rounded-lg cursor-pointer"
               />
             </div>
 
@@ -230,9 +228,9 @@ export default function AdminHeroConfig() {
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs font-bold">
                 <span className="text-white flex items-center gap-2">
-                  <Award className="w-4 h-4 text-purple-400" /> 5. Player of Match Awards & Milestone Multipliers
+                  <Award className="w-4 h-4 text-blue-400" /> 5. Player of Match Awards & Milestone Multipliers
                 </span>
-                <span className="text-purple-400 font-mono">{config.awardsWeight}%</span>
+                <span className="text-blue-400 font-mono">{config.awardsWeight}%</span>
               </div>
               <input
                 type="range"
@@ -248,9 +246,9 @@ export default function AdminHeroConfig() {
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs font-bold">
                 <span className="text-white flex items-center gap-2">
-                  <ShieldAlert className="w-4 h-4 text-rose-400" /> 6. ICC Knockout / Tournament Finals Clutch Multiplier
+                  <ShieldAlert className="w-4 h-4 text-red-400" /> 6. ICC Knockout / Tournament Finals Clutch Multiplier
                 </span>
-                <span className="text-rose-400 font-mono">{config.bigMatchWeight}%</span>
+                <span className="text-red-400 font-mono">{config.bigMatchWeight}%</span>
               </div>
               <input
                 type="range"
@@ -290,7 +288,7 @@ export default function AdminHeroConfig() {
             <div className="space-y-2 pt-2 border-t border-slate-800">
               <div className="text-slate-300 font-bold">Score Tiers:</div>
               <div className="flex items-center justify-between p-2 rounded-lg bg-slate-950 border border-slate-800">
-                <span className="text-amber-400 font-bold">90 – 100</span>
+                <span className="text-red-400 font-bold">90 – 100</span>
                 <span className="text-slate-300">Immortal Legend Tier</span>
               </div>
               <div className="flex items-center justify-between p-2 rounded-lg bg-slate-950 border border-slate-800">
@@ -298,7 +296,7 @@ export default function AdminHeroConfig() {
                 <span className="text-slate-300">Elite World-Class Hero</span>
               </div>
               <div className="flex items-center justify-between p-2 rounded-lg bg-slate-950 border border-slate-800">
-                <span className="text-indigo-400 font-bold">70 – 79</span>
+                <span className="text-blue-300 font-bold">70 – 79</span>
                 <span className="text-slate-300">High-Impact Professional</span>
               </div>
               <div className="flex items-center justify-between p-2 rounded-lg bg-slate-950 border border-slate-800">

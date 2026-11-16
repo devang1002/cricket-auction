@@ -54,7 +54,7 @@ export const CricbuzzMatchCard: React.FC<CricbuzzMatchCardProps> = ({
       return 'bg-slate-800 text-slate-200 border-slate-700';
     }
     if (label === 'ODI') {
-      return 'bg-amber-500/20 text-amber-300 border-amber-500/30';
+      return 'bg-blue-500/20 text-blue-300 border-blue-500/30';
     }
     return 'bg-slate-800 text-slate-300 border-slate-700';
   };
@@ -82,27 +82,25 @@ export const CricbuzzMatchCard: React.FC<CricbuzzMatchCardProps> = ({
   };
 
   const statusTextColor = isLive
-    ? 'text-rose-400 font-bold'
+    ? 'text-red-400 font-bold'
     : isCompleted
-    ? 'text-blue-400 font-semibold'
-    : 'text-slate-400 font-medium';
+      ? 'text-blue-400 font-semibold'
+      : 'text-slate-400 font-medium';
 
   return (
     <div
       onClick={() => onSelect && onSelect(match)}
-      className={`rounded-2xl border transition-all duration-200 flex flex-col justify-between overflow-hidden shadow-sm select-none ${
-        onSelect ? 'cursor-pointer' : ''
-      } ${
-        isSelected
+      className={`rounded-2xl border transition-all duration-200 flex flex-col justify-between overflow-hidden shadow-sm select-none ${onSelect ? 'cursor-pointer' : ''
+        } ${isSelected
           ? 'bg-slate-900 border-blue-500 ring-2 ring-blue-500/40 shadow-lg'
           : 'bg-slate-900/90 hover:bg-slate-900 border-slate-800 hover:border-slate-700'
-      } ${className}`}
+        } ${className}`}
     >
       {/* 1. Header: Match Info & Format Badge */}
       <div className="px-4 pt-3.5 pb-2 flex items-center justify-between gap-2 border-b border-slate-800/60">
         <div className="flex items-center gap-1.5 min-w-0">
           {isLive && (
-            <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0" />
+            <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse shrink-0" />
           )}
           {isScheduled && (
             <Calendar className="w-3 h-3 text-blue-400 shrink-0" />
@@ -148,14 +146,13 @@ export const CricbuzzMatchCard: React.FC<CricbuzzMatchCardProps> = ({
               <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse shrink-0" title="Batting" />
             )}
             {isCompleted && match.winnerTeamId === match.team1Id && (
-              <Trophy className="w-3 h-3 text-amber-400 shrink-0" />
+              <Trophy className="w-3 h-3 text-blue-400 shrink-0" />
             )}
           </div>
 
           <div className="text-right shrink-0">
-            <span className={`text-sm font-bold tracking-tight ${
-              isTeam1Batting ? 'text-white font-black' : 'text-slate-300'
-            }`}>
+            <span className={`text-sm font-bold tracking-tight ${isTeam1Batting ? 'text-white font-black' : 'text-slate-300'
+              }`}>
               {team1Score || (isUpcoming ? '-' : 'Yet to bat')}
             </span>
           </div>
@@ -182,14 +179,13 @@ export const CricbuzzMatchCard: React.FC<CricbuzzMatchCardProps> = ({
               <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse shrink-0" title="Batting" />
             )}
             {isCompleted && match.winnerTeamId === match.team2Id && (
-              <Trophy className="w-3 h-3 text-amber-400 shrink-0" />
+              <Trophy className="w-3 h-3 text-blue-400 shrink-0" />
             )}
           </div>
 
           <div className="text-right shrink-0">
-            <span className={`text-sm font-bold tracking-tight ${
-              isTeam2Batting ? 'text-white font-black' : 'text-slate-300'
-            }`}>
+            <span className={`text-sm font-bold tracking-tight ${isTeam2Batting ? 'text-white font-black' : 'text-slate-300'
+              }`}>
               {team2Score || (isUpcoming ? '-' : 'Yet to bat')}
             </span>
           </div>
@@ -222,7 +218,7 @@ export const CricbuzzMatchCard: React.FC<CricbuzzMatchCardProps> = ({
               e.stopPropagation();
               showPointsTableModal(match.tournamentId!);
             }}
-            className="hover:text-amber-400 transition cursor-pointer"
+            className="hover:text-blue-400 transition cursor-pointer"
           >
             Points Table
           </button>
@@ -232,7 +228,7 @@ export const CricbuzzMatchCard: React.FC<CricbuzzMatchCardProps> = ({
           <Link
             to={`/heroes/admin/scorer?matchId=${match.id}`}
             onClick={(e) => e.stopPropagation()}
-            className="text-rose-400 hover:text-rose-300 transition flex items-center gap-1"
+            className="text-red-400 hover:text-red-300 transition flex items-center gap-1"
           >
             <Radio className="w-2.5 h-2.5 animate-pulse" /> Live Scorer
           </Link>
