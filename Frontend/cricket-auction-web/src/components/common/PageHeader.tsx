@@ -14,7 +14,7 @@ export const PageHeader: React.FC<PageHeaderProps> = ({ title, subtitle, badge, 
         <div className="flex items-center space-x-3">
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white font-display uppercase">{title}</h1>
           {badge && (
-            <span className="px-3 py-1 text-xs font-bold rounded-full bg-amber-500/10 text-amber-400 border border-slate-800 sports-badge shadow-xs">
+            <span className="px-3 py-1 text-xs font-bold rounded-full bg-blue-600/15 text-blue-400 border border-blue-500/30 sports-badge shadow-xs">
               {badge}
             </span>
           )}

@@ -89,7 +89,7 @@ export const RegisterFranchisePage: React.FC = () => {
     shortCode: '',
     logo: 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=150',
     primaryColor: '#1E40AF',
-    secondaryColor: '#F59E0B',
+    secondaryColor: '#2563eb',
     ownerName: '',
     ownerEmail: '',
     ownerPhone: '',
@@ -364,7 +364,7 @@ export const RegisterFranchisePage: React.FC = () => {
         shortCode: (confirmDirectData.shortCode.trim() || formData.shortCode || 'FRN').toUpperCase(),
         logo: formData.logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=150',
         primaryColor: formData.primaryColor || '#1E40AF',
-        secondaryColor: formData.secondaryColor || '#F59E0B',
+        secondaryColor: formData.secondaryColor || '#2563eb',
         ownerName: confirmDirectData.ownerName.trim() || user?.fullName || 'Owner',
         ownerEmail: confirmDirectData.ownerEmail.trim() || user?.email || 'owner@example.com',
         ownerPhone: confirmDirectData.ownerPhone.trim() || user?.phoneNumber || '+91 9876543210',
@@ -579,7 +579,7 @@ export const RegisterFranchisePage: React.FC = () => {
             <span className="text-slate-200">Tournament Franchise Registration</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-2.5">
-            <Trophy className="w-7 h-7 text-amber-400" />
+            <Trophy className="w-7 h-7 text-blue-400" />
             <span>Tournaments & Franchise Registration</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
@@ -594,7 +594,7 @@ export const RegisterFranchisePage: React.FC = () => {
             onClick={() => setActiveTab('events')}
             className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
               activeTab === 'events'
-                ? 'bg-amber-500 text-slate-950 shadow-md'
+                ? 'bg-blue-600 text-white shadow-md'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -630,7 +630,7 @@ export const RegisterFranchisePage: React.FC = () => {
                 placeholder="Search tournaments or season..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500"
+                className="w-full pl-10 pr-4 py-2 bg-slate-950 border border-slate-800 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
               />
             </div>
 
@@ -659,7 +659,7 @@ export const RegisterFranchisePage: React.FC = () => {
           {/* Tournaments Grid */}
           {isLoadingLeagues ? (
             <div className="py-20 text-center space-y-3">
-              <div className="w-10 h-10 border-4 border-amber-500/20 border-t-amber-500 rounded-full animate-spin mx-auto" />
+              <div className="w-10 h-10 border-4 border-blue-500/20 border-t-amber-500 rounded-full animate-spin mx-auto" />
               <p className="text-xs text-slate-400">Loading tournaments and franchise slots...</p>
             </div>
           ) : filteredLeagues.length === 0 ? (
@@ -689,7 +689,7 @@ export const RegisterFranchisePage: React.FC = () => {
                   }
                   if (isClosed) {
                     return (
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1.5 bg-rose-500/20 text-rose-300 border border-rose-500/40">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1.5 bg-red-500/20 text-red-300 border border-red-500/40">
                         <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
                         Registration Closed
                       </span>
@@ -697,8 +697,8 @@ export const RegisterFranchisePage: React.FC = () => {
                   }
                   if (isUpcoming) {
                     return (
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1.5 bg-amber-500/20 text-amber-300 border border-slate-800">
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1.5 bg-blue-600/20 text-blue-300 border border-slate-800">
+                        <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
                         Registration Upcoming
                       </span>
                     );
@@ -730,7 +730,7 @@ export const RegisterFranchisePage: React.FC = () => {
                     <div className="p-5 pb-4 border-b border-slate-800/80">
                       <div className="flex items-start justify-between gap-3 mb-3">
                         <div className="flex items-center gap-2">
-                          <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-slate-800 text-amber-400 font-mono text-[10px] font-bold uppercase">
+                          <span className="px-2.5 py-1 rounded-lg bg-blue-600/15 border border-slate-800 text-blue-400 font-mono text-[10px] font-bold uppercase">
                             {league.seasonCode || 'LEAGUE'}
                           </span>
                           {existingFranchise && (
@@ -743,7 +743,7 @@ export const RegisterFranchisePage: React.FC = () => {
                         {getStatusBadge()}
                       </div>
 
-                      <h3 className="text-lg font-bold text-white group-hover:text-amber-400 transition line-clamp-1">
+                      <h3 className="text-lg font-bold text-white group-hover:text-blue-400 transition line-clamp-1">
                         {league.leagueName}
                       </h3>
                       <p className="text-xs text-slate-400 mt-1 line-clamp-2">
@@ -757,7 +757,7 @@ export const RegisterFranchisePage: React.FC = () => {
                       <div className="grid grid-cols-2 gap-2.5">
                         <div className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80 text-left">
                           <span className="text-[10px] font-semibold text-slate-500 uppercase block">Franchise Purse</span>
-                          <span className="text-xs font-bold text-amber-400 font-mono">
+                          <span className="text-xs font-bold text-blue-400 font-mono">
                             {formatCurrency(league.franchiseDefaultPurse || league.defaultPurse || 1000000000)}
                           </span>
                         </div>
@@ -784,7 +784,7 @@ export const RegisterFranchisePage: React.FC = () => {
                             <span className="text-slate-400 flex items-center gap-1.5">
                               <Clock className="w-3.5 h-3.5 text-slate-500" /> Reg. Window:
                             </span>
-                            <span className="font-semibold text-amber-300 font-mono text-[10px]">
+                            <span className="font-semibold text-blue-300 font-mono text-[10px]">
                               {new Date(league.registrationStartDate).toLocaleDateString()} - {new Date(league.registrationEndDate).toLocaleDateString()}
                             </span>
                           </div>
@@ -869,10 +869,10 @@ export const RegisterFranchisePage: React.FC = () => {
                             <button
                               type="button"
                               disabled
-                              className="flex-1 py-2.5 px-3 rounded-xl bg-amber-500/10 border border-slate-800 text-amber-300 font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed opacity-90"
+                              className="flex-1 py-2.5 px-3 rounded-xl bg-blue-600/10 border border-slate-800 text-blue-300 font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed opacity-90"
                               title={`Franchise registration opens on ${league.registrationStartDate ? new Date(league.registrationStartDate).toLocaleDateString() : 'soon'}`}
                             >
-                              <Clock className="w-3.5 h-3.5 text-amber-400" />
+                              <Clock className="w-3.5 h-3.5 text-blue-400" />
                               <span className="truncate">Starts {league.registrationStartDate ? new Date(league.registrationStartDate).toLocaleDateString() : 'Soon'}</span>
                             </button>
                           ) : isClosed ? (
@@ -881,7 +881,7 @@ export const RegisterFranchisePage: React.FC = () => {
                               disabled
                               className="flex-1 py-2.5 px-3 rounded-xl bg-slate-900/80 border border-rose-950/60 text-slate-500 font-bold text-xs flex items-center justify-center gap-2 cursor-not-allowed opacity-80"
                             >
-                              <Lock className="w-3.5 h-3.5 text-rose-400/60" />
+                              <Lock className="w-3.5 h-3.5 text-red-400/60" />
                               <span>Closed</span>
                             </button>
                           ) : (
@@ -923,13 +923,13 @@ export const RegisterFranchisePage: React.FC = () => {
                     onClick={() => handleSelectSquadTeam(t.id)}
                     className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap border shrink-0 ${
                       selectedModalTeamId === t.id
-                        ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md'
+                        ? 'bg-blue-600 text-white border-blue-500 shadow-md'
                         : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-900'
                     }`}
                   >
                     <span
                       className="w-2.5 h-2.5 rounded-full"
-                      style={{ backgroundColor: t.primaryColor || '#F59E0B' }}
+                      style={{ backgroundColor: t.primaryColor || '#2563eb' }}
                     />
                     <span>{t.teamName}</span>
                     <span className="text-[10px] opacity-75 font-mono">({t.shortCode})</span>
@@ -958,7 +958,7 @@ export const RegisterFranchisePage: React.FC = () => {
                   </div>
                   <div>
                     <span className="text-slate-500 text-[10px] block">SQUAD SIZE</span>
-                    <strong className="text-amber-400 text-sm">{modalSquad.length}/{activeModalTeam.maxSquadSize || 25}</strong>
+                    <strong className="text-blue-400 text-sm">{modalSquad.length}/{activeModalTeam.maxSquadSize || 25}</strong>
                   </div>
                 </div>
               </div>
@@ -967,7 +967,7 @@ export const RegisterFranchisePage: React.FC = () => {
             {/* Squad Members List */}
             {isLoadingSquad ? (
               <div className="py-16 text-center space-y-3">
-                <div className="w-8 h-8 border-3 border-amber-500/20 border-t-amber-500 rounded-full animate-spin mx-auto" />
+                <div className="w-8 h-8 border-3 border-blue-500/20 border-t-amber-500 rounded-full animate-spin mx-auto" />
                 <p className="text-xs text-slate-400">Loading squad roster...</p>
               </div>
             ) : modalSquad.length === 0 ? (
@@ -1005,17 +1005,17 @@ export const RegisterFranchisePage: React.FC = () => {
                         <div className="overflow-hidden">
                           <div className="font-bold text-white flex items-center gap-1.5 truncate">
                             <span>{player.playerName}</span>
-                            {player.isCaptain && <span className="px-1.5 py-0.2 rounded bg-amber-500 text-slate-950 font-black text-[9px]">C</span>}
+                            {player.isCaptain && <span className="px-1.5 py-0.2 rounded bg-blue-600 text-white font-black text-[9px]">C</span>}
                             {player.isViceCaptain && <span className="px-1.5 py-0.2 rounded bg-slate-700 text-white font-black text-[9px]">VC</span>}
                           </div>
                           <div className="text-[10px] text-slate-400 mt-0.5">
-                            {formatPlayerType(player.playerType)} • {player.country || 'India'} {player.isOverseas && <span className="text-amber-400 font-bold">• (O)</span>}
+                            {formatPlayerType(player.playerType)} • {player.country || 'India'} {player.isOverseas && <span className="text-blue-400 font-bold">• (O)</span>}
                           </div>
                         </div>
                       </div>
 
                       <div className="text-right font-mono shrink-0">
-                        <div className="font-bold text-amber-400 text-xs">{formatCurrency(player.boughtPrice || player.retentionPrice || 0)}</div>
+                        <div className="font-bold text-blue-400 text-xs">{formatCurrency(player.boughtPrice || player.retentionPrice || 0)}</div>
                         <div className="text-[9px] text-slate-500">{player.isRetained ? 'Retained' : 'Auction Buy'}</div>
                       </div>
                     </div>
@@ -1065,18 +1065,18 @@ export const RegisterFranchisePage: React.FC = () => {
             {/* Target Tournament Summary Pill */}
             <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-slate-800 flex items-center justify-center text-amber-400 shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-blue-600/20 border border-slate-800 flex items-center justify-center text-blue-400 shrink-0">
                   <Trophy className="w-5 h-5" />
                 </div>
                 <div>
-                  <span className="text-[10px] font-bold text-amber-400 font-mono uppercase">TARGET TOURNAMENT</span>
+                  <span className="text-[10px] font-bold text-blue-400 font-mono uppercase">TARGET TOURNAMENT</span>
                   <h4 className="text-base font-black text-white">{selectedLeagueForModal.leagueName}</h4>
                   <span className="text-xs text-slate-400 font-mono">Season Code: {selectedLeagueForModal.seasonCode || 'LEAGUE'}</span>
                 </div>
               </div>
               <div className="text-right">
                 <span className="text-[10px] text-slate-500 block uppercase font-mono">Default Purse</span>
-                <span className="text-sm font-black text-amber-400 font-mono">
+                <span className="text-sm font-black text-blue-400 font-mono">
                   {formatCurrency(selectedLeagueForModal.franchiseDefaultPurse || selectedLeagueForModal.defaultPurse || 1000000000)}
                 </span>
               </div>
@@ -1103,7 +1103,7 @@ export const RegisterFranchisePage: React.FC = () => {
                     value={confirmDirectData.teamName}
                     onChange={(e) => setConfirmDirectData(prev => ({ ...prev, teamName: e.target.value }))}
                     placeholder="Enter team name"
-                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500 font-semibold"
+                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-blue-500 font-semibold"
                   />
                 </div>
 
@@ -1115,7 +1115,7 @@ export const RegisterFranchisePage: React.FC = () => {
                     onChange={(e) => setConfirmDirectData(prev => ({ ...prev, shortCode: e.target.value.toUpperCase() }))}
                     maxLength={4}
                     placeholder="Enter short code"
-                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs uppercase focus:outline-none focus:border-amber-500 font-mono font-bold"
+                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs uppercase focus:outline-none focus:border-blue-500 font-mono font-bold"
                   />
                 </div>
               </div>
@@ -1128,7 +1128,7 @@ export const RegisterFranchisePage: React.FC = () => {
                     value={confirmDirectData.ownerName}
                     onChange={(e) => setConfirmDirectData(prev => ({ ...prev, ownerName: e.target.value }))}
                     placeholder="Enter owner full name"
-                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500"
+                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-blue-500"
                   />
                 </div>
 
@@ -1139,7 +1139,7 @@ export const RegisterFranchisePage: React.FC = () => {
                     value={confirmDirectData.ownerEmail}
                     onChange={(e) => setConfirmDirectData(prev => ({ ...prev, ownerEmail: e.target.value }))}
                     placeholder="Enter owner email"
-                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500"
+                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-blue-500"
                   />
                 </div>
               </div>
@@ -1152,7 +1152,7 @@ export const RegisterFranchisePage: React.FC = () => {
                     value={confirmDirectData.ownerPhone}
                     onChange={(e) => setConfirmDirectData(prev => ({ ...prev, ownerPhone: e.target.value }))}
                     placeholder="Enter phone number"
-                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500 font-mono"
+                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-blue-500 font-mono"
                   />
                 </div>
 
@@ -1163,7 +1163,7 @@ export const RegisterFranchisePage: React.FC = () => {
                     value={confirmDirectData.homeCity}
                     onChange={(e) => setConfirmDirectData(prev => ({ ...prev, homeCity: e.target.value }))}
                     placeholder="Enter home city / region"
-                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-amber-500"
+                    className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-white text-xs focus:outline-none focus:border-blue-500"
                   />
                 </div>
               </div>
@@ -1193,7 +1193,7 @@ export const RegisterFranchisePage: React.FC = () => {
                   setIsConfirmModalOpen(false);
                   setActiveTab('form');
                 }}
-                className="text-xs text-slate-400 hover:text-amber-400 font-semibold transition"
+                className="text-xs text-slate-400 hover:text-blue-400 font-semibold transition"
               >
                 Need to add logo & colors? Open full form ↗
               </button>
@@ -1267,7 +1267,7 @@ export const RegisterFranchisePage: React.FC = () => {
             <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3 font-mono text-xs">
               <div className="flex items-center justify-between pb-2 border-b border-slate-800">
                 <span className="text-slate-400 font-bold uppercase text-[10px]">FRANCHISE NOMINATION DETAILS</span>
-                <span className="text-amber-400 text-[10px] font-bold">STATUS: PENDING REVIEW</span>
+                <span className="text-blue-400 text-[10px] font-bold">STATUS: PENDING REVIEW</span>
               </div>
 
               <div className="grid grid-cols-2 gap-3 text-slate-300">
@@ -1277,7 +1277,7 @@ export const RegisterFranchisePage: React.FC = () => {
                 </div>
                 <div>
                   <span className="text-slate-500 text-[10px] block">SHORT CODE:</span>
-                  <span className="font-bold text-amber-400 text-sm">{(alreadyAppliedFranchise?.shortCode || formData.shortCode || 'FRN').toUpperCase()}</span>
+                  <span className="font-bold text-blue-400 text-sm">{(alreadyAppliedFranchise?.shortCode || formData.shortCode || 'FRN').toUpperCase()}</span>
                 </div>
                 <div>
                   <span className="text-slate-500 text-[10px] block">OWNER / MANAGER:</span>
@@ -1339,24 +1339,24 @@ export const RegisterFranchisePage: React.FC = () => {
           {/* Active Tournament Highlight Header */}
           <div className={`p-4 sm:p-5 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${
             isSelectedLeagueOpen
-              ? 'bg-gradient-to-r from-amber-500/10 via-slate-900 to-blue-500/10 border-amber-500/30'
+              ? 'bg-gradient-to-r from-amber-500/10 via-slate-900 to-blue-500/10 border-blue-500/30'
               : selectedLeagueObj?.status === 'RegistrationClosed'
               ? 'bg-slate-900 border-rose-800/40'
-              : 'bg-slate-900 border-amber-800/40'
+              : 'bg-slate-900 border-slate-800'
           }`}>
             <div className="flex items-center gap-3">
               <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${
                 isSelectedLeagueOpen 
-                  ? 'bg-amber-500/20 border-amber-500/30 text-amber-400' 
+                  ? 'bg-blue-600/20 border-blue-500/30 text-blue-400' 
                   : selectedLeagueObj?.status === 'RegistrationClosed'
-                  ? 'bg-rose-500/20 border-rose-500/30 text-rose-400'
-                  : 'bg-amber-500/20 border-amber-500/30 text-amber-400'
+                  ? 'bg-red-500/20 border-red-500/30 text-red-400'
+                  : 'bg-blue-600/20 border-blue-500/30 text-blue-400'
               }`}>
                 <Shield className="w-5 h-5" />
               </div>
               <div>
                 <span className={`text-[10px] font-bold uppercase tracking-wider font-mono ${
-                  isSelectedLeagueOpen ? 'text-amber-400' : selectedLeagueObj?.status === 'RegistrationClosed' ? 'text-rose-400' : 'text-amber-400'
+                  isSelectedLeagueOpen ? 'text-blue-400' : selectedLeagueObj?.status === 'RegistrationClosed' ? 'text-red-400' : 'text-blue-400'
                 }`}>
                   Selected Tournament For Franchise
                 </span>
@@ -1393,7 +1393,7 @@ export const RegisterFranchisePage: React.FC = () => {
                 <div className="p-5 rounded-xl bg-slate-950/80 border border-slate-800 text-left max-w-lg mx-auto space-y-3 font-mono text-xs">
                   <div className="flex items-center justify-between pb-2 border-b border-slate-800">
                     <span className="text-slate-400 uppercase text-[10px] font-bold">APPLICATION DETAILS</span>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-slate-800">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600/20 text-blue-300 border border-slate-800">
                       PENDING REVIEW
                     </span>
                   </div>
@@ -1404,7 +1404,7 @@ export const RegisterFranchisePage: React.FC = () => {
                     </div>
                     <div>
                       <span className="text-slate-500 text-[10px] block">SHORT CODE:</span>
-                      <span className="font-bold text-amber-400 text-sm">{submittedTeamSummary.shortCode}</span>
+                      <span className="font-bold text-blue-400 text-sm">{submittedTeamSummary.shortCode}</span>
                     </div>
                     <div>
                       <span className="text-slate-500 text-[10px] block">TARGET LEAGUE:</span>
@@ -1476,8 +1476,8 @@ export const RegisterFranchisePage: React.FC = () => {
 
               {/* Status Warning Banners */}
               {selectedLeagueObj?.status === 'RegistrationClosed' && (
-                <div className="p-4 rounded-xl bg-rose-950/40 border border-rose-800/60 text-rose-300 text-xs flex items-center gap-3">
-                  <Lock className="w-5 h-5 text-rose-400 shrink-0" />
+                <div className="p-4 rounded-xl bg-rose-950/40 border border-rose-800/60 text-red-300 text-xs flex items-center gap-3">
+                  <Lock className="w-5 h-5 text-red-400 shrink-0" />
                   <div>
                     <strong className="block text-sm text-rose-200 font-bold mb-0.5">Franchise Registration is Closed</strong>
                     <span>The registration deadline for <strong>{selectedLeagueObj.leagueName}</strong> ended on {selectedLeagueObj.registrationEndDate ? new Date(selectedLeagueObj.registrationEndDate).toLocaleDateString() : 'the scheduled date'}. New franchise requests cannot be submitted for this season.</span>
@@ -1486,10 +1486,10 @@ export const RegisterFranchisePage: React.FC = () => {
               )}
 
               {selectedLeagueObj?.status === 'RegistrationUpcoming' && (
-                <div className="p-4 rounded-xl bg-amber-950/40 border border-amber-800/60 text-amber-300 text-xs flex items-center gap-3">
-                  <Clock className="w-5 h-5 text-amber-400 shrink-0" />
+                <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 text-blue-300 text-xs flex items-center gap-3">
+                  <Clock className="w-5 h-5 text-blue-400 shrink-0" />
                   <div>
-                    <strong className="block text-sm text-amber-200 font-bold mb-0.5">Registration Window Has Not Started</strong>
+                    <strong className="block text-sm text-blue-300 font-bold mb-0.5">Registration Window Has Not Started</strong>
                     <span>Registration for <strong>{selectedLeagueObj.leagueName}</strong> will open on {selectedLeagueObj.registrationStartDate ? new Date(selectedLeagueObj.registrationStartDate).toLocaleDateString() : 'the announced start date'}. Please return once registration opens.</span>
                   </div>
                 </div>
@@ -1520,7 +1520,7 @@ export const RegisterFranchisePage: React.FC = () => {
                     }));
                   }}
                   required
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-amber-500 transition text-sm font-semibold"
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500 transition text-sm font-semibold"
                 >
                   <option value="" disabled>-- Select Tournament --</option>
                   {leagues.map((l: any) => {
@@ -1538,9 +1538,9 @@ export const RegisterFranchisePage: React.FC = () => {
                           isSelectable 
                             ? 'text-blue-400 font-bold bg-slate-900' 
                             : isClosed 
-                            ? 'text-rose-400/80 font-normal bg-slate-950' 
+                            ? 'text-red-400/80 font-normal bg-slate-950' 
                             : isUpcoming 
-                            ? 'text-amber-400/80 font-normal bg-slate-950' 
+                            ? 'text-blue-400/80 font-normal bg-slate-950' 
                             : 'text-slate-600 bg-slate-950'
                         }
                       >
@@ -1555,7 +1555,7 @@ export const RegisterFranchisePage: React.FC = () => {
                   <div className="mt-3 p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2 text-xs font-mono">
                     <div className="flex items-center justify-between">
                       <span className="text-slate-400 font-semibold uppercase text-[10px]">Tournament Financial Rules & Purse Cap</span>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-slate-800">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600/20 text-blue-300 border border-slate-800">
                         {selectedLeagueObj.seasonCode}
                       </span>
                     </div>
@@ -1570,7 +1570,7 @@ export const RegisterFranchisePage: React.FC = () => {
                       </div>
                       <div>
                         <span className="text-slate-500 text-[10px] block">DEFAULT PURSE BUDGET:</span>
-                        <span className="text-amber-400 font-bold text-sm">
+                        <span className="text-blue-400 font-bold text-sm">
                           {formatCurrency(selectedLeagueObj.franchiseDefaultPurse || selectedLeagueObj.defaultPurse || 1000000000)}
                         </span>
                       </div>
@@ -1581,7 +1581,7 @@ export const RegisterFranchisePage: React.FC = () => {
 
               {/* Franchise & Team Identity */}
               <div className="space-y-4 pt-2 border-t border-slate-800">
-                <h4 className="text-xs font-bold text-amber-400 uppercase tracking-wider">1. Franchise & Team Identity</h4>
+                <h4 className="text-xs font-bold text-blue-400 uppercase tracking-wider">1. Franchise & Team Identity</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-slate-400 mb-1.5">Franchise / Team Name *</label>
@@ -1736,7 +1736,7 @@ export const RegisterFranchisePage: React.FC = () => {
 
               {/* Ownership & Contact Details */}
               <div className="space-y-4 pt-4 border-t border-slate-800">
-                <h4 className="text-xs font-bold text-amber-400 uppercase tracking-wider">2. Ownership & Contact Details</h4>
+                <h4 className="text-xs font-bold text-blue-400 uppercase tracking-wider">2. Ownership & Contact Details</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-semibold text-slate-400 mb-1.5">Owner Full Name *</label>
@@ -1804,7 +1804,7 @@ export const RegisterFranchisePage: React.FC = () => {
 
               {/* Financials & Requested Purse */}
               <div className="space-y-4 pt-4 border-t border-slate-800">
-                <h4 className="text-xs font-bold text-amber-400 uppercase tracking-wider">3. Financials & Auction Budget</h4>
+                <h4 className="text-xs font-bold text-blue-400 uppercase tracking-wider">3. Financials & Auction Budget</h4>
                 <div>
                   <label className="block text-xs font-semibold text-slate-400 mb-1.5">
                     Requested Purse Budget (₹)
@@ -1821,7 +1821,7 @@ export const RegisterFranchisePage: React.FC = () => {
                       className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2.5 text-white focus:outline-none focus:border-blue-600 text-xs font-mono"
                     />
                   </div>
-                  <p className="text-[11px] text-amber-400 font-mono mt-1">
+                  <p className="text-[11px] text-blue-400 font-mono mt-1">
                     Requested Budget: {formatCurrency(formData.requestedPurse)}
                   </p>
                 </div>
@@ -1845,8 +1845,8 @@ export const RegisterFranchisePage: React.FC = () => {
               {!isUserLoggedIn && (
                 <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-4 pt-4 border-t border-slate-800">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-xs font-bold text-amber-400 font-mono uppercase">
-                      <Key className="w-4 h-4 text-amber-400" />
+                    <div className="flex items-center gap-2 text-xs font-bold text-blue-400 font-mono uppercase">
+                      <Key className="w-4 h-4 text-blue-400" />
                       <span>Manager Account Password *</span>
                     </div>
                     <span className="text-[11px] text-slate-500">Used for Team Manager Login</span>
@@ -1867,7 +1867,7 @@ export const RegisterFranchisePage: React.FC = () => {
                           placeholder="••••••••"
                           required
                           minLength={6}
-                          className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-10 pr-10 py-2.5 text-white focus:outline-none focus:border-amber-500 text-xs"
+                          className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-10 pr-10 py-2.5 text-white focus:outline-none focus:border-blue-500 text-xs"
                         />
                         <button
                           type="button"
@@ -1891,7 +1891,7 @@ export const RegisterFranchisePage: React.FC = () => {
                           placeholder="••••••••"
                           required
                           minLength={6}
-                          className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-white focus:outline-none focus:border-amber-500 text-xs"
+                          className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-10 pr-4 py-2.5 text-white focus:outline-none focus:border-blue-500 text-xs"
                         />
                       </div>
                     </div>

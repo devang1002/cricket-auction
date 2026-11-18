@@ -141,7 +141,7 @@ export default function AdminNews() {
           className={`p-4 rounded-xl text-xs font-mono font-bold flex items-center gap-2 shadow-lg ${
             message.type === 'success'
               ? 'bg-blue-500/10 border border-blue-500/30 text-blue-400'
-              : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'
+              : 'bg-red-500/10 border border-red-500/30 text-red-400'
           }`}
         >
           {message.type === 'success' ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
@@ -217,7 +217,7 @@ export default function AdminNews() {
                         </button>
                         <button
                           onClick={() => setDeleteConfirmId(item.id)}
-                          className="p-2 rounded-lg bg-slate-950 border border-slate-800 hover:bg-rose-500/20 hover:text-rose-400 text-slate-300 transition-colors cursor-pointer"
+                          className="p-2 rounded-lg bg-slate-950 border border-slate-800 hover:bg-red-500/20 hover:text-red-400 text-slate-300 transition-colors cursor-pointer"
                           title="Delete article"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -236,7 +236,7 @@ export default function AdminNews() {
       {deleteConfirmId && (
         <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn">
           <div className="w-full max-w-sm glass-panel bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-2xl text-white">
-            <div className="w-12 h-12 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6" />
             </div>
             <div className="text-center space-y-1">
@@ -252,7 +252,7 @@ export default function AdminNews() {
               </button>
               <button
                 onClick={() => handleDelete(deleteConfirmId)}
-                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-mono font-bold text-white transition-all cursor-pointer shadow-sm"
+                className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-600 text-xs font-mono font-bold text-white transition-all cursor-pointer shadow-sm"
               >
                 Confirm Delete
               </button>

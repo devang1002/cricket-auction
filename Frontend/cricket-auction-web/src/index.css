@@ -7,16 +7,20 @@
   width: 5px;
   height: 5px;
 }
+
 .custom-scrollbar::-webkit-scrollbar-track {
   background: rgba(15, 23, 42, 0.4);
 }
+
 .custom-scrollbar::-webkit-scrollbar-thumb {
   background: rgba(51, 65, 85, 0.7);
   border-radius: 9999px;
 }
+
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(100, 116, 139, 0.9);
 }
+
 .custom-scrollbar {
   scrollbar-width: thin;
   scrollbar-color: rgba(51, 65, 85, 0.7) rgba(15, 23, 42, 0.4);
@@ -61,7 +65,12 @@ html.light .stadium-dark-sidebar .sidebar-card {
     overflow-x: hidden;
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     font-family: var(--font-display);
     letter-spacing: -0.02em;
     color: #ffffff;
@@ -104,8 +113,18 @@ html.dark .cricket-portal-arena .cricket-card {
   color: #f8fafc;
 }
 
-h1, h2, h3, h4, h5, h6,
-html.dark h1, html.dark h2, html.dark h3, html.dark h4, html.dark h5, html.dark h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+html.dark h1,
+html.dark h2,
+html.dark h3,
+html.dark h4,
+html.dark h5,
+html.dark h6 {
   color: #ffffff !important;
 }
 
@@ -166,40 +185,45 @@ html.light .cricket-portal-arena .cricket-card {
 }
 
 /* Headings always crisp white */
-h1, h2, h3, h4, h5, h6,
-html.dark h1, html.dark h2, html.dark h3, html.dark h4, html.dark h5, html.dark h6,
-html.light h1, html.light h2, html.light h3, html.light h4, html.light h5, html.light h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+html.dark h1,
+html.dark h2,
+html.dark h3,
+html.dark h4,
+html.dark h5,
+html.dark h6,
+html.light h1,
+html.light h2,
+html.light h3,
+html.light h4,
+html.light h5,
+html.light h6 {
   color: #ffffff !important;
 }
 
-/* Cricket Leather Ball Maroon Pill Button (Normal Solid) */
-.cricket-btn-maroon {
-  background: #7b2229;
+/* 3-COLOR SYSTEM BUTTONS (Electric Blue + Crimson Red + Deep Obsidian) */
+/* Crimson Arena Action Button (High stakes, Auction, Live) */
+.cricket-btn-maroon,
+.cricket-btn-gold {
+  background: #dc2626;
   color: #ffffff;
-  border: 1px solid #9e2a2b;
+  border: 1px solid #ef4444;
   border-radius: 9999px;
   font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.25);
   transition: all 0.2s ease;
-}
-.cricket-btn-maroon:hover {
-  background: #641a20;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
 }
 
-/* Cricket Championship Trophy Gold Pill Button (Normal Solid) */
-.cricket-btn-gold {
-  background: #d97706;
-  color: #ffffff;
-  border: 1px solid #b45309;
-  border-radius: 9999px;
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-  transition: all 0.2s ease;
-}
+.cricket-btn-maroon:hover,
 .cricket-btn-gold:hover {
-  background: #b45309;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+  background: #b91c1c;
+  border-color: #f87171;
+  box-shadow: 0 4px 14px rgba(220, 38, 38, 0.4);
 }
 
 /* Cricket Normal Blue Stadium Pill Button (Normal Solid) */
@@ -212,18 +236,16 @@ html.light h1, html.light h2, html.light h3, html.light h4, html.light h5, html.
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
   transition: all 0.2s ease;
 }
+
 .cricket-btn-pitch:hover {
   background: #1d4ed8;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
 }
 
 .gold-gradient-text {
-  color: #f59e0b;
+  color: #ef4444;
 }
 
-.blue-gradient-text,
-.blue-gradient-text,
-.blue-gradient-text,
 .blue-gradient-text {
   color: #3b82f6;
 }
@@ -239,24 +261,32 @@ html.light h1, html.light h2, html.light h3, html.light h4, html.light h5, html.
   width: 6px;
   height: 6px;
 }
+
 ::-webkit-scrollbar-track {
   background: #080c14;
 }
+
 ::-webkit-scrollbar-thumb {
   background: #1e293b;
   border-radius: 9999px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: #334155;
 }
 
 /* Animations */
 @keyframes pulseGlow {
-  0%, 100% {
-    border-color: #d97706;
+
+  0%,
+  100% {
+    border-color: #2563eb;
+    box-shadow: 0 0 10px rgba(37, 99, 235, 0.3);
   }
+
   50% {
-    border-color: #f59e0b;
+    border-color: #dc2626;
+    box-shadow: 0 0 16px rgba(220, 38, 38, 0.45);
   }
 }
 
@@ -265,10 +295,13 @@ html.light h1, html.light h2, html.light h3, html.light h4, html.light h5, html.
 }
 
 @keyframes timerAlert {
-  0%, 100% {
+
+  0%,
+  100% {
     color: #ef4444;
     border-color: #ef4444;
   }
+
   50% {
     color: #ffffff;
     border-color: #dc2626;
@@ -281,27 +314,36 @@ html.light h1, html.light h2, html.light h3, html.light h4, html.light h5, html.
 
 /* Cricket Page Floating Badges Animations */
 @keyframes floatSlow {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translateY(0px) rotate(0deg);
   }
+
   50% {
     transform: translateY(-12px) rotate(2deg);
   }
 }
 
 @keyframes floatReverse {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translateY(0px) rotate(0deg);
   }
+
   50% {
     transform: translateY(14px) rotate(-2deg);
   }
 }
 
 @keyframes floatDrift {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translate(0px, 0px) scale(1);
   }
+
   50% {
     transform: translate(6px, -10px) scale(1.04);
   }
@@ -327,6 +369,7 @@ html.light h1, html.light h2, html.light h3, html.light h4, html.light h5, html.
   0% {
     transform: rotate(0deg);
   }
+
   100% {
     transform: rotate(1080deg);
   }
@@ -337,17 +380,21 @@ html.light h1, html.light h2, html.light h3, html.light h4, html.light h5, html.
     transform: translateX(-120px) translateY(15px) scale(0.6) rotate(0deg);
     opacity: 0;
   }
+
   20% {
     transform: translateX(20%) translateY(0px) scale(1) rotate(240deg);
     opacity: 1;
   }
+
   45% {
     transform: translateX(50%) translateY(10px) scale(1.05) rotate(540deg);
   }
+
   75% {
     transform: translateX(85%) translateY(0px) scale(1.1) rotate(840deg);
     opacity: 1;
   }
+
   100% {
     transform: translateX(130vw) translateY(8px) scale(1.15) rotate(1200deg);
     opacity: 0;
@@ -359,14 +406,17 @@ html.light h1, html.light h2, html.light h3, html.light h4, html.light h5, html.
     transform: translate(0, 100px) scale(0.4) rotate(0deg);
     opacity: 0;
   }
+
   25% {
     transform: translate(120px, -60px) scale(1.3) rotate(360deg);
     opacity: 1;
   }
+
   60% {
     transform: translate(320px, -240px) scale(1.5) rotate(720deg);
     opacity: 1;
   }
+
   100% {
     transform: translate(650px, -450px) scale(0.8) rotate(1440deg);
     opacity: 0;
@@ -378,13 +428,16 @@ html.light h1, html.light h2, html.light h3, html.light h4, html.light h5, html.
     transform: scale(0.2) rotate(-6deg);
     opacity: 0;
   }
+
   50% {
     transform: scale(1.22) rotate(2deg);
     opacity: 1;
   }
+
   75% {
     transform: scale(0.95) rotate(-1deg);
   }
+
   100% {
     transform: scale(1) rotate(0deg);
     opacity: 1;
@@ -396,6 +449,7 @@ html.light h1, html.light h2, html.light h3, html.light h4, html.light h5, html.
     transform: scale(0.1);
     opacity: 0.9;
   }
+
   100% {
     transform: scale(3.5);
     opacity: 0;
@@ -403,36 +457,48 @@ html.light h1, html.light h2, html.light h3, html.light h4, html.light h5, html.
 }
 
 @keyframes boundaryLaserSweep {
-  0%, 100% {
+
+  0%,
+  100% {
     border-color: #2563eb;
   }
+
   50% {
     border-color: #3b82f6;
   }
 }
 
 @keyframes maximumFireAura {
-  0%, 100% {
-    border-color: #d97706;
+
+  0%,
+  100% {
+    border-color: #dc2626;
   }
+
   50% {
-    border-color: #f59e0b;
+    border-color: #ef4444;
   }
 }
 
 @keyframes badgeBoundaryPulse {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: scale(1);
   }
+
   50% {
     transform: scale(1.05);
   }
 }
 
 @keyframes badgeMaximumPulse {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: scale(1);
   }
+
   50% {
     transform: scale(1.05);
   }
@@ -469,4 +535,3 @@ html.light h1, html.light h2, html.light h3, html.light h4, html.light h5, html.
 .animate-badge-six {
   animation: badgeMaximumPulse 1.8s ease-in-out infinite;
 }
-

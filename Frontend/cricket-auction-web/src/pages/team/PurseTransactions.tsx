@@ -77,7 +77,7 @@ export const PurseTransactions: React.FC = () => {
       {teams.length > 1 && (
         <div className="glass-panel p-4 rounded-2xl border border-slate-800 bg-slate-900/60 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center space-x-2">
-            <Shield className="w-4 h-4 text-amber-400" />
+            <Shield className="w-4 h-4 text-blue-400" />
             <span className="text-xs font-bold text-slate-300 font-mono">SELECT FRANCHISE:</span>
           </div>
 
@@ -89,7 +89,7 @@ export const PurseTransactions: React.FC = () => {
                 onClick={() => handleSelectTeam(t.id)}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold font-mono transition flex items-center space-x-1.5 border ${
                   selectedTeamId === t.id
-                    ? 'bg-amber-500 text-black border-amber-400 shadow-md shadow-sm font-extrabold'
+                    ? 'bg-blue-600 text-white border-blue-500 shadow-md shadow-sm font-extrabold'
                     : 'bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-700 hover:bg-slate-800'
                 }`}
               >
@@ -124,9 +124,9 @@ export const PurseTransactions: React.FC = () => {
                     <td className="py-3.5 px-4">
                       <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                         tx.transactionType === TransactionType.PlayerPurchase
-                          ? 'bg-amber-500/15 text-amber-300 border border-slate-800'
+                          ? 'bg-blue-600/15 text-blue-300 border border-slate-800'
                           : tx.transactionType === TransactionType.Retention
-                          ? 'bg-purple-500/15 text-purple-300 border border-slate-800'
+                          ? 'bg-blue-600/15 text-blue-300 border border-slate-800'
                           : 'bg-blue-600/15 text-blue-300 border border-blue-600/30'
                       }`}>
                         {TransactionType[tx.transactionType]}
@@ -135,7 +135,7 @@ export const PurseTransactions: React.FC = () => {
                     <td className="py-3.5 px-4 text-white font-sans">
                       {tx.description}
                     </td>
-                    <td className={`py-3.5 px-4 text-right font-bold ${isDebit ? 'text-rose-400' : 'text-blue-400'}`}>
+                    <td className={`py-3.5 px-4 text-right font-bold ${isDebit ? 'text-red-400' : 'text-blue-400'}`}>
                       {isDebit ? '-' : '+'}{formatCurrency(tx.amount)}
                     </td>
                     <td className="py-3.5 px-4 text-right text-slate-400">

@@ -66,14 +66,14 @@ export const UnauthorizedPage: React.FC<UnauthorizedPageProps> = ({
           <div className="flex items-center justify-between border-b border-slate-800/80 pb-2">
             <span className="text-slate-400">Signed In As:</span>
             <span className="font-semibold text-slate-200 flex items-center gap-1.5">
-              <UserIcon className="w-3.5 h-3.5 text-amber-400" />
+              <UserIcon className="w-3.5 h-3.5 text-blue-400" />
               {user ? user.fullName || user.username : 'Guest'}
             </span>
           </div>
 
           <div className="flex items-center justify-between border-b border-slate-800/80 pb-2">
             <span className="text-slate-400">Your Current Role:</span>
-            <span className="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-amber-500/15 text-amber-400 border border-slate-800">
+            <span className="px-2 py-0.5 rounded-md font-mono text-[11px] font-bold bg-blue-600/15 text-blue-400 border border-slate-800">
               {user ? formatRoleType(user.roleType) : 'Unauthenticated'}
             </span>
           </div>
@@ -109,7 +109,7 @@ export const UnauthorizedPage: React.FC<UnauthorizedPageProps> = ({
           {isTeamManager && (
             <Link
               to="/register-franchise"
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
             >
               <span>💼 Go to Franchise Console</span>
             </Link>
@@ -128,7 +128,7 @@ export const UnauthorizedPage: React.FC<UnauthorizedPageProps> = ({
               to="/"
               className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition"
             >
-              <Home className="w-3.5 h-3.5 text-amber-400" />
+              <Home className="w-3.5 h-3.5 text-blue-400" />
               <span>Overview</span>
             </Link>
           </div>
@@ -139,7 +139,7 @@ export const UnauthorizedPage: React.FC<UnauthorizedPageProps> = ({
                 logout();
                 navigate('/login');
               }}
-              className="text-xs text-slate-400 hover:text-rose-400 transition flex items-center justify-center gap-1.5 mx-auto"
+              className="text-xs text-slate-400 hover:text-red-400 transition flex items-center justify-center gap-1.5 mx-auto"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Sign Out & Switch Account</span>

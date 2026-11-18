@@ -92,7 +92,7 @@ export const SeasonManagement: React.FC = () => {
     shortCode: '',
     logo: 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=150',
     primaryColor: '#1E40AF',
-    secondaryColor: '#F59E0B',
+    secondaryColor: '#2563eb',
     ownerName: '',
     managerName: '',
     homeCity: '',
@@ -330,7 +330,7 @@ export const SeasonManagement: React.FC = () => {
             shortCode: t.shortCode,
             logo: t.logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=150',
             primaryColor: t.primaryColor || '#1E40AF',
-            secondaryColor: t.secondaryColor || '#F59E0B',
+            secondaryColor: t.secondaryColor || '#2563eb',
             ownerName: t.ownerName || user?.fullName || user?.username || 'Franchise Owner',
             managerName: t.managerName || '',
             homeCity: t.homeCity || '',
@@ -372,7 +372,7 @@ export const SeasonManagement: React.FC = () => {
       shortCode: '',
       logo: 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=150',
       primaryColor: '#1E40AF',
-      secondaryColor: '#F59E0B',
+      secondaryColor: '#2563eb',
       ownerName: '',
       managerName: '',
       homeCity: '',
@@ -394,7 +394,7 @@ export const SeasonManagement: React.FC = () => {
       shortCode: team.shortCode,
       logo: team.logo || '',
       primaryColor: team.primaryColor || '#1E40AF',
-      secondaryColor: team.secondaryColor || '#F59E0B',
+      secondaryColor: team.secondaryColor || '#2563eb',
       ownerName: team.ownerName || '',
       managerName: team.managerName || '',
       homeCity: team.homeCity || '',
@@ -1134,12 +1134,12 @@ export const SeasonManagement: React.FC = () => {
       )}
 
       {actionError && (
-        <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 flex items-center justify-between animate-in slide-in-from-top-2">
+        <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-400 flex items-center justify-between animate-in slide-in-from-top-2">
           <div className="flex items-center space-x-3 text-xs font-semibold">
             <AlertTriangle className="w-5 h-5 flex-shrink-0" />
             <span>{actionError}</span>
           </div>
-          <button onClick={() => setActionError(null)} className="text-rose-400/60 hover:text-rose-300 text-xs cursor-pointer">
+          <button onClick={() => setActionError(null)} className="text-red-400/60 hover:text-red-300 text-xs cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -1154,7 +1154,7 @@ export const SeasonManagement: React.FC = () => {
               onClick={() => setAdminViewScope('all')}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
                 adminViewScope === 'all'
-                  ? 'bg-amber-500 text-slate-950 shadow-md shadow-sm'
+                  ? 'bg-blue-600 text-white shadow-md shadow-sm'
                   : 'text-slate-400 hover:text-white hover:bg-slate-800'
               }`}
             >
@@ -1170,7 +1170,7 @@ export const SeasonManagement: React.FC = () => {
               onClick={() => setAdminViewScope('mine')}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
                 adminViewScope === 'mine'
-                  ? 'bg-amber-500 text-slate-950 shadow-md shadow-sm'
+                  ? 'bg-blue-600 text-white shadow-md shadow-sm'
                   : 'text-slate-400 hover:text-white hover:bg-slate-800'
               }`}
             >
@@ -1193,13 +1193,13 @@ export const SeasonManagement: React.FC = () => {
       ) : (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-900/60 p-3 rounded-2xl border border-slate-800/90 backdrop-blur-xl">
           <div className="flex items-center space-x-3">
-            <div className="w-8 h-8 rounded-xl bg-amber-500/15 border border-slate-800 flex items-center justify-center text-amber-400 font-bold shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-blue-600/15 border border-slate-800 flex items-center justify-center text-blue-400 font-bold shrink-0">
               <Trophy className="w-4 h-4" />
             </div>
             <div>
               <div className="text-xs font-bold text-white flex items-center gap-2">
                 <span>Your Tournaments & Seasons</span>
-                <span className="px-2 py-0.2 rounded-full text-[9px] font-mono font-black uppercase bg-amber-500/20 text-amber-300 border border-slate-800">
+                <span className="px-2 py-0.2 rounded-full text-[9px] font-mono font-black uppercase bg-blue-600/20 text-blue-300 border border-slate-800">
                   {isTeamManager ? 'Franchise Scope' : 'Player Scope'}
                 </span>
               </div>
@@ -1208,7 +1208,7 @@ export const SeasonManagement: React.FC = () => {
               </span>
             </div>
           </div>
-          <span className="px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-amber-500/10 text-amber-400 border border-slate-800 shrink-0 self-start sm:self-auto">
+          <span className="px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-blue-600/10 text-blue-400 border border-slate-800 shrink-0 self-start sm:self-auto">
             {visibleSeasons.length} {visibleSeasons.length === 1 ? 'Tournament' : 'Tournaments'} Available
           </span>
         </div>
@@ -1217,7 +1217,7 @@ export const SeasonManagement: React.FC = () => {
       {/* Empty State when no tournaments match */}
       {visibleSeasons.length === 0 ? (
         <div className="glass-panel rounded-3xl p-12 border border-slate-800 bg-slate-900/50 text-center flex flex-col items-center justify-center space-y-4 shadow-xl">
-          <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shadow-inner">
+          <div className="w-16 h-16 rounded-2xl bg-blue-600/10 border border-blue-500/20 flex items-center justify-center text-blue-400 shadow-inner">
             <Trophy className="w-8 h-8" />
           </div>
           <div className="max-w-md">
@@ -1256,11 +1256,11 @@ export const SeasonManagement: React.FC = () => {
                 <div>
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center space-x-1.5">
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase font-mono bg-amber-500/20 text-amber-300 border border-slate-800">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase font-mono bg-blue-600/20 text-blue-300 border border-slate-800">
                         {season.code}
                       </span>
                       {isMyCreated ? (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-slate-800">
+                        <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-600/15 text-blue-300 border border-slate-800">
                           👑 Created by You
                         </span>
                       ) : season.createdBy ? (
@@ -1287,7 +1287,7 @@ export const SeasonManagement: React.FC = () => {
                     <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1.5">
                       <div className="flex justify-between items-center text-[11px]">
                         <span className="text-slate-400">Franchise Entry Fee:</span>
-                        <span className="font-bold text-amber-400 font-mono">
+                        <span className="font-bold text-blue-400 font-mono">
                           {season.franchiseRegistrationFee !== undefined && Number(season.franchiseRegistrationFee) > 0
                             ? formatCurrency(Number(season.franchiseRegistrationFee))
                             : 'Free Entry (₹0)'}
@@ -1332,7 +1332,7 @@ export const SeasonManagement: React.FC = () => {
                         onClick={() => openSeasonHub(season, 'franchises')}
                         className={`p-2.5 rounded-xl border flex flex-col justify-between text-left transition group/btn cursor-pointer ${
                           pendingSeasonTeams.length > 0 
-                            ? 'bg-amber-500/10 border-amber-500/40 hover:bg-amber-500/20' 
+                            ? 'bg-blue-600/10 border-blue-500/40 hover:bg-blue-600/20' 
                             : 'bg-slate-950/90 border-slate-800 hover:border-blue-500/40 hover:bg-slate-900'
                         }`}
                       >
@@ -1341,7 +1341,7 @@ export const SeasonManagement: React.FC = () => {
                             <Shield className="w-3 h-3 text-blue-400" /> Franchises
                           </span>
                           {pendingSeasonTeams.length > 0 && (
-                            <span className="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-slate-800 animate-pulse">
+                            <span className="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-blue-600/20 text-blue-300 border border-slate-800 animate-pulse">
                               {pendingSeasonTeams.length} PENDING
                             </span>
                           )}
@@ -1394,7 +1394,7 @@ export const SeasonManagement: React.FC = () => {
                     {(isSuperAdmin || (user?.username && season.createdBy?.toLowerCase() === user.username.toLowerCase())) && (
                       <button
                         onClick={() => handleDelete(season.id)}
-                        className="p-2 rounded-xl bg-slate-800 text-rose-400 hover:bg-rose-500/20 transition cursor-pointer"
+                        className="p-2 rounded-xl bg-slate-800 text-red-400 hover:bg-red-500/20 transition cursor-pointer"
                         title="Delete Season"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -1424,7 +1424,7 @@ export const SeasonManagement: React.FC = () => {
             <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 flex flex-wrap items-center justify-between gap-4 text-xs font-mono">
               <div>
                 <span className="text-slate-500 block text-[10px]">FRANCHISE ENTRY FEE</span>
-                <span className="font-bold text-amber-400 text-sm">
+                <span className="font-bold text-blue-400 text-sm">
                   {selectedSeasonForHub.franchiseRegistrationFee !== undefined && Number(selectedSeasonForHub.franchiseRegistrationFee) > 0
                     ? formatCurrency(Number(selectedSeasonForHub.franchiseRegistrationFee))
                     : 'Free Entry (₹0)'}
@@ -1531,13 +1531,13 @@ export const SeasonManagement: React.FC = () => {
 
                   {/* Pending Review Applications */}
                   {pendingTeams.length > 0 && (
-                    <div className="space-y-3 p-4 rounded-2xl bg-amber-500/5 border border-slate-800">
+                    <div className="space-y-3 p-4 rounded-2xl bg-blue-600/5 border border-slate-800">
                       <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2 text-xs font-bold text-amber-400 uppercase font-mono">
+                        <div className="flex items-center gap-2 text-xs font-bold text-blue-400 uppercase font-mono">
                           <Clock className="w-4 h-4 animate-pulse" />
                           <span>Pending Franchise Requests ({pendingTeams.length})</span>
                         </div>
-                        <span className="text-[11px] text-amber-400/80 font-semibold">Action Required</span>
+                        <span className="text-[11px] text-blue-400/80 font-semibold">Action Required</span>
                       </div>
                       
                       <div className="space-y-3">
@@ -1548,18 +1548,18 @@ export const SeasonManagement: React.FC = () => {
                           >
                             <div className="space-y-2 flex-1">
                               <div className="flex items-center gap-2">
-                                <span className="px-2 py-0.5 rounded text-[10px] font-black text-black font-mono shadow" style={{ backgroundColor: t.primaryColor || '#f59e0b' }}>
+                                <span className="px-2 py-0.5 rounded text-[10px] font-black text-black font-mono shadow" style={{ backgroundColor: t.primaryColor || '#2563eb' }}>
                                   {t.shortCode || 'TEAM'}
                                 </span>
                                 <h4 className="font-bold text-white text-sm">{t.teamName}</h4>
-                                <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-slate-800">
+                                <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-blue-600/20 text-blue-300 border border-slate-800">
                                   APPLICATION RECEIVED
                                 </span>
                               </div>
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-400 font-mono">
                                 <div><span className="text-slate-500">Owner:</span> <strong className="text-slate-300">{t.ownerName || 'N/A'}</strong></div>
                                 <div><span className="text-slate-500">City:</span> <strong className="text-slate-300">{t.homeCity || 'N/A'}</strong></div>
-                                <div><span className="text-slate-500">Requested Purse:</span> <strong className="text-amber-400">{formatCurrency(t.initialPurse)}</strong></div>
+                                <div><span className="text-slate-500">Requested Purse:</span> <strong className="text-blue-400">{formatCurrency(t.initialPurse)}</strong></div>
                               </div>
                             </div>
                             <div className="flex items-center gap-2 shrink-0">
@@ -1573,7 +1573,7 @@ export const SeasonManagement: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => handleRejectFranchiseInHub(t)}
-                                className="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 font-bold text-xs transition cursor-pointer"
+                                className="px-3 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-300 border border-red-500/30 font-bold text-xs transition cursor-pointer"
                               >
                                 Reject
                               </button>
@@ -1642,7 +1642,7 @@ export const SeasonManagement: React.FC = () => {
                                 <div>
                                   <div className="flex items-center gap-1.5">
                                     <h4 className="font-bold text-white text-xs">{t.teamName}</h4>
-                                    <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold text-black" style={{ backgroundColor: t.primaryColor || '#f59e0b' }}>
+                                    <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold text-black" style={{ backgroundColor: t.primaryColor || '#2563eb' }}>
                                       {t.shortCode}
                                     </span>
                                   </div>
@@ -1659,7 +1659,7 @@ export const SeasonManagement: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => handleOpenAdjustPurse(t)}
-                                className="px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-slate-800 text-[11px] font-semibold transition flex items-center gap-1 cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg bg-blue-600/10 hover:bg-blue-600/20 text-blue-300 border border-slate-800 text-[11px] font-semibold transition flex items-center gap-1 cursor-pointer"
                                 title="Adjust Purse"
                               >
                                 <Coins className="w-3 h-3" /> Adjust Purse
@@ -1667,7 +1667,7 @@ export const SeasonManagement: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => handleRevertFranchiseToPending(t)}
-                                className="p-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-slate-800 transition cursor-pointer"
+                                className="p-1.5 rounded-lg bg-blue-600/10 hover:bg-blue-600/20 text-blue-300 border border-slate-800 transition cursor-pointer"
                                 title="Move back to Pending Applications"
                               >
                                 <Clock className="w-3 h-3" />
@@ -1683,7 +1683,7 @@ export const SeasonManagement: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => handleRejectFranchiseInHub(t)}
-                                className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 transition cursor-pointer"
+                                className="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-300 border border-red-500/30 transition cursor-pointer"
                                 title="Delete Team"
                               >
                                 <Trash2 className="w-3 h-3" />
@@ -1756,7 +1756,7 @@ export const SeasonManagement: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleOpenBulkPriceModal(selectedRegIds.length > 0 ? 'selected' : 'all')}
-                        className="px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-md shadow-sm cursor-pointer"
+                        className="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-600 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-md shadow-sm cursor-pointer"
                         title="Bulk update base prices and categories for tournament players"
                       >
                         <DollarSign className="w-3.5 h-3.5" />
@@ -1778,7 +1778,7 @@ export const SeasonManagement: React.FC = () => {
                         className="px-3.5 py-1.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 border border-blue-500/30 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer"
                         title="Select and enroll available talent pool players into this tournament"
                       >
-                        <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                        <Sparkles className="w-3.5 h-3.5 text-blue-400" />
                         <span>Bulk Register ({unregisteredMasterPlayers.length} Unassigned)</span>
                       </button>
                     </div>
@@ -1806,13 +1806,13 @@ export const SeasonManagement: React.FC = () => {
                       onClick={() => setHubPlayerStatusFilter('pending')}
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-2 ${
                         hubPlayerStatusFilter === 'pending'
-                          ? 'bg-amber-500/20 text-amber-300 border border-slate-800 shadow-sm'
-                          : 'text-slate-400 hover:text-amber-300'
+                          ? 'bg-blue-600/20 text-blue-300 border border-slate-800 shadow-sm'
+                          : 'text-slate-400 hover:text-blue-300'
                       }`}
                     >
-                      <Clock className="w-3 h-3 text-amber-400" />
+                      <Clock className="w-3 h-3 text-blue-400" />
                       <span>Pending Review</span>
-                      <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-500/20 text-amber-300 font-mono font-bold">
+                      <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-blue-600/20 text-blue-300 font-mono font-bold">
                         {pendingRegs.length}
                       </span>
                     </button>
@@ -1838,13 +1838,13 @@ export const SeasonManagement: React.FC = () => {
                       onClick={() => setHubPlayerStatusFilter('rejected')}
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer flex items-center gap-2 ${
                         hubPlayerStatusFilter === 'rejected'
-                          ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 shadow-sm'
-                          : 'text-slate-400 hover:text-rose-300'
+                          ? 'bg-red-500/20 text-red-300 border border-red-500/40 shadow-sm'
+                          : 'text-slate-400 hover:text-red-300'
                       }`}
                     >
-                      <XCircle className="w-3 h-3 text-rose-400" />
+                      <XCircle className="w-3 h-3 text-red-400" />
                       <span>Rejected</span>
-                      <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-500/20 text-rose-300 font-mono font-bold">
+                      <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-red-500/20 text-red-300 font-mono font-bold">
                         {rejectedRegs.length}
                       </span>
                     </button>
@@ -1861,7 +1861,7 @@ export const SeasonManagement: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleOpenBulkPriceModal('selected')}
-                          className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-md shadow-sm"
+                          className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-600 text-white font-bold text-xs transition flex items-center gap-1.5 cursor-pointer shadow-md shadow-sm"
                         >
                           <DollarSign className="w-3.5 h-3.5" /> Update Price ({selectedRegIds.length})
                         </button>
@@ -1875,7 +1875,7 @@ export const SeasonManagement: React.FC = () => {
                         <button
                           type="button"
                           onClick={handleBulkRejectSelectedInHub}
-                          className="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/40 font-bold text-xs transition flex items-center gap-1.5 cursor-pointer"
                         >
                           <X className="w-3.5 h-3.5" /> Reject Selected
                         </button>
@@ -1912,7 +1912,7 @@ export const SeasonManagement: React.FC = () => {
 
                   {isLoadingHub ? (
                     <div className="py-12 text-center text-xs text-slate-400">
-                      <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-amber-400" />
+                      <RefreshCw className="w-6 h-6 animate-spin mx-auto mb-2 text-blue-400" />
                       Loading tournament player registrations...
                     </div>
                   ) : filteredHubRegistrations.length === 0 ? (
@@ -1945,7 +1945,7 @@ export const SeasonManagement: React.FC = () => {
                                 className="rounded border-slate-700 text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer shrink-0"
                               />
 
-                              <div className="w-9 h-9 rounded-xl overflow-hidden bg-slate-900 border border-slate-800 shrink-0 flex items-center justify-center text-amber-400 font-bold">
+                              <div className="w-9 h-9 rounded-xl overflow-hidden bg-slate-900 border border-slate-800 shrink-0 flex items-center justify-center text-blue-400 font-bold">
                                 {reg.playerName?.charAt(0) || 'P'}
                               </div>
 
@@ -1963,12 +1963,12 @@ export const SeasonManagement: React.FC = () => {
                                     </span>
                                   )}
                                   {isPending && (
-                                    <span className="px-2 py-0.5 rounded-full text-[9px] font-bold font-mono bg-amber-500/20 text-amber-400 border border-slate-800 flex items-center gap-1">
+                                    <span className="px-2 py-0.5 rounded-full text-[9px] font-bold font-mono bg-blue-600/20 text-blue-400 border border-slate-800 flex items-center gap-1">
                                       <Clock className="w-2.5 h-2.5" /> PENDING REVIEW
                                     </span>
                                   )}
                                   {isRejected && (
-                                    <span className="px-2 py-0.5 rounded-full text-[9px] font-bold font-mono bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center gap-1">
+                                    <span className="px-2 py-0.5 rounded-full text-[9px] font-bold font-mono bg-red-500/20 text-red-400 border border-red-500/30 flex items-center gap-1">
                                       <XCircle className="w-2.5 h-2.5" /> REJECTED
                                     </span>
                                   )}
@@ -1977,7 +1977,7 @@ export const SeasonManagement: React.FC = () => {
                                 <div className="flex items-center gap-2 text-[11px] text-slate-400 font-mono mt-0.5">
                                   <span className="text-slate-300">{reg.categoryName || 'General'}</span>
                                   <span>•</span>
-                                  <span className="text-amber-400 font-bold">Base: {formatCurrency(reg.basePrice)}</span>
+                                  <span className="text-blue-400 font-bold">Base: {formatCurrency(reg.basePrice)}</span>
                                 </div>
                               </div>
                             </div>
@@ -2006,7 +2006,7 @@ export const SeasonManagement: React.FC = () => {
                                   <button
                                     type="button"
                                     onClick={() => handleRejectPlayerInHub(reg.id)}
-                                    className="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-semibold flex items-center gap-1 cursor-pointer transition"
+                                    className="px-2.5 py-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-300 border border-red-500/30 text-xs font-semibold flex items-center gap-1 cursor-pointer transition"
                                     title="Reject player nomination"
                                   >
                                     <X className="w-3 h-3" /> Reject
@@ -2016,7 +2016,7 @@ export const SeasonManagement: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => handleRejectPlayerInHub(reg.id)}
-                                  className="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-semibold flex items-center gap-1 cursor-pointer transition"
+                                  className="px-2.5 py-1 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-300 border border-red-500/30 text-xs font-semibold flex items-center gap-1 cursor-pointer transition"
                                   title="Reject player nomination and remove from auction pool"
                                 >
                                   <X className="w-3 h-3" /> Reject
@@ -2059,7 +2059,7 @@ export const SeasonManagement: React.FC = () => {
           {!editingTeamInHub && unenrolledExistingTeams.length > 0 && (
             <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="flex items-center gap-2 text-blue-300">
-                <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
+                <Sparkles className="w-4 h-4 text-blue-400 shrink-0" />
                 <span className="font-semibold text-xs">Pre-fill from existing franchise:</span>
               </div>
               <select
@@ -2073,7 +2073,7 @@ export const SeasonManagement: React.FC = () => {
                       shortCode: picked.shortCode,
                       logo: picked.logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=150',
                       primaryColor: picked.primaryColor || '#1E40AF',
-                      secondaryColor: picked.secondaryColor || '#F59E0B',
+                      secondaryColor: picked.secondaryColor || '#2563eb',
                       ownerName: picked.ownerName || '',
                       managerName: picked.managerName || '',
                       homeCity: picked.homeCity || '',
@@ -2417,7 +2417,7 @@ export const SeasonManagement: React.FC = () => {
             </div>
             <div className="flex justify-between">
               <span className="text-slate-400">Requested Purse:</span>
-              <strong className="text-amber-400">{formatCurrency(teamToApprove?.initialPurse || 0)}</strong>
+              <strong className="text-blue-400">{formatCurrency(teamToApprove?.initialPurse || 0)}</strong>
             </div>
           </div>
 
@@ -2502,7 +2502,7 @@ export const SeasonManagement: React.FC = () => {
               value={purseAdjustData.amount}
               onChange={(e) => setPurseAdjustData({ ...purseAdjustData, amount: Number(e.target.value) })}
               placeholder="e.g. 50000000 (+5 Cr) or -20000000 (-2 Cr)"
-              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-amber-500 font-mono"
+              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-blue-500 font-mono"
             />
             <p className="text-[10px] text-slate-500 mt-1">Use positive value to add purse, negative to deduct.</p>
           </div>
@@ -2514,7 +2514,7 @@ export const SeasonManagement: React.FC = () => {
               required
               value={purseAdjustData.description}
               onChange={(e) => setPurseAdjustData({ ...purseAdjustData, description: e.target.value })}
-              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-amber-500"
+              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-blue-500"
             />
           </div>
 
@@ -2529,7 +2529,7 @@ export const SeasonManagement: React.FC = () => {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold transition shadow-sm disabled:opacity-50 cursor-pointer"
+              className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-600 text-white font-bold transition shadow-sm disabled:opacity-50 cursor-pointer"
             >
               {isSubmitting ? 'Adjusting...' : 'Save Purse Adjustment'}
             </button>
@@ -2610,7 +2610,7 @@ export const SeasonManagement: React.FC = () => {
                 onChange={(e) => setPlayerRegisterData({ ...playerRegisterData, basePrice: Number(e.target.value) })}
                 className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-blue-600 font-mono"
               />
-              <p className="text-[10px] text-amber-400 font-mono mt-1">
+              <p className="text-[10px] text-blue-400 font-mono mt-1">
                 ₹{(playerRegisterData.basePrice / 100000).toFixed(2)} Lakh
               </p>
             </div>
@@ -2677,7 +2677,7 @@ export const SeasonManagement: React.FC = () => {
                 onChange={(e) => setBulkBasePrice(Number(e.target.value))}
                 className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-blue-500 font-mono"
               />
-              <p className="text-[10px] text-amber-400 font-mono mt-1">
+              <p className="text-[10px] text-blue-400 font-mono mt-1">
                 ₹{(bulkBasePrice / 100000).toFixed(2)} Lakh
               </p>
             </div>
@@ -2786,7 +2786,7 @@ export const SeasonManagement: React.FC = () => {
               disabled={isSubmitting || bulkSelectedPlayerIds.length === 0}
               className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold transition shadow-sm disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
             >
-              <Sparkles className="w-4 h-4 text-amber-300" />
+              <Sparkles className="w-4 h-4 text-blue-300" />
               {isSubmitting ? 'Registering...' : `Enrol Selected (${bulkSelectedPlayerIds.length}) Players`}
             </button>
           </div>
@@ -2815,7 +2815,7 @@ export const SeasonManagement: React.FC = () => {
             </div>
             <div className="flex justify-between">
               <span className="text-slate-400">Current Base Price:</span>
-              <strong className="text-amber-400">{formatCurrency(editingRegInHub?.basePrice || 0)}</strong>
+              <strong className="text-blue-400">{formatCurrency(editingRegInHub?.basePrice || 0)}</strong>
             </div>
           </div>
 
@@ -2854,7 +2854,7 @@ export const SeasonManagement: React.FC = () => {
                 onChange={(e) => setEditRegFormData({ ...editRegFormData, basePrice: Number(e.target.value) })}
                 className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-blue-500 font-mono"
               />
-              <p className="text-[10px] text-amber-400 font-mono mt-1">
+              <p className="text-[10px] text-blue-400 font-mono mt-1">
                 {editRegFormData.basePrice >= 10000000 
                   ? `₹${(editRegFormData.basePrice / 10000000).toFixed(2)} Crore`
                   : `₹${(editRegFormData.basePrice / 100000).toFixed(2)} Lakh`}
@@ -2914,7 +2914,7 @@ export const SeasonManagement: React.FC = () => {
                 disabled={selectedRegIds.length === 0}
                 className={`p-2 rounded-xl border text-center font-bold transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                   bulkPriceTargetScope === 'selected'
-                    ? 'bg-amber-500/20 border-amber-500/60 text-amber-300'
+                    ? 'bg-blue-600/20 border-blue-500/60 text-blue-300'
                     : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
                 }`}
               >
@@ -2927,7 +2927,7 @@ export const SeasonManagement: React.FC = () => {
                 onClick={() => setBulkPriceTargetScope('all')}
                 className={`p-2 rounded-xl border text-center font-bold transition cursor-pointer ${
                   bulkPriceTargetScope === 'all'
-                    ? 'bg-amber-500/20 border-amber-500/60 text-amber-300'
+                    ? 'bg-blue-600/20 border-blue-500/60 text-blue-300'
                     : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
                 }`}
               >
@@ -2940,7 +2940,7 @@ export const SeasonManagement: React.FC = () => {
                 onClick={() => setBulkPriceTargetScope('pending')}
                 className={`p-2 rounded-xl border text-center font-bold transition cursor-pointer ${
                   bulkPriceTargetScope === 'pending'
-                    ? 'bg-amber-500/20 border-amber-500/60 text-amber-300'
+                    ? 'bg-blue-600/20 border-blue-500/60 text-blue-300'
                     : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
                 }`}
               >
@@ -2955,7 +2955,7 @@ export const SeasonManagement: React.FC = () => {
                 onClick={() => setBulkPriceTargetScope('approved')}
                 className={`p-2 rounded-xl border text-center font-bold transition cursor-pointer ${
                   bulkPriceTargetScope === 'approved'
-                    ? 'bg-amber-500/20 border-amber-500/60 text-amber-300'
+                    ? 'bg-blue-600/20 border-blue-500/60 text-blue-300'
                     : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
                 }`}
               >
@@ -2983,7 +2983,7 @@ export const SeasonManagement: React.FC = () => {
                     if (matched) setBulkUpdateBasePrice(matched.defaultBasePrice);
                   }
                 }}
-                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-amber-400 font-mono"
+                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-blue-500 font-mono"
               >
                 <option value="keep">Keep Current Player Categories</option>
                 {categories.map((c) => (
@@ -3003,9 +3003,9 @@ export const SeasonManagement: React.FC = () => {
                 required
                 value={bulkUpdateBasePrice}
                 onChange={(e) => setBulkUpdateBasePrice(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-amber-400 font-mono"
+                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:outline-none focus:border-blue-500 font-mono"
               />
-              <p className="text-[10px] text-amber-400 font-mono mt-1">
+              <p className="text-[10px] text-blue-400 font-mono mt-1">
                 {bulkUpdateBasePrice >= 10000000 
                   ? `₹${(bulkUpdateBasePrice / 10000000).toFixed(2)} Crore`
                   : `₹${(bulkUpdateBasePrice / 100000).toFixed(2)} Lakh`}
@@ -3022,7 +3022,7 @@ export const SeasonManagement: React.FC = () => {
               type="checkbox"
               checked={bulkPriceAutoApprove}
               onChange={(e) => setBulkPriceAutoApprove(e.target.checked)}
-              className="w-4 h-4 rounded border-slate-700 text-amber-500 focus:ring-amber-400 cursor-pointer"
+              className="w-4 h-4 rounded border-slate-700 text-blue-400 focus:ring-blue-500/20 cursor-pointer"
             />
           </div>
 
@@ -3037,7 +3037,7 @@ export const SeasonManagement: React.FC = () => {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold transition shadow-sm disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+              className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-600 text-white font-extrabold transition shadow-sm disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
             >
               <Sparkles className="w-4 h-4" />
               {isSubmitting ? 'Updating...' : `Apply Bulk Price (${formatCurrency(bulkUpdateBasePrice)})`}
@@ -3059,8 +3059,8 @@ export const SeasonManagement: React.FC = () => {
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
           {/* Validation Alert Box */}
           {validationErrors.length > 0 && (
-            <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 space-y-1 animate-in fade-in">
-              <div className="flex items-center gap-2 font-bold text-xs text-rose-400">
+            <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 space-y-1 animate-in fade-in">
+              <div className="flex items-center gap-2 font-bold text-xs text-red-400">
                 <AlertCircle className="w-4 h-4" />
                 <span>Please fix the following issues:</span>
               </div>
@@ -3080,7 +3080,7 @@ export const SeasonManagement: React.FC = () => {
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               placeholder="e.g. Saurashtra Premier League 2027"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
             />
           </div>
 
@@ -3093,7 +3093,7 @@ export const SeasonManagement: React.FC = () => {
                 value={formData.code}
                 onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
                 placeholder="e.g. SPL-2027"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white uppercase focus:border-amber-400 focus:outline-none font-mono"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white uppercase focus:border-blue-500 focus:outline-none font-mono"
               />
             </div>
             <div>
@@ -3101,7 +3101,7 @@ export const SeasonManagement: React.FC = () => {
               <select
                 value={formData.status}
                 onChange={(e) => setFormData({ ...formData, status: Number(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none font-mono"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none font-mono"
               >
                 <option value={SeasonStatus.Draft}>Draft</option>
                 <option value={SeasonStatus.Active}>Active</option>
@@ -3118,13 +3118,13 @@ export const SeasonManagement: React.FC = () => {
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               placeholder="Season highlights, details, or sponsor branding..."
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
             />
           </div>
 
           {/* Franchise Financials */}
           <div className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-3">
-            <div className="text-[11px] font-bold text-amber-400 font-mono uppercase flex items-center gap-1.5">
+            <div className="text-[11px] font-bold text-blue-400 font-mono uppercase flex items-center gap-1.5">
               <Coins className="w-3.5 h-3.5" />
               <span>Franchise Financial Configurations</span>
             </div>
@@ -3141,7 +3141,7 @@ export const SeasonManagement: React.FC = () => {
                   value={formData.franchiseRegistrationFee}
                   onChange={(e) => setFormData({ ...formData, franchiseRegistrationFee: e.target.value })}
                   placeholder="0 (Free Entry)"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:border-amber-400 focus:outline-none font-mono"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:border-blue-500 focus:outline-none font-mono"
                 />
                 <p className="text-[10px] text-slate-500 mt-1">Set 0 for Free Entry</p>
               </div>
@@ -3157,7 +3157,7 @@ export const SeasonManagement: React.FC = () => {
                   value={formData.franchiseDefaultPurse}
                   onChange={(e) => setFormData({ ...formData, franchiseDefaultPurse: e.target.value })}
                   placeholder="1000000000 (100 Cr)"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:border-amber-400 focus:outline-none font-mono"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:border-blue-500 focus:outline-none font-mono"
                 />
                 <p className="text-[10px] text-blue-400 font-mono mt-1">
                   ₹{(Number(formData.franchiseDefaultPurse || 0) / 10000000).toFixed(2)} Crore
@@ -3184,7 +3184,7 @@ export const SeasonManagement: React.FC = () => {
 
           {/* Registration Window */}
           <div className="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-3">
-            <div className="text-[11px] font-bold text-amber-400 font-mono uppercase flex items-center gap-1.5">
+            <div className="text-[11px] font-bold text-blue-400 font-mono uppercase flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5" />
               <span>Public Registration Window (Optional)</span>
             </div>

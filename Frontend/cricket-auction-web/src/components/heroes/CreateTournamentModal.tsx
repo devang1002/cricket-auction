@@ -102,12 +102,12 @@ export const CreateTournamentModal: React.FC<CreateTournamentModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-slate-900/90">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-slate-800 flex items-center justify-center text-amber-400">
+            <div className="w-10 h-10 rounded-xl bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
               <Trophy className="w-5 h-5" />
             </div>
             <div>
               <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                Create Tournament <span className="text-xs px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-slate-800 font-semibold">CricHeroes League</span>
+                Create Tournament <span className="text-xs px-2 py-0.5 rounded-full bg-blue-600/15 text-blue-400 border border-blue-500/30 font-semibold">CricHeroes League</span>
               </h2>
               <p className="text-xs text-slate-400">Host your local, box cricket, corporate, or club tournament</p>
             </div>
@@ -138,7 +138,7 @@ export const CreateTournamentModal: React.FC<CreateTournamentModalProps> = ({
                 value={tournamentName}
                 onChange={(e) => setTournamentName(e.target.value)}
                 placeholder="e.g. Mumbai Premier Tennis League 2026"
-                className="w-full px-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-sm focus:border-amber-500 outline-none"
+                className="w-full px-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-sm focus:border-blue-500 outline-none"
               />
             </div>
             <div>
@@ -148,7 +148,7 @@ export const CreateTournamentModal: React.FC<CreateTournamentModalProps> = ({
                 value={shortName}
                 onChange={(e) => setShortName(e.target.value)}
                 placeholder="e.g. MPTL"
-                className="w-full px-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-sm focus:border-amber-500 outline-none uppercase font-bold"
+                className="w-full px-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-sm focus:border-blue-500 outline-none uppercase font-bold"
               />
             </div>
           </div>
@@ -159,7 +159,7 @@ export const CreateTournamentModal: React.FC<CreateTournamentModalProps> = ({
               <select
                 value={tournamentType}
                 onChange={(e) => setTournamentType(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-amber-500 outline-none"
+                className="w-full px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-blue-500 outline-none"
               >
                 <option value="Grassroots">🎾 Grassroots / Local</option>
                 <option value="Box Cricket">📦 Box Cricket</option>
@@ -174,7 +174,7 @@ export const CreateTournamentModal: React.FC<CreateTournamentModalProps> = ({
               <select
                 value={format}
                 onChange={(e) => setFormat(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-amber-500 outline-none"
+                className="w-full px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-blue-500 outline-none"
               >
                 <option value="T20">20 Overs (T20)</option>
                 <option value="10-Overs">10 Overs</option>
@@ -190,7 +190,7 @@ export const CreateTournamentModal: React.FC<CreateTournamentModalProps> = ({
                 type="text"
                 value={season}
                 onChange={(e) => setSeason(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-amber-500 outline-none"
+                className="w-full px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-blue-500 outline-none"
               />
             </div>
           </div>
@@ -202,7 +202,7 @@ export const CreateTournamentModal: React.FC<CreateTournamentModalProps> = ({
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-amber-500 outline-none"
+                className="w-full px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-blue-500 outline-none"
               />
             </div>
             <div>
@@ -211,7 +211,7 @@ export const CreateTournamentModal: React.FC<CreateTournamentModalProps> = ({
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-amber-500 outline-none"
+                className="w-full px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-blue-500 outline-none"
               />
             </div>
           </div>
@@ -223,7 +223,7 @@ export const CreateTournamentModal: React.FC<CreateTournamentModalProps> = ({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="e.g. 8 teams group stage followed by semi-finals and grand final."
-              className="w-full px-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-amber-500 outline-none resize-none"
+              className="w-full px-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-blue-500 outline-none resize-none"
             />
           </div>
 
@@ -240,14 +240,13 @@ export const CreateTournamentModal: React.FC<CreateTournamentModalProps> = ({
                     key={team.id}
                     type="button"
                     onClick={() => toggleTeam(team.id)}
-                    className={`p-2 rounded-lg text-left text-xs font-medium border flex items-center justify-between transition ${
-                      isSelected
-                        ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
-                        : 'bg-slate-900 border-slate-800 text-slate-400 hover:bg-slate-800'
-                    }`}
+                    className={`p-2 rounded-lg text-left text-xs font-medium border flex items-center justify-between transition ${isSelected
+                      ? 'bg-blue-600/20 border-blue-500/50 text-blue-300'
+                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:bg-slate-800'
+                      }`}
                   >
                     <span className="truncate">{team.teamName}</span>
-                    {isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />}
+                    {isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-blue-400 shrink-0" />}
                   </button>
                 );
               })}
@@ -259,7 +258,7 @@ export const CreateTournamentModal: React.FC<CreateTournamentModalProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-black font-bold text-sm shadow-sm hover:brightness-110 active:scale-95 transition disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm shadow-sm active:scale-95 transition disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {loading ? (
                 <span>Creating Tournament...</span>

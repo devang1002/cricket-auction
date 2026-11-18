@@ -45,7 +45,7 @@ export const TeamManagement: React.FC = () => {
     shortCode: '',
     logo: '',
     primaryColor: '#004ba0',
-    secondaryColor: '#f59e0b',
+    secondaryColor: '#2563eb',
     ownerName: '',
     managerName: '',
     homeCity: '',
@@ -117,7 +117,7 @@ export const TeamManagement: React.FC = () => {
       shortCode: '',
       logo: '',
       primaryColor: '#004ba0',
-      secondaryColor: '#f59e0b',
+      secondaryColor: '#2563eb',
       ownerName: '',
       managerName: '',
       homeCity: '',
@@ -140,7 +140,7 @@ export const TeamManagement: React.FC = () => {
       shortCode: team.shortCode,
       logo: team.logo || '',
       primaryColor: team.primaryColor || '#004ba0',
-      secondaryColor: team.secondaryColor || '#f59e0b',
+      secondaryColor: team.secondaryColor || '#2563eb',
       ownerName: team.ownerName || '',
       managerName: team.managerName || '',
       homeCity: team.homeCity || '',
@@ -351,12 +351,12 @@ export const TeamManagement: React.FC = () => {
       )}
 
       {actionError && (
-        <div className="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 flex items-center justify-between animate-in slide-in-from-top-2">
+        <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-400 flex items-center justify-between animate-in slide-in-from-top-2">
           <div className="flex items-center space-x-3 text-xs font-semibold">
             <AlertTriangle className="w-5 h-5 flex-shrink-0" />
             <span>{actionError}</span>
           </div>
-          <button onClick={() => setActionError(null)} className="text-rose-400/60 hover:text-rose-300 text-xs">✕</button>
+          <button onClick={() => setActionError(null)} className="text-red-400/60 hover:text-red-300 text-xs">✕</button>
         </div>
       )}
 
@@ -366,13 +366,13 @@ export const TeamManagement: React.FC = () => {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
-            <div className="p-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20">
+            <div className="p-2 rounded-xl bg-blue-600/10 text-blue-400 border border-blue-500/20">
               <Clock className="w-5 h-5 animate-pulse" />
             </div>
             <div>
               <h2 className="text-lg font-black text-white font-display flex items-center gap-2">
                 <span>Franchise Requests & Applications</span>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-amber-500/20 text-amber-300 border border-slate-800">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-blue-600/20 text-blue-300 border border-slate-800">
                   {pendingTeams.length} Pending
                 </span>
               </h2>
@@ -401,7 +401,7 @@ export const TeamManagement: React.FC = () => {
                     <div className="flex items-center gap-2.5">
                       <div
                         className="w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center border border-white/20 shadow-md shrink-0"
-                        style={{ backgroundColor: team.primaryColor || '#f59e0b' }}
+                        style={{ backgroundColor: team.primaryColor || '#2563eb' }}
                       >
                         {team.logo ? (
                           <img src={team.logo} alt={team.teamName} className="w-full h-full object-cover" />
@@ -415,14 +415,14 @@ export const TeamManagement: React.FC = () => {
                         {team.shortCode}
                       </span>
                     </div>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-slate-800 flex items-center gap-1">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-blue-600/20 text-blue-300 border border-slate-800 flex items-center gap-1">
                       <Clock className="w-3 h-3" /> PENDING REVIEW
                     </span>
                   </div>
 
                   <h3 className="text-lg font-black text-white font-display">{team.teamName}</h3>
                   <div className="mt-1 flex items-center gap-2 text-xs text-slate-300">
-                    <span className="text-amber-400 font-mono text-[11px] font-bold">🏆 {getSeasonName(team.seasonId)}</span>
+                    <span className="text-blue-400 font-mono text-[11px] font-bold">🏆 {getSeasonName(team.seasonId)}</span>
                   </div>
 
                   {/* Owner & Application Summary */}
@@ -446,7 +446,7 @@ export const TeamManagement: React.FC = () => {
                 <div className="mt-5 pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2">
                   <button
                     onClick={() => handleRejectFranchise(team)}
-                    className="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-bold transition flex items-center space-x-1"
+                    className="px-3 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-xs font-bold transition flex items-center space-x-1"
                   >
                     <XCircle className="w-3.5 h-3.5" />
                     <span>Reject</span>
@@ -473,7 +473,7 @@ export const TeamManagement: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h2 className="text-lg font-black text-white font-display flex items-center gap-2">
-              <Shield className="w-5 h-5 text-amber-400" />
+              <Shield className="w-5 h-5 text-blue-400" />
               <span>Official Active Franchises ({filteredActiveTeams.length})</span>
             </h2>
             <p className="text-xs text-slate-400">
@@ -490,14 +490,14 @@ export const TeamManagement: React.FC = () => {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search team or code..."
-                className="pl-8 pr-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-400"
+                className="pl-8 pr-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-blue-500"
               />
             </div>
 
             <select
               value={selectedSeasonFilter}
               onChange={(e) => setSelectedSeasonFilter(e.target.value === 'all' ? 'all' : Number(e.target.value))}
-              className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-400 font-mono"
+              className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-blue-500 font-mono"
             >
               <option value="all">All Seasons</option>
               {seasons.map((s) => (
@@ -526,7 +526,7 @@ export const TeamManagement: React.FC = () => {
                     <div className="flex items-center gap-2.5">
                       <div
                         className="w-10 h-10 rounded-xl overflow-hidden flex items-center justify-center border border-white/20 shadow-md shrink-0 cursor-pointer hover:scale-105 transition"
-                        style={{ backgroundColor: team.primaryColor || '#f59e0b' }}
+                        style={{ backgroundColor: team.primaryColor || '#2563eb' }}
                         onClick={() => handleOpenSquad(team)}
                         title="Click to view squad roster"
                       >
@@ -548,7 +548,7 @@ export const TeamManagement: React.FC = () => {
                   </div>
 
                   <h3 
-                    className="text-lg font-black text-white font-display leading-tight cursor-pointer hover:text-amber-400 transition"
+                    className="text-lg font-black text-white font-display leading-tight cursor-pointer hover:text-blue-400 transition"
                     onClick={() => handleOpenSquad(team)}
                     title="Click to view squad roster"
                   >
@@ -557,7 +557,7 @@ export const TeamManagement: React.FC = () => {
                   <p className="text-xs text-slate-400 mt-0.5">
                     Owner: <strong className="text-slate-200">{team.ownerName || 'Franchise Board'}</strong>
                   </p>
-                  <p className="text-[10px] text-amber-400/80 font-mono mt-0.5">
+                  <p className="text-[10px] text-blue-400/80 font-mono mt-0.5">
                     🏆 {getSeasonName(team.seasonId)}
                   </p>
 
@@ -574,15 +574,15 @@ export const TeamManagement: React.FC = () => {
                       <span className="text-slate-300 font-mono">{formatCurrency(team.initialPurse)}</span>
                     </div>
                     <div 
-                      className="pt-2 border-t border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-400 cursor-pointer hover:text-amber-300 transition"
+                      className="pt-2 border-t border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-400 cursor-pointer hover:text-blue-300 transition"
                       onClick={() => handleOpenSquad(team)}
                       title="Click to view full squad roster"
                     >
                       <span className="font-bold text-slate-200 flex items-center gap-1.5">
-                        <Users className="w-3.5 h-3.5 text-amber-400" />
+                        <Users className="w-3.5 h-3.5 text-blue-400" />
                         Squad: {team.totalSquadCount ?? team.playersBoughtCount ?? 0}/{team.maxSquadSize}
                       </span>
-                      <span className="text-amber-400">✈️ {team.overseasCount ?? team.foreignPlayersCount ?? 0}/{team.maxForeignPlayers}</span>
+                      <span className="text-blue-400">✈️ {team.overseasCount ?? team.foreignPlayersCount ?? 0}/{team.maxForeignPlayers}</span>
                     </div>
                   </div>
                 </div>
@@ -621,7 +621,7 @@ export const TeamManagement: React.FC = () => {
                     </button>
                     <button
                       onClick={() => handleRejectFranchise(team)}
-                      className="p-1.5 rounded-lg bg-slate-800 text-rose-400 hover:bg-rose-500/20 transition"
+                      className="p-1.5 rounded-lg bg-slate-800 text-red-400 hover:bg-red-500/20 transition"
                       title={`Delete Franchise: ${team.teamName}`}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -645,10 +645,10 @@ export const TeamManagement: React.FC = () => {
         maxWidth="md"
       >
         <form onSubmit={handleConfirmApprove} className="space-y-4 text-xs">
-          <div className="p-3.5 rounded-xl bg-amber-500/10 border border-slate-800 space-y-1.5 text-xs">
+          <div className="p-3.5 rounded-xl bg-blue-600/10 border border-slate-800 space-y-1.5 text-xs">
             <div className="flex justify-between font-mono">
               <span className="text-slate-300">Target Season:</span>
-              <span className="text-amber-400 font-bold">{teamToApprove ? getSeasonName(teamToApprove.seasonId) : ''}</span>
+              <span className="text-blue-400 font-bold">{teamToApprove ? getSeasonName(teamToApprove.seasonId) : ''}</span>
             </div>
             {(() => {
               const s = seasons.find(item => item.id === teamToApprove?.seasonId);
@@ -656,7 +656,7 @@ export const TeamManagement: React.FC = () => {
               return (
                 <div className="flex justify-between font-mono">
                   <span className="text-slate-300">Franchise Entry Fee:</span>
-                  <span className="text-amber-300 font-bold">
+                  <span className="text-blue-300 font-bold">
                     {s.franchiseRegistrationFee && s.franchiseRegistrationFee > 0
                       ? formatCurrency(s.franchiseRegistrationFee)
                       : 'Free Entry'}
@@ -681,7 +681,7 @@ export const TeamManagement: React.FC = () => {
               required
               value={approveData.approvedPurse}
               onChange={(e) => setApproveData({ ...approveData, approvedPurse: parseFloat(e.target.value) })}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-blue-400 font-mono text-sm font-bold focus:border-amber-400 focus:outline-none"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-blue-400 font-mono text-sm font-bold focus:border-blue-500 focus:outline-none"
             />
             <p className="text-[10px] text-slate-400 mt-1 font-mono">
               Formatted: {formatCurrency(approveData.approvedPurse)}
@@ -696,7 +696,7 @@ export const TeamManagement: React.FC = () => {
                 required
                 value={approveData.maxSquadSize}
                 onChange={(e) => setApproveData({ ...approveData, maxSquadSize: parseInt(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:border-amber-400 focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:border-blue-500 focus:outline-none"
               />
             </div>
             <div>
@@ -706,7 +706,7 @@ export const TeamManagement: React.FC = () => {
                 required
                 value={approveData.maxForeignPlayers}
                 onChange={(e) => setApproveData({ ...approveData, maxForeignPlayers: parseInt(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:border-amber-400 focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:border-blue-500 focus:outline-none"
               />
             </div>
           </div>
@@ -754,7 +754,7 @@ export const TeamManagement: React.FC = () => {
                     currentPurse: s?.franchiseDefaultPurse || formData.currentPurse
                   });
                 }}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none font-mono"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none font-mono"
               >
                 {seasons.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -771,7 +771,7 @@ export const TeamManagement: React.FC = () => {
                 value={formData.teamName}
                 onChange={(e) => setFormData({ ...formData, teamName: e.target.value })}
                 placeholder="e.g. Gujarat Giants"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
               />
             </div>
           </div>
@@ -785,7 +785,7 @@ export const TeamManagement: React.FC = () => {
                 value={formData.shortCode}
                 onChange={(e) => setFormData({ ...formData, shortCode: e.target.value.toUpperCase() })}
                 placeholder="GG"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none font-mono font-bold"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none font-mono font-bold"
               />
             </div>
             <div>
@@ -795,7 +795,7 @@ export const TeamManagement: React.FC = () => {
                 value={formData.homeCity}
                 onChange={(e) => setFormData({ ...formData, homeCity: e.target.value })}
                 placeholder="Ahmedabad"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
               />
             </div>
           </div>
@@ -808,7 +808,7 @@ export const TeamManagement: React.FC = () => {
                 value={formData.ownerName}
                 onChange={(e) => setFormData({ ...formData, ownerName: e.target.value })}
                 placeholder="Franchise Owner"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
               />
             </div>
             <div>
@@ -818,7 +818,7 @@ export const TeamManagement: React.FC = () => {
                 value={formData.managerName}
                 onChange={(e) => setFormData({ ...formData, managerName: e.target.value })}
                 placeholder="Team Manager"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
               />
             </div>
           </div>
@@ -831,7 +831,7 @@ export const TeamManagement: React.FC = () => {
                 required
                 value={formData.initialPurse}
                 onChange={(e) => setFormData({ ...formData, initialPurse: parseFloat(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none font-mono"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none font-mono"
               />
             </div>
             <div>
@@ -857,7 +857,7 @@ export const TeamManagement: React.FC = () => {
           <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2.5">
             <div className="flex items-center justify-between">
               <label className="font-semibold text-slate-300 flex items-center gap-1.5">
-                <ImageIcon className="w-4 h-4 text-amber-400" />
+                <ImageIcon className="w-4 h-4 text-blue-400" />
                 <span>Franchise Team Logo (Upload Image)</span>
               </label>
               {formData.logo && (
@@ -893,7 +893,7 @@ export const TeamManagement: React.FC = () => {
 
               <div className="flex-1 space-y-1.5">
                 <div className="flex items-center gap-2">
-                  <label className="cursor-pointer px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs flex items-center gap-1.5 shadow-md transition">
+                  <label className="cursor-pointer px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-600 text-white font-bold text-xs flex items-center gap-1.5 shadow-md transition">
                     <Upload className="w-3.5 h-3.5" />
                     <span>Choose Image</span>
                     <input
@@ -911,7 +911,7 @@ export const TeamManagement: React.FC = () => {
                   placeholder="https://example.com/logo.png"
                   value={formData.logo}
                   onChange={(e) => setFormData({ ...formData, logo: e.target.value })}
-                  className="w-full px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs placeholder:text-slate-600 focus:border-amber-400 focus:outline-none"
+                  className="w-full px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-white text-xs placeholder:text-slate-600 focus:border-blue-500 focus:outline-none"
                 />
               </div>
             </div>
@@ -927,7 +927,7 @@ export const TeamManagement: React.FC = () => {
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold uppercase tracking-wider shadow-sm"
+              className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-600 text-white font-bold uppercase tracking-wider shadow-sm"
             >
               {editingTeam ? 'Save Franchise' : 'Create Franchise'}
             </button>
@@ -1003,7 +1003,7 @@ export const TeamManagement: React.FC = () => {
               <div className="flex items-center space-x-3">
                 <div
                   className="w-12 h-12 rounded-2xl overflow-hidden flex items-center justify-center border border-white/20 shadow-md shrink-0"
-                  style={{ backgroundColor: squadTeam.primaryColor || '#f59e0b' }}
+                  style={{ backgroundColor: squadTeam.primaryColor || '#2563eb' }}
                 >
                   {squadTeam.logo ? (
                     <img src={squadTeam.logo} alt={squadTeam.teamName} className="w-full h-full object-cover" />
@@ -1035,7 +1035,7 @@ export const TeamManagement: React.FC = () => {
                 <div className="h-7 w-px bg-slate-800" />
                 <div className="text-right">
                   <div className="text-[10px] text-slate-400 font-mono">Squad Strength</div>
-                  <div className="text-xs font-mono font-bold text-amber-400">
+                  <div className="text-xs font-mono font-bold text-blue-400">
                     {squadMembers.length} / {squadTeam.maxSquadSize}
                   </div>
                 </div>
@@ -1059,7 +1059,7 @@ export const TeamManagement: React.FC = () => {
                 value={squadSearchQuery}
                 onChange={(e) => setSquadSearchQuery(e.target.value)}
                 placeholder="Search squad players..."
-                className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+                className="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
               />
             </div>
 
@@ -1071,7 +1071,7 @@ export const TeamManagement: React.FC = () => {
                   onClick={() => setSquadRoleFilter(role)}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-bold capitalize transition ${
                     squadRoleFilter === role
-                      ? 'bg-amber-500 text-black shadow-md shadow-sm'
+                      ? 'bg-blue-600 text-white shadow-md shadow-sm'
                       : 'bg-slate-900 text-slate-400 hover:text-white hover:bg-slate-800'
                   }`}
                 >
@@ -1084,7 +1084,7 @@ export const TeamManagement: React.FC = () => {
           {/* Squad Players List */}
           {loadingSquad ? (
             <div className="py-16 flex flex-col items-center justify-center space-y-3">
-              <div className="w-8 h-8 border-3 border-amber-500/20 border-t-amber-500 rounded-full animate-spin" />
+              <div className="w-8 h-8 border-3 border-blue-500/20 border-t-amber-500 rounded-full animate-spin" />
               <p className="text-xs text-slate-400">Loading franchise players...</p>
             </div>
           ) : filteredSquadMembers.length === 0 ? (
@@ -1121,7 +1121,7 @@ export const TeamManagement: React.FC = () => {
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="font-bold text-white text-xs">{member.playerName}</span>
                         {member.isCaptain && (
-                          <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-slate-800">
+                          <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-blue-600/20 text-blue-300 border border-slate-800">
                             CAPTAIN
                           </span>
                         )}
@@ -1140,12 +1140,12 @@ export const TeamManagement: React.FC = () => {
                       </div>
                       <div className="flex items-center gap-1.5 mt-1 text-[10px]">
                         {member.isOverseas ? (
-                          <span className="text-amber-400 font-mono">✈️ Overseas</span>
+                          <span className="text-blue-400 font-mono">✈️ Overseas</span>
                         ) : (
                           <span className="text-blue-400 font-mono">🇮🇳 Domestic</span>
                         )}
                         {member.isRetained && (
-                          <span className="px-1 rounded bg-purple-500/20 text-purple-300 font-mono text-[9px]">
+                          <span className="px-1 rounded bg-blue-600/20 text-blue-300 font-mono text-[9px]">
                             RETAINED
                           </span>
                         )}
@@ -1155,7 +1155,7 @@ export const TeamManagement: React.FC = () => {
 
                   <div className="text-right shrink-0">
                     <span className="text-[10px] text-slate-500 font-mono block">Bought Price</span>
-                    <span className="text-xs font-mono font-bold text-amber-400">
+                    <span className="text-xs font-mono font-bold text-blue-400">
                       {formatCurrency(member.boughtPrice)}
                     </span>
                   </div>
@@ -1172,7 +1172,7 @@ export const TeamManagement: React.FC = () => {
                   to={`/gallery/teams?teamId=${squadTeam.id}`}
                   className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition"
                 >
-                  <Eye className="w-3.5 h-3.5 text-amber-400" />
+                  <Eye className="w-3.5 h-3.5 text-blue-400" />
                   <span>Full Roster Gallery</span>
                 </Link>
               )}

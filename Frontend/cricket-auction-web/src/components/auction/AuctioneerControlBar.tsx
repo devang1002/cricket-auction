@@ -3,14 +3,14 @@ import { AuctionStatus, LiveAuctionState, PlayerType, AuctionQueueItem, PlayerAu
 import { formatCurrency, formatPlayerType } from '../../utils/formatters';
 import { biddingApi } from '../../api/biddingApi';
 import { auctionApi } from '../../api/auctionApi';
-import { 
-  Play, 
-  Pause, 
-  FastForward, 
-  CheckCircle2, 
-  XCircle, 
-  SkipForward, 
-  AlertCircle, 
+import {
+  Play,
+  Pause,
+  FastForward,
+  CheckCircle2,
+  XCircle,
+  SkipForward,
+  AlertCircle,
   Sparkles,
   Search,
   UserCheck,
@@ -226,7 +226,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
           await biddingApi.completeAuction(auctionId);
           await onRefresh();
           return;
-        } catch {}
+        } catch { }
       }
       setErrorMsg(msg);
     } finally {
@@ -257,7 +257,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
   return (
     <div className="glass-panel rounded-2xl p-4 border border-slate-800 bg-slate-900/80 shadow-xl">
       <div className="flex flex-col md:flex-row items-center justify-between gap-3">
-        
+
         {/* Auctioneer Badge */}
         <div className="flex items-center space-x-2">
           <div className="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-blue-400">
@@ -351,154 +351,152 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                 <span>NEXT IN QUEUE</span>
               </button>
 
-          {/* Spotlight Specific Player */}
-          <button
-            onClick={handleOpenSpotlightModal}
-            disabled={!!loadingAction}
-            className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs flex items-center space-x-1.5 transition"
-            title="Search & select any player from pool to bring directly to live table"
-          >
-            <Zap className="w-3.5 h-3.5 text-blue-400" />
-            <span>SPOTLIGHT PLAYER</span>
-          </button>
-
-          {/* Floor & Bidding Action Controls - Visible only when Live or Paused */}
-          {(isLive || isPaused) && (
-            <>
-              {/* SOLD (Primary High Impact Action) */}
+              {/* Spotlight Specific Player */}
               <button
-                onClick={() => setConfirmSoldOpen(true)}
-                disabled={!!loadingAction || !hasPlayer || !hasWinningBid}
-                className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs tracking-wider uppercase flex items-center space-x-1.5 transition shadow-sm disabled:opacity-40"
+                onClick={handleOpenSpotlightModal}
+                disabled={!!loadingAction}
+                className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs flex items-center space-x-1.5 transition"
+                title="Search & select any player from pool to bring directly to live table"
               >
-                <CheckCircle2 className="w-4 h-4" />
-                <span>HAMMER DOWN (SOLD)</span>
+                <Zap className="w-3.5 h-3.5 text-blue-400" />
+                <span>SPOTLIGHT PLAYER</span>
               </button>
 
-              {/* UNSOLD */}
-              <button
-                onClick={() => executeAction('UNSOLD', () => biddingApi.markUnsold(auctionId))}
-                disabled={!!loadingAction || !hasPlayer}
-                className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs flex items-center space-x-1.5 transition disabled:opacity-40"
-              >
-                <XCircle className="w-3.5 h-3.5 text-slate-400" />
-                <span>UNSOLD</span>
-              </button>
-
-              {/* SKIP */}
-              <button
-                onClick={() => executeAction('SKIP', () => biddingApi.skipPlayer(auctionId))}
-                disabled={!!loadingAction || !hasPlayer}
-                className="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs flex items-center space-x-1 transition disabled:opacity-40"
-                title="Skip current player and move to next"
-              >
-                <SkipForward className="w-3.5 h-3.5 text-slate-400" />
-                <span className="hidden sm:inline">Skip</span>
-              </button>
-
-              {/* Quick Timer Suite & Settings */}
-              <div className="flex items-center space-x-1.5 pl-2 border-l border-slate-800">
-                {/* Timer Enable / Disable (Manual Mode Toggle) */}
-                <button
-                  onClick={() => toggleTimerDisabled()}
-                  disabled={!!loadingAction}
-                  className={`px-3 py-2 rounded-xl border font-bold text-xs flex items-center space-x-1.5 transition ${
-                    isTimerDisabled
-                      ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
-                      : 'bg-slate-800 border-slate-700 text-slate-200 hover:border-blue-500/40'
-                  }`}
-                  title={isTimerDisabled ? "Timer is currently Disabled (Manual Mode). Click to Enable Timer." : "Timer is Active. Click to Disable Timer (Manual Mode)."}
-                >
-                  <Clock className={`w-3.5 h-3.5 ${isTimerDisabled ? 'text-slate-400' : 'text-blue-400'}`} />
-                  <span>{isTimerDisabled ? 'ENABLE TIMER' : 'DISABLE TIMER'}</span>
-                </button>
-
-                {/* Pause / Resume Button (when timer is enabled) */}
-                {!isTimerDisabled && (
+              {/* Floor & Bidding Action Controls - Visible only when Live or Paused */}
+              {(isLive || isPaused) && (
+                <>
+                  {/* SOLD (Primary High Impact Action) */}
                   <button
-                    onClick={() => toggleTimerPaused()}
-                    disabled={!!loadingAction || !isLive}
-                    className={`px-2.5 py-2 rounded-xl border font-bold text-xs flex items-center space-x-1 transition ${
-                      isTimerPaused
-                        ? 'bg-slate-800 border-slate-700 text-blue-400 hover:bg-slate-700'
-                        : 'bg-slate-800 border-slate-700 hover:border-blue-500/40 text-slate-200'
-                    }`}
-                    title={isTimerPaused ? "Resume countdown timer" : "Pause countdown timer"}
+                    onClick={() => setConfirmSoldOpen(true)}
+                    disabled={!!loadingAction || !hasPlayer || !hasWinningBid}
+                    className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs tracking-wider uppercase flex items-center space-x-1.5 transition shadow-sm disabled:opacity-40"
                   >
-                    {isTimerPaused ? (
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>HAMMER DOWN (SOLD)</span>
+                  </button>
+
+                  {/* UNSOLD */}
+                  <button
+                    onClick={() => executeAction('UNSOLD', () => biddingApi.markUnsold(auctionId))}
+                    disabled={!!loadingAction || !hasPlayer}
+                    className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs flex items-center space-x-1.5 transition disabled:opacity-40"
+                  >
+                    <XCircle className="w-3.5 h-3.5 text-slate-400" />
+                    <span>UNSOLD</span>
+                  </button>
+
+                  {/* SKIP */}
+                  <button
+                    onClick={() => executeAction('SKIP', () => biddingApi.skipPlayer(auctionId))}
+                    disabled={!!loadingAction || !hasPlayer}
+                    className="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs flex items-center space-x-1 transition disabled:opacity-40"
+                    title="Skip current player and move to next"
+                  >
+                    <SkipForward className="w-3.5 h-3.5 text-slate-400" />
+                    <span className="hidden sm:inline">Skip</span>
+                  </button>
+
+                  {/* Quick Timer Suite & Settings */}
+                  <div className="flex items-center space-x-1.5 pl-2 border-l border-slate-800">
+                    {/* Timer Enable / Disable (Manual Mode Toggle) */}
+                    <button
+                      onClick={() => toggleTimerDisabled()}
+                      disabled={!!loadingAction}
+                      className={`px-3 py-2 rounded-xl border font-bold text-xs flex items-center space-x-1.5 transition ${isTimerDisabled
+                        ? 'bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700'
+                        : 'bg-slate-800 border-slate-700 text-slate-200 hover:border-blue-500/40'
+                        }`}
+                      title={isTimerDisabled ? "Timer is currently Disabled (Manual Mode). Click to Enable Timer." : "Timer is Active. Click to Disable Timer (Manual Mode)."}
+                    >
+                      <Clock className={`w-3.5 h-3.5 ${isTimerDisabled ? 'text-slate-400' : 'text-blue-400'}`} />
+                      <span>{isTimerDisabled ? 'ENABLE TIMER' : 'DISABLE TIMER'}</span>
+                    </button>
+
+                    {/* Pause / Resume Button (when timer is enabled) */}
+                    {!isTimerDisabled && (
+                      <button
+                        onClick={() => toggleTimerPaused()}
+                        disabled={!!loadingAction || !isLive}
+                        className={`px-2.5 py-2 rounded-xl border font-bold text-xs flex items-center space-x-1 transition ${isTimerPaused
+                          ? 'bg-slate-800 border-slate-700 text-blue-400 hover:bg-slate-700'
+                          : 'bg-slate-800 border-slate-700 hover:border-blue-500/40 text-slate-200'
+                          }`}
+                        title={isTimerPaused ? "Resume countdown timer" : "Pause countdown timer"}
+                      >
+                        {isTimerPaused ? (
+                          <>
+                            <Play className="w-3 h-3 fill-current" />
+                            <span>RESUME</span>
+                          </>
+                        ) : (
+                          <>
+                            <Pause className="w-3 h-3 fill-current" />
+                            <span>PAUSE</span>
+                          </>
+                        )}
+                      </button>
+                    )}
+
+                    {/* Quick Presets */}
+                    {!isTimerDisabled && (
                       <>
-                        <Play className="w-3 h-3 fill-current" />
-                        <span>RESUME</span>
-                      </>
-                    ) : (
-                      <>
-                        <Pause className="w-3 h-3 fill-current" />
-                        <span>PAUSE</span>
+                        <button
+                          onClick={() => handleUpdateTimer(state.remainingTimerSeconds + 10)}
+                          disabled={!!loadingAction || !isLive}
+                          className="px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-700 hover:border-blue-500/40 text-slate-200 font-mono font-bold text-xs flex items-center space-x-1 transition disabled:opacity-40"
+                          title="Add 10 seconds to current countdown"
+                        >
+                          <span>+10s</span>
+                        </button>
+                        <button
+                          onClick={() => handleUpdateTimer(20)}
+                          disabled={!!loadingAction || !isLive}
+                          className="px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-700 hover:border-slate-600 text-slate-300 font-mono font-bold text-xs transition disabled:opacity-40"
+                          title="Reset countdown to 20 seconds"
+                        >
+                          20s
+                        </button>
+                        <button
+                          onClick={() => handleUpdateTimer(30)}
+                          disabled={!!loadingAction || !isLive}
+                          className="px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-slate-500 text-slate-300 font-mono font-bold text-xs transition disabled:opacity-40"
+                          title="Set countdown to 30 seconds"
+                        >
+                          30s
+                        </button>
                       </>
                     )}
+
+                    {/* Timer Settings Modal Trigger */}
+                    <button
+                      onClick={() => {
+                        setCustomTimerInput(String(state.remainingTimerSeconds || 20));
+                        setTimerModalOpen(true);
+                      }}
+                      className="px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-slate-500 text-slate-400 hover:text-white text-xs flex items-center space-x-1 transition"
+                      title="Configure countdown timer duration and auto-pass settings"
+                    >
+                      <Clock className="w-3 h-3 text-blue-400" />
+                      <span className="hidden sm:inline">Settings</span>
+                    </button>
+                  </div>
+
+                  {/* End Auction */}
+                  <button
+                    onClick={() => setConfirmCompleteOpen(true)}
+                    disabled={!!loadingAction}
+                    className="px-3 py-2 rounded-xl bg-red-500/15 border border-red-500/40 hover:bg-red-500/25 text-red-400 font-bold text-xs flex items-center space-x-1.5 transition ml-1"
+                    title="Officially conclude and close this auction"
+                  >
+                    <StopCircle className="w-3.5 h-3.5" />
+                    <span>END AUCTION</span>
                   </button>
-                )}
-
-                {/* Quick Presets */}
-                {!isTimerDisabled && (
-                  <>
-                    <button
-                      onClick={() => handleUpdateTimer(state.remainingTimerSeconds + 10)}
-                      disabled={!!loadingAction || !isLive}
-                      className="px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-700 hover:border-blue-500/40 text-slate-200 font-mono font-bold text-xs flex items-center space-x-1 transition disabled:opacity-40"
-                      title="Add 10 seconds to current countdown"
-                    >
-                      <span>+10s</span>
-                    </button>
-                    <button
-                      onClick={() => handleUpdateTimer(20)}
-                      disabled={!!loadingAction || !isLive}
-                      className="px-2.5 py-2 rounded-xl bg-slate-800 border border-slate-700 hover:border-slate-600 text-slate-300 font-mono font-bold text-xs transition disabled:opacity-40"
-                      title="Reset countdown to 20 seconds"
-                    >
-                      20s
-                    </button>
-                    <button
-                      onClick={() => handleUpdateTimer(30)}
-                      disabled={!!loadingAction || !isLive}
-                      className="px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-slate-500 text-slate-300 font-mono font-bold text-xs transition disabled:opacity-40"
-                      title="Set countdown to 30 seconds"
-                    >
-                      30s
-                    </button>
-                  </>
-                )}
-
-                {/* Timer Settings Modal Trigger */}
-                <button
-                  onClick={() => {
-                    setCustomTimerInput(String(state.remainingTimerSeconds || 20));
-                    setTimerModalOpen(true);
-                  }}
-                  className="px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:border-slate-500 text-slate-400 hover:text-white text-xs flex items-center space-x-1 transition"
-                  title="Configure countdown timer duration and auto-pass settings"
-                >
-                  <Clock className="w-3 h-3 text-amber-400" />
-                  <span className="hidden sm:inline">Settings</span>
-                </button>
-              </div>
-
-              {/* End Auction */}
-              <button
-                onClick={() => setConfirmCompleteOpen(true)}
-                disabled={!!loadingAction}
-                className="px-3 py-2 rounded-xl bg-rose-500/15 border border-rose-500/40 hover:bg-rose-500/25 text-rose-400 font-bold text-xs flex items-center space-x-1.5 transition ml-1"
-                title="Officially conclude and close this auction"
-              >
-                <StopCircle className="w-3.5 h-3.5" />
-                <span>END AUCTION</span>
-              </button>
+                </>
+              )}
             </>
           )}
-        </>
-      )}
-    </div>
-  </div>
+        </div>
+      </div>
 
       {/* Modern Full-Screen Centered Spotlight Modal */}
       <Modal
@@ -509,11 +507,11 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
         maxWidth="3xl"
       >
         <div className="space-y-4 text-xs">
-          
+
           {/* Search Bar & Role Filters */}
           <div className="space-y-2">
-            <div className="flex items-center space-x-2 bg-slate-950 border border-slate-700/80 rounded-2xl px-4 py-3 shadow-inner focus-within:border-amber-400 transition">
-              <Search className="w-4 h-4 text-amber-400 shrink-0" />
+            <div className="flex items-center space-x-2 bg-slate-950 border border-slate-700/80 rounded-2xl px-4 py-3 shadow-inner focus-within:border-blue-500 transition">
+              <Search className="w-4 h-4 text-blue-400 shrink-0" />
               <input
                 type="text"
                 autoFocus
@@ -540,44 +538,40 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedStatusFilter('ALL')}
-                  className={`px-3 py-1 rounded-xl font-bold transition whitespace-nowrap ${
-                    selectedStatusFilter === 'ALL'
-                      ? 'bg-amber-500 text-black shadow-md shadow-sm'
-                      : 'bg-slate-950 border border-slate-800 text-slate-400 hover:text-white'
-                  }`}
+                  className={`px-3 py-1 rounded-xl font-bold transition whitespace-nowrap ${selectedStatusFilter === 'ALL'
+                    ? 'bg-blue-600 text-white shadow-md shadow-sm'
+                    : 'bg-slate-950 border border-slate-800 text-slate-400 hover:text-white'
+                    }`}
                 >
                   All Players ({statusCounts.all})
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedStatusFilter('AVAILABLE')}
-                  className={`px-3 py-1 rounded-xl font-bold transition whitespace-nowrap ${
-                    selectedStatusFilter === 'AVAILABLE'
-                      ? 'bg-amber-400 text-black shadow-md shadow-sm'
-                      : 'bg-slate-950 border border-slate-800 text-amber-400/80 hover:text-amber-300'
-                  }`}
+                  className={`px-3 py-1 rounded-xl font-bold transition whitespace-nowrap ${selectedStatusFilter === 'AVAILABLE'
+                    ? 'bg-blue-600 text-white shadow-md shadow-sm'
+                    : 'bg-slate-950 border border-slate-800 text-blue-400/80 hover:text-blue-300'
+                    }`}
                 >
-                  🟡 Available ({statusCounts.available})
+                  Available ({statusCounts.available})
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedStatusFilter('SOLD')}
-                  className={`px-3 py-1 rounded-xl font-bold transition whitespace-nowrap ${
-                    selectedStatusFilter === 'SOLD'
-                      ? 'bg-blue-600 text-white shadow-md shadow-sm'
-                      : 'bg-slate-950 border border-slate-800 text-blue-400 hover:text-blue-300'
-                  }`}
+                  className={`px-3 py-1 rounded-xl font-bold transition whitespace-nowrap ${selectedStatusFilter === 'SOLD'
+                    ? 'bg-blue-600 text-white shadow-md shadow-sm'
+                    : 'bg-slate-950 border border-slate-800 text-blue-400 hover:text-blue-300'
+                    }`}
                 >
                   🟢 Sold ({statusCounts.sold})
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedStatusFilter('UNSOLD')}
-                  className={`px-3 py-1 rounded-xl font-bold transition whitespace-nowrap ${
-                    selectedStatusFilter === 'UNSOLD'
-                      ? 'bg-red-500 text-white shadow-md shadow-red-500/20'
-                      : 'bg-slate-950 border border-slate-800 text-red-400 hover:text-red-300'
-                  }`}
+                  className={`px-3 py-1 rounded-xl font-bold transition whitespace-nowrap ${selectedStatusFilter === 'UNSOLD'
+                    ? 'bg-red-500 text-white shadow-md shadow-red-500/20'
+                    : 'bg-slate-950 border border-slate-800 text-red-400 hover:text-red-300'
+                    }`}
                 >
                   🔴 Unsold ({statusCounts.unsold})
                 </button>
@@ -588,55 +582,50 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedRoleFilter(undefined)}
-                  className={`px-2.5 py-0.5 rounded-lg font-semibold transition whitespace-nowrap text-[10px] ${
-                    selectedRoleFilter === undefined
-                      ? 'bg-slate-800 text-blue-400 border border-blue-500/40'
-                      : 'bg-slate-950/60 border border-slate-800/80 text-slate-400 hover:text-white'
-                  }`}
+                  className={`px-2.5 py-0.5 rounded-lg font-semibold transition whitespace-nowrap text-[10px] ${selectedRoleFilter === undefined
+                    ? 'bg-slate-800 text-blue-400 border border-blue-500/40'
+                    : 'bg-slate-950/60 border border-slate-800/80 text-slate-400 hover:text-white'
+                    }`}
                 >
                   All Roles
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedRoleFilter(PlayerType.Batsman)}
-                  className={`px-2.5 py-0.5 rounded-lg font-semibold transition whitespace-nowrap text-[10px] ${
-                    selectedRoleFilter === PlayerType.Batsman
-                      ? 'bg-slate-800 text-blue-400 border border-blue-500/40'
-                      : 'bg-slate-950/60 border border-slate-800/80 text-slate-400 hover:text-white'
-                  }`}
+                  className={`px-2.5 py-0.5 rounded-lg font-semibold transition whitespace-nowrap text-[10px] ${selectedRoleFilter === PlayerType.Batsman
+                    ? 'bg-slate-800 text-blue-400 border border-blue-500/40'
+                    : 'bg-slate-950/60 border border-slate-800/80 text-slate-400 hover:text-white'
+                    }`}
                 >
                   Batsmen
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedRoleFilter(PlayerType.Bowler)}
-                  className={`px-2.5 py-0.5 rounded-lg font-semibold transition whitespace-nowrap text-[10px] ${
-                    selectedRoleFilter === PlayerType.Bowler
-                      ? 'bg-slate-800 text-blue-400 border border-blue-500/40'
-                      : 'bg-slate-950/60 border border-slate-800/80 text-slate-400 hover:text-white'
-                  }`}
+                  className={`px-2.5 py-0.5 rounded-lg font-semibold transition whitespace-nowrap text-[10px] ${selectedRoleFilter === PlayerType.Bowler
+                    ? 'bg-slate-800 text-blue-400 border border-blue-500/40'
+                    : 'bg-slate-950/60 border border-slate-800/80 text-slate-400 hover:text-white'
+                    }`}
                 >
                   Bowlers
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedRoleFilter(PlayerType.AllRounder)}
-                  className={`px-2.5 py-0.5 rounded-lg font-semibold transition whitespace-nowrap text-[10px] ${
-                    selectedRoleFilter === PlayerType.AllRounder
-                      ? 'bg-slate-800 text-blue-400 border border-blue-500/40'
-                      : 'bg-slate-950/60 border border-slate-800/80 text-slate-400 hover:text-white'
-                  }`}
+                  className={`px-2.5 py-0.5 rounded-lg font-semibold transition whitespace-nowrap text-[10px] ${selectedRoleFilter === PlayerType.AllRounder
+                    ? 'bg-slate-800 text-blue-400 border border-blue-500/40'
+                    : 'bg-slate-950/60 border border-slate-800/80 text-slate-400 hover:text-white'
+                    }`}
                 >
                   All-Rounders
                 </button>
                 <button
                   type="button"
                   onClick={() => setSelectedRoleFilter(PlayerType.WicketKeeper)}
-                  className={`px-2.5 py-0.5 rounded-lg font-semibold transition whitespace-nowrap text-[10px] ${
-                    selectedRoleFilter === PlayerType.WicketKeeper
-                      ? 'bg-slate-800 text-blue-400 border border-blue-500/40'
-                      : 'bg-slate-950/60 border border-slate-800/80 text-slate-400 hover:text-white'
-                  }`}
+                  className={`px-2.5 py-0.5 rounded-lg font-semibold transition whitespace-nowrap text-[10px] ${selectedRoleFilter === PlayerType.WicketKeeper
+                    ? 'bg-slate-800 text-blue-400 border border-blue-500/40'
+                    : 'bg-slate-950/60 border border-slate-800/80 text-slate-400 hover:text-white'
+                    }`}
                 >
                   Wicket-Keepers
                 </button>
@@ -646,7 +635,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
 
           {/* Two-Column Grid: List on Left, Selected Preview on Right */}
           <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-            
+
             {/* Player Search Result List */}
             <div className="md:col-span-6 max-h-80 overflow-y-auto space-y-1.5 pr-1.5 scrollbar-thin">
               {isLoadingQueue ? (
@@ -662,15 +651,14 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                     <div
                       key={q.id}
                       onClick={() => setSelectedQueueItem(q)}
-                      className={`p-2.5 rounded-2xl border transition cursor-pointer flex items-center justify-between ${
-                        isSelected
-                          ? 'bg-blue-600/20 border-blue-400 text-white shadow-lg'
-                          : isSold
+                      className={`p-2.5 rounded-2xl border transition cursor-pointer flex items-center justify-between ${isSelected
+                        ? 'bg-blue-600/20 border-blue-400 text-white shadow-lg'
+                        : isSold
                           ? 'bg-blue-950/20 border-blue-500/30 hover:border-blue-500/50 text-slate-300'
                           : isUnsold
-                          ? 'bg-red-950/20 border-red-500/30 hover:border-red-500/50 text-slate-300'
-                          : 'bg-slate-950/70 border-slate-800 hover:border-slate-700 hover:bg-slate-900/60 text-slate-300'
-                      }`}
+                            ? 'bg-red-950/20 border-red-500/30 hover:border-red-500/50 text-slate-300'
+                            : 'bg-slate-950/70 border-slate-800 hover:border-slate-700 hover:bg-slate-900/60 text-slate-300'
+                        }`}
                     >
                       <div className="flex items-center space-x-3 overflow-hidden">
                         <div className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-700 overflow-hidden shrink-0 flex items-center justify-center relative">
@@ -697,7 +685,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                               </span>
                             )}
                           </div>
-                          
+
                           {/* Per-Player Status / Details */}
                           {isSold ? (
                             <div className="text-[10px] text-blue-400 flex items-center space-x-1 mt-0.5 truncate font-mono">
@@ -763,7 +751,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
               {selectedQueueItem ? (
                 <div>
                   <div className="flex items-start space-x-3 pb-3 border-b border-slate-800/80">
-                    <div className="w-16 h-16 rounded-2xl overflow-hidden bg-slate-900 border border-amber-400/40 shrink-0 shadow-lg">
+                    <div className="w-16 h-16 rounded-2xl overflow-hidden bg-slate-900 border border-blue-500/40 shrink-0 shadow-lg">
                       <img
                         src={selectedQueueItem.playerImage || selectedQueueItem.profileImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=120&auto=format&fit=crop&q=80'}
                         alt={selectedQueueItem.playerName}
@@ -774,7 +762,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                       />
                     </div>
                     <div>
-                      <span className="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-slate-800 text-[10px] font-bold uppercase font-mono">
+                      <span className="px-2 py-0.5 rounded-md bg-blue-600/15 text-blue-300 border border-blue-500/30 text-[10px] font-bold uppercase font-mono">
                         {formatPlayerType(selectedQueueItem.playerType)}
                       </span>
                       <h4 className="text-base font-black text-white font-display mt-1">
@@ -898,7 +886,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
           <div className="p-4 rounded-xl bg-slate-950 border border-blue-500/30 text-center">
             <div className="text-xs text-slate-400 uppercase font-mono">Spotlight Player</div>
             <div className="text-xl font-bold text-white mt-0.5">{state.currentPlayer?.displayName}</div>
-            
+
             <div className="my-3 py-3 border-y border-slate-800">
               <div className="text-xs text-slate-400 uppercase font-mono">Final Sale Price</div>
               <div className="text-3xl font-black text-white font-mono mt-1">
@@ -937,8 +925,8 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
         subtitle="This will officially mark the auction as COMPLETED, lock bidding, and finalize all squads."
       >
         <div className="space-y-4">
-          <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-center">
-            <div className="text-xs text-rose-400 uppercase font-mono font-bold">Auction Event</div>
+          <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-center">
+            <div className="text-xs text-red-400 uppercase font-mono font-bold">Auction Event</div>
             <div className="text-lg font-bold text-white mt-1">{state.auctionName || 'Mega Auction'}</div>
             <p className="text-xs text-slate-400 mt-2">
               Are you sure you want to officially end this auction? All sold player allocations and purse balances will be finalized.
@@ -954,7 +942,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
             </button>
             <button
               onClick={handleCompleteConfirm}
-              className="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-black text-xs uppercase tracking-wider transition shadow-sm"
+              className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-rose-400 text-white font-black text-xs uppercase tracking-wider transition shadow-sm"
             >
               END AUCTION NOW
             </button>
@@ -975,9 +963,8 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
             <div>
               <div className="font-bold text-white text-sm flex items-center space-x-2">
                 <span>Countdown Timer Mode</span>
-                <span className={`px-2 py-0.5 text-[10px] font-mono font-bold rounded-full ${
-                  isTimerDisabled ? 'bg-slate-800 text-slate-300 border border-slate-700' : 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
-                }`}>
+                <span className={`px-2 py-0.5 text-[10px] font-mono font-bold rounded-full ${isTimerDisabled ? 'bg-slate-800 text-slate-300 border border-slate-700' : 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
+                  }`}>
                   {isTimerDisabled ? 'DISABLED (MANUAL AUCTION)' : 'ENABLED (TIMED AUCTION)'}
                 </span>
               </div>
@@ -989,11 +976,10 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
             </div>
             <button
               onClick={() => toggleTimerDisabled()}
-              className={`px-4 py-2 rounded-xl font-bold text-xs transition ${
-                isTimerDisabled
-                  ? 'bg-blue-600 hover:bg-blue-500 text-white shadow-sm'
-                  : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700'
-              }`}
+              className={`px-4 py-2 rounded-xl font-bold text-xs transition ${isTimerDisabled
+                ? 'bg-blue-600 hover:bg-blue-500 text-white shadow-sm'
+                : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700'
+                }`}
             >
               {isTimerDisabled ? 'ENABLE TIMER' : 'DISABLE TIMER'}
             </button>
@@ -1012,11 +998,10 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                     handleUpdateTimer(sec);
                     setTimerModalOpen(false);
                   }}
-                  className={`py-2 rounded-xl font-mono font-bold text-xs border transition ${
-                    state.remainingTimerSeconds === sec
-                      ? 'bg-amber-500 text-black border-amber-400 shadow-md shadow-sm'
-                      : 'bg-slate-950 border-slate-700 hover:border-slate-700 text-slate-300'
-                  }`}
+                  className={`py-2 rounded-xl font-mono font-bold text-xs border transition ${state.remainingTimerSeconds === sec
+                    ? 'bg-blue-600 text-white border-blue-500 shadow-md shadow-sm'
+                    : 'bg-slate-950 border-slate-700 hover:border-slate-700 text-slate-300'
+                    }`}
                 >
                   {sec}s
                 </button>
@@ -1030,7 +1015,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                 value={customTimerInput}
                 onChange={(e) => setCustomTimerInput(e.target.value)}
                 placeholder="Custom seconds (e.g. 45)..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-xs focus:outline-none focus:border-amber-400"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono text-xs focus:outline-none focus:border-blue-500"
               />
               <button
                 onClick={() => {
@@ -1040,7 +1025,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                     setTimerModalOpen(false);
                   }
                 }}
-                className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs shrink-0 transition"
+                className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs shrink-0 transition"
               >
                 Apply
               </button>
@@ -1061,11 +1046,10 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
             </div>
             <button
               onClick={() => toggleAutoAdvance()}
-              className={`px-3 py-1.5 rounded-xl font-mono font-bold text-xs border transition ${
-                autoAdvanceOnExpire
-                  ? 'bg-amber-500/20 border-amber-500/50 text-amber-300'
-                  : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
-              }`}
+              className={`px-3 py-1.5 rounded-xl font-mono font-bold text-xs border transition ${autoAdvanceOnExpire
+                ? 'bg-red-500/20 border-red-500/50 text-red-300'
+                : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+                }`}
             >
               {autoAdvanceOnExpire ? 'AUTO-PASS: ON' : 'AUTO-PASS: OFF'}
             </button>
@@ -1089,11 +1073,10 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                   setAutoAdvanceEnabled(nextVal);
                   localStorage.setItem('cricket_auction_auto_advance', String(nextVal));
                 }}
-                className={`px-3 py-1.5 rounded-xl font-mono font-bold text-xs border transition ${
-                  autoAdvanceEnabled
-                    ? 'bg-blue-600/15 border-blue-600/50 text-blue-300'
-                    : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
-                }`}
+                className={`px-3 py-1.5 rounded-xl font-mono font-bold text-xs border transition ${autoAdvanceEnabled
+                  ? 'bg-blue-600/15 border-blue-600/50 text-blue-300'
+                  : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+                  }`}
               >
                 {autoAdvanceEnabled ? 'AUTO-ADVANCE: ON' : 'AUTO-ADVANCE: OFF'}
               </button>
@@ -1110,11 +1093,10 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                       setAutoAdvanceDelay(sec);
                       localStorage.setItem('cricket_auction_auto_advance_seconds', String(sec));
                     }}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold border transition ${
-                      autoAdvanceDelay === sec
-                        ? 'bg-blue-600 text-black border-blue-500 shadow-sm'
-                        : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500'
-                    }`}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-mono font-bold border transition ${autoAdvanceDelay === sec
+                      ? 'bg-blue-600 text-black border-blue-500 shadow-sm'
+                      : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500'
+                      }`}
                   >
                     {sec}s
                   </button>

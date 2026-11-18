@@ -110,12 +110,12 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
     state.currentWinningTeamId &&
     Number(state.currentWinningTeamId) === currentTeamId
   );
-  
+
   const basePrice = Number(state.currentPlayerRegistration?.basePrice || state.currentRegistration?.basePrice || state.basePrice || 0);
   const currentPrice = state.currentWinningTeamId
     ? Number(state.currentBid || 0)
     : (basePrice > 0 ? basePrice : Number(state.currentBid || 0));
-  
+
   const getDynamicIncrement = (val: number) => {
     // If auction rule has custom increment tiers, check them first
     const customTiers = (state as any)?.auctionRule?.bidIncrementRules || (state as any)?.bidIncrementRules;
@@ -197,7 +197,7 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
 
   return (
     <div className="glass-panel rounded-2xl p-6 border border-slate-800 bg-slate-900/80 shadow-xl flex flex-col justify-between h-full relative overflow-hidden">
-      
+
       {/* Top Section: Live Bid Indicator & Timer */}
       <div>
         <div className="flex items-center justify-between pb-4 border-b border-slate-800">
@@ -268,15 +268,14 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
           {/* Real-Time Countdown Timer Badge */}
           <div className="flex items-center space-x-1.5">
             <div
-              className={`px-3.5 py-1 rounded-xl font-mono font-bold text-sm border select-none ${
-                isTimerDisabled || isTimerPaused
+              className={`px-3.5 py-1 rounded-xl font-mono font-bold text-sm border select-none ${isTimerDisabled || isTimerPaused
                   ? 'bg-slate-800 text-slate-300 border-slate-700'
                   : isLive && hasPlayer && timerSeconds <= 5
-                  ? 'bg-red-500/20 text-red-400 border-red-500/40 animate-pulse'
-                  : isLive && hasPlayer
-                  ? 'bg-slate-800 text-blue-400 border-slate-700'
-                  : 'bg-slate-800 text-slate-400 border-slate-700'
-              }`}
+                    ? 'bg-red-500/20 text-red-400 border-red-500/40 animate-pulse'
+                    : isLive && hasPlayer
+                      ? 'bg-slate-800 text-blue-400 border-slate-700'
+                      : 'bg-slate-800 text-slate-400 border-slate-700'
+                }`}
             >
               {isTimerDisabled ? (
                 <span>MANUAL</span>
@@ -430,15 +429,15 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
 
                 {/* Insufficient Purse Balance Warning */}
                 {currentTeamSummary.currentPurse < nextMinBid && (
-                  <div className="mb-3 p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs flex items-center gap-2.5 animate-in fade-in">
-                    <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                  <div className="mb-3 p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs flex items-center gap-2.5 animate-in fade-in">
+                    <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
                     <div>
                       <span className="font-bold">Insufficient Purse: </span>
-                      <span className="font-semibold text-white">{currentTeamSummary.teamName}</span> has <span className="font-mono text-white font-bold">{formatCurrency(currentTeamSummary.currentPurse)}</span> remaining, but the minimum required bid is <span className="font-mono text-amber-300 font-bold">{formatCurrency(nextMinBid)}</span>.
+                      <span className="font-semibold text-white">{currentTeamSummary.teamName}</span> has <span className="font-mono text-white font-bold">{formatCurrency(currentTeamSummary.currentPurse)}</span> remaining, but the minimum required bid is <span className="font-mono text-red-400 font-bold">{formatCurrency(nextMinBid)}</span>.
                     </div>
                   </div>
                 )}
-                
+
                 {/* Quick Bid Button Grid */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
                   {quickBidOptions.map((opt, index) => {
@@ -450,13 +449,12 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
                         disabled={isSubmitting || !isAffordable || !isLive || !hasPlayer}
                         onClick={() => handleQuickBid(opt)}
                         title={!isAffordable ? `Requires ${formatCurrency(opt)} (Purse: ${formatCurrency(currentTeamSummary.currentPurse)})` : `Bid ${formatCurrency(opt)}`}
-                        className={`px-3 py-2.5 rounded-xl font-mono font-bold text-xs border transition-all ${
-                          index === 0 && isAffordable
+                        className={`px-3 py-2.5 rounded-xl font-mono font-bold text-xs border transition-all ${index === 0 && isAffordable
                             ? 'bg-blue-600 text-white border-blue-500 hover:bg-blue-500'
                             : isAffordable
-                            ? 'bg-slate-800 text-slate-200 border-slate-700 hover:border-blue-500/50 hover:bg-slate-700'
-                            : 'bg-slate-900 text-slate-600 border-slate-800 cursor-not-allowed opacity-40'
-                        }`}
+                              ? 'bg-slate-800 text-slate-200 border-slate-700 hover:border-blue-500/50 hover:bg-slate-700'
+                              : 'bg-slate-900 text-slate-600 border-slate-800 cursor-not-allowed opacity-40'
+                          }`}
                       >
                         {formatCurrency(opt)}
                       </button>
@@ -473,28 +471,27 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
                     currentTeamSummary.currentPurse < nextMinBid
                       ? `Insufficient purse: Required ${formatCurrency(nextMinBid)}, but team only has ${formatCurrency(currentTeamSummary.currentPurse)}`
                       : !isLive
-                      ? 'Auction is not live'
-                      : !hasPlayer
-                      ? 'No player on floor'
-                      : `Click to place bid of ${formatCurrency(nextMinBid)}`
+                        ? 'Auction is not live'
+                        : !hasPlayer
+                          ? 'No player on floor'
+                          : `Click to place bid of ${formatCurrency(nextMinBid)}`
                   }
-                  className={`w-full py-3.5 rounded-xl font-extrabold text-base tracking-wide uppercase transition-all shadow-md flex items-center justify-center space-x-2 font-display ${
-                    currentTeamSummary.currentPurse < nextMinBid
+                  className={`w-full py-3.5 rounded-xl font-extrabold text-base tracking-wide uppercase transition-all shadow-md flex items-center justify-center space-x-2 font-display ${currentTeamSummary.currentPurse < nextMinBid
                       ? 'bg-slate-900 text-slate-500 border border-slate-800 cursor-not-allowed opacity-60'
                       : 'bg-blue-600 hover:bg-blue-500 text-white shadow-sm cursor-pointer'
-                  }`}
+                    }`}
                 >
                   <Gavel className="w-5 h-5" />
                   <span>
                     {isSubmitting
                       ? 'PLACING BID...'
                       : currentTeamSummary.currentPurse < nextMinBid
-                      ? `INSUFFICIENT PURSE (${formatCurrency(currentTeamSummary.currentPurse)} < ${formatCurrency(nextMinBid)})`
-                      : !isLive
-                      ? 'AUCTION PAUSED'
-                      : !hasPlayer
-                      ? 'WAITING FOR PLAYER'
-                      : `BID ${formatCurrency(nextMinBid)}`}
+                        ? `INSUFFICIENT PURSE (${formatCurrency(currentTeamSummary.currentPurse)} < ${formatCurrency(nextMinBid)})`
+                        : !isLive
+                          ? 'AUCTION PAUSED'
+                          : !hasPlayer
+                            ? 'WAITING FOR PLAYER'
+                            : `BID ${formatCurrency(nextMinBid)}`}
                   </span>
                 </button>
 
@@ -540,7 +537,7 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
         ) : teamsList.length === 0 ? (
           <div className="text-center py-4 px-4 rounded-xl bg-slate-950/60 border border-slate-800 text-xs text-slate-300 space-y-1 animate-in fade-in">
             <div className="font-bold flex items-center justify-center gap-1.5 text-slate-200">
-              <AlertTriangle className="w-5 h-5 text-amber-400" />
+              <AlertTriangle className="w-5 h-5 text-red-400" />
               <span>No Approved Franchises Enrolled</span>
             </div>
             <p className="text-[11px] text-slate-400 max-w-sm mx-auto">

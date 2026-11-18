@@ -263,7 +263,7 @@ export const TeamsGallery: React.FC = () => {
           {hasAdminPrivileges ? (
             <Link
               to="/admin/teams"
-              className="px-3.5 py-1.5 rounded-xl text-xs font-black bg-amber-600 hover:bg-amber-700 text-white transition flex items-center space-x-1.5 shadow-sm active:scale-95 cursor-pointer"
+              className="px-3.5 py-1.5 rounded-xl text-xs font-black bg-blue-600 hover:bg-blue-500 text-white transition flex items-center space-x-1.5 shadow-sm active:scale-95 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add New Franchise</span>
@@ -283,7 +283,7 @@ export const TeamsGallery: React.FC = () => {
               onClick={() => setViewMode('cards')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1.5 ${
                 viewMode === 'cards'
-                  ? 'bg-amber-500 text-black shadow-md'
+                  ? 'bg-blue-600 text-white shadow-md'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
@@ -295,7 +295,7 @@ export const TeamsGallery: React.FC = () => {
               onClick={() => setViewMode('rosters')}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center space-x-1.5 ${
                 viewMode === 'rosters'
-                  ? 'bg-amber-500 text-black shadow-md'
+                  ? 'bg-blue-600 text-white shadow-md'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
@@ -309,7 +309,7 @@ export const TeamsGallery: React.FC = () => {
       {/* View-Only or Admin/Franchise Management Bar */}
       <div className="glass-panel p-4 rounded-2xl border border-slate-800 bg-slate-900/70 flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center space-x-3">
-          <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-slate-800 flex items-center justify-center text-amber-400">
+          <div className="w-8 h-8 rounded-lg bg-blue-600/10 border border-slate-800 flex items-center justify-center text-blue-400">
             <Trophy className="w-4 h-4" />
           </div>
           <div>
@@ -332,7 +332,7 @@ export const TeamsGallery: React.FC = () => {
                 setSelectedSeasonId(val);
                 setActiveTabTeamId('all');
               }}
-              className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-amber-300 font-bold font-mono focus:outline-none focus:border-amber-500"
+              className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-blue-300 font-bold font-mono focus:outline-none focus:border-blue-500"
             >
               <option value="all">🌐 All Leagues & Tournaments</option>
               {seasons.map((s) => (
@@ -345,7 +345,7 @@ export const TeamsGallery: React.FC = () => {
 
           <div className={`flex items-center space-x-1.5 px-3 py-1 rounded-xl text-xs font-mono border ${
             hasAdminPrivileges 
-              ? 'bg-purple-500/10 border-slate-800 text-purple-400' 
+              ? 'bg-blue-600/10 border-slate-800 text-blue-400' 
               : isTeamManager 
               ? 'bg-blue-600/10 border-blue-600/30 text-blue-400'
               : 'bg-blue-600/10 border-blue-600/30 text-blue-400'
@@ -372,7 +372,7 @@ export const TeamsGallery: React.FC = () => {
 
       {loading ? (
         <div className="py-16 text-center text-slate-400 font-mono text-xs flex flex-col items-center justify-center space-y-3">
-          <div className="w-8 h-8 rounded-full border-2 border-amber-500 border-t-transparent animate-spin" />
+          <div className="w-8 h-8 rounded-full border-2 border-blue-500 border-t-transparent animate-spin" />
           <span>Loading League Franchises & Rosters...</span>
         </div>
       ) : teams.length === 0 ? (
@@ -385,7 +385,7 @@ export const TeamsGallery: React.FC = () => {
           {hasAdminPrivileges && (
             <Link
               to="/admin/teams"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs shadow-sm transition active:scale-95 cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs shadow-sm transition active:scale-95 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Add New Franchise</span>
@@ -410,7 +410,7 @@ export const TeamsGallery: React.FC = () => {
                 {/* Team accent border top */}
                 <div
                   className="absolute top-0 left-0 right-0 h-1.5"
-                  style={{ backgroundColor: team.primaryColor || '#f59e0b' }}
+                  style={{ backgroundColor: team.primaryColor || '#2563eb' }}
                 />
 
                 <div>
@@ -418,7 +418,7 @@ export const TeamsGallery: React.FC = () => {
                   <div className="flex items-center justify-between mb-4 mt-1">
                     <span
                       className="px-3 py-1 rounded-xl text-xs font-black text-black font-mono shadow-lg"
-                      style={{ backgroundColor: team.primaryColor || '#f59e0b' }}
+                      style={{ backgroundColor: team.primaryColor || '#2563eb' }}
                     >
                       {team.shortCode || (team.teamName || 'TM').slice(0, 3)}
                     </span>
@@ -466,7 +466,7 @@ export const TeamsGallery: React.FC = () => {
                     </div>
                     <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-[11px] font-mono text-slate-400">
                       <span>Squad: <strong className="text-white">{teamSquad.length ?? team.playersBoughtCount ?? 0}/{team.maxSquadSize}</strong></span>
-                      <span>✈️ Overseas: <strong className="text-amber-400">{teamSquad.filter(s => s.isOverseas).length}/{team.maxForeignPlayers}</strong></span>
+                      <span>✈️ Overseas: <strong className="text-blue-400">{teamSquad.filter(s => s.isOverseas).length}/{team.maxForeignPlayers}</strong></span>
                     </div>
                   </div>
 
@@ -479,9 +479,9 @@ export const TeamsGallery: React.FC = () => {
                           <div key={p.id} className="flex items-center justify-between text-xs p-1.5 rounded-lg bg-slate-950/80 border border-slate-800">
                             <span className="font-bold text-white truncate flex items-center space-x-1">
                               <span>{p.playerName}</span>
-                              {p.isCaptain && <span className="text-[9px] px-1 bg-amber-500 text-black font-black rounded">C</span>}
+                              {p.isCaptain && <span className="text-[9px] px-1 bg-blue-600 text-white font-black rounded">C</span>}
                             </span>
-                            <span className="text-amber-400 font-mono text-[11px] shrink-0 ml-2 font-bold">{formatCurrency(p.boughtPrice)}</span>
+                            <span className="text-blue-400 font-mono text-[11px] shrink-0 ml-2 font-bold">{formatCurrency(p.boughtPrice)}</span>
                           </div>
                         ))}
                       </div>
@@ -538,7 +538,7 @@ export const TeamsGallery: React.FC = () => {
                 onClick={() => setActiveTabTeamId('all')}
                 className={`px-3 py-1.5 rounded-xl font-bold transition border ${
                   activeTabTeamId === 'all'
-                    ? 'bg-amber-500 text-black border-amber-400 font-extrabold'
+                    ? 'bg-blue-600 text-white border-blue-500 font-extrabold'
                     : 'bg-slate-950 text-slate-300 border-slate-700 hover:bg-slate-800'
                 }`}
               >
@@ -551,7 +551,7 @@ export const TeamsGallery: React.FC = () => {
                   onClick={() => setActiveTabTeamId(t.id)}
                   className={`px-3 py-1.5 rounded-xl font-bold transition border ${
                     activeTabTeamId === t.id
-                      ? 'bg-amber-500 text-black border-amber-400 font-extrabold'
+                      ? 'bg-blue-600 text-white border-blue-500 font-extrabold'
                       : 'bg-slate-950 text-slate-300 border-slate-700 hover:bg-slate-800'
                   }`}
                 >
@@ -577,7 +577,7 @@ export const TeamsGallery: React.FC = () => {
                     <div className="flex items-center space-x-3">
                       <div
                         className="w-10 h-10 rounded-xl flex items-center justify-center font-black text-xs text-black font-mono shadow-md"
-                        style={{ backgroundColor: team.primaryColor || '#f59e0b' }}
+                        style={{ backgroundColor: team.primaryColor || '#2563eb' }}
                       >
                         {team.shortCode || (team.teamName || 'TM').slice(0, 3)}
                       </div>
@@ -636,18 +636,18 @@ export const TeamsGallery: React.FC = () => {
                             <div className="overflow-hidden">
                               <div className="font-bold text-white text-xs flex items-center space-x-1.5 truncate">
                                 <span>{player.playerName}</span>
-                                {player.isCaptain && <span className="px-1.5 py-0.2 rounded bg-amber-500 text-black font-black text-[9px]">C</span>}
+                                {player.isCaptain && <span className="px-1.5 py-0.2 rounded bg-blue-600 text-white font-black text-[9px]">C</span>}
                                 {player.isViceCaptain && <span className="px-1.5 py-0.2 rounded bg-slate-700 text-white font-black text-[9px]">VC</span>}
                               </div>
                               <div className="text-[10px] text-slate-400 mt-0.5">
-                                {formatPlayerType(player.playerType)} • {player.country} {player.isOverseas && <span className="text-amber-400 font-bold">• (O)</span>}
+                                {formatPlayerType(player.playerType)} • {player.country} {player.isOverseas && <span className="text-blue-400 font-bold">• (O)</span>}
                               </div>
                             </div>
                           </div>
 
                           <div className="flex items-center space-x-2">
                             <div className="text-right font-mono shrink-0 ml-2">
-                              <div className="text-xs font-bold text-amber-400">{formatCurrency(player.boughtPrice)}</div>
+                              <div className="text-xs font-bold text-blue-400">{formatCurrency(player.boughtPrice)}</div>
                               <div className="text-[9px] text-slate-500">
                                 {player.isRetained ? 'Retained' : (player.auctionId ? 'Auction Buy' : 'Direct Signed')}
                               </div>
@@ -656,7 +656,7 @@ export const TeamsGallery: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => handleRemoveSquadMember(player.id, player.playerName)}
-                                className="p-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:bg-rose-500/20 hover:border-rose-500/40 text-slate-400 hover:text-rose-400 transition cursor-pointer"
+                                className="p-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:bg-red-500/20 hover:border-red-500/40 text-slate-400 hover:text-red-400 transition cursor-pointer"
                                 title={`Release ${player.playerName}`}
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
@@ -731,18 +731,18 @@ export const TeamsGallery: React.FC = () => {
                     <div>
                       <div className="font-bold text-white flex items-center space-x-1.5">
                         <span>{player.playerName}</span>
-                        {player.isCaptain && <span className="px-1.5 py-0.2 rounded bg-amber-500 text-black font-black text-[9px]">C</span>}
+                        {player.isCaptain && <span className="px-1.5 py-0.2 rounded bg-blue-600 text-white font-black text-[9px]">C</span>}
                         {player.isViceCaptain && <span className="px-1.5 py-0.2 rounded bg-slate-700 text-white font-black text-[9px]">VC</span>}
                       </div>
                       <div className="text-[10px] text-slate-400 font-mono mt-0.5">
-                        {formatPlayerType(player.playerType)} • {player.country} {player.isOverseas && <span className="text-amber-400 font-bold">• (O)</span>}
+                        {formatPlayerType(player.playerType)} • {player.country} {player.isOverseas && <span className="text-blue-400 font-bold">• (O)</span>}
                       </div>
                     </div>
                   </div>
 
                   <div className="flex items-center space-x-3">
                     <div className="text-right font-mono">
-                      <div className="text-sm font-bold text-amber-400">{formatCurrency(player.boughtPrice)}</div>
+                      <div className="text-sm font-bold text-blue-400">{formatCurrency(player.boughtPrice)}</div>
                       <div className="text-[9px] text-slate-500 font-bold">
                         {player.isRetained ? 'Retained' : (player.auctionId ? 'Auction Buy' : 'Direct Signed')}
                       </div>
@@ -751,7 +751,7 @@ export const TeamsGallery: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleRemoveSquadMember(player.id, player.playerName)}
-                        className="p-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:bg-rose-500/20 hover:border-rose-500/40 text-slate-400 hover:text-rose-400 transition cursor-pointer"
+                        className="p-1.5 rounded-lg bg-slate-900 border border-slate-800 hover:bg-red-500/20 hover:border-red-500/40 text-slate-400 hover:text-red-400 transition cursor-pointer"
                         title={`Release ${player.playerName}`}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -781,8 +781,8 @@ export const TeamsGallery: React.FC = () => {
       >
         <div className="space-y-4 text-xs">
           {directAddError && (
-            <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+            <div className="p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-red-300 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
               <span>{directAddError}</span>
             </div>
           )}
@@ -847,7 +847,7 @@ export const TeamsGallery: React.FC = () => {
                       <div>
                         <div className="font-bold text-xs text-white flex items-center gap-1.5">
                           <span>{p.displayName || `${p.firstName} ${p.lastName}`}</span>
-                          {p.isOverseas && <span className="text-[9px] px-1 py-0.2 bg-amber-500/20 text-amber-300 rounded font-mono font-bold">OS</span>}
+                          {p.isOverseas && <span className="text-[9px] px-1 py-0.2 bg-blue-600/20 text-blue-300 rounded font-mono font-bold">OS</span>}
                         </div>
                         <div className="text-[10px] text-slate-400 font-mono">
                           {formatPlayerType(p.playerType)} • {p.country || 'India'}
@@ -856,7 +856,7 @@ export const TeamsGallery: React.FC = () => {
                     </div>
 
                     <div className="text-right">
-                      <div className="text-xs font-mono font-bold text-amber-400">
+                      <div className="text-xs font-mono font-bold text-blue-400">
                         {formatCurrency(p.basePrice || 20000000)}
                       </div>
                       <span className={`text-[10px] font-bold ${isSelected ? 'text-blue-400' : 'text-slate-500'}`}>

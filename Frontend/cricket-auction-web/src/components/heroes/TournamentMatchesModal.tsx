@@ -57,7 +57,7 @@ export const TournamentMatchesModal: React.FC<TournamentMatchesModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-md animate-fadeIn">
       <div className="relative w-full max-w-4xl max-h-[90vh] bg-slate-950 border border-slate-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-        
+
         {/* Modal Header */}
         <div className="p-5 sm:p-6 border-b border-slate-800/90 bg-slate-900/60 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -88,7 +88,7 @@ export const TournamentMatchesModal: React.FC<TournamentMatchesModalProps> = ({
                 className="px-3 py-1.5 rounded-xl bg-slate-850 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/80 text-xs font-bold font-mono flex items-center gap-1.5 transition cursor-pointer shadow-xs"
                 title="View Points Table"
               >
-                <Trophy className="w-3.5 h-3.5 text-amber-400" />
+                <Trophy className="w-3.5 h-3.5 text-blue-400" />
                 <span className="hidden sm:inline">Points Table</span>
               </button>
             )}
@@ -130,45 +130,41 @@ export const TournamentMatchesModal: React.FC<TournamentMatchesModalProps> = ({
             <button
               type="button"
               onClick={() => setStatusFilter('ALL')}
-              className={`px-3 py-1 rounded-lg font-bold transition cursor-pointer ${
-                statusFilter === 'ALL'
-                  ? 'bg-blue-600 text-white shadow-xs'
-                  : 'text-slate-400 hover:text-white'
-              }`}
+              className={`px-3 py-1 rounded-lg font-bold transition cursor-pointer ${statusFilter === 'ALL'
+                ? 'bg-blue-600 text-white shadow-xs'
+                : 'text-slate-400 hover:text-white'
+                }`}
             >
               All ({matches.length})
             </button>
             <button
               type="button"
               onClick={() => setStatusFilter('Live')}
-              className={`px-3 py-1 rounded-lg font-bold flex items-center gap-1.5 transition cursor-pointer ${
-                statusFilter === 'Live'
-                  ? 'bg-rose-600 text-white shadow-xs'
-                  : 'text-slate-400 hover:text-rose-400'
-              }`}
+              className={`px-3 py-1 rounded-lg font-bold flex items-center gap-1.5 transition cursor-pointer ${statusFilter === 'Live'
+                ? 'bg-red-600 text-white shadow-xs'
+                : 'text-slate-400 hover:text-red-400'
+                }`}
             >
-              <span className={`w-1.5 h-1.5 rounded-full ${statusFilter === 'Live' ? 'bg-white' : 'bg-rose-500 animate-pulse'}`} />
+              <span className={`w-1.5 h-1.5 rounded-full ${statusFilter === 'Live' ? 'bg-white' : 'bg-red-600 animate-pulse'}`} />
               Live ({liveMatches.length})
             </button>
             <button
               type="button"
               onClick={() => setStatusFilter('Completed')}
-              className={`px-3 py-1 rounded-lg font-bold transition cursor-pointer ${
-                statusFilter === 'Completed'
-                  ? 'bg-amber-500 text-slate-950 shadow-xs'
-                  : 'text-slate-400 hover:text-amber-400'
-              }`}
+              className={`px-3 py-1 rounded-lg font-bold transition cursor-pointer ${statusFilter === 'Completed'
+                ? 'bg-blue-600 text-white shadow-xs'
+                : 'text-slate-400 hover:text-white'
+                }`}
             >
               Completed ({completedMatches.length})
             </button>
             <button
               type="button"
               onClick={() => setStatusFilter('Upcoming')}
-              className={`px-3 py-1 rounded-lg font-bold transition cursor-pointer ${
-                statusFilter === 'Upcoming'
-                  ? 'bg-slate-700 text-white shadow-xs'
-                  : 'text-slate-400 hover:text-white'
-              }`}
+              className={`px-3 py-1 rounded-lg font-bold transition cursor-pointer ${statusFilter === 'Upcoming'
+                ? 'bg-slate-700 text-white shadow-xs'
+                : 'text-slate-400 hover:text-white'
+                }`}
             >
               Upcoming ({upcomingMatches.length})
             </button>
@@ -206,30 +202,28 @@ export const TournamentMatchesModal: React.FC<TournamentMatchesModalProps> = ({
               return (
                 <div
                   key={m.id}
-                  className={`p-4 sm:p-5 rounded-2xl border transition-all ${
-                    isCurrentlyFeatured
-                      ? 'bg-slate-900/90 border-blue-500/80 shadow-md ring-1 ring-blue-500/30'
-                      : 'bg-slate-900/50 hover:bg-slate-900 border-slate-800/80 hover:border-slate-700'
-                  }`}
+                  className={`p-4 sm:p-5 rounded-2xl border transition-all ${isCurrentlyFeatured
+                    ? 'bg-slate-900/90 border-blue-500/80 shadow-md ring-1 ring-blue-500/30'
+                    : 'bg-slate-900/50 hover:bg-slate-900 border-slate-800/80 hover:border-slate-700'
+                    }`}
                 >
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    
+
                     {/* Left: Match Info & Teams */}
                     <div className="flex-1 min-w-0 space-y-3">
-                      
+
                       {/* Meta Pill Line */}
                       <div className="flex items-center gap-2 flex-wrap text-[11px] font-mono">
                         <span className="font-bold text-blue-400 uppercase tracking-wider">
                           {m.matchNumber || m.matchType || `Match ${matchIdxInAll + 1}`}
                         </span>
                         <span className="text-slate-600">•</span>
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                          m.status === 'Live'
-                            ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30 animate-pulse'
-                            : m.status === 'Completed'
-                            ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${m.status === 'Live'
+                          ? 'bg-red-500/20 text-red-400 border border-red-500/30 animate-pulse'
+                          : m.status === 'Completed'
+                            ? 'bg-blue-600/15 text-blue-300 border border-blue-500/30'
                             : 'bg-slate-800 text-slate-300 border border-slate-700'
-                        }`}>
+                          }`}>
                           {m.status === 'Live' ? '🔴 LIVE' : m.status}
                         </span>
 
@@ -252,7 +246,7 @@ export const TournamentMatchesModal: React.FC<TournamentMatchesModalProps> = ({
 
                       {/* Scoreboard Face-off Row */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                        
+
                         {/* Team 1 Box */}
                         <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-950/70 border border-slate-800">
                           <div className="flex items-center gap-2.5 min-w-0">
@@ -281,7 +275,7 @@ export const TournamentMatchesModal: React.FC<TournamentMatchesModalProps> = ({
                             {m.team2Logo ? (
                               <img src={m.team2Logo} alt={m.team2Name} className="w-7 h-7 rounded-lg object-contain bg-slate-900 border border-slate-800" />
                             ) : (
-                              <div className="w-7 h-7 rounded-lg bg-indigo-600/20 text-indigo-400 border border-indigo-600/30 flex items-center justify-center font-mono font-bold text-xs">
+                              <div className="w-7 h-7 rounded-lg bg-blue-600/20 text-blue-400 border border-blue-600/30 flex items-center justify-center font-mono font-bold text-xs">
                                 {m.team2ShortName || m.team2Name?.slice(0, 3)}
                               </div>
                             )}
@@ -300,13 +294,13 @@ export const TournamentMatchesModal: React.FC<TournamentMatchesModalProps> = ({
 
                       {/* Result / Status Text */}
                       {m.resultSummary ? (
-                        <div className="text-xs font-mono font-bold text-amber-400 flex items-center gap-1.5 pt-0.5">
+                        <div className="text-xs font-mono font-bold text-blue-400 flex items-center gap-1.5 pt-0.5">
                           <Trophy className="w-3.5 h-3.5 shrink-0" />
                           <span>{m.resultSummary}</span>
                         </div>
                       ) : m.status === 'Live' ? (
                         <div className="text-xs font-mono font-semibold text-blue-400 flex items-center gap-1.5 pt-0.5">
-                          <Radio className="w-3.5 h-3.5 text-rose-500 animate-pulse" />
+                          <Radio className="w-3.5 h-3.5 text-red-500 animate-pulse" />
                           <span>Match currently underway • Live ball-by-ball updates active</span>
                         </div>
                       ) : (
@@ -319,7 +313,7 @@ export const TournamentMatchesModal: React.FC<TournamentMatchesModalProps> = ({
 
                     {/* Right: Actions */}
                     <div className="flex md:flex-col items-center justify-end gap-2 border-t md:border-t-0 md:border-l border-slate-800/80 pt-3 md:pt-0 md:pl-5 shrink-0">
-                      
+
                       {/* Feature on Dashboard button */}
                       <button
                         type="button"
@@ -327,11 +321,10 @@ export const TournamentMatchesModal: React.FC<TournamentMatchesModalProps> = ({
                           onSelectMatch(matchIdxInAll);
                           onClose();
                         }}
-                        className={`w-full sm:w-auto md:w-36 px-3 py-2 rounded-xl text-xs font-mono font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs ${
-                          isCurrentlyFeatured
-                            ? 'bg-blue-600 text-white'
-                            : 'bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700'
-                        }`}
+                        className={`w-full sm:w-auto md:w-36 px-3 py-2 rounded-xl text-xs font-mono font-bold transition flex items-center justify-center gap-1.5 cursor-pointer shadow-xs ${isCurrentlyFeatured
+                          ? 'bg-blue-600 text-white'
+                          : 'bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white border border-slate-700'
+                          }`}
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>{isCurrentlyFeatured ? 'Viewing' : 'Feature Match'}</span>

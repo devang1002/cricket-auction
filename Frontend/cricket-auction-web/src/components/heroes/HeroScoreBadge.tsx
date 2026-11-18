@@ -16,11 +16,9 @@ export const HeroScoreBadge: React.FC<HeroScoreBadgeProps> = ({
   const numericScore = typeof score === 'number' && !isNaN(score) ? score : 0;
 
   const getScoreColor = (val: number) => {
-    if (val >= 93) return { bg: 'bg-blue-600/15', text: 'text-blue-400', border: 'border-blue-600/30', glow: '', gradient: 'from-blue-400 to-blue-500' };
-    if (val >= 85) return { bg: 'bg-amber-500/15', text: 'text-amber-400', border: 'border-amber-500/40', glow: '', gradient: 'from-amber-400 to-orange-500' };
-    if (val >= 75) return { bg: 'bg-blue-500/15', text: 'text-blue-400', border: 'border-blue-500/40', glow: '', gradient: 'from-blue-400 to-blue-600' };
-    if (val >= 60) return { bg: 'bg-purple-500/15', text: 'text-purple-400', border: 'border-slate-800', glow: '', gradient: 'from-purple-400 to-indigo-500' };
-    return { bg: 'bg-slate-500/15', text: 'text-slate-400', border: 'border-slate-500/40', glow: '', gradient: 'from-slate-400 to-gray-500' };
+    if (val >= 85) return { bg: 'bg-red-600/15', text: 'text-red-400', border: 'border-red-500/40', glow: '', gradient: 'from-red-400 to-red-600' };
+    if (val >= 60) return { bg: 'bg-blue-600/15', text: 'text-blue-400', border: 'border-blue-500/40', glow: '', gradient: 'from-blue-400 to-blue-600' };
+    return { bg: 'bg-slate-800/40', text: 'text-slate-300', border: 'border-slate-700/50', glow: '', gradient: 'from-slate-300 to-slate-400' };
   };
 
   const style = getScoreColor(numericScore);

@@ -557,7 +557,7 @@ export const OverviewDashboard: React.FC = () => {
         <span
           key={ball.id || index}
           title={`${ball.batsmanName || 'Batter'} Wicket!`}
-          className="w-8 h-8 rounded-full bg-rose-600 text-white font-black border border-rose-400 flex items-center justify-center text-xs font-mono shadow-md shadow-sm animate-pulse select-none hover:scale-110 transition cursor-default"
+          className="w-8 h-8 rounded-full bg-red-600 text-white font-black border border-rose-400 flex items-center justify-center text-xs font-mono shadow-md shadow-sm animate-pulse select-none hover:scale-110 transition cursor-default"
         >
           W
         </span>
@@ -577,7 +577,7 @@ export const OverviewDashboard: React.FC = () => {
             distanceMeters: Math.floor(Math.random() * 25) + 88
           })}
           title={`${ball.batsmanName || 'Batter'} - MAXIMUM 6! 💥 (Click to play cricket animation)`}
-          className="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 to-orange-400 text-slate-950 font-black border border-amber-200 flex items-center justify-center text-xs font-mono shadow-md shadow-sm select-none animate-badge-six hover:scale-125 transition cursor-pointer active:scale-95"
+          className="w-8 h-8 rounded-full bg-gradient-to-tr from-red-600 to-red-500 text-slate-950 font-black border border-blue-400 flex items-center justify-center text-xs font-mono shadow-md shadow-sm select-none animate-badge-six hover:scale-125 transition cursor-pointer active:scale-95"
         >
           6
         </button>
@@ -621,7 +621,7 @@ export const OverviewDashboard: React.FC = () => {
         title={`${ball.batsmanName || 'Batter'} vs ${ball.bowlerName || 'Bowler'}: ${ball.ballDisplay || `${ball.runsScored} runs`}`}
         className={`w-8 h-8 rounded-full border flex items-center justify-center text-xs font-mono select-none hover:scale-110 transition cursor-default ${
           ball.extras > 0
-            ? 'bg-slate-800 text-amber-400 border-slate-700 font-bold'
+            ? 'bg-slate-800 text-blue-400 border-slate-700 font-bold'
             : 'bg-slate-800 text-slate-300 border-slate-700 font-bold'
         }`}
       >
@@ -640,14 +640,14 @@ export const OverviewDashboard: React.FC = () => {
         <div className="flex items-center gap-3 sm:gap-4 flex-wrap">
           {/* Brand Logo & Trophy */}
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-500 via-amber-400 to-yellow-300 p-0.5 shadow-sm flex items-center justify-center text-slate-950 font-black shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 via-amber-400 to-blue-500 p-0.5 shadow-sm flex items-center justify-center text-slate-950 font-black shrink-0">
               <Trophy className="w-5 h-5 drop-shadow-sm" />
             </div>
             <div>
               <div className="font-display font-black text-sm sm:text-base text-white tracking-tight leading-none">
                 CricHeroes
               </div>
-              <div className="text-[11px] font-bold text-amber-400 tracking-wider font-mono leading-none mt-0.5">
+              <div className="text-[11px] font-bold text-blue-400 tracking-wider font-mono leading-none mt-0.5">
                 Arena
               </div>
             </div>
@@ -662,7 +662,7 @@ export const OverviewDashboard: React.FC = () => {
             className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 text-xs font-mono font-bold text-slate-300 hover:text-white transition cursor-pointer shadow-xs"
             title="View Points Table & Standings"
           >
-            <Trophy className="w-3.5 h-3.5 text-amber-400" />
+            <Trophy className="w-3.5 h-3.5 text-blue-400" />
             <span>Standings</span>
           </button>
 
@@ -681,7 +681,7 @@ export const OverviewDashboard: React.FC = () => {
             className="flex items-center gap-2 bg-slate-900/80 hover:bg-slate-850 px-2.5 py-1.5 rounded-xl border border-slate-800 transition cursor-pointer"
             title="View all live matches"
           >
-            <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-rose-500 text-white font-black text-[10px] font-mono tracking-wider shadow-sm">
+            <span className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-red-600 text-white font-black text-[10px] font-mono tracking-wider shadow-sm">
               <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
               LIVE
             </span>
@@ -706,7 +706,7 @@ export const OverviewDashboard: React.FC = () => {
           {/* Notification Bell */}
           <div className="relative p-2 rounded-xl bg-slate-900/80 border border-white/10 text-slate-400 hover:text-white transition cursor-pointer">
             <Bell className="w-4 h-4" />
-            <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-rose-500" />
+            <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-red-600" />
           </div>
 
           {/* Action Pills */}
@@ -730,9 +730,9 @@ export const OverviewDashboard: React.FC = () => {
           ) : (
             <Link
               to={`/auction/${selectedAuctionId}`}
-              className="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-slate-800 text-amber-300 font-bold text-xs flex items-center gap-1.5 shadow-md transition"
+              className="px-3.5 py-2 rounded-xl bg-blue-600/15 hover:bg-blue-600/25 border border-slate-800 text-blue-300 font-bold text-xs flex items-center gap-1.5 shadow-md transition"
             >
-              <Gavel className="w-3.5 h-3.5 text-amber-400" />
+              <Gavel className="w-3.5 h-3.5 text-blue-400" />
               <span>Auction Floor</span>
             </Link>
           )}
@@ -777,7 +777,7 @@ export const OverviewDashboard: React.FC = () => {
                   <div className="flex items-center gap-2.5">
                     <span className="relative flex h-3 w-3">
                       <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${displayedLive.length > 0 ? 'bg-rose-400' : 'bg-blue-400'} opacity-75`}></span>
-                      <span className={`relative inline-flex rounded-full h-3 w-3 ${displayedLive.length > 0 ? 'bg-rose-500' : 'bg-blue-500'}`}></span>
+                      <span className={`relative inline-flex rounded-full h-3 w-3 ${displayedLive.length > 0 ? 'bg-red-600' : 'bg-blue-500'}`}></span>
                     </span>
                     <h2 className="text-sm sm:text-base font-black text-white font-display uppercase tracking-tight">
                       {displayedLive.length > 0 && displayedUpcoming.length > 0
@@ -790,7 +790,7 @@ export const OverviewDashboard: React.FC = () => {
                     </h2>
 
                     {displayedLive.length > 0 && (
-                      <span className="px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[10px] font-mono font-bold flex items-center gap-1">
+                      <span className="px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/30 text-[10px] font-mono font-bold flex items-center gap-1">
                         <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse" />
                         {liveMatches.length} {liveMatches.length === 1 ? 'Live' : 'Live'}
                       </span>

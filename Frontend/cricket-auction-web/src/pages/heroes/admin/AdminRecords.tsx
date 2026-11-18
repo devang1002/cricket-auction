@@ -94,7 +94,7 @@ export default function AdminRecords() {
           className={`p-4 rounded-xl text-xs font-mono font-bold flex items-center gap-2 shadow-lg ${
             message.type === 'success'
               ? 'bg-blue-500/10 border border-blue-500/30 text-blue-400'
-              : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'
+              : 'bg-red-500/10 border border-red-500/30 text-red-400'
           }`}
         >
           {message.type === 'success' ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
@@ -142,7 +142,7 @@ export default function AdminRecords() {
 
                     <td className="py-3.5 px-4 font-semibold text-white">{r.recordHolder}</td>
 
-                    <td className="py-3.5 px-4 font-mono font-bold text-amber-400 text-sm">{r.recordValue}</td>
+                    <td className="py-3.5 px-4 font-mono font-bold text-blue-400 text-sm">{r.recordValue}</td>
 
                     <td className="py-3.5 px-4 text-slate-400">
                       {r.achievedDate ? new Date(r.achievedDate).toLocaleDateString() : 'Historical'}
@@ -151,7 +151,7 @@ export default function AdminRecords() {
                     <td className="py-3.5 px-5 text-right">
                       <button
                         onClick={() => handleDelete(r.id)}
-                        className="p-2 rounded-lg bg-slate-950 hover:bg-rose-500/20 hover:text-rose-400 border border-slate-800 text-slate-400 transition-colors cursor-pointer"
+                        className="p-2 rounded-lg bg-slate-950 hover:bg-red-500/20 hover:text-red-400 border border-slate-800 text-slate-400 transition-colors cursor-pointer"
                         title="Delete Record"
                       >
                         <Trash2 className="w-3.5 h-3.5" />

@@ -126,7 +126,7 @@ export const TeamDashboard: React.FC = () => {
         managerName: team.managerName || user?.fullName || 'Team Manager',
         requestedPurse: requestedPurse,
         primaryColor: team.primaryColor || '#1E40AF',
-        secondaryColor: team.secondaryColor || '#F59E0B'
+        secondaryColor: team.secondaryColor || '#2563eb'
       });
 
       setApplySuccess(`Participation request for season successfully submitted! Awaiting League Admin approval.`);
@@ -170,7 +170,7 @@ export const TeamDashboard: React.FC = () => {
       {hasAdminPrivileges && teams.length > 1 && (
         <div className="glass-panel p-4 rounded-2xl border border-slate-800 bg-slate-900/60 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center space-x-2">
-            <Shield className="w-4 h-4 text-amber-400" />
+            <Shield className="w-4 h-4 text-blue-400" />
             <span className="text-xs font-bold text-slate-300 font-mono">SELECT FRANCHISE:</span>
           </div>
 
@@ -182,12 +182,12 @@ export const TeamDashboard: React.FC = () => {
                 onClick={() => handleSelectTeam(t.id)}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold font-mono transition flex items-center space-x-1.5 border ${
                   selectedTeamId === t.id
-                    ? 'bg-amber-500 text-black border-amber-400 shadow-md shadow-sm font-extrabold'
+                    ? 'bg-blue-600 text-white border-blue-500 shadow-md shadow-sm font-extrabold'
                     : 'bg-slate-950 text-slate-300 border-slate-700 hover:border-slate-700 hover:bg-slate-800'
                 }`}
               >
                 <span>{t.teamName}</span>
-                <span className={`px-1.5 py-0.2 rounded text-[10px] ${selectedTeamId === t.id ? 'bg-black text-amber-400' : 'bg-slate-800 text-slate-400'}`}>
+                <span className={`px-1.5 py-0.2 rounded text-[10px] ${selectedTeamId === t.id ? 'bg-black text-blue-400' : 'bg-slate-800 text-slate-400'}`}>
                   {t.playersBoughtCount || 0}
                 </span>
               </button>
@@ -200,20 +200,20 @@ export const TeamDashboard: React.FC = () => {
       {/* APPROVAL STATUS BANNER (PENDING vs ACTIVE) */}
       {/* ========================================================================= */}
       {!team.status ? (
-        <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 text-amber-300 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
+        <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 text-blue-300 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
           <div className="flex items-start space-x-3.5">
-            <div className="p-2.5 rounded-xl bg-amber-500/20 text-amber-400 shrink-0 border border-slate-800">
+            <div className="p-2.5 rounded-xl bg-blue-600/20 text-blue-400 shrink-0 border border-slate-800">
               <Clock className="w-6 h-6 animate-pulse" />
             </div>
             <div>
               <h3 className="text-base font-extrabold text-white font-display flex items-center gap-2">
                 <span>Franchise Application Under Review</span>
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-slate-800">
+                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-blue-600/20 text-blue-300 border border-slate-800">
                   PENDING LEAGUE APPROVAL
                 </span>
               </h3>
               <p className="text-xs text-slate-300 mt-1">
-                Your franchise application for <strong className="text-amber-400">{currentSeason ? `${currentSeason.name} (${currentSeason.code})` : 'this League Season'}</strong> is awaiting League Administrator review.
+                Your franchise application for <strong className="text-blue-400">{currentSeason ? `${currentSeason.name} (${currentSeason.code})` : 'this League Season'}</strong> is awaiting League Administrator review.
                 Once approved, your full purse budget of <strong>{formatCurrency(team.initialPurse)}</strong> and live bidding access will unlock automatically.
               </p>
             </div>
@@ -251,7 +251,7 @@ export const TeamDashboard: React.FC = () => {
         <div className="flex items-center space-x-5">
           <div
             className="w-20 h-20 rounded-2xl flex items-center justify-center font-black text-2xl text-black font-mono shadow-2xl shrink-0 overflow-hidden border border-white/10"
-            style={{ backgroundColor: team.primaryColor || '#f59e0b' }}
+            style={{ backgroundColor: team.primaryColor || '#2563eb' }}
           >
             {team.logo ? (
               <img
@@ -269,13 +269,13 @@ export const TeamDashboard: React.FC = () => {
               <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase font-mono border ${
                 team.status 
                   ? 'bg-blue-600/15 text-blue-400 border-blue-600/30' 
-                  : 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                  : 'bg-blue-600/20 text-blue-300 border-blue-500/30'
               }`}>
                 {team.status ? 'APPROVED FRANCHISE' : 'PENDING APPROVAL'}
               </span>
               <span className="text-xs text-slate-400">{team.homeCity || 'India'}</span>
               {currentSeason && (
-                <span className="text-xs text-amber-400 font-mono font-bold">
+                <span className="text-xs text-blue-400 font-mono font-bold">
                   • 🏆 {currentSeason.name}
                 </span>
               )}
@@ -302,7 +302,7 @@ export const TeamDashboard: React.FC = () => {
           </Link>
           <Link
             to={`/admin/teams?teamId=${team.id}`}
-            className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold text-xs border border-slate-800 transition flex items-center space-x-1.5"
+            className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-300 font-bold text-xs border border-slate-800 transition flex items-center space-x-1.5"
           >
             <span>✏️ Edit Logo & Franchise</span>
           </Link>
@@ -357,7 +357,7 @@ export const TeamDashboard: React.FC = () => {
               <h3 className="text-lg font-bold text-white font-display">Acquired Squad ({squad.length})</h3>
               <p className="text-xs text-slate-400">Players purchased or retained for the season</p>
             </div>
-            <Link to="/team/squad" className="text-xs font-bold text-amber-400 hover:underline">
+            <Link to="/team/squad" className="text-xs font-bold text-blue-400 hover:underline">
               View Full Squad
             </Link>
           </div>
@@ -395,7 +395,7 @@ export const TeamDashboard: React.FC = () => {
                           <div>
                             <div className="font-bold text-white flex items-center space-x-1.5">
                               <span>{player.playerName}</span>
-                              {player.isCaptain && <span className="px-1.5 py-0.2 rounded bg-amber-500 text-black font-black text-[9px]">C</span>}
+                              {player.isCaptain && <span className="px-1.5 py-0.2 rounded bg-blue-600 text-white font-black text-[9px]">C</span>}
                               {player.isViceCaptain && <span className="px-1.5 py-0.2 rounded bg-slate-700 text-white font-black text-[9px]">VC</span>}
                             </div>
                             <div className="text-[10px] text-slate-400">{player.country}</div>
@@ -407,7 +407,7 @@ export const TeamDashboard: React.FC = () => {
                       </td>
                       <td className="py-3 px-3 text-center">
                         {player.isRetained ? (
-                          <span className="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 text-[10px] font-bold font-mono uppercase">
+                          <span className="px-2 py-0.5 rounded bg-blue-600/20 text-blue-300 text-[10px] font-bold font-mono uppercase">
                             Retained
                           </span>
                         ) : (
@@ -416,7 +416,7 @@ export const TeamDashboard: React.FC = () => {
                           </span>
                         )}
                       </td>
-                      <td className="py-3 px-3 text-right font-mono font-bold text-amber-400 text-sm">
+                      <td className="py-3 px-3 text-right font-mono font-bold text-blue-400 text-sm">
                         {formatCurrency(player.boughtPrice)}
                       </td>
                     </tr>
@@ -431,12 +431,12 @@ export const TeamDashboard: React.FC = () => {
         <div className="lg:col-span-4 space-y-4">
           <div className="glass-panel rounded-3xl p-5 border border-slate-800 bg-slate-900/60 shadow-xl space-y-4">
             <h4 className="text-sm font-bold text-white font-display flex items-center space-x-2">
-              <Award className="w-4 h-4 text-amber-400" />
+              <Award className="w-4 h-4 text-blue-400" />
               <span>Franchise Leadership</span>
             </h4>
 
             <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800">
-              <div className="text-[10px] font-mono text-amber-400 uppercase font-bold">Team Captain (C)</div>
+              <div className="text-[10px] font-mono text-blue-400 uppercase font-bold">Team Captain (C)</div>
               <div className="text-base font-bold text-white mt-0.5">
                 {captain ? captain.playerName : 'Unassigned'}
               </div>
@@ -453,7 +453,7 @@ export const TeamDashboard: React.FC = () => {
           <div className="glass-panel rounded-3xl p-5 border border-slate-800 bg-slate-900/60 shadow-xl">
             <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-3">
               <h4 className="text-xs font-bold text-slate-200 uppercase font-mono">Recent Purse Ledger</h4>
-              <Link to="/team/transactions" className="text-[11px] text-amber-400 hover:underline">View All</Link>
+              <Link to="/team/transactions" className="text-[11px] text-blue-400 hover:underline">View All</Link>
             </div>
             <div className="space-y-2">
               {transactions.length === 0 ? (
@@ -467,7 +467,7 @@ export const TeamDashboard: React.FC = () => {
                       <div className="font-bold text-white truncate">{tx.description}</div>
                       <div className="text-[10px] text-slate-500">{formatDate(tx.createdAt)}</div>
                     </div>
-                    <div className="font-bold text-rose-400 shrink-0">
+                    <div className="font-bold text-red-400 shrink-0">
                       -{formatCurrency(tx.amount)}
                     </div>
                   </div>
@@ -496,7 +496,7 @@ export const TeamDashboard: React.FC = () => {
             </div>
           )}
           {applyError && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 font-semibold">
+            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 font-semibold">
               {applyError}
             </div>
           )}
@@ -513,7 +513,7 @@ export const TeamDashboard: React.FC = () => {
                   setRequestedPurse(s.franchiseDefaultPurse || 1000000000);
                 }
               }}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:border-amber-400 focus:outline-none"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:border-blue-500 focus:outline-none"
             >
               {seasons.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -530,7 +530,7 @@ export const TeamDashboard: React.FC = () => {
                 <div className="mt-2.5 p-3 rounded-xl bg-slate-950/80 border border-slate-800 space-y-1 text-xs font-mono">
                   <div className="flex justify-between items-center text-[11px]">
                     <span className="text-slate-400">Franchise Entry Amount:</span>
-                    <span className="text-amber-400 font-bold font-mono">
+                    <span className="text-blue-400 font-bold font-mono">
                       {s.franchiseRegistrationFee && s.franchiseRegistrationFee > 0
                         ? formatCurrency(s.franchiseRegistrationFee)
                         : 'Free Entry'}
@@ -554,7 +554,7 @@ export const TeamDashboard: React.FC = () => {
               required
               value={requestedPurse}
               onChange={(e) => setRequestedPurse(parseFloat(e.target.value) || 0)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-blue-400 font-mono text-sm font-bold focus:border-amber-400 focus:outline-none"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-blue-400 font-mono text-sm font-bold focus:border-blue-500 focus:outline-none"
             />
             <p className="text-[10px] text-slate-400 mt-1 font-mono">
               Formatted: {formatCurrency(requestedPurse)}

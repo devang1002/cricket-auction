@@ -91,7 +91,7 @@ export default function FavoritesPage() {
 
           <div className="flex items-center gap-4">
             <div className="bg-slate-950/60 backdrop-blur border border-slate-800 px-5 py-3 rounded-2xl flex items-center gap-3">
-              <Star className="w-6 h-6 text-amber-400 fill-amber-400" />
+              <Star className="w-6 h-6 text-blue-400 fill-blue-400" />
               <div>
                 <div className="text-2xl font-black text-white">{favorites.length}</div>
                 <div className="text-xs text-slate-400 uppercase tracking-wider font-semibold">Saved Legends</div>
