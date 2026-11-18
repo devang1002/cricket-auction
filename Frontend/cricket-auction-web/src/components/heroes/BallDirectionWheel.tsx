@@ -413,11 +413,10 @@ export const BallDirectionWheel: React.FC<BallDirectionWheelProps> = ({
               type="button"
               disabled={disabled}
               onClick={() => onSelectDirection(isSelected ? null : dir)}
-              className={`p-2.5 rounded-xl font-mono font-bold text-xs flex items-center justify-between transition-all active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer border ${
-                isSelected
-                  ? `${dir.bgClass} text-slate-950 border-blue-500 shadow-lg scale-[1.02] font-black`
-                  : 'bg-slate-950 hover:bg-slate-900 text-slate-300 border-slate-800 hover:border-blue-500/50 shadow-xs'
-              }`}
+              className={`p-2.5 rounded-xl font-mono font-bold text-xs flex items-center justify-between transition-all active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer border ${isSelected
+                ? `${dir.bgClass} text-slate-950 border-blue-500 shadow-lg scale-[1.02] font-black`
+                : 'bg-slate-950 hover:bg-slate-900 text-slate-300 border-slate-800 hover:border-blue-500/50 shadow-xs'
+                }`}
             >
               <div className="flex items-center gap-1.5 truncate">
                 <span
@@ -428,11 +427,10 @@ export const BallDirectionWheel: React.FC<BallDirectionWheelProps> = ({
               </div>
               <div className="flex items-center gap-1 shrink-0 ml-1">
                 <span
-                  className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono ${
-                    isSelected
-                      ? 'bg-black/20 text-slate-950 font-black'
-                      : 'bg-slate-900 text-slate-400'
-                  }`}
+                  className={`text-[10px] px-1.5 py-0.5 rounded-md font-mono ${isSelected
+                    ? 'bg-black/20 text-slate-950 font-black'
+                    : 'bg-slate-900 text-slate-400'
+                    }`}
                 >
                   {dir.angle}°
                 </span>

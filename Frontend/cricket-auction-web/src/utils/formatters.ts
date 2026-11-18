@@ -74,13 +74,13 @@ export function getAuctionStatusBadge(status: AuctionStatus): { label: string; c
     case AuctionStatus.Live:
       return { label: 'LIVE AUCTION', color: 'bg-red-500/20 text-red-400 border-red-500/50' };
     case AuctionStatus.Paused:
-      return { label: 'PAUSED', color: 'bg-amber-500/20 text-amber-400 border-amber-500/50' };
+      return { label: 'PAUSED', color: 'bg-slate-800 text-slate-300 border-slate-700' };
     case AuctionStatus.Completed:
       return { label: 'COMPLETED', color: 'bg-blue-600/15 text-blue-400 border-blue-600/50' };
     case AuctionStatus.Ready:
       return { label: 'READY', color: 'bg-blue-500/20 text-blue-400 border-blue-500/50' };
     case AuctionStatus.Scheduled:
-      return { label: 'SCHEDULED', color: 'bg-purple-500/20 text-purple-400 border-slate-800' };
+      return { label: 'SCHEDULED', color: 'bg-blue-600/15 text-blue-400 border-blue-600/30' };
     case AuctionStatus.RegistrationOpen:
       return { label: 'REGISTRATION OPEN', color: 'bg-blue-600/15 text-blue-400 border-blue-600/50' };
     default:
@@ -93,13 +93,13 @@ export function getPlayerAuctionStatusBadge(status: PlayerAuctionStatus): { labe
     case PlayerAuctionStatus.Sold:
       return { label: 'SOLD', color: 'bg-blue-600/15 text-blue-400 border-blue-600/50' };
     case PlayerAuctionStatus.Unsold:
-      return { label: 'UNSOLD', color: 'bg-rose-500/20 text-rose-400 border-rose-500/50' };
+      return { label: 'UNSOLD', color: 'bg-red-500/20 text-red-400 border-red-500/50' };
     case PlayerAuctionStatus.InAuction:
-      return { label: 'ON FLOOR', color: 'bg-amber-500/20 text-amber-400 border-amber-500/50 animate-pulse' };
+      return { label: 'ON FLOOR', color: 'bg-red-600/20 text-red-400 border-red-500/50 animate-pulse' };
     case PlayerAuctionStatus.Queued:
       return { label: 'QUEUED', color: 'bg-blue-600/15 text-blue-400 border-blue-600/50' };
     case PlayerAuctionStatus.ReAuction:
-      return { label: 'RE-AUCTION', color: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/50' };
+      return { label: 'RE-AUCTION', color: 'bg-blue-600/20 text-blue-400 border-blue-500/50' };
     case PlayerAuctionStatus.Skipped:
       return { label: 'SKIPPED', color: 'bg-slate-500/20 text-slate-400 border-slate-500/50' };
     default:

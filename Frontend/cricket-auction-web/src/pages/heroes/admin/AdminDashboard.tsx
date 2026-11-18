@@ -124,11 +124,11 @@ export default function AdminDashboard() {
           <div className="space-y-1">
             <div className="text-xs text-slate-400 uppercase font-bold tracking-wider font-mono">Matches Logged</div>
             <div className="text-3xl font-black text-white font-mono">{loading ? '...' : summary?.totalMatches ?? 0}</div>
-            <Link to="/admin/matches" className="text-xs text-amber-400 font-bold hover:underline inline-flex items-center gap-1 font-mono">
+            <Link to="/admin/matches" className="text-xs text-blue-400 font-bold hover:underline inline-flex items-center gap-1 font-mono">
               View Fixtures <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
-          <div className="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+          <div className="w-14 h-14 rounded-2xl bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
             <Calendar className="w-7 h-7" />
           </div>
         </div>
@@ -137,11 +137,11 @@ export default function AdminDashboard() {
           <div className="space-y-1">
             <div className="text-xs text-slate-400 uppercase font-bold tracking-wider font-mono">Active Teams</div>
             <div className="text-3xl font-black text-white font-mono">{loading ? '...' : summary?.totalTeams ?? 0}</div>
-            <Link to="/admin/teams" className="text-xs text-indigo-400 font-bold hover:underline inline-flex items-center gap-1 font-mono">
+            <Link to="/admin/teams" className="text-xs text-blue-400 font-bold hover:underline inline-flex items-center gap-1 font-mono">
               Manage Teams <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
-          <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+          <div className="w-14 h-14 rounded-2xl bg-blue-600/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
             <Shield className="w-7 h-7" />
           </div>
         </div>
@@ -203,11 +203,11 @@ export default function AdminDashboard() {
                 to="/admin/matches"
                 className="p-4 rounded-xl bg-slate-950 border border-slate-800 hover:border-slate-700 transition-all flex items-center gap-4 group shadow-xs"
               >
-                <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center group-hover:scale-110 transition-transform">
+                <div className="w-10 h-10 rounded-xl bg-blue-600/15 text-blue-400 flex items-center justify-center group-hover:scale-110 transition-transform">
                   <Calendar className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-sm font-bold text-white group-hover:text-amber-400 transition-colors font-mono">Match Fixtures & Results</div>
+                  <div className="text-sm font-bold text-white group-hover:text-blue-400 transition-colors font-mono">Match Fixtures & Results</div>
                   <div className="text-xs text-slate-400 font-mono">Schedule fixtures, set toss & match status</div>
                 </div>
               </Link>
@@ -216,11 +216,11 @@ export default function AdminDashboard() {
                 to="/admin/teams"
                 className="p-4 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 transition-all flex items-center gap-4 group shadow-xs"
               >
-                <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center group-hover:scale-110 transition-transform">
+                <div className="w-10 h-10 rounded-xl bg-blue-600/10 text-blue-400 flex items-center justify-center group-hover:scale-110 transition-transform">
                   <Shield className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-sm font-bold text-white group-hover:text-indigo-400 transition-colors font-mono">Teams & Squad Rosters</div>
+                  <div className="text-sm font-bold text-white group-hover:text-blue-400 transition-colors font-mono">Teams & Squad Rosters</div>
                   <div className="text-xs text-slate-400 font-mono">Assign playing 11, captain and team details</div>
                 </div>
               </Link>
@@ -267,13 +267,13 @@ export default function AdminDashboard() {
               {isSuperAdmin && (
                 <Link
                   to="/heroes/admin/audit-logs"
-                  className="p-4 rounded-xl bg-slate-950 border border-slate-800 hover:border-rose-500 transition-all flex items-center gap-4 group sm:col-span-2 shadow-xs"
+                  className="p-4 rounded-xl bg-slate-950 border border-slate-800 hover:border-red-500 transition-all flex items-center gap-4 group sm:col-span-2 shadow-xs"
                 >
-                  <div className="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-400 flex items-center justify-center group-hover:scale-110 transition-transform">
+                  <div className="w-10 h-10 rounded-xl bg-red-500/10 text-red-400 flex items-center justify-center group-hover:scale-110 transition-transform">
                     <Activity className="w-5 h-5" />
                   </div>
                   <div>
-                    <div className="text-sm font-bold text-white group-hover:text-rose-400 transition-colors font-mono">Security Audit Trail</div>
+                    <div className="text-sm font-bold text-white group-hover:text-red-400 transition-colors font-mono">Security Audit Trail</div>
                     <div className="text-xs text-slate-400 font-mono">View mutations, user logins & audit logs</div>
                   </div>
                 </Link>
@@ -396,7 +396,7 @@ export default function AdminDashboard() {
                   to="/admin/matches"
                   className="px-4 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 font-mono font-bold text-xs flex items-center gap-1.5 transition"
                 >
-                  <Calendar className="w-4 h-4 text-amber-400" /> Match Fixtures
+                  <Calendar className="w-4 h-4 text-blue-400" /> Match Fixtures
                 </Link>
                 <Link
                   to="/admin/live-scorer"
@@ -449,9 +449,8 @@ export default function AdminDashboard() {
                   {summary.recentMatches.slice(0, 6).map((m) => (
                     <div key={m.id} className="p-4 rounded-xl bg-slate-950 border border-slate-800 hover:border-slate-700 space-y-3 transition-all shadow-md">
                       <div className="flex items-center justify-between">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase font-mono ${
-                          m.status === 'Live' ? 'bg-red-500/15 border border-red-500/30 text-red-400' : 'bg-slate-800 text-slate-300'
-                        }`}>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase font-mono ${m.status === 'Live' ? 'bg-red-500/15 border border-red-500/30 text-red-400' : 'bg-slate-800 text-slate-300'
+                          }`}>
                           {m.status}
                         </span>
                         <span className="text-[10px] text-slate-400 font-mono">{m.matchType}</span>

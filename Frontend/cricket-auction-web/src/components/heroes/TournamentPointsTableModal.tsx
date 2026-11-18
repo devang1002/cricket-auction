@@ -73,7 +73,7 @@ export const TournamentPointsTableModal: React.FC<TournamentPointsTableModalProp
         {/* Header */}
         <div className="p-5 sm:p-6 border-b border-slate-800/80 bg-slate-950/70 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500/20 to-blue-500/10 border border-slate-800 flex items-center justify-center text-amber-400 shadow-lg">
+            <div className="w-12 h-12 rounded-2xl bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-400 shadow-lg">
               <Trophy className="w-6 h-6" />
             </div>
             <div>
@@ -110,7 +110,7 @@ export const TournamentPointsTableModal: React.FC<TournamentPointsTableModalProp
             </button>
             <button
               onClick={onClose}
-              className="p-2 rounded-xl bg-slate-800/80 hover:bg-rose-500/20 hover:text-rose-400 text-slate-400 transition"
+              className="p-2 rounded-xl bg-slate-800/80 hover:bg-red-500/20 hover:text-red-400 text-slate-400 transition"
               title="Close modal"
             >
               <X className="w-5 h-5" />
@@ -123,14 +123,14 @@ export const TournamentPointsTableModal: React.FC<TournamentPointsTableModalProp
           {/* Top Quick Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800/80">
             <div className="flex items-center gap-4 text-slate-400">
-              <span>Points Rule: <strong className="text-blue-400 font-semibold">Win = 2 pts</strong>, <strong className="text-amber-400 font-semibold">Tie/NR = 1 pt</strong>, <strong className="text-slate-400 font-semibold">Loss = 0 pts</strong></span>
+              <span>Points Rule: <strong className="text-blue-400 font-semibold">Win = 2 pts</strong>, <strong className="text-white font-semibold">Tie/NR = 1 pt</strong>, <strong className="text-slate-400 font-semibold">Loss = 0 pts</strong></span>
             </div>
             <div className="flex items-center gap-2">
               {onOpenReport && (
                 <button
                   type="button"
                   onClick={() => onOpenReport(tournamentId)}
-                  className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-xs shadow-md transition flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black text-xs shadow-md transition flex items-center gap-1.5"
                 >
                   <Trophy className="w-3.5 h-3.5" /> Full Tournament Report
                 </button>
@@ -179,7 +179,7 @@ export const TournamentPointsTableModal: React.FC<TournamentPointsTableModalProp
                     <th className="p-3">Team</th>
                     <th className="p-3 text-center">P</th>
                     <th className="p-3 text-center text-blue-400 font-bold">W</th>
-                    <th className="p-3 text-center text-rose-400">L</th>
+                    <th className="p-3 text-center text-red-400">L</th>
                     <th className="p-3 text-center text-slate-400">T</th>
                     <th className="p-3 text-center text-slate-400">NR</th>
                     <th className="p-3 text-center font-black text-blue-300 bg-blue-950/30">PTS</th>
@@ -193,13 +193,12 @@ export const TournamentPointsTableModal: React.FC<TournamentPointsTableModalProp
                     return (
                       <tr
                         key={pt.teamId}
-                        className={`hover:bg-slate-800/40 transition ${
-                          isTop1 ? 'bg-amber-500/5' : isTop2 ? 'bg-blue-500/5' : ''
-                        }`}
+                        className={`hover:bg-slate-800/40 transition ${isTop1 ? 'bg-blue-600/10' : isTop2 ? 'bg-blue-500/5' : ''
+                          }`}
                       >
                         <td className="p-3 text-center font-bold">
                           {isTop1 ? (
-                            <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-500/20 text-amber-300 text-xs border border-slate-800">
+                            <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-600/20 text-blue-300 text-xs border border-blue-500/30">
                               🥇
                             </span>
                           ) : isTop2 ? (
@@ -233,7 +232,7 @@ export const TournamentPointsTableModal: React.FC<TournamentPointsTableModalProp
                         </td>
                         <td className="p-3 text-center font-mono">{pt.played}</td>
                         <td className="p-3 text-center font-mono font-bold text-blue-400">{pt.won}</td>
-                        <td className="p-3 text-center font-mono text-rose-400">{pt.lost}</td>
+                        <td className="p-3 text-center font-mono text-red-400">{pt.lost}</td>
                         <td className="p-3 text-center font-mono text-slate-400">{pt.tied}</td>
                         <td className="p-3 text-center font-mono text-slate-400">{pt.noResult}</td>
                         <td className="p-3 text-center font-mono font-black text-blue-300 text-sm bg-blue-950/20">
@@ -245,8 +244,8 @@ export const TournamentPointsTableModal: React.FC<TournamentPointsTableModalProp
                               pt.netRunRate > 0
                                 ? 'text-blue-400'
                                 : pt.netRunRate < 0
-                                ? 'text-rose-400'
-                                : 'text-slate-400'
+                                  ? 'text-red-400'
+                                  : 'text-slate-400'
                             }
                           >
                             {pt.netRunRate > 0 ? `+${pt.netRunRate.toFixed(3)}` : pt.netRunRate.toFixed(3)}

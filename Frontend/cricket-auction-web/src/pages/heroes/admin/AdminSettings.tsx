@@ -144,10 +144,10 @@ export default function AdminSettings() {
           key.startsWith('Points') || key === 'PlayoffCutoff' || key === 'NRRDecimals'
             ? 'Tournament'
             : key.startsWith('DefaultInitial') || key.includes('Squad') || key.includes('Bid') || key.includes('Grace') || key.includes('Overseas')
-            ? 'Auction'
-            : key === 'AppName' || key === 'AllowPublicRegistration' || key === 'ThemeMode' || key === 'MaintenanceMode'
-            ? 'Platform'
-            : 'Match'
+              ? 'Auction'
+              : key === 'AppName' || key === 'AllowPublicRegistration' || key === 'ThemeMode' || key === 'MaintenanceMode'
+                ? 'Platform'
+                : 'Match'
       }));
 
       const ok = await saveAllSettings(settingsPayload);
@@ -174,11 +174,11 @@ export default function AdminSettings() {
 
   return (
     <div className="w-full space-y-6 animate-fadeIn pb-12">
-      
+
       {/* 1. Header Banner */}
       <div className="relative rounded-3xl overflow-hidden glass-panel bg-slate-900/90 border border-slate-800 p-6 sm:p-7 shadow-2xl">
-        
-        
+
+
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-1.5">
@@ -239,16 +239,16 @@ export default function AdminSettings() {
             <span className="px-2.5 py-1 rounded-lg bg-blue-600/10 border border-blue-600/25 text-blue-400 font-bold">
               🎯 {form.MaxOversPerBowler} Ov/Bowler
             </span>
-            <span className="px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-400 font-bold">
+            <span className="px-2.5 py-1 rounded-lg bg-blue-600/10 border border-blue-600/25 text-blue-400 font-bold">
               ⚡ Free Hit: {form.NoBallFreeHit === 'True' ? 'ON' : 'OFF'}
             </span>
             <span className="px-2.5 py-1 rounded-lg bg-blue-600/10 border border-blue-600/25 text-blue-400 font-bold">
               🔨 {formatCurrency(Number(form.DefaultInitialPurse))} Purse
             </span>
-            <span className="px-2.5 py-1 rounded-lg bg-purple-500/10 border border-purple-500/25 text-purple-400 font-bold">
+            <span className="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-slate-300 font-bold">
               👥 {form.MinSquadSize}-{form.MaxSquadSize} Squad
             </span>
-            <span className="px-2.5 py-1 rounded-lg bg-indigo-500/10 border border-indigo-500/25 text-indigo-400 font-bold">
+            <span className="px-2.5 py-1 rounded-lg bg-blue-600/10 border border-blue-600/25 text-blue-400 font-bold">
               🏆 Win: {form.PointsForWin} pts
             </span>
           </div>
@@ -258,17 +258,16 @@ export default function AdminSettings() {
       {/* 2. Toast Notification */}
       {message && (
         <div
-          className={`p-4 rounded-2xl text-xs font-bold flex items-center justify-between gap-3 shadow-lg animate-fadeIn ${
-            message.type === 'success'
-              ? 'bg-blue-600/10 border border-blue-600/30 text-blue-400'
-              : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'
-          }`}
+          className={`p-4 rounded-2xl text-xs font-bold flex items-center justify-between gap-3 shadow-lg animate-fadeIn ${message.type === 'success'
+            ? 'bg-blue-600/10 border border-blue-600/30 text-blue-400'
+            : 'bg-red-500/10 border border-red-500/30 text-red-400'
+            }`}
         >
           <div className="flex items-center gap-2 font-mono">
             {message.type === 'success' ? (
               <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
             ) : (
-              <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />
+              <AlertTriangle className="w-4 h-4 text-red-500 shrink-0" />
             )}
             <span>{message.text}</span>
           </div>
@@ -287,11 +286,10 @@ export default function AdminSettings() {
         <button
           type="button"
           onClick={() => setActiveTab('match')}
-          className={`px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 font-mono cursor-pointer ${
-            activeTab === 'match'
-              ? 'bg-blue-500 text-slate-950 font-black shadow-sm'
-              : 'glass-panel bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800'
-          }`}
+          className={`px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 font-mono cursor-pointer ${activeTab === 'match'
+            ? 'bg-blue-500 text-slate-950 font-black shadow-sm'
+            : 'glass-panel bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800'
+            }`}
         >
           <Zap className="w-4 h-4" />
           <span>Match & Scorer Engine</span>
@@ -300,11 +298,10 @@ export default function AdminSettings() {
         <button
           type="button"
           onClick={() => setActiveTab('tournament')}
-          className={`px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 font-mono cursor-pointer ${
-            activeTab === 'tournament'
-              ? 'bg-blue-500 text-slate-950 font-black shadow-sm'
-              : 'glass-panel bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800'
-          }`}
+          className={`px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 font-mono cursor-pointer ${activeTab === 'tournament'
+            ? 'bg-blue-500 text-slate-950 font-black shadow-sm'
+            : 'glass-panel bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800'
+            }`}
         >
           <Trophy className="w-4 h-4" />
           <span>Tournament & Points</span>
@@ -313,11 +310,10 @@ export default function AdminSettings() {
         <button
           type="button"
           onClick={() => setActiveTab('auction')}
-          className={`px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 font-mono cursor-pointer ${
-            activeTab === 'auction'
-              ? 'bg-blue-500 text-slate-950 font-black shadow-sm'
-              : 'glass-panel bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800'
-          }`}
+          className={`px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 font-mono cursor-pointer ${activeTab === 'auction'
+            ? 'bg-blue-500 text-slate-950 font-black shadow-sm'
+            : 'glass-panel bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800'
+            }`}
         >
           <Gavel className="w-4 h-4" />
           <span>Auction & Squad Rules</span>
@@ -326,11 +322,10 @@ export default function AdminSettings() {
         <button
           type="button"
           onClick={() => setActiveTab('platform')}
-          className={`px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 font-mono cursor-pointer ${
-            activeTab === 'platform'
-              ? 'bg-blue-500 text-slate-950 font-black shadow-sm'
-              : 'glass-panel bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800'
-          }`}
+          className={`px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center gap-2 font-mono cursor-pointer ${activeTab === 'platform'
+            ? 'bg-blue-500 text-slate-950 font-black shadow-sm'
+            : 'glass-panel bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800'
+            }`}
         >
           <Sliders className="w-4 h-4" />
           <span>Platform & Security</span>
@@ -342,7 +337,7 @@ export default function AdminSettings() {
       {/* TAB 1: MATCH & SCORER ENGINE */}
       {activeTab === 'match' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          
+
           {/* Card: Default Match Format / Overs */}
           <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
@@ -369,11 +364,10 @@ export default function AdminSettings() {
                     updateField('DefaultMatchOvers', ov);
                     updateField('MaxOversPerBowler', ov === '10' ? '2' : ov === '20' ? '4' : '10');
                   }}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition cursor-pointer ${
-                    form.DefaultMatchOvers === ov
-                      ? 'bg-blue-500 text-slate-950 font-black shadow-md'
-                      : 'bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800'
-                  }`}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition cursor-pointer ${form.DefaultMatchOvers === ov
+                    ? 'bg-blue-500 text-slate-950 font-black shadow-md'
+                    : 'bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800'
+                    }`}
                 >
                   {ov === '10' ? '10 Ov (T10)' : ov === '20' ? '20 Ov (T20)' : '50 Ov (ODI)'}
                 </button>
@@ -435,15 +429,15 @@ export default function AdminSettings() {
           <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-amber-500/20 border border-slate-800 flex items-center justify-center text-amber-400">
+                <div className="w-8 h-8 rounded-xl bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
                   <Zap className="w-4 h-4" />
                 </div>
                 <div>
                   <h3 className="font-bold text-slate-900 dark:text-white text-sm">No-Ball Free Hit Penalty</h3>
-                  <span className="text-[10px] text-amber-500 font-mono">NoBallFreeHit</span>
+                  <span className="text-[10px] text-blue-400 font-mono">NoBallFreeHit</span>
                 </div>
               </div>
-              <span className="text-xs font-mono font-bold text-amber-400">
+              <span className="text-xs font-mono font-bold text-blue-400">
                 {form.NoBallFreeHit === 'True' ? 'Free Hit ON' : 'Free Hit OFF'}
               </span>
             </div>
@@ -455,14 +449,12 @@ export default function AdminSettings() {
               <button
                 type="button"
                 onClick={() => updateField('NoBallFreeHit', form.NoBallFreeHit === 'True' ? 'False' : 'True')}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                  form.NoBallFreeHit === 'True' ? 'bg-amber-500' : 'bg-slate-300 dark:bg-slate-800'
-                }`}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${form.NoBallFreeHit === 'True' ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-800'
+                  }`}
               >
                 <span
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                    form.NoBallFreeHit === 'True' ? 'translate-x-5' : 'translate-x-0'
-                  }`}
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${form.NoBallFreeHit === 'True' ? 'translate-x-5' : 'translate-x-0'
+                    }`}
                 />
               </button>
             </div>
@@ -472,12 +464,12 @@ export default function AdminSettings() {
           <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-orange-500/20 border border-slate-800 flex items-center justify-center text-orange-400">
+                <div className="w-8 h-8 rounded-xl bg-red-500/20 border border-slate-800 flex items-center justify-center text-red-400">
                   <Activity className="w-4 h-4" />
                 </div>
                 <div>
                   <h3 className="font-bold text-slate-900 dark:text-white text-sm">Wide Ball Penalty Rule</h3>
-                  <span className="text-[10px] text-orange-500 font-mono">WideBallRule</span>
+                  <span className="text-[10px] text-red-400 font-mono">WideBallRule</span>
                 </div>
               </div>
             </div>
@@ -493,11 +485,10 @@ export default function AdminSettings() {
                   key={opt.key}
                   type="button"
                   onClick={() => updateField('WideBallRule', opt.key)}
-                  className={`p-2.5 rounded-xl text-left border transition cursor-pointer font-mono ${
-                    form.WideBallRule === opt.key
-                      ? 'bg-orange-500/15 border-orange-500/40 text-orange-300 font-bold'
-                      : 'bg-slate-100 dark:bg-slate-950 border-slate-300 dark:border-slate-800 text-slate-400'
-                  }`}
+                  className={`p-2.5 rounded-xl text-left border transition cursor-pointer font-mono ${form.WideBallRule === opt.key
+                    ? 'bg-red-500/15 border-red-500/40 text-red-300 font-bold'
+                    : 'bg-slate-100 dark:bg-slate-950 border-slate-300 dark:border-slate-800 text-slate-400'
+                    }`}
                 >
                   <div className="text-xs font-bold text-white">{opt.label}</div>
                   <div className="text-[10px] text-slate-500 mt-0.5">{opt.desc}</div>
@@ -510,12 +501,12 @@ export default function AdminSettings() {
           <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-purple-500/20 border border-slate-800 flex items-center justify-center text-purple-400">
+                <div className="w-8 h-8 rounded-xl bg-blue-600/20 border border-slate-800 flex items-center justify-center text-blue-400">
                   <Trophy className="w-4 h-4" />
                 </div>
                 <div>
                   <h3 className="font-bold text-slate-900 dark:text-white text-sm">Tie-Breaker Method</h3>
-                  <span className="text-[10px] text-purple-500 font-mono">TieBreakerRule</span>
+                  <span className="text-[10px] text-blue-400 font-mono">TieBreakerRule</span>
                 </div>
               </div>
             </div>
@@ -531,11 +522,10 @@ export default function AdminSettings() {
                   key={opt.key}
                   type="button"
                   onClick={() => updateField('TieBreakerRule', opt.key)}
-                  className={`p-2.5 rounded-xl text-left border transition cursor-pointer font-mono ${
-                    form.TieBreakerRule === opt.key
-                      ? 'bg-purple-500/15 border-slate-800 text-purple-300 font-bold'
-                      : 'bg-slate-100 dark:bg-slate-950 border-slate-300 dark:border-slate-800 text-slate-400'
-                  }`}
+                  className={`p-2.5 rounded-xl text-left border transition cursor-pointer font-mono ${form.TieBreakerRule === opt.key
+                    ? 'bg-blue-600/15 border-slate-800 text-blue-300 font-bold'
+                    : 'bg-slate-100 dark:bg-slate-950 border-slate-300 dark:border-slate-800 text-slate-400'
+                    }`}
                 >
                   <div className="text-xs font-bold text-white">{opt.label}</div>
                   <div className="text-[10px] text-slate-500 mt-0.5">{opt.desc}</div>
@@ -567,11 +557,10 @@ export default function AdminSettings() {
                   key={sec}
                   type="button"
                   onClick={() => updateField('LivePollingIntervalSec', sec)}
-                  className={`flex-1 py-2 rounded-xl text-xs font-mono font-bold transition cursor-pointer text-center ${
-                    form.LivePollingIntervalSec === sec
-                      ? 'bg-blue-600 text-slate-950 font-black shadow-md'
-                      : 'bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800'
-                  }`}
+                  className={`flex-1 py-2 rounded-xl text-xs font-mono font-bold transition cursor-pointer text-center ${form.LivePollingIntervalSec === sec
+                    ? 'bg-blue-600 text-slate-950 font-black shadow-md'
+                    : 'bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800'
+                    }`}
                 >
                   {sec}s {sec === '3' ? '(Real-Time)' : sec === '5' ? '(Standard)' : '(Eco)'}
                 </button>
@@ -583,7 +572,7 @@ export default function AdminSettings() {
           <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+                <div className="w-8 h-8 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400">
                   <Sparkles className="w-4 h-4" />
                 </div>
                 <div>
@@ -591,7 +580,7 @@ export default function AdminSettings() {
                   <span className="text-[10px] text-indigo-500 font-mono">HeroScoreAutoRecalc</span>
                 </div>
               </div>
-              <span className="text-xs font-mono font-bold text-indigo-400">
+              <span className="text-xs font-mono font-bold text-blue-400">
                 {form.HeroScoreAutoRecalc === 'True' ? 'Active' : 'Disabled'}
               </span>
             </div>
@@ -603,14 +592,12 @@ export default function AdminSettings() {
               <button
                 type="button"
                 onClick={() => updateField('HeroScoreAutoRecalc', form.HeroScoreAutoRecalc === 'True' ? 'False' : 'True')}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                  form.HeroScoreAutoRecalc === 'True' ? 'bg-indigo-500' : 'bg-slate-300 dark:bg-slate-800'
-                }`}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${form.HeroScoreAutoRecalc === 'True' ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-800'
+                  }`}
               >
                 <span
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                    form.HeroScoreAutoRecalc === 'True' ? 'translate-x-5' : 'translate-x-0'
-                  }`}
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${form.HeroScoreAutoRecalc === 'True' ? 'translate-x-5' : 'translate-x-0'
+                    }`}
                 />
               </button>
             </div>
@@ -640,14 +627,12 @@ export default function AdminSettings() {
               <button
                 type="button"
                 onClick={() => updateField('AutoCommentary', form.AutoCommentary === 'True' ? 'False' : 'True')}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                  form.AutoCommentary === 'True' ? 'bg-blue-500' : 'bg-slate-300 dark:bg-slate-800'
-                }`}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${form.AutoCommentary === 'True' ? 'bg-blue-500' : 'bg-slate-300 dark:bg-slate-800'
+                  }`}
               >
                 <span
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                    form.AutoCommentary === 'True' ? 'translate-x-5' : 'translate-x-0'
-                  }`}
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${form.AutoCommentary === 'True' ? 'translate-x-5' : 'translate-x-0'
+                    }`}
                 />
               </button>
             </div>
@@ -659,7 +644,7 @@ export default function AdminSettings() {
       {/* TAB 2: TOURNAMENT & POINTS RULES */}
       {activeTab === 'tournament' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          
+
           {/* Card: Points For Win */}
           <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
@@ -685,11 +670,10 @@ export default function AdminSettings() {
                     key={pt}
                     type="button"
                     onClick={() => updateField('PointsForWin', String(pt))}
-                    className={`w-10 h-8 rounded-xl font-mono text-xs font-bold transition cursor-pointer ${
-                      form.PointsForWin === String(pt)
-                        ? 'bg-blue-600 text-slate-950 font-black'
-                        : 'bg-slate-100 dark:bg-slate-950 text-slate-400 border border-slate-300 dark:border-slate-800'
-                    }`}
+                    className={`w-10 h-8 rounded-xl font-mono text-xs font-bold transition cursor-pointer ${form.PointsForWin === String(pt)
+                      ? 'bg-blue-600 text-slate-950 font-black'
+                      : 'bg-slate-100 dark:bg-slate-950 text-slate-400 border border-slate-300 dark:border-slate-800'
+                      }`}
                   >
                     +{pt}
                   </button>
@@ -702,15 +686,15 @@ export default function AdminSettings() {
           <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-amber-500/20 border border-slate-800 flex items-center justify-center text-amber-400">
+                <div className="w-8 h-8 rounded-xl bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
                   <Activity className="w-4 h-4" />
                 </div>
                 <div>
                   <h3 className="font-bold text-slate-900 dark:text-white text-sm">Points for Tie / No Result</h3>
-                  <span className="text-[10px] text-amber-500 font-mono">PointsForTie</span>
+                  <span className="text-[10px] text-blue-400 font-mono">PointsForTie</span>
                 </div>
               </div>
-              <span className="text-xs font-mono font-bold text-amber-400">{form.PointsForTie} Point</span>
+              <span className="text-xs font-mono font-bold text-blue-400">{form.PointsForTie} Point</span>
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-400 font-mono text-[11px]">
               Points awarded to each franchise if a match ends in an unresolved tie or rain washout (Standard: 1 pt).
@@ -723,11 +707,10 @@ export default function AdminSettings() {
                     key={pt}
                     type="button"
                     onClick={() => updateField('PointsForTie', String(pt))}
-                    className={`w-10 h-8 rounded-xl font-mono text-xs font-bold transition cursor-pointer ${
-                      form.PointsForTie === String(pt)
-                        ? 'bg-amber-500 text-slate-950 font-black'
-                        : 'bg-slate-100 dark:bg-slate-950 text-slate-400 border border-slate-300 dark:border-slate-800'
-                    }`}
+                    className={`w-10 h-8 rounded-xl font-mono text-xs font-bold transition cursor-pointer ${form.PointsForTie === String(pt)
+                      ? 'bg-blue-600 text-white font-black'
+                      : 'bg-slate-100 dark:bg-slate-950 text-slate-400 border border-slate-300 dark:border-slate-800'
+                      }`}
                   >
                     +{pt}
                   </button>
@@ -761,11 +744,10 @@ export default function AdminSettings() {
                     key={cut}
                     type="button"
                     onClick={() => updateField('PlayoffCutoff', String(cut))}
-                    className={`px-3 py-1.5 rounded-xl font-mono text-xs font-bold transition cursor-pointer ${
-                      form.PlayoffCutoff === String(cut)
-                        ? 'bg-blue-600 text-slate-950 font-black'
-                        : 'bg-slate-100 dark:bg-slate-950 text-slate-400 border border-slate-300 dark:border-slate-800'
-                    }`}
+                    className={`px-3 py-1.5 rounded-xl font-mono text-xs font-bold transition cursor-pointer ${form.PlayoffCutoff === String(cut)
+                      ? 'bg-blue-600 text-slate-950 font-black'
+                      : 'bg-slate-100 dark:bg-slate-950 text-slate-400 border border-slate-300 dark:border-slate-800'
+                      }`}
                   >
                     Top {cut}
                   </button>
@@ -778,15 +760,15 @@ export default function AdminSettings() {
           <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-purple-500/20 border border-slate-800 flex items-center justify-center text-purple-400">
+                <div className="w-8 h-8 rounded-xl bg-blue-600/20 border border-slate-800 flex items-center justify-center text-blue-400">
                   <Sliders className="w-4 h-4" />
                 </div>
                 <div>
                   <h3 className="font-bold text-slate-900 dark:text-white text-sm">Net Run Rate (NRR) Decimals</h3>
-                  <span className="text-[10px] text-purple-500 font-mono">NRRDecimals</span>
+                  <span className="text-[10px] text-blue-400 font-mono">NRRDecimals</span>
                 </div>
               </div>
-              <span className="text-xs font-mono font-bold text-purple-400">{form.NRRDecimals} Decimals</span>
+              <span className="text-xs font-mono font-bold text-blue-400">{form.NRRDecimals} Decimals</span>
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-400 font-mono text-[11px]">
               Decimal places used for calculating and rendering Net Run Rate (e.g. +1.450 vs +1.45).
@@ -799,11 +781,10 @@ export default function AdminSettings() {
                     key={dec}
                     type="button"
                     onClick={() => updateField('NRRDecimals', dec)}
-                    className={`px-4 py-1.5 rounded-xl font-mono text-xs font-bold transition cursor-pointer ${
-                      form.NRRDecimals === dec
-                        ? 'bg-purple-500 text-slate-950 font-black'
-                        : 'bg-slate-100 dark:bg-slate-950 text-slate-400 border border-slate-300 dark:border-slate-800'
-                    }`}
+                    className={`px-4 py-1.5 rounded-xl font-mono text-xs font-bold transition cursor-pointer ${form.NRRDecimals === dec
+                      ? 'bg-blue-600 text-slate-950 font-black'
+                      : 'bg-slate-100 dark:bg-slate-950 text-slate-400 border border-slate-300 dark:border-slate-800'
+                      }`}
                   >
                     {dec === '3' ? '+0.450 (Standard 3)' : '+0.45 (2 Decimals)'}
                   </button>
@@ -818,7 +799,7 @@ export default function AdminSettings() {
       {/* TAB 3: AUCTION & SQUAD RULES */}
       {activeTab === 'auction' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          
+
           {/* Card: Default Franchise Initial Purse */}
           <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
@@ -849,11 +830,10 @@ export default function AdminSettings() {
                   key={b.val}
                   type="button"
                   onClick={() => updateField('DefaultInitialPurse', b.val)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition cursor-pointer ${
-                    form.DefaultInitialPurse === b.val
-                      ? 'bg-blue-600 text-slate-950 font-black shadow-md'
-                      : 'bg-slate-100 dark:bg-slate-950 text-slate-400 border border-slate-300 dark:border-slate-800'
-                  }`}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition cursor-pointer ${form.DefaultInitialPurse === b.val
+                    ? 'bg-blue-600 text-slate-950 font-black shadow-md'
+                    : 'bg-slate-100 dark:bg-slate-950 text-slate-400 border border-slate-300 dark:border-slate-800'
+                    }`}
                 >
                   {b.label}
                 </button>
@@ -922,15 +902,15 @@ export default function AdminSettings() {
           <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-amber-500/20 border border-slate-800 flex items-center justify-center text-amber-400">
+                <div className="w-8 h-8 rounded-xl bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
                   <ShieldCheck className="w-4 h-4" />
                 </div>
                 <div>
                   <h3 className="font-bold text-slate-900 dark:text-white text-sm">Overseas Player Quota Limit</h3>
-                  <span className="text-[10px] text-amber-500 font-mono">MaxOverseasPlayers</span>
+                  <span className="text-[10px] text-blue-400 font-mono">MaxOverseasPlayers</span>
                 </div>
               </div>
-              <span className="text-xs font-mono font-bold text-amber-400">Max {form.MaxOverseasPlayers} Overseas</span>
+              <span className="text-xs font-mono font-bold text-blue-400">Max {form.MaxOverseasPlayers} Overseas</span>
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-400 font-mono text-[11px]">
               Enforces the maximum number of international players any single franchise can acquire during bidding.
@@ -943,11 +923,10 @@ export default function AdminSettings() {
                     key={ov}
                     type="button"
                     onClick={() => updateField('MaxOverseasPlayers', String(ov))}
-                    className={`w-10 h-8 rounded-xl font-mono text-xs font-bold transition cursor-pointer ${
-                      form.MaxOverseasPlayers === String(ov)
-                        ? 'bg-amber-500 text-slate-950 font-black'
-                        : 'bg-slate-100 dark:bg-slate-950 text-slate-400 border border-slate-300 dark:border-slate-800'
-                    }`}
+                    className={`w-10 h-8 rounded-xl font-mono text-xs font-bold transition cursor-pointer ${form.MaxOverseasPlayers === String(ov)
+                      ? 'bg-blue-600 text-white font-black'
+                      : 'bg-slate-100 dark:bg-slate-950 text-slate-400 border border-slate-300 dark:border-slate-800'
+                      }`}
                   >
                     {ov}
                   </button>
@@ -960,15 +939,15 @@ export default function AdminSettings() {
           <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-rose-500/20 border border-rose-500/30 flex items-center justify-center text-rose-400">
+                <div className="w-8 h-8 rounded-xl bg-red-500/20 border border-red-500/30 flex items-center justify-center text-red-400">
                   <Clock className="w-4 h-4" />
                 </div>
                 <div>
                   <h3 className="font-bold text-slate-900 dark:text-white text-sm">Live Bid Countdown Duration</h3>
-                  <span className="text-[10px] text-rose-500 font-mono">BidCountdownSeconds</span>
+                  <span className="text-[10px] text-red-500 font-mono">BidCountdownSeconds</span>
                 </div>
               </div>
-              <span className="text-xs font-mono font-bold text-rose-400">{form.BidCountdownSeconds} Seconds</span>
+              <span className="text-xs font-mono font-bold text-red-400">{form.BidCountdownSeconds} Seconds</span>
             </div>
             <p className="text-xs text-slate-600 dark:text-slate-400 font-mono text-[11px]">
               Timer allotted per bid round before the auctioneer calls "Going Twice" and drops the hammer.
@@ -985,11 +964,10 @@ export default function AdminSettings() {
                     key={item.s}
                     type="button"
                     onClick={() => updateField('BidCountdownSeconds', item.s)}
-                    className={`px-3 py-1.5 rounded-xl font-mono text-xs font-bold transition cursor-pointer ${
-                      form.BidCountdownSeconds === item.s
-                        ? 'bg-rose-500 text-white font-black shadow-md'
-                        : 'bg-slate-100 dark:bg-slate-950 text-slate-400 border border-slate-300 dark:border-slate-800'
-                    }`}
+                    className={`px-3 py-1.5 rounded-xl font-mono text-xs font-bold transition cursor-pointer ${form.BidCountdownSeconds === item.s
+                      ? 'bg-red-600 text-white font-black shadow-md'
+                      : 'bg-slate-100 dark:bg-slate-950 text-slate-400 border border-slate-300 dark:border-slate-800'
+                      }`}
                   >
                     {item.l}
                   </button>
@@ -1004,7 +982,7 @@ export default function AdminSettings() {
       {/* TAB 4: PLATFORM & SECURITY */}
       {activeTab === 'platform' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          
+
           {/* Card: Platform Brand Name */}
           <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
@@ -1036,12 +1014,12 @@ export default function AdminSettings() {
           <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-amber-500/20 border border-slate-800 flex items-center justify-center text-amber-400">
-                  {isDark ? <Moon className="w-4 h-4 text-indigo-400" /> : <Sun className="w-4 h-4 text-amber-500" />}
+                <div className="w-8 h-8 rounded-xl bg-blue-600/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
+                  <Moon className="w-4 h-4 text-blue-400" />
                 </div>
                 <div>
                   <h3 className="font-bold text-slate-900 dark:text-white text-sm">Visual Theme Mode</h3>
-                  <span className="text-[10px] text-amber-500 font-mono">ThemeMode</span>
+                  <span className="text-[10px] text-blue-400 font-mono">ThemeMode</span>
                 </div>
               </div>
               <span className="text-xs font-mono font-bold text-blue-400 uppercase">{theme}</span>
@@ -1088,14 +1066,12 @@ export default function AdminSettings() {
               <button
                 type="button"
                 onClick={() => updateField('AllowPublicRegistration', form.AllowPublicRegistration === 'True' ? 'False' : 'True')}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                  form.AllowPublicRegistration === 'True' ? 'bg-blue-500' : 'bg-slate-300 dark:bg-slate-800'
-                }`}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${form.AllowPublicRegistration === 'True' ? 'bg-blue-500' : 'bg-slate-300 dark:bg-slate-800'
+                  }`}
               >
                 <span
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                    form.AllowPublicRegistration === 'True' ? 'translate-x-5' : 'translate-x-0'
-                  }`}
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${form.AllowPublicRegistration === 'True' ? 'translate-x-5' : 'translate-x-0'
+                    }`}
                 />
               </button>
             </div>
@@ -1105,15 +1081,15 @@ export default function AdminSettings() {
           <div className="p-5 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-rose-500/20 border border-rose-500/30 flex items-center justify-center text-rose-400">
+                <div className="w-8 h-8 rounded-xl bg-red-500/20 border border-red-500/30 flex items-center justify-center text-red-400">
                   <ShieldAlert className="w-4 h-4" />
                 </div>
                 <div>
                   <h3 className="font-bold text-slate-900 dark:text-white text-sm">Scoring Maintenance Lock</h3>
-                  <span className="text-[10px] text-rose-500 font-mono">MaintenanceMode</span>
+                  <span className="text-[10px] text-red-500 font-mono">MaintenanceMode</span>
                 </div>
               </div>
-              <span className="text-xs font-mono font-bold text-rose-400">
+              <span className="text-xs font-mono font-bold text-red-400">
                 {form.MaintenanceMode === 'True' ? 'Lock ON' : 'Normal'}
               </span>
             </div>
@@ -1125,14 +1101,12 @@ export default function AdminSettings() {
               <button
                 type="button"
                 onClick={() => updateField('MaintenanceMode', form.MaintenanceMode === 'True' ? 'False' : 'True')}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                  form.MaintenanceMode === 'True' ? 'bg-rose-500' : 'bg-slate-300 dark:bg-slate-800'
-                }`}
+                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${form.MaintenanceMode === 'True' ? 'bg-red-600' : 'bg-slate-300 dark:bg-slate-800'
+                  }`}
               >
                 <span
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                    form.MaintenanceMode === 'True' ? 'translate-x-5' : 'translate-x-0'
-                  }`}
+                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${form.MaintenanceMode === 'True' ? 'translate-x-5' : 'translate-x-0'
+                    }`}
                 />
               </button>
             </div>

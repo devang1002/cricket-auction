@@ -43,15 +43,15 @@ export const DateInput: React.FC<DateInputProps> = ({
     <div className={`space-y-1.5 ${className}`}>
       {label && (
         <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider font-mono">
-          {label} {required && <span className="text-amber-500">*</span>}
+          {label} {required && <span className="text-red-400">*</span>}
         </label>
       )}
-      
-      <div 
+
+      <div
         onClick={handleContainerClick}
-        className="relative flex items-center rounded-xl bg-slate-900/90 border border-slate-700/80 hover:border-slate-600 focus-within:border-amber-500 focus-within:ring-2 focus-within:ring-amber-500/20 transition-all shadow-xs cursor-pointer group"
+        className="relative flex items-center rounded-xl bg-slate-900/90 border border-slate-700/80 hover:border-slate-600 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 transition-all shadow-xs cursor-pointer group"
       >
-        <div className="pl-3.5 pr-1 text-slate-400 group-hover:text-amber-400 transition-colors pointer-events-none">
+        <div className="pl-3.5 pr-1 text-slate-400 group-hover:text-blue-400 transition-colors pointer-events-none">
           <CalendarIcon className="w-4 h-4" />
         </div>
 
