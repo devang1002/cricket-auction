@@ -19,6 +19,8 @@ import {
   AppIcon,
   Badge,
 } from '../../components';
+import { useAuth } from '../../store/AuthContext';
+import { useScorerAccess } from '../../hooks/useScorerAccess';
 import { matchService } from '../../services/api/matchService';
 import { teamService } from '../../services/api/teamService';
 import { spacing } from '../../theme/spacing';
@@ -68,12 +70,22 @@ export const MatchDetailScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const insets = useSafeAreaInsets();
+  const { user, isAdmin, isSuperAdmin } = useAuth();
+  const { canScoreMatch } = useScorerAccess();
 
   const matchId = route.params?.matchId ? Number(route.params.matchId) : 8;
+  const initialMatchParam = route.params?.match as (MatchFixture & { innings?: MatchInnings[] }) | undefined;
   const initialTabParam = route.params?.initialTab as CricbuzzTab | undefined;
 
-  // Active Top Navigation Tab (Default to 'Live' as requested)
-  const [activeTab, setActiveTab] = useState<CricbuzzTab>(initialTabParam || 'Live');
+  // Active Top Navigation Tab (Default intelligently based on status if provided, or 'Live')
+  const defaultTab: CricbuzzTab = initialTabParam || (
+    initialMatchParam?.status?.toLowerCase() === 'completed'
+      ? 'Scorecard'
+      : initialMatchParam?.status?.toLowerCase() === 'scheduled' || initialMatchParam?.status?.toLowerCase() === 'upcoming'
+      ? 'Info'
+      : 'Live'
+  );
+  const [activeTab, setActiveTab] = useState<CricbuzzTab>(defaultTab);
 
   // Track if user manually switched between 1st Inn and 2nd Inn
   const hasUserSelectedInningRef = useRef<boolean>(false);
@@ -89,11 +101,11 @@ export const MatchDetailScreen: React.FC = () => {
   }, [initialTabParam]);
 
   // Data states
-  const [match, setMatch] = useState<(MatchFixture & { innings?: MatchInnings[] }) | null>(null);
+  const [match, setMatch] = useState<(MatchFixture & { innings?: MatchInnings[] }) | null>(initialMatchParam || null);
   const [liveState, setLiveState] = useState<LiveMatchState | null>(null);
   const [team1Squad, setTeam1Squad] = useState<TeamSquadMember[]>([]);
   const [team2Squad, setTeam2Squad] = useState<TeamSquadMember[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialMatchParam);
   const [refreshing, setRefreshing] = useState(false);
 
   const pollIntervalRef = useRef<any>(null);
@@ -108,16 +120,35 @@ export const MatchDetailScreen: React.FC = () => {
       ]);
 
       if (matchRes.success && matchRes.data) {
-        setMatch(matchRes.data);
+        const raw = matchRes.data as any;
+        const matchData = raw.match ? { ...raw.match, innings: raw.innings } : raw;
+        setMatch(matchData);
+
+        // Intelligently set active tab if user hasn't explicitly set initialTabParam
+        if (!initialTabParam) {
+          const mStatus = (matchData.status || '').toLowerCase();
+          if (mStatus === 'scheduled' || mStatus === 'upcoming') {
+            setActiveTab(prev => prev === 'Live' ? 'Info' : prev);
+          } else if (mStatus === 'completed') {
+            setActiveTab(prev => prev === 'Live' ? 'Scorecard' : prev);
+          }
+        }
+
+        // If backend scorecard detail already contains liveState
+        if (raw.liveState && !liveRes?.data) {
+          setLiveState(raw.liveState);
+        }
 
         // Fetch Squads if team IDs are available
-        if (matchRes.data.team1Id) {
-          teamService.getTeamSquad(matchRes.data.team1Id).then((res) => {
+        const t1Id = matchData.team1Id;
+        const t2Id = matchData.team2Id;
+        if (t1Id) {
+          teamService.getTeamSquad(t1Id).then((res) => {
             if (res.success && res.data) setTeam1Squad(res.data);
           }).catch(() => {});
         }
-        if (matchRes.data.team2Id) {
-          teamService.getTeamSquad(matchRes.data.team2Id).then((res) => {
+        if (t2Id) {
+          teamService.getTeamSquad(t2Id).then((res) => {
             if (res.success && res.data) setTeam2Squad(res.data);
           }).catch(() => {});
         }
@@ -136,7 +167,7 @@ export const MatchDetailScreen: React.FC = () => {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [matchId]);
+  }, [matchId, initialTabParam]);
 
   useEffect(() => {
     loadData();
@@ -393,7 +424,7 @@ export const MatchDetailScreen: React.FC = () => {
             </AppText>
           </View>
 
-          {isMatchLive && (
+          {isMatchLive && canScoreMatch(match) && (
             <TouchableOpacity
               onPress={() => navigation.navigate('LiveScorer', { matchId })}
               style={styles.scorerActionBtn}

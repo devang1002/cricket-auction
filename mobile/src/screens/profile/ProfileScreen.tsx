@@ -20,6 +20,7 @@ import {
   Badge,
 } from '../../components';
 import { useAuth } from '../../store/AuthContext';
+import { useScorerAccess } from '../../hooks/useScorerAccess';
 import { useDialog } from '../../store/DialogContext';
 import { USER_ROLE_LABELS } from '../../constants/cricketConstants';
 import { auctionService } from '../../services/api/auctionService';
@@ -165,9 +166,11 @@ export const ProfileScreen: React.FC = () => {
     });
   };
 
+  const { canAccessScorerMenu } = useScorerAccess();
+
   // Strictly Role-Based Access Control (Direct parity with web portal RBAC)
   const isOperator = Boolean(hasAdminPrivileges);
-  const canScoreMatches = Boolean(hasAdminPrivileges || isAuctioneer);
+  const canScoreMatches = Boolean(hasAdminPrivileges || isAuctioneer || canAccessScorerMenu);
 
   // Categorized Action Hub - Strictly Role-Based
   const actionSections: ActionSection[] = [

@@ -182,8 +182,23 @@ class ApiClient {
       .then((res) => {
         if (res.success && ttl > 0) {
           this.requestCache.set(url, { data: res, expiry: Date.now() + ttl });
+          return res;
+        }
+        // Graceful fallback to existing cached data if server failed or timed out
+        if (!res.success) {
+          const cached = this.requestCache.get(url);
+          if (cached) {
+            return cached.data as ApiResponse<T>;
+          }
         }
         return res;
+      })
+      .catch((err) => {
+        const cached = this.requestCache.get(url);
+        if (cached) {
+          return cached.data as ApiResponse<T>;
+        }
+        throw err;
       })
       .finally(() => {
         this.inFlightRequests.delete(url);
@@ -193,8 +208,43 @@ class ApiClient {
     return fetchPromise;
   }
 
+  private invalidateCacheForEndpoint(endpoint: string) {
+    const clean = endpoint.toLowerCase();
+    const keysToDelete: string[] = [];
+
+    if (clean.includes('/seasons')) {
+      for (const key of this.requestCache.keys()) {
+        if (key.includes('/seasons')) keysToDelete.push(key);
+      }
+    } else if (clean.includes('/auctions') || clean.includes('/bids')) {
+      for (const key of this.requestCache.keys()) {
+        if (key.includes('/auctions') || key.includes('/bids')) keysToDelete.push(key);
+      }
+    } else if (clean.includes('/matches') || clean.includes('/live-matches')) {
+      for (const key of this.requestCache.keys()) {
+        if (key.includes('/matches') || key.includes('/live-matches') || key.includes('points-table')) keysToDelete.push(key);
+      }
+    } else if (clean.includes('/teams')) {
+      for (const key of this.requestCache.keys()) {
+        if (key.includes('/teams')) keysToDelete.push(key);
+      }
+    } else if (clean.includes('/players')) {
+      for (const key of this.requestCache.keys()) {
+        if (key.includes('/players')) keysToDelete.push(key);
+      }
+    } else {
+      for (const key of this.requestCache.keys()) {
+        if (key.includes(clean)) keysToDelete.push(key);
+      }
+    }
+
+    for (const k of keysToDelete) {
+      this.requestCache.delete(k);
+    }
+  }
+
   public async post<T>(endpoint: string, body?: any): Promise<ApiResponse<T>> {
-    this.requestCache.clear();
+    this.invalidateCacheForEndpoint(endpoint);
     return this.request<T>(endpoint, {
       method: 'POST',
       body: body ? JSON.stringify(body) : undefined,
@@ -202,7 +252,7 @@ class ApiClient {
   }
 
   public async put<T>(endpoint: string, body?: any): Promise<ApiResponse<T>> {
-    this.requestCache.clear();
+    this.invalidateCacheForEndpoint(endpoint);
     return this.request<T>(endpoint, {
       method: 'PUT',
       body: body ? JSON.stringify(body) : undefined,
@@ -210,7 +260,7 @@ class ApiClient {
   }
 
   public async delete<T>(endpoint: string): Promise<ApiResponse<T>> {
-    this.requestCache.clear();
+    this.invalidateCacheForEndpoint(endpoint);
     return this.request<T>(endpoint, { method: 'DELETE' });
   }
 }

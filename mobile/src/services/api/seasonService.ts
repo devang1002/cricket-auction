@@ -3,7 +3,7 @@ import { ApiResponse, Season } from '../../types';
 
 export const seasonService = {
   async getSeasons(params?: { status?: number; pageNumber?: number; pageSize?: number }): Promise<ApiResponse<Season[]>> {
-    return apiClient.get<Season[]>('/api/seasons', { pageSize: 20, ...params });
+    return apiClient.get<Season[]>('/api/seasons', params);
   },
 
   async getActiveSeason(): Promise<ApiResponse<Season>> {

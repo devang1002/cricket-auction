@@ -41,6 +41,7 @@ export const RetentionReleaseScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { colors, isDark } = useTheme();
+  const { showSuccess, showInfo, showError, confirm } = useDialog();
   const initialSeasonId = route.params?.seasonId;
 
   const [seasons, setSeasons] = useState<Season[]>([]);
@@ -181,37 +182,33 @@ export const RetentionReleaseScreen: React.FC = () => {
   };
 
   const handleReleasePlayer = (member: TeamSquadMember) => {
-    Alert.alert(
-      'Release Player',
-      `Release ${member.playerName} back into the auction pool? This frees up team purse balance.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Release to Pool',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              const res = await playerService.releasePlayer({
-                seasonId: selectedSeasonId,
-                teamId: selectedTeamId,
-                playerId: member.playerId,
-                reason: 'Released prior to auction',
-              });
+    confirm({
+      title: 'Release Player',
+      message: `Release ${member.playerName} back into the auction pool? This frees up team purse balance.`,
+      confirmText: 'Release to Pool',
+      cancelText: 'Cancel',
+      type: 'destructive',
+      onConfirm: async () => {
+        try {
+          const res = await playerService.releasePlayer({
+            seasonId: selectedSeasonId,
+            teamId: selectedTeamId,
+            playerId: member.playerId,
+            reason: 'Released prior to auction',
+          });
 
-              if (res.success) {
-                showSuccess(`${member.playerName} released to auction pool.`, 'Released');
-                loadSquad();
-              } else {
-                showInfo(res.message || 'Player released.', 'Notice');
-                loadSquad();
-              }
-            } catch {
-              showError('Network error releasing player.', 'Error');
-            }
-          },
-        },
-      ]
-    );
+          if (res.success) {
+            showSuccess(`${member.playerName} released to auction pool.`, 'Released');
+            loadSquad();
+          } else {
+            showInfo(res.message || 'Player released.', 'Notice');
+            loadSquad();
+          }
+        } catch {
+          showError('Network error releasing player.', 'Error');
+        }
+      },
+    });
   };
 
   return (

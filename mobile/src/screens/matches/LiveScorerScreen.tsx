@@ -4,12 +4,12 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
-  Alert,
   Modal,
   FlatList,
   ActivityIndicator,
   Platform,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import {
   AppText,
@@ -25,6 +25,7 @@ import { matchService } from '../../services/api/matchService';
 import { heroesService } from '../../services/api/heroesService';
 import { useTheme } from '../../store/ThemeContext';
 import { useAuth } from '../../store/AuthContext';
+import { useDialog } from '../../store/DialogContext';
 import { spacing } from '../../theme/spacing';
 import { borderRadius } from '../../theme/borderRadius';
 import { shadows } from '../../theme/shadows';
@@ -45,8 +46,10 @@ export interface ScorerPlayer {
 export const LiveScorerScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
+  const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const { user } = useAuth();
+  const { user, isAdmin, isSuperAdmin } = useAuth();
+  const { confirm, showSuccess, showError, showInfo } = useDialog();
 
   const routeMatchId = route.params?.matchId;
   const routeTournamentId = route.params?.tournamentId;
@@ -119,7 +122,16 @@ export const LiveScorerScreen: React.FC = () => {
       });
 
       if (res.success && res.data && res.data.length > 0) {
-        const matchesList = res.data;
+        let matchesList = res.data;
+        // Non-admin players should only see matches they created in the scorer dropdown
+        if (!isAdmin && !isSuperAdmin && user?.id) {
+          const userMatches = matchesList.filter(
+            (m) => m.createdByUserId && (m.createdByUserId == user.id || Number(m.createdByUserId) === Number(user.id))
+          );
+          if (userMatches.length > 0) {
+            matchesList = userMatches;
+          }
+        }
         setMatches(matchesList);
         setSelectedMatchId((prev) => {
           if (prev && matchesList.some((m) => m.id === prev)) return prev;
@@ -332,6 +344,27 @@ export const LiveScorerScreen: React.FC = () => {
     };
   }, [selectedMatchId, fetchLiveState]);
 
+  // Current user ID and creator authorization
+  const currentUserId = user?.id;
+  const matchCreatorId = liveState?.createdByUserId ?? currentMatch?.createdByUserId;
+  const matchCreatorName = liveState?.createdByUserName || currentMatch?.createdByUserName || 'Match Creator';
+
+  // Authorization: Only the user who created this match (or an Admin/SuperAdmin) can score or manage
+  const canManageMatch = Boolean(
+    isAdmin ||
+    isSuperAdmin ||
+    (matchCreatorId && currentUserId && (matchCreatorId == currentUserId || Number(matchCreatorId) === Number(currentUserId)))
+  );
+
+  // Security redirect for non-creators/players: redirect to live scoreboard if unauthorized
+  useEffect(() => {
+    if (loading || !currentMatch) return;
+    if (!canManageMatch) {
+      showInfo('Viewing Live Scoreboard', `Only ${matchCreatorName} or an Admin can input scores for this match.`);
+      navigation.replace('MatchDetail', { matchId: currentMatch.id, initialTab: 'Live' });
+    }
+  }, [loading, currentMatch, canManageMatch, matchCreatorName, navigation, showInfo]);
+
   // Scoring ball event
   const handleScoreBall = async (
     runs: number,
@@ -340,6 +373,11 @@ export const LiveScorerScreen: React.FC = () => {
     extras = 0
   ) => {
     if (!selectedMatchId || !liveState) return;
+
+    if (!canManageMatch) {
+      showError('Permission Denied', `Only ${matchCreatorName} or an Admin can score this match.`);
+      return;
+    }
 
     // Check if match requires start setup
     if (!liveState.striker || !liveState.currentBowler) {
@@ -397,11 +435,21 @@ export const LiveScorerScreen: React.FC = () => {
       bowlerId: liveState.currentBowler?.playerId || 2,
     };
 
+    const prevOvers = liveState.overs;
+
     try {
       const res = await matchService.updateLiveBall(payload);
       if (res.success && res.data) {
-        setLiveState(res.data);
-        setStatusMessage(`Scored: ${runs} runs${extraType ? ` (${extraType})` : ''}`);
+        const nextState = res.data;
+        setLiveState(nextState);
+
+        const isOverEnded = Math.floor(nextState.overs) > Math.floor(prevOvers) && (nextState.overs % 1 === 0);
+        if (isOverEnded && !nextState.isCompleted) {
+          setStatusMessage(`🔔 Over ${Math.floor(nextState.overs)} completed! Select bowler for next over.`);
+          setShowBowlerModal(true);
+        } else {
+          setStatusMessage(`Scored: ${runs} runs${extraType ? ` (${extraType})` : ''}`);
+        }
       } else {
         // Optimistic local update so scorer never lags
         const isOdd = runs % 2 !== 0;
@@ -464,6 +512,8 @@ export const LiveScorerScreen: React.FC = () => {
       newBatsmanId: incomingBatsmanId || undefined,
     };
 
+    const prevOvers = liveState.overs;
+
     try {
       const res = await matchService.updateLiveBall(payload);
       if (res.success && res.data) {
@@ -515,8 +565,12 @@ export const LiveScorerScreen: React.FC = () => {
         setDismissedBatterEnd('Striker');
         setPlayerSearchQuery('');
 
-        // If no incoming batter was selected in modal and striker position is empty:
-        if (!incomingBatsmanId && !nextState.striker) {
+        const isOverEnded = Math.floor(nextState.overs) > Math.floor(prevOvers) && (nextState.overs % 1 === 0);
+        if (isOverEnded && !nextState.isCompleted) {
+          setStatusMessage(`🔔 Wicket! Over ${Math.floor(nextState.overs)} completed. Select bowler for next over.`);
+          setShowBowlerModal(true);
+        } else if (!incomingBatsmanId && !nextState.striker) {
+          // If no incoming batter was selected in modal and striker position is empty:
           setBatsmanPosition('Striker');
           setShowBatsmanModal(true);
           setStatusMessage(`WICKET! (${wicketType}) - Select incoming batsman for Strike`);
@@ -623,34 +677,38 @@ export const LiveScorerScreen: React.FC = () => {
   };
 
   // Undo Last Ball
-  const handleUndoBall = async () => {
+  const handleUndoBall = () => {
     if (!selectedMatchId) return;
     triggerHaptic();
 
-    Alert.alert('Undo Ball', 'Revert the last scored ball?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Undo',
-        style: 'destructive',
-        onPress: async () => {
-          setSubmitting(true);
-          try {
-            const res = await matchService.undoLastBall(selectedMatchId);
-            if (res.success && res.data) {
-              setLiveState(res.data);
-              setStatusMessage('Last ball undone');
-            } else {
-              setStatusMessage('Undo completed');
-            }
-          } catch {
-            setStatusMessage('Undo failed');
-          } finally {
-            setSubmitting(false);
-            setTimeout(() => setStatusMessage(null), 2000);
+    confirm({
+      title: 'Undo Last Ball',
+      message: 'Revert the last scored ball and recalculate match score?',
+      confirmText: 'Undo Ball',
+      cancelText: 'Cancel',
+      type: 'warning',
+      icon: 'refresh-cw',
+      onConfirm: async () => {
+        setSubmitting(true);
+        try {
+          const res = await matchService.undoLastBall(selectedMatchId);
+          if (res.success && res.data) {
+            setLiveState(res.data);
+            showSuccess('Last ball reverted successfully', 'Undo Ball');
+            setStatusMessage('Last ball undone');
+          } else {
+            showInfo(res.message || 'Undo completed', 'Notice');
+            setStatusMessage('Undo completed');
           }
-        },
+        } catch {
+          showError('Failed to undo ball on server', 'Error');
+          setStatusMessage('Undo failed');
+        } finally {
+          setSubmitting(false);
+          setTimeout(() => setStatusMessage(null), 2000);
+        }
       },
-    ]);
+    });
   };
 
   // Start Match Setup
@@ -873,6 +931,103 @@ export const LiveScorerScreen: React.FC = () => {
     }
   };
 
+  // End Innings Submit
+  const handleEndInnings = async () => {
+    if (!selectedMatchId || !liveState) return;
+    triggerHaptic();
+    setSubmitting(true);
+
+    try {
+      const res = await matchService.endInnings({
+        matchId: selectedMatchId,
+        inningsNumber: liveState.currentInningsNumber || 1,
+        nextStrikerId: inn2StrikerId,
+        nextNonStrikerId: inn2NonStrikerId,
+        nextOpeningBowlerId: inn2BowlerId,
+      });
+
+      if (res.success && res.data) {
+        setLiveState(res.data);
+        setShowEndInningsModal(false);
+        setStatusMessage('Innings switched. 2nd Innings Target set!');
+      } else {
+        // Fallback optimistic switch
+        const nextBattingId = liveState.bowlingTeamId;
+        const nextBattingName = liveState.bowlingTeamName;
+        const nextBowlingId = liveState.battingTeamId;
+        const nextBowlingName = liveState.battingTeamName;
+        const targetRuns = (liveState.totalRuns || 0) + 1;
+
+        const nextStriker = allPlayers.find((p) => p.id === inn2StrikerId) || bowlingTeamPlayers.find((p) => p.id === inn2StrikerId);
+        const nextNonStriker = allPlayers.find((p) => p.id === inn2NonStrikerId) || bowlingTeamPlayers.find((p) => p.id === inn2NonStrikerId);
+        const nextBowler = allPlayers.find((p) => p.id === inn2BowlerId) || battingTeamPlayers.find((p) => p.id === inn2BowlerId);
+
+        setLiveState({
+          ...liveState,
+          currentInningsNumber: 2,
+          battingTeamId: nextBattingId,
+          battingTeamName: nextBattingName,
+          bowlingTeamId: nextBowlingId,
+          bowlingTeamName: nextBowlingName,
+          totalRuns: 0,
+          wickets: 0,
+          overs: 0,
+          recentOverBalls: [],
+          targetRuns,
+          target: targetRuns,
+          striker: nextStriker ? {
+            id: nextStriker.id,
+            inningsId: 2,
+            playerId: nextStriker.id,
+            playerName: nextStriker.fullName || nextStriker.displayName,
+            battingPosition: 1,
+            runs: 0,
+            balls: 0,
+            fours: 0,
+            sixes: 0,
+            strikeRate: 0,
+            dismissal: 'not out',
+            isNotOut: true,
+          } : undefined,
+          nonStriker: nextNonStriker ? {
+            id: nextNonStriker.id,
+            inningsId: 2,
+            playerId: nextNonStriker.id,
+            playerName: nextNonStriker.fullName || nextNonStriker.displayName,
+            battingPosition: 2,
+            runs: 0,
+            balls: 0,
+            fours: 0,
+            sixes: 0,
+            strikeRate: 0,
+            dismissal: 'not out',
+            isNotOut: true,
+          } : undefined,
+          currentBowler: nextBowler ? {
+            id: nextBowler.id,
+            inningsId: 2,
+            playerId: nextBowler.id,
+            playerName: nextBowler.fullName || nextBowler.displayName,
+            overs: 0,
+            maidens: 0,
+            runsConceded: 0,
+            wickets: 0,
+            wides: 0,
+            noBalls: 0,
+            economyRate: 0,
+          } : undefined,
+        });
+        setShowEndInningsModal(false);
+        setStatusMessage('Innings switched. 2nd Innings Target set!');
+      }
+    } catch {
+      setStatusMessage('Failed to switch innings. Please retry.');
+    } finally {
+      setSubmitting(false);
+      setTimeout(() => setStatusMessage(null), 2500);
+    }
+  };
+
   // Complete Match Submit
   const handleCompleteMatchSubmit = async () => {
     if (!selectedMatchId) return;
@@ -886,12 +1041,17 @@ export const LiveScorerScreen: React.FC = () => {
         winnerTeamId,
         resultSummary: resultSummary || 'Match concluded',
       });
-      Alert.alert('Match Completed! 🏆', 'Scores and stats finalized successfully.', [
-        { text: 'View Match Hub', onPress: () => navigation.navigate('MatchHub') },
-        { text: 'Stay Here', style: 'cancel' },
-      ]);
+      confirm({
+        title: 'Match Completed! 🏆',
+        message: 'Scores and stats finalized successfully. Would you like to view the match hub?',
+        confirmText: 'View Match Hub',
+        cancelText: 'Stay Here',
+        type: 'primary',
+        icon: 'award',
+        onConfirm: () => navigation.navigate('MatchHub'),
+      });
     } catch {
-      Alert.alert('Match Completed', 'Result summary saved locally.');
+      showSuccess('Match result summary saved locally.', 'Match Completed');
     } finally {
       setSubmitting(false);
     }
@@ -1270,7 +1430,7 @@ export const LiveScorerScreen: React.FC = () => {
             </TouchableOpacity>
 
             <TouchableOpacity
-              onPress={() => handleScoreBall(1, 'LEGBYE', false, 1)}
+              onPress={() => handleScoreBall(0, 'LEGBYE', false, 1)}
               disabled={submitting}
               style={styles.extraChip}
               activeOpacity={0.7}
@@ -1279,7 +1439,7 @@ export const LiveScorerScreen: React.FC = () => {
             </TouchableOpacity>
 
             <TouchableOpacity
-              onPress={() => handleScoreBall(1, 'BYE', false, 1)}
+              onPress={() => handleScoreBall(0, 'BYE', false, 1)}
               disabled={submitting}
               style={styles.extraChip}
               activeOpacity={0.7}
@@ -1323,7 +1483,7 @@ export const LiveScorerScreen: React.FC = () => {
       {/* ============================================================== */}
       <Modal visible={showStartModal} transparent animationType="slide">
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
+          <View style={[styles.modalCard, { paddingBottom: Math.max(insets.bottom, 20) + 16 }]}>
             <View style={styles.modalHeader}>
               <AppText variant="h3" weight="800" color="#0F172A">Start Match Setup</AppText>
               <TouchableOpacity onPress={() => setShowStartModal(false)}>
@@ -1351,7 +1511,11 @@ export const LiveScorerScreen: React.FC = () => {
               const bowlingOptions = dynamicBowlingSquad.length > 0 ? dynamicBowlingSquad : allPlayers;
 
               return (
-                <ScrollView style={{ maxHeight: 440 }} showsVerticalScrollIndicator={false}>
+                <ScrollView
+                  style={{ maxHeight: 460 }}
+                  contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 24) + 36 }}
+                  showsVerticalScrollIndicator={false}
+                >
                   {/* Toss Decision */}
                   <AppText variant="subtitle2" weight="700" color="#0F172A" style={{ marginTop: 8 }}>
                     Toss Winner & Decision
@@ -1465,7 +1629,7 @@ export const LiveScorerScreen: React.FC = () => {
                     title="START LIVE SCORING 🚀"
                     onPress={handleStartMatchSubmit}
                     loading={submitting}
-                    style={{ marginTop: 16 }}
+                    style={{ marginTop: 20, marginBottom: 20 }}
                   />
                 </ScrollView>
               );
@@ -1479,7 +1643,7 @@ export const LiveScorerScreen: React.FC = () => {
       {/* ============================================================== */}
       <Modal visible={showWicketModal} transparent animationType="slide">
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
+          <View style={[styles.modalCard, { paddingBottom: Math.max(insets.bottom, 20) + 16 }]}>
             <View style={styles.modalHeader}>
               <View style={styles.titleIconRow}>
                 <AppIcon name="alert-triangle" size={18} color="#DC2626" />
@@ -1715,7 +1879,7 @@ export const LiveScorerScreen: React.FC = () => {
       {/* ============================================================== */}
       <Modal visible={showBowlerModal} transparent animationType="slide">
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
+          <View style={[styles.modalCard, { paddingBottom: Math.max(insets.bottom, 20) + 16 }]}>
             <View style={styles.modalHeader}>
               <View>
                 <AppText variant="h3" weight="800" color="#0F172A">Select Bowler</AppText>
@@ -1797,7 +1961,7 @@ export const LiveScorerScreen: React.FC = () => {
       {/* ============================================================== */}
       <Modal visible={showBatsmanModal} transparent animationType="slide">
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
+          <View style={[styles.modalCard, { paddingBottom: Math.max(insets.bottom, 20) + 16 }]}>
             <View style={styles.modalHeader}>
               <View>
                 <AppText variant="h3" weight="800" color="#0F172A">
@@ -1893,11 +2057,135 @@ export const LiveScorerScreen: React.FC = () => {
       </Modal>
 
       {/* ============================================================== */}
+      {/* MODAL 4.5: END INNINGS & SWITCH TARGET                        */}
+      {/* ============================================================== */}
+      <Modal visible={showEndInningsModal} transparent animationType="slide">
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.modalCard, { maxHeight: '90%', paddingBottom: Math.max(insets.bottom, 20) + 16 }]}>
+            <View style={styles.modalHeader}>
+              <View>
+                <AppText variant="h3" weight="800" color="#0F172A">Switch Innings & Target</AppText>
+                <AppText variant="caption" color="#64748B">
+                  2nd Innings Batting: <AppText variant="caption" weight="700" color="#2563EB">{liveState?.bowlingTeamName || 'Team 2'}</AppText>
+                </AppText>
+              </View>
+              <TouchableOpacity onPress={() => setShowEndInningsModal(false)}>
+                <AppIcon name="x" size={20} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView showsVerticalScrollIndicator={false}>
+              <View style={{ backgroundColor: '#EFF6FF', borderRadius: 10, padding: 12, marginVertical: 8, borderColor: '#BFDBFE', borderWidth: 1 }}>
+                <AppText variant="caption" weight="700" color="#1E40AF">
+                  1st Innings Total: <AppText variant="caption" weight="800" color="#0F172A">{liveState?.totalRuns || 0} runs</AppText> ({liveState?.overs || 0} ov)
+                </AppText>
+                <AppText variant="caption" weight="800" color="#2563EB" style={{ marginTop: 2 }}>
+                  Target for 2nd Innings: {(liveState?.totalRuns || 0) + 1} runs
+                </AppText>
+              </View>
+
+              {/* 2nd Innings Striker */}
+              <AppText variant="subtitle2" weight="700" color="#0F172A" style={{ marginTop: 8 }}>
+                2nd Innings Striker ({liveState?.bowlingTeamName || 'Batting Team'})
+              </AppText>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 6 }}>
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  {bowlingTeamPlayers.map((p) => {
+                    const isSelected = inn2StrikerId === p.id;
+                    const isOther = inn2NonStrikerId === p.id;
+                    return (
+                      <TouchableOpacity
+                        key={`inn2-str-${p.id}`}
+                        onPress={() => setInn2StrikerId(p.id)}
+                        disabled={isOther}
+                        style={[
+                          styles.modalPickPill,
+                          isSelected && styles.modalPickPillActive,
+                          isOther && { opacity: 0.35 },
+                        ]}
+                      >
+                        <AppText variant="caption" weight="700" color={isSelected ? '#1D4ED8' : '#334155'}>
+                          {p.displayName || p.fullName}
+                        </AppText>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </ScrollView>
+
+              {/* 2nd Innings Non-Striker */}
+              <AppText variant="subtitle2" weight="700" color="#0F172A" style={{ marginTop: 8 }}>
+                2nd Innings Non-Striker ({liveState?.bowlingTeamName || 'Batting Team'})
+              </AppText>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 6 }}>
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  {bowlingTeamPlayers.map((p) => {
+                    const isSelected = inn2NonStrikerId === p.id;
+                    const isOther = inn2StrikerId === p.id;
+                    return (
+                      <TouchableOpacity
+                        key={`inn2-nstr-${p.id}`}
+                        onPress={() => setInn2NonStrikerId(p.id)}
+                        disabled={isOther}
+                        style={[
+                          styles.modalPickPill,
+                          isSelected && styles.modalPickPillActive,
+                          isOther && { opacity: 0.35 },
+                        ]}
+                      >
+                        <AppText variant="caption" weight="700" color={isSelected ? '#1D4ED8' : '#334155'}>
+                          {p.displayName || p.fullName}
+                        </AppText>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </ScrollView>
+
+              {/* 2nd Innings Opening Bowler */}
+              <AppText variant="subtitle2" weight="700" color="#0F172A" style={{ marginTop: 8 }}>
+                Opening Bowler ({liveState?.battingTeamName || 'Bowling Team'})
+              </AppText>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: 6 }}>
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  {battingTeamPlayers.map((p) => {
+                    const isSelected = inn2BowlerId === p.id;
+                    return (
+                      <TouchableOpacity
+                        key={`inn2-bowl-${p.id}`}
+                        onPress={() => setInn2BowlerId(p.id)}
+                        style={[
+                          styles.modalPickPill,
+                          isSelected && styles.modalPickPillActive,
+                        ]}
+                      >
+                        <AppText variant="caption" weight="700" color={isSelected ? '#1D4ED8' : '#334155'}>
+                          {p.displayName || p.fullName}
+                        </AppText>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </ScrollView>
+
+              <AppButton
+                title="START 2ND INNINGS"
+                onPress={handleEndInnings}
+                loading={submitting}
+                disabled={!inn2StrikerId || !inn2NonStrikerId || !inn2BowlerId || inn2StrikerId === inn2NonStrikerId}
+                style={{ marginTop: 16, marginBottom: 8 }}
+              />
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
+
+      {/* ============================================================== */}
       {/* MODAL 5: COMPLETE MATCH                                        */}
       {/* ============================================================== */}
       <Modal visible={showCompleteModal} transparent animationType="slide">
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
+          <View style={[styles.modalCard, { paddingBottom: Math.max(insets.bottom, 20) + 16 }]}>
             <View style={styles.modalHeader}>
               <AppText variant="h3" weight="800" color="#0F172A">Conclude Match</AppText>
               <TouchableOpacity onPress={() => setShowCompleteModal(false)}>
@@ -2314,7 +2602,8 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: spacing.lg,
-    maxHeight: '85%',
+    paddingBottom: Platform.OS === 'android' ? 36 : 24,
+    maxHeight: '90%',
     ...shadows.lg,
   },
   modalHeader: {

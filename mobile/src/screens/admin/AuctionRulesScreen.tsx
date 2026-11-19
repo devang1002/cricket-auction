@@ -36,6 +36,7 @@ export const AuctionRulesScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { colors, isDark } = useTheme();
+  const { showSuccess, showInfo, showError } = useDialog();
   const initialAuctionId = route.params?.auctionId || 1;
 
   const [auctions, setAuctions] = useState<Auction[]>([]);

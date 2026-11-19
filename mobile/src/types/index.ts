@@ -583,6 +583,8 @@ export interface MatchFixture {
   winnerTeamName?: string;
   resultSummary?: string;
   isLive?: boolean;
+  createdByUserId?: number | null;
+  createdByUserName?: string | null;
 }
 
 export interface CreateMatchDto {
@@ -639,6 +641,8 @@ export interface Match {
   team1ScoreSummary?: string;
   team2ScoreSummary?: string;
   liveMatchStatusText?: string;
+  createdByUserId?: number | null;
+  createdByUserName?: string | null;
 }
 
 export interface PointsTableItem {
@@ -878,6 +882,8 @@ export interface LiveMatchState {
   inningsBatsmen?: BattingPerformance[];
   inningsBowlers?: BowlingPerformance[];
   statusSummary: string;
+  createdByUserId?: number | null;
+  createdByUserName?: string | null;
 }
 
 export interface Country {

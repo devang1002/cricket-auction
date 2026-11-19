@@ -21,6 +21,8 @@ import {
 } from '../../components';
 import { matchService } from '../../services/api/matchService';
 import { auctionService } from '../../services/api/auctionService';
+import { useAuth } from '../../store/AuthContext';
+import { useScorerAccess } from '../../hooks/useScorerAccess';
 import { useTheme } from '../../store/ThemeContext';
 import { spacing } from '../../theme/spacing';
 import { borderRadius } from '../../theme/borderRadius';
@@ -32,6 +34,8 @@ export const MatchHubScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { colors, isDark } = useTheme();
+  const { user, isAdmin, isSuperAdmin } = useAuth();
+  const { canAccessScorerMenu, canScoreMatch } = useScorerAccess();
 
   const tournamentId = route.params?.tournamentId;
   const auctionId = route.params?.auctionId;
@@ -168,16 +172,18 @@ export const MatchHubScreen: React.FC = () => {
             </AppText>
           </TouchableOpacity>
 
-          <TouchableOpacity
-            onPress={() => navigation.navigate('LiveScorer', { tournamentId })}
-            style={[styles.scorerActionPill, { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' }]}
-            activeOpacity={0.8}
-          >
-            <AppIcon name="zap" size={14} color="#1D4ED8" style={{ marginRight: 6 }} />
-            <AppText variant="caption" weight="800" color="#1D4ED8">
-              LIVE SCORER 🔴
-            </AppText>
-          </TouchableOpacity>
+          {canAccessScorerMenu && (
+            <TouchableOpacity
+              onPress={() => navigation.navigate('LiveScorer', { tournamentId })}
+              style={[styles.scorerActionPill, { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' }]}
+              activeOpacity={0.8}
+            >
+              <AppIcon name="zap" size={14} color="#1D4ED8" style={{ marginRight: 6 }} />
+              <AppText variant="caption" weight="800" color="#1D4ED8">
+                LIVE SCORER 🔴
+              </AppText>
+            </TouchableOpacity>
+          )}
         </View>
       </View>
 
@@ -364,7 +370,7 @@ export const MatchHubScreen: React.FC = () => {
                 {/* Card Action Buttons (Match Detail Arena & Scorer) */}
                 <View style={styles.cardActionsRow}>
                   <TouchableOpacity
-                    onPress={() => navigation.navigate('MatchDetail', { matchId: item.id, match: item })}
+                    onPress={() => navigation.navigate('MatchDetail', { matchId: item.id, match: item, initialTab: 'Live' })}
                     style={[styles.scorecardActionBtn, { backgroundColor: '#EEF2FF', borderColor: '#C7D2FE' }]}
                     activeOpacity={0.8}
                   >
@@ -374,19 +380,21 @@ export const MatchHubScreen: React.FC = () => {
                     </AppText>
                   </TouchableOpacity>
 
-                  <TouchableOpacity
-                    onPress={() => handleLaunchScorer(item)}
-                    style={[
-                      styles.scorerCardBtn,
-                      { backgroundColor: isLive ? '#EF4444' : colors.primary },
-                    ]}
-                    activeOpacity={0.8}
-                  >
-                    <AppIcon name={isLive ? 'zap' : 'play'} size={14} color="#FFFFFF" style={{ marginRight: 6 }} />
-                    <AppText variant="caption" weight="800" color="#FFFFFF">
-                      {isLive ? 'SCORER 🔴' : 'START SCORING ⚡'}
-                    </AppText>
-                  </TouchableOpacity>
+                  {canScoreMatch(item) && (
+                    <TouchableOpacity
+                      onPress={() => handleLaunchScorer(item)}
+                      style={[
+                        styles.scorerCardBtn,
+                        { backgroundColor: isLive ? '#EF4444' : colors.primary },
+                      ]}
+                      activeOpacity={0.8}
+                    >
+                      <AppIcon name={isLive ? 'zap' : 'play'} size={14} color="#FFFFFF" style={{ marginRight: 6 }} />
+                      <AppText variant="caption" weight="800" color="#FFFFFF">
+                        {isLive ? 'SCORER 🔴' : 'START SCORING ⚡'}
+                      </AppText>
+                    </TouchableOpacity>
+                  )}
                 </View>
               </AppCard>
             );

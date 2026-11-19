@@ -33,6 +33,8 @@ import { cricketApi } from '../../api/client';
 import { heroesService } from '../../services/api/heroesService';
 import { matchService } from '../../services/api/matchService';
 import { teamService } from '../../services/api/teamService';
+import { useAuth } from '../../store/AuthContext';
+import { useScorerAccess } from '../../hooks/useScorerAccess';
 import {
   Tournament,
   PointsTableItem,
@@ -92,6 +94,8 @@ const MATCH_FORMATS = [
 
 export const TournamentsListScreen: React.FC = () => {
   const navigation = useNavigation<NavProp>();
+  const { user, isAdmin, isSuperAdmin } = useAuth();
+  const { canAccessScorerMenu, canScoreMatch } = useScorerAccess();
   const [activeTab, setActiveTab] = useState<HubTab>('tournaments');
 
   // Shared state
@@ -777,21 +781,23 @@ export const TournamentsListScreen: React.FC = () => {
                 <View style={styles.matchActionsRow}>
                   <TouchableOpacity
                     style={styles.outlineBtn}
-                    onPress={() => navigation.navigate('MatchDetail', { matchId: item.id })}
+                    onPress={() => navigation.navigate('MatchDetail', { matchId: item.id, initialTab: 'Live' })}
                   >
                     <Text style={styles.outlineBtnText}>View Scorecard</Text>
                   </TouchableOpacity>
 
-                  <TouchableOpacity
-                    style={[styles.primaryBtn, { backgroundColor: isLive ? '#DC2626' : '#2563EB' }]}
-                    onPress={() => {
-                      setSelectedMatchId(item.id);
-                      setActiveTab('scorer');
-                    }}
-                  >
-                    <Text style={styles.primaryBtnText}>{isLive ? 'Score Live' : 'Open in Scorer'}</Text>
-                    <AppIcon name="zap" size={14} color="#FFFFFF" />
-                  </TouchableOpacity>
+                  {canScoreMatch(item) && (
+                    <TouchableOpacity
+                      style={[styles.primaryBtn, { backgroundColor: isLive ? '#DC2626' : '#2563EB' }]}
+                      onPress={() => {
+                        setSelectedMatchId(item.id);
+                        setActiveTab('scorer');
+                      }}
+                    >
+                      <Text style={styles.primaryBtnText}>{isLive ? 'Score Live' : 'Open in Scorer'}</Text>
+                      <AppIcon name="zap" size={14} color="#FFFFFF" />
+                    </TouchableOpacity>
+                  )}
                 </View>
               </View>
             );
@@ -1187,7 +1193,7 @@ export const TournamentsListScreen: React.FC = () => {
       {/* Horizontal Tab Selector - All items switch views inline below */}
       <View style={styles.hubContainer}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hubChipsScroll}>
-          {TABS.map((tab) => {
+          {TABS.filter((tab) => tab.id !== 'scorer' || canAccessScorerMenu).map((tab) => {
             const isActive = activeTab === tab.id;
             return (
               <TouchableOpacity

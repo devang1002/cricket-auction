@@ -32,6 +32,7 @@ import { playerService } from '../../services/api/playerService';
 import { heroesService } from '../../services/api/heroesService';
 import { matchService } from '../../services/api/matchService';
 import { apiClient } from '../../services/api/client';
+import { useScorerAccess } from '../../hooks/useScorerAccess';
 import { spacing } from '../../theme/spacing';
 import { borderRadius } from '../../theme/borderRadius';
 import { shadows } from '../../theme/shadows';
@@ -112,6 +113,7 @@ export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const { user, isAdmin, isSuperAdmin, isTeamManager, isAuctioneer, isViewer, logout } = useAuth();
+  const { canAccessScorerMenu, canScoreMatch } = useScorerAccess();
   const { confirm, showSuccess } = useDialog();
   const { colors } = useTheme();
 
@@ -163,6 +165,11 @@ export const HomeScreen: React.FC = () => {
 
       const activeSeasonId = selectedSeason?.id;
       const targetAuctionId = selectedAuctionId > 0 ? selectedAuctionId : 0;
+
+      // If data is already in memory/cache, release loading spinner immediately for instant UI
+      if (seasons.length > 0 || auctions.length > 0) {
+        setLoading(false);
+      }
 
       // Phase 1: High Priority Data (Seasons, Auctions, Live Match & Tournaments)
       const [
@@ -251,7 +258,7 @@ export const HomeScreen: React.FC = () => {
 
       // Phase 2: Background Data (Teams & Sold Results, Points Table)
       setTimeout(() => {
-        playerService.getRegistrations(undefined, { pageSize: 100 }).then((pRes) => {
+        playerService.getRegistrations(undefined, { pageSize: 50 }).then((pRes) => {
           if (pRes.success && pRes.data) {
             const list = Array.isArray(pRes.data) ? pRes.data : (pRes.data as any)?.items || [];
             const pending = list.filter((r: any) => r.status === 1 || r.status === 'Pending').length;
@@ -279,7 +286,7 @@ export const HomeScreen: React.FC = () => {
             setPointsTable(pts.data);
           }
         }).catch(() => {});
-      }, 10);
+      }, 350);
 
     } catch (err) {
       console.warn('Dashboard synchronization warning:', err);
@@ -333,6 +340,22 @@ export const HomeScreen: React.FC = () => {
     (liveAuctionState?.status as any) === 'Live' ||
     liveAuctionState?.status === AuctionStatus.Live
   );
+
+  // Real-time polling for live auction state (polls every 4s if live auction exists)
+  useEffect(() => {
+    const targetId = selectedAuctionId || currentAuction?.id;
+    if (!targetId || !isAuctionLive) return;
+
+    const interval = setInterval(() => {
+      auctionService.getLiveAuctionState(targetId).then((lRes) => {
+        if (lRes.success && lRes.data) {
+          setLiveAuctionState(lRes.data);
+        }
+      }).catch(() => { });
+    }, 4000);
+
+    return () => clearInterval(interval);
+  }, [selectedAuctionId, currentAuction?.id, isAuctionLive]);
 
   // Real tournament progress calculated from completed matches
   const tournamentProgress = useMemo(() => {
@@ -455,7 +478,19 @@ export const HomeScreen: React.FC = () => {
   // Real Active Auction Lot Player (No fake static Ben Stokes fallback)
   const activeAuctionPlayer = liveAuctionState?.currentPlayer || null;
   const activeWinningTeamName = liveAuctionState?.currentWinningTeamName || null;
+  const activeWinningTeamId = liveAuctionState?.currentWinningTeamId || null;
+  const activeHasBid = Boolean(activeWinningTeamName || (activeWinningTeamId && activeWinningTeamId > 0));
+  const activeBasePrice = Number(
+    liveAuctionState?.basePrice ||
+    (liveAuctionState as any)?.currentRegistration?.basePrice ||
+    (liveAuctionState as any)?.currentPlayerRegistration?.basePrice ||
+    (activeAuctionPlayer as any)?.basePrice ||
+    0
+  );
   const activeCurrentBid = liveAuctionState?.currentBid || currentAuction?.currentBid || 0;
+  const activeDisplayPrice = activeHasBid
+    ? (activeCurrentBid > 0 ? activeCurrentBid : activeBasePrice)
+    : (activeBasePrice > 0 ? activeBasePrice : activeCurrentBid);
 
   // Real Bowler Balls in Current Over (0 to 5)
   const bowlerOverBalls = useMemo(() => {
@@ -563,7 +598,13 @@ export const HomeScreen: React.FC = () => {
             {/* Real-time Status Chip */}
             {activeMatch?.status?.toLowerCase() === 'live' ? (
               <TouchableOpacity
-                onPress={() => navigation.navigate('LiveScorer', { matchId: activeMatch.id })}
+                onPress={() => {
+                  if (canScoreMatch(activeMatch)) {
+                    navigation.navigate('LiveScorer', { matchId: activeMatch.id });
+                  } else {
+                    navigation.navigate('MatchDetail', { matchId: activeMatch.id, initialTab: 'Live' });
+                  }
+                }}
                 style={styles.headerLiveMatchChip}
                 activeOpacity={0.8}
               >
@@ -1107,7 +1148,13 @@ export const HomeScreen: React.FC = () => {
                     THIS OVER DELIVERIES
                   </AppText>
                   <TouchableOpacity
-                    onPress={() => navigation.navigate('MatchDetail', { matchId: activeMatch.id, initialTab: 'Live' })}
+                    onPress={() =>
+                      navigation.navigate('MatchDetail', {
+                        matchId: activeMatch.id,
+                        match: activeMatch,
+                        initialTab: 'Live',
+                      })
+                    }
                     style={styles.watchLiveBtn}
                   >
                     <AppText variant="caption" weight="900" color={LIGHT.blueDark} style={{ fontSize: 10 }}>
@@ -1151,7 +1198,13 @@ export const HomeScreen: React.FC = () => {
               <TouchableOpacity
                 style={styles.scorecardActionBtn}
                 activeOpacity={0.8}
-                onPress={() => navigation.navigate('MatchDetail', { matchId: activeMatch.id, initialTab: 'Live' })}
+                onPress={() =>
+                  navigation.navigate('MatchDetail', {
+                    matchId: activeMatch.id,
+                    match: activeMatch,
+                    initialTab: 'Live',
+                  })
+                }
               >
                 <AppIcon name="activity" size={16} color={LIGHT.greenDark} style={{ marginRight: 6 }} />
                 <AppText variant="caption" weight="900" color={LIGHT.greenDark} style={{ letterSpacing: 0.5 }}>
@@ -1159,16 +1212,18 @@ export const HomeScreen: React.FC = () => {
                 </AppText>
               </TouchableOpacity>
 
-              <TouchableOpacity
-                style={styles.scorerActionBtn}
-                activeOpacity={0.8}
-                onPress={() => navigation.navigate('LiveScorer', { matchId: activeMatch.id })}
-              >
-                <AppIcon name="zap" size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
-                <AppText variant="caption" weight="900" color="#FFFFFF" style={{ letterSpacing: 0.5 }}>
-                  SCORE MATCH
-                </AppText>
-              </TouchableOpacity>
+              {canScoreMatch(activeMatch) && (
+                <TouchableOpacity
+                  style={styles.scorerActionBtn}
+                  activeOpacity={0.8}
+                  onPress={() => navigation.navigate('LiveScorer', { matchId: activeMatch.id })}
+                >
+                  <AppIcon name="zap" size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
+                  <AppText variant="caption" weight="900" color="#FFFFFF" style={{ letterSpacing: 0.5 }}>
+                    SCORE MATCH
+                  </AppText>
+                </TouchableOpacity>
+              )}
             </View>
           </AppCard>
         ) : (
@@ -1189,155 +1244,6 @@ export const HomeScreen: React.FC = () => {
               onPress={() => navigation.navigate('MatchHub')}
             />
           </AppCard>
-        )}
-
-        {/* ============================================================ */}
-        {/* RESPONSIVE SHORTCUT ROW (4 ESSENTIAL ACTIONS)                */}
-        {/* ============================================================ */}
-        <View style={styles.sectionHeaderRow}>
-          <AppText variant="h3" weight="900" color={LIGHT.textPrimary}>
-            Quick Actions
-          </AppText>
-          <View style={styles.miniWaveLine}>
-            <AppIcon name="trending-up" size={16} color={LIGHT.green} />
-          </View>
-        </View>
-
-        <View style={styles.shortcutsRow}>
-          {/* Tile 1: Live Scorer */}
-          <TouchableOpacity
-            style={styles.shortcutTile}
-            activeOpacity={0.75}
-            onPress={() => {
-              if (activeMatch) {
-                navigation.navigate('LiveScorer', { matchId: activeMatch.id });
-              } else {
-                navigation.navigate('MatchHub');
-              }
-            }}
-          >
-            <View style={[styles.shortcutIconBox, { backgroundColor: LIGHT.greenMuted, borderColor: LIGHT.greenBorder }]}>
-              <AppIcon name="zap" size={20} color={LIGHT.greenDark} />
-            </View>
-            <AppText variant="caption" weight="800" color={LIGHT.textPrimary} style={styles.shortcutLabel}>
-              Live Scorer
-            </AppText>
-          </TouchableOpacity>
-
-          {/* Tile 2: Live Auction */}
-          <TouchableOpacity
-            style={styles.shortcutTile}
-            activeOpacity={0.75}
-            onPress={() => navigation.navigate('LiveAuctionArena', { auctionId: selectedAuctionId || currentAuction?.id || 1, title: currentAuction?.name })}
-          >
-            <View style={[styles.shortcutIconBox, { backgroundColor: LIGHT.goldMuted, borderColor: LIGHT.goldBorder }]}>
-              <AppIcon name="gavel" size={20} color={LIGHT.gold} />
-            </View>
-            <AppText variant="caption" weight="800" color={LIGHT.textPrimary} style={styles.shortcutLabel}>
-              Auction
-            </AppText>
-          </TouchableOpacity>
-
-          {/* Tile 3: Fixtures */}
-          <TouchableOpacity
-            style={styles.shortcutTile}
-            activeOpacity={0.75}
-            onPress={() => navigation.navigate('MatchHub')}
-          >
-            <View style={[styles.shortcutIconBox, { backgroundColor: LIGHT.blueMuted, borderColor: LIGHT.blueBorder }]}>
-              <AppIcon name="calendar" size={20} color={LIGHT.blue} />
-            </View>
-            <AppText variant="caption" weight="800" color={LIGHT.textPrimary} style={styles.shortcutLabel}>
-              Fixtures
-            </AppText>
-          </TouchableOpacity>
-
-          {/* Tile 4: Standings */}
-          <TouchableOpacity
-            style={styles.shortcutTile}
-            activeOpacity={0.75}
-            onPress={() => setShowStandingsModal(true)}
-          >
-            <View style={[styles.shortcutIconBox, { backgroundColor: LIGHT.purpleMuted, borderColor: LIGHT.purpleBorder }]}>
-              <AppIcon name="trophy" size={20} color={LIGHT.purple} />
-            </View>
-            <AppText variant="caption" weight="800" color={LIGHT.textPrimary} style={styles.shortcutLabel}>
-              Standings
-            </AppText>
-          </TouchableOpacity>
-        </View>
-
-
-
-        {/* Player Locker Room Hub Card (Exact Web-Parity: Visible when user is a Player / Viewer) */}
-        {isViewer && (
-          <TouchableOpacity
-            style={{
-              width: '100%',
-              marginBottom: 16,
-              paddingVertical: 16,
-              paddingHorizontal: 16,
-              borderRadius: 18,
-              backgroundColor: '#0F172A',
-              borderWidth: 1.5,
-              borderColor: '#0284C7',
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              shadowColor: '#0284C7',
-              shadowOffset: { width: 0, height: 4 },
-              shadowOpacity: 0.2,
-              shadowRadius: 10,
-              elevation: 4,
-            }}
-            activeOpacity={0.85}
-            onPress={() => navigation.navigate('PlayerProfileHub')}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, flex: 1, paddingRight: 8 }}>
-              <View
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 14,
-                  backgroundColor: 'rgba(2, 132, 199, 0.2)',
-                  borderWidth: 1.5,
-                  borderColor: '#38BDF8',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <AppIcon name="award" size={24} color="#38BDF8" />
-              </View>
-              <View style={{ flex: 1, justifyContent: 'center' }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <AppText variant="body1" weight="800" color="#FFFFFF" style={{ fontSize: 15, lineHeight: 20 }}>
-                    Player Locker Room Hub
-                  </AppText>
-                  <View style={{ backgroundColor: 'rgba(56, 189, 248, 0.2)', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, borderWidth: 1, borderColor: '#38BDF8' }}>
-                    <AppText variant="caption" weight="900" color="#38BDF8" style={{ fontSize: 9 }}>
-                      PLAYER
-                    </AppText>
-                  </View>
-                </View>
-                <AppText variant="caption" color="#94A3B8" numberOfLines={1} style={{ fontSize: 12, marginTop: 2 }}>
-                  My signed franchise squad, nominations & career stats
-                </AppText>
-              </View>
-            </View>
-            <View
-              style={{
-                paddingHorizontal: 14,
-                paddingVertical: 9,
-                borderRadius: 12,
-                backgroundColor: '#0284C7',
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 5,
-              }}
-            >
-              <AppIcon name="chevron-right" size={14} color="#FFFFFF" />
-            </View>
-          </TouchableOpacity>
         )}
 
         {/* Franchise War-Room VIP Hub Card (Themed: Visible when user is a Franchise Manager) */}
@@ -1562,17 +1468,31 @@ export const HomeScreen: React.FC = () => {
                 <AppText variant="caption" weight="600" color={LIGHT.textSecondary}>
                   {(activeAuctionPlayer as any).playingRole || activeAuctionPlayer.country || 'Cricketer'}
                 </AppText>
-                <AppText variant="h3" weight="900" color={LIGHT.gold} style={{ marginTop: 2 }}>
-                  {formatCurrency(activeCurrentBid)}
-                </AppText>
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 3 }}>
+                  <AppText variant="caption" weight="800" color={activeHasBid ? LIGHT.gold : LIGHT.blueDark} style={{ fontSize: 10, letterSpacing: 0.5, marginRight: 4 }}>
+                    {activeHasBid ? 'CURRENT BID:' : 'BASE PRICE:'}
+                  </AppText>
+                  <AppText variant="h3" weight="900" color={activeHasBid ? LIGHT.gold : LIGHT.blueDark}>
+                    {formatCurrency(activeDisplayPrice)}
+                  </AppText>
+                </View>
               </View>
-              {activeWinningTeamName && (
+              {activeHasBid && activeWinningTeamName ? (
                 <View style={styles.activeBidderTag}>
                   <AppText variant="caption" weight="700" color={LIGHT.textSecondary} style={{ fontSize: 9 }}>
                     Highest Bidder
                   </AppText>
                   <AppText variant="caption" weight="900" color={LIGHT.textPrimary}>
                     {activeWinningTeamName}
+                  </AppText>
+                </View>
+              ) : (
+                <View style={[styles.activeBidderTag, { backgroundColor: '#FEF3C7', borderColor: '#FDE68A' }]}>
+                  <AppText variant="caption" weight="900" color="#B45309" style={{ fontSize: 9 }}>
+                    NO BIDS YET
+                  </AppText>
+                  <AppText variant="caption" weight="700" color="#92400E" style={{ fontSize: 8, marginTop: 1 }}>
+                    Opening Lot
                   </AppText>
                 </View>
               )}
@@ -1609,15 +1529,19 @@ export const HomeScreen: React.FC = () => {
             </View>
           )}
 
-          {/* Action Button */}
+          {/* Action Button: Players / Spectators show view stream */}
           <TouchableOpacity
-            style={styles.auctionEnterBtn}
+            style={[styles.auctionEnterBtn, isViewer && { backgroundColor: LIGHT.blueDark }]}
             activeOpacity={0.8}
             onPress={() => navigation.navigate('LiveAuctionArena', { auctionId: selectedAuctionId || currentAuction?.id || 1, title: currentAuction?.name })}
           >
-            <AppIcon name="gavel" size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
+            <AppIcon name={isViewer ? 'eye' : 'gavel'} size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
             <AppText variant="caption" weight="900" color="#FFFFFF" style={{ letterSpacing: 0.6 }}>
-              {isAuctionLive ? 'ENTER LIVE AUCTION ARENA' : 'VIEW AUCTION ROOM & SQUADS'}
+              {isViewer
+                ? 'WATCH LIVE AUCTION STREAM ↗'
+                : isAuctionLive
+                ? 'ENTER LIVE AUCTION ARENA'
+                : 'VIEW AUCTION ROOM & SQUADS'}
             </AppText>
           </TouchableOpacity>
         </AppCard>
@@ -1868,11 +1792,17 @@ export const HomeScreen: React.FC = () => {
 
               {/* Action Buttons */}
               <AppButton
-                title={isAuctionLive ? 'ENTER LIVE AUCTION ROOM' : 'VIEW AUCTION ARENA'}
+                title={
+                  isViewer
+                    ? 'WATCH LIVE AUCTION (SPECTATOR)'
+                    : isAuctionLive
+                    ? 'ENTER LIVE AUCTION ROOM'
+                    : 'VIEW AUCTION ARENA'
+                }
                 variant="primary"
                 size="md"
-                leftIcon="award"
-                style={{ marginTop: 14, backgroundColor: LIGHT.green }}
+                leftIcon={isViewer ? 'eye' : 'award'}
+                style={{ marginTop: 14, backgroundColor: isViewer ? LIGHT.blueDark : LIGHT.green }}
                 textStyle={{ color: '#FFFFFF', fontWeight: '900' }}
                 onPress={() => navigation.navigate('LiveAuctionArena', { auctionId: selectedAuctionId || currentAuction?.id || 1, title: currentAuction?.name })}
               />
@@ -1925,7 +1855,18 @@ export const HomeScreen: React.FC = () => {
                 <TouchableOpacity
                   key={matchItem.id}
                   activeOpacity={0.8}
-                  onPress={() => navigation.navigate('MatchDetail', { matchId: matchItem.id })}
+                  onPress={() =>
+                    navigation.navigate('MatchDetail', {
+                      matchId: matchItem.id,
+                      match: matchItem,
+                      initialTab:
+                        matchItem.status?.toLowerCase() === 'live'
+                          ? 'Live'
+                          : matchItem.status?.toLowerCase() === 'completed'
+                          ? 'Scorecard'
+                          : 'Info',
+                    })
+                  }
                 >
                   <AppCard style={styles.fixtureCard}>
                     <View style={styles.fixtureCardHeader}>

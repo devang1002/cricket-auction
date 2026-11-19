@@ -49,7 +49,7 @@ export const MainTabNavigator: React.FC = () => {
     >
       <Tab.Screen
         name="HomeTab"
-        component={isViewer ? PlayerHome : HomeScreen}
+        component={HomeScreen}
         options={{
           tabBarLabel: ({ focused, color }) => (
             <AppText
@@ -58,11 +58,11 @@ export const MainTabNavigator: React.FC = () => {
               weight={focused ? '800' : '500'}
               style={styles.tabLabel}
             >
-              {isViewer ? 'My Hub' : 'Home'}
+              Home
             </AppText>
           ),
           tabBarIcon: ({ color, focused }) => (
-            <AppIcon name={isViewer ? 'award' : 'home'} size={focused ? 23 : 21} color={color} />
+            <AppIcon name="home" size={focused ? 23 : 21} color={color} />
           ),
         }}
       />

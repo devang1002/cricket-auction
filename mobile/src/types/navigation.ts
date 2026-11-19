@@ -58,7 +58,7 @@ export type RootStackParamList = {
   AuctionCommandCenter: { auctionId: number; auctionName?: string };
   MatchHub: { tournamentId?: number; auctionId?: number } | undefined;
   ScheduleMatch: { tournamentId?: number; auctionId?: number } | undefined;
-  MatchDetail: { matchId: number; title?: string };
+  MatchDetail: { matchId: number; title?: string; initialTab?: 'Info' | 'Live' | 'Scorecard' | 'Squads' | 'Overs'; match?: any };
   LiveScorer: { matchId?: number; tournamentId?: number } | undefined;
   Leaderboard: { auctionId?: number } | undefined;
 };

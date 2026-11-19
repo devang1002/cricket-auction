@@ -51,7 +51,7 @@ export const LiveAuctionArenaScreen: React.FC = () => {
   const [auctionSelectorVisible, setAuctionSelectorVisible] = useState<boolean>(false);
   const [auctioneerActionLoading, setAuctioneerActionLoading] = useState<string | null>(null);
 
-  const { user, isAuctioneer, isAdmin, isSuperAdmin, isTeamManager } = useAuth();
+  const { user, isAuctioneer, isAdmin, isSuperAdmin, isTeamManager, isViewer } = useAuth();
   const { colors, isDark } = useTheme();
   const { showSuccess, showError, showToast } = useDialog();
   const {
@@ -175,9 +175,9 @@ export const LiveAuctionArenaScreen: React.FC = () => {
     return null;
   }, [manualTeamId, autoMatchedFranchise, teamsList, isAdmin, isSuperAdmin, isAuctioneer]);
 
-  const currentTeamId = currentTeamSummary ? Number(currentTeamSummary.teamId || currentTeamSummary.id) : null;
-  const effectiveTeamId = currentTeamId || (teamsList.length > 0 ? Number(teamsList[0].teamId || teamsList[0].id) : undefined);
-  const canBid = isTeamManager || Boolean(currentTeamSummary);
+  const currentTeamId = !isViewer && currentTeamSummary ? Number(currentTeamSummary.teamId || currentTeamSummary.id) : null;
+  const effectiveTeamId = currentTeamId || (!isViewer && teamsList.length > 0 ? Number(teamsList[0].teamId || teamsList[0].id) : undefined);
+  const canBid = !isViewer && (isTeamManager || Boolean(currentTeamSummary));
 
   // 3. Connect to SignalR Room & Join Auction
   useEffect(() => {
@@ -290,8 +290,13 @@ export const LiveAuctionArenaScreen: React.FC = () => {
     }
   };
 
-  // Place Bids (Strictly restricted to approved franchise team managers; admins/superadmins conduct only)
+  // Place Bids (Strictly restricted to approved franchise team managers; admins/superadmins conduct only; players/viewers spectate)
   const handleQuickBid = async (targetBidAmount: number) => {
+    if (isViewer) {
+      showError('You are currently viewing in spectator mode. Bidding is reserved exclusively for registered franchise managers.', 'Spectator Mode');
+      return;
+    }
+
     if (!currentPlayer?.id) {
       showError('There is no active player on the spotlight floor.', 'No Player on Stage');
       return;
@@ -341,6 +346,10 @@ export const LiveAuctionArenaScreen: React.FC = () => {
   };
 
   const handleCustomBidSubmit = async () => {
+    if (isViewer) {
+      showError('You are currently viewing in spectator mode. Bidding is reserved exclusively for registered franchise managers.', 'Spectator Mode');
+      return;
+    }
     const parsed = parseFloat(customBidAmount.replace(/,/g, ''));
     if (isNaN(parsed) || parsed < nextMinBid) {
       showError(`Minimum bid must be at least ${formatCurrency(nextMinBid)}`, 'Invalid Amount');
@@ -698,7 +707,22 @@ export const LiveAuctionArenaScreen: React.FC = () => {
 
           {/* Bidding Desk / Franchise Bidding Actions */}
           <View style={styles.bidActionsSection}>
-            {canBid && currentTeamSummary ? (
+            {isViewer ? (
+              /* Player / Spectator Live Stream Banner: Players can see live bidding stream but cannot bid */
+              <View style={[styles.infoBanner, { backgroundColor: colors.surface, borderColor: '#2563EB', borderWidth: 1.5, padding: spacing.md, borderRadius: 16 }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                  <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: '#EFF6FF', alignItems: 'center', justifyContent: 'center' }}>
+                    <AppIcon name="eye" size={18} color="#2563EB" />
+                  </View>
+                  <AppText variant="subtitle1" color={colors.textPrimary} weight="900">
+                    Live Spectator Mode
+                  </AppText>
+                </View>
+                <AppText variant="caption" color={colors.textSecondary} align="center" style={{ marginTop: 8, lineHeight: 18 }}>
+                  You are watching the live auction for <AppText weight="900" color="#2563EB">{auctionTitle}</AppText> in real-time. Player lots, hammer countdown, and franchise bid increments update live below. Only registered franchise team managers can place bids.
+                </AppText>
+              </View>
+            ) : canBid && currentTeamSummary ? (
               <View style={[styles.biddingConsoleCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                 {/* 1. Franchise Hero Banner */}
                 <View style={[styles.franchiseConsoleHeader, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}>

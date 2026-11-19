@@ -23,6 +23,8 @@ import { useAuth } from '../../store/AuthContext';
 import { useDialog } from '../../store/DialogContext';
 import { playerService } from '../../services/api/playerService';
 import { teamService } from '../../services/api/teamService';
+import { matchService } from '../../services/api/matchService';
+import { MatchFixture, LiveMatchState } from '../../types';
 import { formatCurrency, formatPlayerType } from '../../utils/formatters';
 import { spacing } from '../../theme/spacing';
 import { borderRadius } from '../../theme/borderRadius';
@@ -49,7 +51,12 @@ export const PlayerProfileHubScreen: React.FC<PlayerProfileHubScreenProps> = ({ 
   const [player, setPlayer] = useState<any | null>(null);
   const [registrations, setRegistrations] = useState<any[]>([]);
   const [signedTeam, setSignedTeam] = useState<any | null>(null);
-  const [activeTab, setActiveTab] = useState<'my-team' | 'nominations' | 'career'>('my-team');
+  const [activeTab, setActiveTab] = useState<'live-match' | 'my-team' | 'nominations' | 'career'>('live-match');
+
+  // Live Match State
+  const [liveMatches, setLiveMatches] = useState<MatchFixture[]>([]);
+  const [selectedLiveMatch, setSelectedLiveMatch] = useState<MatchFixture | null>(null);
+  const [liveMatchState, setLiveMatchState] = useState<LiveMatchState | null>(null);
 
   // Edit Profile Modal
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -126,6 +133,24 @@ export const PlayerProfileHubScreen: React.FC<PlayerProfileHubScreenProps> = ({ 
               // ignore squad error
             }
           }
+        }
+        // Fetch matches for Live Match Tab
+        try {
+          const matchesRes = await matchService.getMatches({ pageSize: 50 });
+          if (matchesRes.success && matchesRes.data) {
+            const allM = Array.isArray(matchesRes.data) ? matchesRes.data : (matchesRes.data as any).items || [];
+            setLiveMatches(allM);
+            const liveOne = allM.find((m: MatchFixture) => m.status === 'Live' || m.isLive) || allM[0] || null;
+            setSelectedLiveMatch(liveOne);
+            if (liveOne?.id) {
+              const liveStateRes = await matchService.getLiveState(liveOne.id);
+              if (liveStateRes.success && liveStateRes.data) {
+                setLiveMatchState(liveStateRes.data);
+              }
+            }
+          }
+        } catch {
+          // ignore matches error
         }
       }
     } catch (err) {
@@ -256,6 +281,21 @@ export const PlayerProfileHubScreen: React.FC<PlayerProfileHubScreenProps> = ({ 
       {/* Segmented Tab Navigation */}
       <View style={[styles.tabBar, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
         <TouchableOpacity
+          style={[styles.tabItem, activeTab === 'live-match' && [styles.tabItemActive, { borderBottomColor: colors.primary }]]}
+          onPress={() => setActiveTab('live-match')}
+        >
+          <AppIcon name="zap" size={16} color={activeTab === 'live-match' ? '#DC2626' : colors.textMuted} />
+          <Text style={[styles.tabText, { color: activeTab === 'live-match' ? colors.primary : colors.textSecondary }]}>
+            Live Match
+          </Text>
+          {liveMatches.some((m) => m.status === 'Live' || m.isLive) && (
+            <View style={[styles.badgePill, { backgroundColor: '#FEE2E2' }]}>
+              <Text style={[styles.badgeText, { color: '#DC2626' }]}>LIVE</Text>
+            </View>
+          )}
+        </TouchableOpacity>
+
+        <TouchableOpacity
           style={[styles.tabItem, activeTab === 'my-team' && [styles.tabItemActive, { borderBottomColor: colors.primary }]]}
           onPress={() => setActiveTab('my-team')}
         >
@@ -301,6 +341,165 @@ export const PlayerProfileHubScreen: React.FC<PlayerProfileHubScreenProps> = ({ 
           <View style={styles.loaderBox}>
             <ActivityIndicator size="large" color={colors.primary} />
             <Text style={[styles.loaderText, { color: colors.textSecondary }]}>Loading profile hub...</Text>
+          </View>
+        ) : activeTab === 'live-match' ? (
+          /* TAB 0: LIVE MATCH SCOREBOARD */
+          <View style={styles.tabContent}>
+            {selectedLiveMatch ? (
+              <View>
+                {/* Hero Live Scorecard Card */}
+                <TouchableOpacity
+                  style={[
+                    styles.card,
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: (selectedLiveMatch.status === 'Live' || selectedLiveMatch.isLive) ? '#EF4444' : colors.border,
+                      borderWidth: (selectedLiveMatch.status === 'Live' || selectedLiveMatch.isLive) ? 1.5 : 1,
+                    },
+                  ]}
+                  activeOpacity={0.9}
+                  onPress={() => navigation.navigate('MatchDetail', { matchId: selectedLiveMatch.id, initialTab: 'Live' })}
+                >
+                  {/* Status Banner */}
+                  <View style={styles.matchCardTopRow}>
+                    <View style={styles.matchTypePill}>
+                      <Text style={styles.matchTypeText}>{selectedLiveMatch.tournamentName || selectedLiveMatch.matchType || 'Match'}</Text>
+                    </View>
+                    {(selectedLiveMatch.status === 'Live' || selectedLiveMatch.isLive) ? (
+                      <View style={styles.liveChip}>
+                        <View style={styles.liveChipDot} />
+                        <Text style={styles.liveChipText}>LIVE</Text>
+                      </View>
+                    ) : (
+                      <View style={[styles.statusPill, { backgroundColor: '#F1F5F9' }]}>
+                        <Text style={[styles.statusPillText, { color: '#64748B' }]}>{selectedLiveMatch.status}</Text>
+                      </View>
+                    )}
+                  </View>
+
+                  {/* Team 1 Row */}
+                  <View style={styles.teamScoreRow}>
+                    <View style={styles.teamLeftCol}>
+                      {selectedLiveMatch.team1Logo ? (
+                        <Image source={{ uri: selectedLiveMatch.team1Logo }} style={styles.matchTeamLogo} />
+                      ) : (
+                        <View style={[styles.matchTeamLogoPlaceholder, { backgroundColor: '#EFF6FF' }]}>
+                          <Text style={{ fontWeight: '800', color: '#2563EB', fontSize: 13 }}>
+                            {(selectedLiveMatch.team1ShortCode || selectedLiveMatch.team1Name || 'T1').substring(0, 3).toUpperCase()}
+                          </Text>
+                        </View>
+                      )}
+                      <Text style={[styles.matchTeamName, { color: colors.textPrimary }]} numberOfLines={1}>
+                        {selectedLiveMatch.team1Name}
+                      </Text>
+                    </View>
+                    <Text style={[styles.matchTeamScore, { color: colors.textPrimary }]}>
+                      {liveMatchState && liveMatchState.battingTeamName === selectedLiveMatch.team1Name
+                        ? `${liveMatchState.totalRuns}/${liveMatchState.wickets} (${liveMatchState.overs.toFixed(1)})`
+                        : (selectedLiveMatch.team1Score !== undefined ? `${selectedLiveMatch.team1Score}/${selectedLiveMatch.team1Wickets ?? 0} (${selectedLiveMatch.team1Overs ?? 0})` : 'Yet to bat')}
+                    </Text>
+                  </View>
+
+                  {/* Team 2 Row */}
+                  <View style={styles.teamScoreRow}>
+                    <View style={styles.teamLeftCol}>
+                      {selectedLiveMatch.team2Logo ? (
+                        <Image source={{ uri: selectedLiveMatch.team2Logo }} style={styles.matchTeamLogo} />
+                      ) : (
+                        <View style={[styles.matchTeamLogoPlaceholder, { backgroundColor: '#FEF2F2' }]}>
+                          <Text style={{ fontWeight: '800', color: '#DC2626', fontSize: 13 }}>
+                            {(selectedLiveMatch.team2ShortCode || selectedLiveMatch.team2Name || 'T2').substring(0, 3).toUpperCase()}
+                          </Text>
+                        </View>
+                      )}
+                      <Text style={[styles.matchTeamName, { color: colors.textPrimary }]} numberOfLines={1}>
+                        {selectedLiveMatch.team2Name}
+                      </Text>
+                    </View>
+                    <Text style={[styles.matchTeamScore, { color: colors.textPrimary }]}>
+                      {liveMatchState && liveMatchState.battingTeamName === selectedLiveMatch.team2Name
+                        ? `${liveMatchState.totalRuns}/${liveMatchState.wickets} (${liveMatchState.overs.toFixed(1)})`
+                        : (selectedLiveMatch.team2Score !== undefined ? `${selectedLiveMatch.team2Score}/${selectedLiveMatch.team2Wickets ?? 0} (${selectedLiveMatch.team2Overs ?? 0})` : 'Yet to bat')}
+                    </Text>
+                  </View>
+
+                  {/* Summary / Venue */}
+                  <Text style={[styles.matchVenueText, { color: colors.textSecondary }]}>
+                    {liveMatchState?.statusSummary || selectedLiveMatch.resultSummary || `📍 ${selectedLiveMatch.venue || 'Stadium'}`}
+                  </Text>
+
+                  {/* Live Crease Batsmen / Bowler */}
+                  {(liveMatchState?.striker || liveMatchState?.currentBowler) && (
+                    <View style={[styles.creaseMiniBox, { backgroundColor: colors.backgroundSecondary || '#F8FAFC' }]}>
+                      {liveMatchState.striker && (
+                        <Text style={[styles.creaseText, { color: colors.textPrimary }]}>
+                          🏏 <Text style={{ fontWeight: '800' }}>{liveMatchState.striker.playerName}:</Text> {liveMatchState.striker.runs}* ({liveMatchState.striker.balls})
+                        </Text>
+                      )}
+                      {liveMatchState.currentBowler && (
+                        <Text style={[styles.creaseText, { color: colors.textPrimary, marginTop: 4 }]}>
+                          🎯 <Text style={{ fontWeight: '800' }}>{liveMatchState.currentBowler.playerName}:</Text> {liveMatchState.currentBowler.wickets}/{liveMatchState.currentBowler.runsConceded} ({liveMatchState.currentBowler.overs} ov)
+                        </Text>
+                      )}
+                    </View>
+                  )}
+
+                  {/* CTA Full Scoreboard Button */}
+                  <View style={{ marginTop: 12, flexDirection: 'row', gap: 8 }}>
+                    <TouchableOpacity
+                      style={[styles.fullScorecardBtn, { backgroundColor: '#2563EB' }]}
+                      onPress={() => navigation.navigate('MatchDetail', { matchId: selectedLiveMatch.id, initialTab: 'Live' })}
+                    >
+                      <AppIcon name="activity" size={14} color="#FFFFFF" style={{ marginRight: 6 }} />
+                      <Text style={styles.fullScorecardBtnText}>OPEN FULL LIVE SCOREBOARD ↗</Text>
+                    </TouchableOpacity>
+                  </View>
+                </TouchableOpacity>
+
+                {/* Other Matches Carousel / List if multiple */}
+                {liveMatches.length > 1 && (
+                  <View style={{ marginTop: 16 }}>
+                    <Text style={[styles.squadHeading, { color: colors.textPrimary, marginBottom: 8 }]}>All Matches</Text>
+                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+                      {liveMatches.map((m) => {
+                        const isSelected = selectedLiveMatch?.id === m.id;
+                        return (
+                          <TouchableOpacity
+                            key={m.id}
+                            style={[
+                              styles.miniMatchCard,
+                              { backgroundColor: colors.surface, borderColor: isSelected ? colors.primary : colors.border },
+                              isSelected && { borderWidth: 2 },
+                            ]}
+                            onPress={() => {
+                              setSelectedLiveMatch(m);
+                              matchService.getLiveState(m.id).then((res) => {
+                                if (res.success && res.data) setLiveMatchState(res.data);
+                              }).catch(() => {});
+                            }}
+                          >
+                            <Text style={[styles.miniMatchTeams, { color: colors.textPrimary }]} numberOfLines={1}>
+                              {m.team1ShortCode || m.team1Name?.substring(0, 3)} vs {m.team2ShortCode || m.team2Name?.substring(0, 3)}
+                            </Text>
+                            <Text style={[styles.miniMatchStatus, { color: (m.status === 'Live' || m.isLive) ? '#DC2626' : colors.textSecondary }]}>
+                              {(m.status === 'Live' || m.isLive) ? '🔴 LIVE' : m.status}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </ScrollView>
+                  </View>
+                )}
+              </View>
+            ) : (
+              <View style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                <AppIcon name="calendar" size={32} color={colors.textMuted} />
+                <Text style={[styles.emptyTitle, { color: colors.textPrimary, marginTop: 8 }]}>No Matches Scheduled</Text>
+                <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
+                  Live matches and scores will appear here when fixtures start.
+                </Text>
+              </View>
+            )}
           </View>
         ) : activeTab === 'my-team' ? (
           /* TAB 1: MY TEAM SQUAD */
@@ -851,5 +1050,116 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: '#FFFFFF',
+  },
+  matchCardTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.xs,
+  },
+  matchTypePill: {
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  matchTypeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#475569',
+  },
+  liveChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FEF2F2',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 12,
+    gap: 4,
+  },
+  liveChipDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#DC2626',
+  },
+  liveChipText: {
+    fontSize: 10,
+    fontWeight: '900',
+    color: '#DC2626',
+  },
+  teamScoreRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 6,
+  },
+  teamLeftCol: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+  },
+  matchTeamLogo: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+  },
+  matchTeamLogoPlaceholder: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  matchTeamName: {
+    fontSize: 14,
+    fontWeight: '700',
+    flex: 1,
+  },
+  matchTeamScore: {
+    fontSize: 14,
+    fontWeight: '900',
+  },
+  matchVenueText: {
+    fontSize: 11,
+    marginTop: 4,
+  },
+  creaseMiniBox: {
+    marginTop: 8,
+    padding: 8,
+    borderRadius: 8,
+  },
+  creaseText: {
+    fontSize: 12,
+  },
+  fullScorecardBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 9,
+    borderRadius: 8,
+  },
+  fullScorecardBtnText: {
+    color: '#FFFFFF',
+    fontWeight: '900',
+    fontSize: 12,
+    letterSpacing: 0.5,
+  },
+  miniMatchCard: {
+    width: 130,
+    padding: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  miniMatchTeams: {
+    fontSize: 12,
+    fontWeight: '800',
+    marginBottom: 4,
+  },
+  miniMatchStatus: {
+    fontSize: 10,
+    fontWeight: '700',
   },
 });
