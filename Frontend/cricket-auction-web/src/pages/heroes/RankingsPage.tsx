@@ -36,7 +36,7 @@ export const RankingsPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
         <div>
-          <div className="flex items-center gap-2 text-amber-400 text-xs font-bold uppercase tracking-wider mb-1">
+          <div className="flex items-center gap-2 text-blue-400 text-xs font-bold uppercase tracking-wider mb-1">
             <Award className="w-4 h-4" /> Global Standings
           </div>
           <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
@@ -117,11 +117,11 @@ export const RankingsPage: React.FC = () => {
                           <span
                             className={`w-7 h-7 rounded-lg flex items-center justify-center font-black text-xs ${
                               r.rank === 1
-                                ? 'bg-amber-500 text-slate-950 shadow-md'
+                                ? 'bg-blue-600 text-white shadow-md'
                                 : r.rank === 2
                                 ? 'bg-slate-300 text-slate-950'
                                 : r.rank === 3
-                                ? 'bg-amber-700 text-white'
+                                ? 'bg-slate-700 text-white'
                                 : 'bg-slate-800 text-slate-400'
                             }`}
                           >
@@ -157,7 +157,7 @@ export const RankingsPage: React.FC = () => {
                       <td className="p-4 text-right font-black text-blue-400 text-sm">{r.rating}</td>
                       <td className="p-4 text-right text-slate-300">{r.matches}</td>
                       <td className="p-4 text-right font-bold text-white">{category === 'Bowling' ? r.wickets : r.runs.toLocaleString()}</td>
-                      <td className="p-4 text-right font-bold text-amber-400">{r.average.toFixed(2)}</td>
+                      <td className="p-4 text-right font-bold text-blue-400">{r.average.toFixed(2)}</td>
                       <td className="p-4 text-center">
                         <Link
                           to={`/players/${r.playerId}`}

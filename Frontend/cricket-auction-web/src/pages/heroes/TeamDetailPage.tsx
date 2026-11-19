@@ -217,7 +217,7 @@ export const TeamDetailPage: React.FC = () => {
                   <div>
                     <span className="text-[10px] text-blue-400 font-bold uppercase">{m.tournamentName || m.matchType}</span>
                     <h4 className="text-sm font-bold text-white mt-0.5">{m.team1Name} vs {m.team2Name}</h4>
-                    <p className="text-xs text-amber-400 mt-1">{m.resultSummary}</p>
+                    <p className="text-xs text-blue-400 mt-1">{m.resultSummary}</p>
                   </div>
                   <span className="text-xs font-bold text-blue-400">Scorecard →</span>
                 </Link>

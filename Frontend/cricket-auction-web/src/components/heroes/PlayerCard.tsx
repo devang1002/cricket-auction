@@ -49,7 +49,7 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
 
   const getRoleIcon = (role?: string | null) => {
     const r = (role || '').toLowerCase();
-    if (r.includes('bat')) return <Zap className="w-3.5 h-3.5 text-amber-400" />;
+    if (r.includes('bat')) return <Zap className="w-3.5 h-3.5 text-blue-400" />;
     if (r.includes('bowl')) return <Shield className="w-3.5 h-3.5 text-blue-400" />;
     return <Trophy className="w-3.5 h-3.5 text-blue-400" />;
   };
@@ -64,18 +64,17 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
         {/* Top Badges */}
         <div className="flex items-center justify-between gap-2 mb-3">
           <HeroScoreBadge score={player.heroScore} level={player.performanceLevel} size="sm" />
-          
+
           <div className="flex items-center gap-1.5">
 
             <button
               type="button"
               onClick={handleFavoriteClick}
               disabled={favLoading}
-              className={`p-2 rounded-xl transition-all cursor-pointer ${
-                isFavorited
+              className={`p-2 rounded-xl transition-all cursor-pointer ${isFavorited
                   ? 'bg-red-500/20 text-red-400 border border-red-500/30'
                   : 'bg-slate-950 text-slate-400 hover:text-red-400 hover:bg-slate-800 border border-slate-800'
-              }`}
+                }`}
               title={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
             >
               <Heart className={`w-4 h-4 ${isFavorited ? 'fill-red-500' : ''}`} />
@@ -132,7 +131,7 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
         </div>
         <div className="p-2 rounded-lg bg-slate-950 border border-slate-800/80 shadow-xs">
           <span className="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold font-mono">100s / 50s</span>
-          <span className="text-sm font-extrabold text-amber-400 font-mono">{(player.totalHundreds ?? 0)} / {(player.totalFifties ?? 0)}</span>
+          <span className="text-sm font-extrabold text-blue-400 font-mono">{(player.totalHundreds ?? 0)} / {(player.totalFifties ?? 0)}</span>
         </div>
         <div className="p-2 rounded-lg bg-slate-950 border border-slate-800/80 shadow-xs">
           <span className="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold font-mono">Wickets</span>

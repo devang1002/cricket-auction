@@ -48,7 +48,7 @@ export const TeamsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
         <div>
           <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight flex items-center gap-3">
-            <Shield className="w-8 h-8 text-amber-400 shrink-0" />
+            <Shield className="w-8 h-8 text-blue-400 shrink-0" />
             <span>Teams & <span className="blue-gradient-text">Franchises</span></span>
           </h1>
           <p className="text-sm text-slate-400 mt-1">Explore national teams, IPL franchises, and domestic cricket clubs</p>

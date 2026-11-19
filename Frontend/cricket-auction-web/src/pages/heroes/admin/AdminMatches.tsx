@@ -18,6 +18,7 @@ import {
   Trophy,
   Filter,
   Coins,
+  RefreshCw,
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useCricketHeroesAuth } from '@/contexts/CricketHeroesAuthContext';
@@ -66,34 +67,66 @@ export default function AdminMatches() {
   const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  const fetchData = async () => {
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const fetchMatchesList = async (isBackground = false) => {
     try {
-      setLoading(true);
-      const [mRes, tRes, tournRes] = await Promise.all([
-        cricketApi.getMatches({
-          tournamentId: selectedTournamentFilter === 'ALL' ? undefined : selectedTournamentFilter,
-          pageSize: 50,
-        }),
+      if (!isBackground) {
+        setLoading(true);
+      } else {
+        setIsRefreshing(true);
+      }
+      const mRes = await cricketApi.getMatches({
+        tournamentId: selectedTournamentFilter === 'ALL' ? undefined : selectedTournamentFilter,
+        pageSize: 50,
+      });
+
+      if (mRes.data?.success && mRes.data?.data) {
+        setMatches(mRes.data.data.items || []);
+      }
+    } catch (err) {
+      console.error('Error fetching matches data:', err);
+    } finally {
+      if (!isBackground) setLoading(false);
+      setIsRefreshing(false);
+    }
+  };
+
+  const fetchStaticMetadata = async () => {
+    try {
+      const [tRes, tournRes] = await Promise.all([
         cricketApi.getTeams({ pageSize: 50 }),
         cricketApi.getTournaments({ pageSize: 50 }),
       ]);
 
-      if (mRes.data.success && mRes.data.data) setMatches(mRes.data.data.items || []);
-      if (tRes.data.success && tRes.data.data) setTeams(tRes.data.data.items || []);
-      if (tournRes.data.success && tournRes.data.data) setTournaments(tournRes.data.data.items || []);
+      if (tRes.data?.success && tRes.data?.data) setTeams(tRes.data.data.items || []);
+      if (tournRes.data?.success && tournRes.data?.data) setTournaments(tournRes.data.data.items || []);
     } catch (err) {
-      console.error('Error fetching matches data:', err);
-    } finally {
-      setLoading(false);
+      console.error('Error fetching metadata:', err);
     }
   };
 
+  // 1. Fetch static metadata once on mount
   useEffect(() => {
-    fetchData();
+    fetchStaticMetadata();
+  }, []);
+
+  // 2. Fetch matches on filter change, poll silently in background, and auto-sync on tab focus
+  useEffect(() => {
+    fetchMatchesList(false);
     const interval = setInterval(() => {
-      fetchData();
-    }, 15000);
-    return () => clearInterval(interval);
+      fetchMatchesList(true);
+    }, 12000);
+
+    const handleFocus = () => {
+      fetchMatchesList(true);
+    };
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', handleFocus);
+    };
   }, [selectedTournamentFilter]);
 
   const getTournamentTeams = (tourneyId: number) => {
@@ -175,7 +208,7 @@ export default function AdminMatches() {
         if (res.data.success) {
           setMessage({ type: 'success', text: 'Match updated!' });
           setIsModalOpen(false);
-          fetchData();
+          fetchMatchesList(false);
         }
       } else {
         const payload = {
@@ -187,7 +220,7 @@ export default function AdminMatches() {
         if (res.data.success) {
           setMessage({ type: 'success', text: 'New match scheduled!' });
           setIsModalOpen(false);
-          fetchData();
+          fetchMatchesList(false);
         }
       }
     } catch (err: any) {
@@ -203,7 +236,7 @@ export default function AdminMatches() {
       if (res.data.success) {
         setMessage({ type: 'success', text: 'Match deleted' });
         setDeleteConfirmId(null);
-        fetchData();
+        fetchMatchesList(false);
       }
     } catch (err) {
       setMessage({ type: 'error', text: 'Failed to delete match' });
@@ -218,16 +251,27 @@ export default function AdminMatches() {
         <div>
           <div className="flex items-center space-x-3">
             <h1 className="text-2xl sm:text-3xl font-black text-white font-display flex items-center gap-2">
-              <Calendar className="w-7 h-7 text-amber-400" /> Match Fixture Master
+              <Calendar className="w-7 h-7 text-blue-400" /> Match Fixture Master
             </h1>
-            <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-amber-500/20 text-amber-300 border border-slate-800 sports-badge">
+            <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-blue-600/15 text-blue-300 border border-blue-500/30 sports-badge">
               CRICHEROES
             </span>
           </div>
           <p className="text-sm text-slate-400 mt-1">Schedule encounters, update match outcomes, and trigger live ball scorer</p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => fetchMatchesList(false)}
+            disabled={loading || isRefreshing}
+            className="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 hover:border-slate-600 font-bold text-xs flex items-center gap-2 shadow-xs transition cursor-pointer disabled:opacity-50"
+            title="Refresh Fixtures"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin text-blue-400' : 'text-slate-400'}`} />
+            <span className="hidden sm:inline">Refresh</span>
+          </button>
+
           <Link
             to="/heroes/admin/scorer"
             className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-400 font-bold text-xs flex items-center gap-2 border border-slate-700 shadow-xs transition"
@@ -238,7 +282,7 @@ export default function AdminMatches() {
           <button
             type="button"
             onClick={handleOpenAdd}
-            className="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs flex items-center gap-2 shadow-sm transition cursor-pointer active:scale-95"
+            className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs flex items-center gap-2 shadow-sm transition cursor-pointer active:scale-95"
           >
             <Plus className="w-4 h-4" /> Schedule Match
           </button>
@@ -247,14 +291,13 @@ export default function AdminMatches() {
 
       {message && (
         <div
-          className={`p-4 rounded-2xl text-xs font-semibold flex items-center justify-between shadow-lg ${
-            message.type === 'success'
-              ? 'bg-blue-600/10 border border-blue-600/30 text-blue-400'
-              : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'
-          }`}
+          className={`p-4 rounded-2xl text-xs font-semibold flex items-center justify-between shadow-lg ${message.type === 'success'
+            ? 'bg-blue-600/10 border border-blue-600/30 text-blue-400'
+            : 'bg-red-500/10 border border-red-500/30 text-red-400'
+            }`}
         >
           <div className="flex items-center gap-2">
-            {message.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-blue-400" /> : <AlertTriangle className="w-4 h-4 text-rose-400" />}
+            {message.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-blue-400" /> : <AlertTriangle className="w-4 h-4 text-red-400" />}
             <span>{message.text}</span>
           </div>
           <button type="button" onClick={() => setMessage(null)} className="text-slate-400 hover:text-white p-1">
@@ -267,7 +310,7 @@ export default function AdminMatches() {
       <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-md">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2 text-xs font-bold text-slate-300">
-            <Trophy className="w-4 h-4 text-amber-400" />
+            <Trophy className="w-4 h-4 text-blue-400" />
             <span>Filter Tournament:</span>
           </div>
           <select
@@ -282,7 +325,7 @@ export default function AdminMatches() {
               }
               setSearchParams(searchParams);
             }}
-            className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-amber-500 cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-blue-500 cursor-pointer"
           >
             <option value="ALL">All Tournaments & Series</option>
             {tournaments.map((t) => (
@@ -301,13 +344,13 @@ export default function AdminMatches() {
             <button
               type="button"
               onClick={() => setShowReportModal(true)}
-              className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-xs shadow-md transition flex items-center gap-1.5 cursor-pointer"
+              className="px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-black text-xs shadow-md transition flex items-center gap-1.5 cursor-pointer"
             >
               <Trophy className="w-3.5 h-3.5" /> Full Tournament Report
             </button>
             <Link
               to={`/heroes/tournaments/${selectedTournamentFilter}`}
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 hover:text-white font-bold text-xs transition flex items-center gap-1"
+              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-300 hover:text-white font-bold text-xs transition flex items-center gap-1"
             >
               Standings & Points Table →
             </Link>
@@ -380,13 +423,12 @@ export default function AdminMatches() {
 
                     <td className="py-4 px-4">
                       <span
-                        className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                          m.status === 'Live'
-                            ? 'bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/40 animate-pulse'
-                            : m.status === 'Completed'
-                            ? 'bg-blue-600/15 text-blue-700 dark:text-blue-400 border border-blue-600/30'
-                            : 'bg-amber-500/20 text-amber-800 dark:text-amber-400 border border-slate-800'
-                        }`}
+                        className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${m.status === 'Live'
+                          ? 'bg-red-500/20 text-red-400 border border-red-500/40 animate-pulse'
+                          : m.status === 'Completed'
+                            ? 'bg-blue-600/15 text-blue-400 border border-blue-600/30'
+                            : 'bg-slate-800 text-slate-300 border border-slate-700'
+                          }`}
                       >
                         {m.status}
                       </span>
@@ -394,14 +436,26 @@ export default function AdminMatches() {
 
                     <td className="py-4 px-5 text-right">
                       <div className="flex items-center justify-end gap-2">
-                        {(currentUserId && (m.createdByUserId == currentUserId || Number(m.createdByUserId) === Number(currentUserId))) || isAdmin || isSuperAdmin ? (
+                        {m.status === 'Completed' ? (
+                          <Link
+                            to={`/heroes/matches/${m.id}`}
+                            className="px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition shadow-xs bg-slate-800 hover:bg-slate-700 text-blue-400 border border-slate-700 hover:border-slate-600"
+                            title="View Completed Scorecard & Result"
+                          >
+                            <Trophy className="w-3 h-3 text-blue-400" />
+                            <span>Scorecard</span>
+                          </Link>
+                        ) : (currentUserId && (m.createdByUserId == currentUserId || Number(m.createdByUserId) === Number(currentUserId))) || isAdmin || isSuperAdmin ? (
                           <Link
                             to={`/heroes/admin/scorer?matchId=${m.id}`}
-                            className="px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition shadow-xs bg-blue-600/15 hover:bg-blue-600 hover:text-slate-950 text-blue-400 border border-blue-600/30"
-                            title="Open Live Scorer (Authorized Match Creator)"
+                            className={`px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition shadow-xs ${m.status === 'Live'
+                              ? 'bg-red-500/15 hover:bg-red-500 hover:text-white text-red-400 border border-red-500/30'
+                              : 'bg-blue-600/15 hover:bg-blue-600 hover:text-white text-blue-400 border border-blue-600/30'
+                              }`}
+                            title={m.status === 'Live' ? 'Score Live Match' : 'Start Scoring Match'}
                           >
-                            <Radio className="w-3 h-3 animate-pulse" />
-                            <span>Score Live</span>
+                            <Radio className={`w-3 h-3 ${m.status === 'Live' ? 'animate-pulse text-red-500' : ''}`} />
+                            <span>{m.status === 'Live' ? 'Score Live' : 'Start Match'}</span>
                           </Link>
                         ) : (
                           <Link
@@ -424,7 +478,7 @@ export default function AdminMatches() {
                         <button
                           type="button"
                           onClick={() => handleOpenEdit(m)}
-                          className="p-2 rounded-lg bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-slate-300 transition cursor-pointer"
+                          className="p-2 rounded-lg bg-slate-800 hover:bg-blue-600 hover:text-white text-slate-300 transition cursor-pointer"
                           title="Edit Match Info"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
@@ -432,7 +486,7 @@ export default function AdminMatches() {
                         <button
                           type="button"
                           onClick={() => setDeleteConfirmId(m.id)}
-                          className="p-2 rounded-lg bg-slate-800 hover:bg-rose-600 hover:text-white text-slate-300 transition cursor-pointer"
+                          className="p-2 rounded-lg bg-slate-800 hover:bg-red-600 hover:text-white text-slate-300 transition cursor-pointer"
                           title="Delete Match"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -451,7 +505,7 @@ export default function AdminMatches() {
       {deleteConfirmId && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
           <div className="w-full max-w-sm glass-panel bg-slate-900/95 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-2xl">
-            <div className="w-12 h-12 rounded-full bg-rose-500/10 text-rose-400 flex items-center justify-center mx-auto border border-rose-500/20">
+            <div className="w-12 h-12 rounded-full bg-red-500/10 text-red-400 flex items-center justify-center mx-auto border border-red-500/20">
               <AlertTriangle className="w-6 h-6" />
             </div>
             <div className="text-center space-y-1">
@@ -469,7 +523,7 @@ export default function AdminMatches() {
               <button
                 type="button"
                 onClick={() => handleDelete(deleteConfirmId)}
-                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white shadow-sm transition cursor-pointer"
+                className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-bold text-white shadow-sm transition cursor-pointer"
               >
                 Confirm Delete
               </button>
@@ -484,7 +538,7 @@ export default function AdminMatches() {
           <div className="w-full max-w-lg glass-panel bg-slate-900/95 border border-slate-800 rounded-2xl p-6 sm:p-8 space-y-6 shadow-2xl my-8">
             <div className="flex items-center justify-between border-b border-slate-800 pb-4">
               <h3 className="text-lg font-black text-white font-display flex items-center gap-2">
-                <Calendar className="w-5 h-5 text-amber-400" />
+                <Calendar className="w-5 h-5 text-blue-400" />
                 {editingMatch ? 'Edit Match Encounter' : 'Schedule New Match'}
               </h3>
               <button type="button" onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-white p-1 rounded-lg cursor-pointer">
@@ -499,7 +553,7 @@ export default function AdminMatches() {
                   <select
                     value={formData.tournamentId}
                     onChange={(e) => handleTournamentChange(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500 font-semibold cursor-pointer"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-blue-500 font-semibold cursor-pointer"
                   >
                     {tournaments.map((tr) => (
                       <option key={tr.id} value={tr.id}>
@@ -514,7 +568,7 @@ export default function AdminMatches() {
                   <select
                     value={formData.matchType}
                     onChange={(e) => setFormData({ ...formData, matchType: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500 font-medium cursor-pointer"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-blue-500 font-medium cursor-pointer"
                   >
                     <option value="T20">T20</option>
                     <option value="ODI">ODI</option>
@@ -530,11 +584,11 @@ export default function AdminMatches() {
                 const tourneyTeams = getTournamentTeams(formData.tournamentId);
                 const tourneyObj = tournaments.find((t) => t.id === formData.tournamentId);
                 return (
-                  <div className="p-2.5 rounded-xl bg-amber-500/10 border border-slate-800 text-[11px] text-amber-300 flex items-center justify-between font-mono">
+                  <div className="p-2.5 rounded-xl bg-blue-600/10 border border-blue-500/30 text-[11px] text-blue-300 flex items-center justify-between font-mono">
                     <span>
                       Registered Teams in <strong>{tourneyObj?.tournamentName || 'Tournament'}</strong>: <strong>{tourneyTeams.length}</strong>
                     </span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-bold uppercase">
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-600/20 text-blue-300 font-bold uppercase">
                       Tournament Filter Active
                     </span>
                   </div>
@@ -547,7 +601,7 @@ export default function AdminMatches() {
                   <select
                     value={formData.team1Id}
                     onChange={(e) => setFormData({ ...formData, team1Id: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500 font-semibold cursor-pointer"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-blue-500 font-semibold cursor-pointer"
                   >
                     {getTournamentTeams(formData.tournamentId).map((t) => (
                       <option key={t.id} value={t.id}>
@@ -562,7 +616,7 @@ export default function AdminMatches() {
                   <select
                     value={formData.team2Id}
                     onChange={(e) => setFormData({ ...formData, team2Id: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500 font-semibold cursor-pointer"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-blue-500 font-semibold cursor-pointer"
                   >
                     {getTournamentTeams(formData.tournamentId).map((t) => (
                       <option key={t.id} value={t.id}>
@@ -582,7 +636,7 @@ export default function AdminMatches() {
                     value={formData.venue}
                     onChange={(e) => setFormData({ ...formData, venue: e.target.value })}
                     placeholder="Eden Gardens"
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 font-medium"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 font-medium"
                   />
                 </div>
 
@@ -593,7 +647,7 @@ export default function AdminMatches() {
                     value={formData.city}
                     onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                     placeholder="Kolkata"
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 font-medium"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 font-medium"
                   />
                 </div>
               </div>
@@ -606,7 +660,7 @@ export default function AdminMatches() {
                     required
                     value={formData.matchDate}
                     onChange={(e) => setFormData({ ...formData, matchDate: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500 font-mono"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-blue-500 font-mono"
                   />
                 </div>
 
@@ -617,7 +671,7 @@ export default function AdminMatches() {
                     value={formData.startTime}
                     onChange={(e) => setFormData({ ...formData, startTime: e.target.value })}
                     placeholder="14:00"
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 font-mono"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 font-mono"
                   />
                 </div>
 
@@ -626,7 +680,7 @@ export default function AdminMatches() {
                   <select
                     value={formData.status}
                     onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500 font-medium cursor-pointer"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-blue-500 font-medium cursor-pointer"
                   >
                     <option value="Scheduled">Scheduled</option>
                     <option value="Live">Live</option>
@@ -639,8 +693,8 @@ export default function AdminMatches() {
               {/* Toss & Batting/Bowling Decision */}
               <div className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
                 <div className="flex items-center gap-2">
-                  <Coins className="w-4 h-4 text-amber-400" />
-                  <span className="text-xs font-bold text-amber-400 uppercase tracking-wider font-mono">
+                  <Coins className="w-4 h-4 text-red-400" />
+                  <span className="text-xs font-bold text-red-400 uppercase tracking-wider font-mono">
                     Match Toss & Decision
                   </span>
                 </div>
@@ -651,7 +705,7 @@ export default function AdminMatches() {
                     <select
                       value={formData.tossWinnerId || formData.team1Id}
                       onChange={(e) => setFormData({ ...formData, tossWinnerId: Number(e.target.value) })}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500 font-semibold cursor-pointer"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-blue-500 font-semibold cursor-pointer"
                     >
                       <option value={formData.team1Id}>
                         {teams.find((t) => t.id === formData.team1Id)?.teamName || 'Team 1'}
@@ -667,7 +721,7 @@ export default function AdminMatches() {
                     <select
                       value={formData.tossDecision || 'Bat'}
                       onChange={(e) => setFormData({ ...formData, tossDecision: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500 font-semibold cursor-pointer"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-blue-500 font-semibold cursor-pointer"
                     >
                       <option value="Bat">Bat (Batting First)</option>
                       <option value="Bowl">Bowl (Fielding First)</option>
@@ -683,7 +737,7 @@ export default function AdminMatches() {
                   value={formData.resultSummary}
                   onChange={(e) => setFormData({ ...formData, resultSummary: e.target.value })}
                   placeholder="e.g. India won by 6 wickets (with 14 balls remaining)"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 font-medium"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 font-medium"
                 />
               </div>
 
@@ -698,7 +752,7 @@ export default function AdminMatches() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs shadow-sm transition cursor-pointer active:scale-95"
+                  className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs shadow-sm transition cursor-pointer active:scale-95"
                 >
                   {saving ? 'Saving...' : editingMatch ? 'Update Match' : 'Schedule Match'}
                 </button>

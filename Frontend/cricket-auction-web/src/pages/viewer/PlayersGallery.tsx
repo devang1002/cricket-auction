@@ -215,13 +215,13 @@ export const PlayersGallery: React.FC = () => {
                   <h4 className="text-sm font-black text-white font-display truncate">
                     {player.displayName}
                   </h4>
-                  <div className="text-[11px] text-amber-400 font-semibold mt-0.5">
+                  <div className="text-[11px] text-blue-400 font-semibold mt-0.5">
                     {formatPlayerType(player.playerType)}
                   </div>
                   <div className="text-[10px] text-slate-400 flex items-center space-x-1 mt-0.5">
                     <Globe className="w-3 h-3 text-blue-400" />
                     <span>{player.country}</span>
-                    {player.isOverseas && <span className="text-amber-400 font-bold">(O)</span>}
+                    {player.isOverseas && <span className="text-blue-400 font-bold">(O)</span>}
                   </div>
                 </div>
               </div>
@@ -238,7 +238,7 @@ export const PlayersGallery: React.FC = () => {
                   </div>
                   <div className="p-1.5 rounded-lg bg-slate-950">
                     <div className="text-slate-500">WKTS</div>
-                    <div className="font-bold text-purple-400 mt-0.5">{player.careerStats.wickets}</div>
+                    <div className="font-bold text-blue-400 mt-0.5">{player.careerStats.wickets}</div>
                   </div>
                 </div>
               )}
@@ -246,7 +246,7 @@ export const PlayersGallery: React.FC = () => {
 
             <div className="mt-3 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[10px] text-slate-400 font-mono">
               <span>{formatBattingStyle(player.battingStyle)}</span>
-              <span className="text-amber-400 font-bold flex items-center space-x-1 group-hover:translate-x-0.5 transition">
+              <span className="text-blue-400 font-bold flex items-center space-x-1 group-hover:translate-x-0.5 transition">
                 <span>Inspect Profile</span>
                 <Eye className="w-3 h-3" />
               </span>
@@ -303,7 +303,7 @@ export const PlayersGallery: React.FC = () => {
 
               <div>
                 <h3 className="text-xl font-bold text-white">{selectedPlayer.displayName}</h3>
-                <div className="text-xs text-amber-400 font-semibold mt-0.5">
+                <div className="text-xs text-blue-400 font-semibold mt-0.5">
                   {formatPlayerType(selectedPlayer.playerType)} • {selectedPlayer.country}
                 </div>
                 <div className="text-[11px] text-slate-400 mt-1">
@@ -320,7 +320,7 @@ export const PlayersGallery: React.FC = () => {
 
             {selectedPlayer.careerStats && (
               <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800">
-                <div className="text-xs font-mono font-bold text-amber-400 uppercase mb-2">Verified Career Stats</div>
+                <div className="text-xs font-mono font-bold text-blue-400 uppercase mb-2">Verified Career Stats</div>
                 <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center font-mono text-xs">
                   <div className="p-2 bg-slate-900 rounded-lg">
                     <div className="text-[10px] text-slate-500">MATCHES</div>
@@ -328,7 +328,7 @@ export const PlayersGallery: React.FC = () => {
                   </div>
                   <div className="p-2 bg-slate-900 rounded-lg">
                     <div className="text-[10px] text-slate-500">RUNS</div>
-                    <div className="font-bold text-amber-400 mt-0.5">{selectedPlayer.careerStats.runs}</div>
+                    <div className="font-bold text-blue-400 mt-0.5">{selectedPlayer.careerStats.runs}</div>
                   </div>
                   <div className="p-2 bg-slate-900 rounded-lg">
                     <div className="text-[10px] text-slate-500">BAT AVG</div>
@@ -340,11 +340,11 @@ export const PlayersGallery: React.FC = () => {
                   </div>
                   <div className="p-2 bg-slate-900 rounded-lg">
                     <div className="text-[10px] text-slate-500">WKTS</div>
-                    <div className="font-bold text-purple-400 mt-0.5">{selectedPlayer.careerStats.wickets}</div>
+                    <div className="font-bold text-blue-400 mt-0.5">{selectedPlayer.careerStats.wickets}</div>
                   </div>
                   <div className="p-2 bg-slate-900 rounded-lg">
                     <div className="text-[10px] text-slate-500">ECONOMY</div>
-                    <div className="font-bold text-rose-400 mt-0.5">{selectedPlayer.careerStats.bowlingEconomy > 0 ? selectedPlayer.careerStats.bowlingEconomy.toFixed(2) : '-'}</div>
+                    <div className="font-bold text-red-400 mt-0.5">{selectedPlayer.careerStats.bowlingEconomy > 0 ? selectedPlayer.careerStats.bowlingEconomy.toFixed(2) : '-'}</div>
                   </div>
                 </div>
               </div>
@@ -365,8 +365,8 @@ export const PlayersGallery: React.FC = () => {
       >
         <form onSubmit={handleCreatePlayer} className="space-y-4 text-xs">
           {formError && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-red-400" />
               <span>{formError}</span>
             </div>
           )}
@@ -484,7 +484,7 @@ export const PlayersGallery: React.FC = () => {
               {/* Bowler or AllRounder: Bowling Style */}
               {(formData.playerType === PlayerType.Bowler || formData.playerType === PlayerType.AllRounder) && (
                 <div className="animate-in fade-in">
-                  <label className="block text-amber-400 font-semibold mb-1">🎯 Bowling Style *</label>
+                  <label className="block text-blue-400 font-semibold mb-1">🎯 Bowling Style *</label>
                   <select
                     value={formData.bowlingStyle === BowlingStyle.None ? BowlingStyle.RightArmMedium : formData.bowlingStyle}
                     onChange={(e) => setFormData({ ...formData, bowlingStyle: Number(e.target.value) })}
@@ -520,7 +520,7 @@ export const PlayersGallery: React.FC = () => {
                   type="checkbox"
                   checked={formData.isOverseas}
                   onChange={(e) => setFormData({ ...formData, isOverseas: e.target.checked })}
-                  className="rounded border-slate-700 text-amber-500 focus:ring-amber-500"
+                  className="rounded border-slate-700 text-blue-400 focus:ring-blue-500/20"
                 />
                 <span>Overseas Player</span>
               </label>
@@ -530,7 +530,7 @@ export const PlayersGallery: React.FC = () => {
                   type="checkbox"
                   checked={formData.wicketKeeper}
                   onChange={(e) => setFormData({ ...formData, wicketKeeper: e.target.checked })}
-                  className="rounded border-slate-700 text-amber-500 focus:ring-amber-500"
+                  className="rounded border-slate-700 text-blue-400 focus:ring-blue-500/20"
                 />
                 <span>Wicket Keeper</span>
               </label>
@@ -538,7 +538,7 @@ export const PlayersGallery: React.FC = () => {
           </div>
 
           <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800">
-            <span className="block text-[11px] font-bold text-amber-400 mb-2 font-mono uppercase">
+            <span className="block text-[11px] font-bold text-blue-400 mb-2 font-mono uppercase">
               Career Statistics (Optional)
             </span>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">

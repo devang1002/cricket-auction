@@ -520,15 +520,15 @@ export const RolePermissionManagement: React.FC = () => {
   // Helper to format module badges & icons (CricHeroes, Seasons, Auctions, etc.)
   const getModuleBadge = (mod: string) => {
     const lower = mod.toLowerCase();
-    if (lower.includes('cricheroes')) return { icon: '🏏', badge: 'CRICHEROES', color: 'border-amber-500/40 text-amber-300 bg-amber-500/10' };
+    if (lower.includes('cricheroes')) return { icon: '🏏', badge: 'CRICHEROES', color: 'border-blue-500/40 text-blue-300 bg-blue-600/10' };
     if (lower.includes('season')) return { icon: '🏆', badge: 'SEASONS', color: 'border-blue-500/40 text-blue-300 bg-blue-500/10' };
-    if (lower.includes('auction')) return { icon: '🔨', badge: 'AUCTIONS', color: 'border-slate-800 text-purple-300 bg-purple-500/10' };
+    if (lower.includes('auction')) return { icon: '🔨', badge: 'AUCTIONS', color: 'border-slate-800 text-blue-300 bg-blue-600/10' };
     if (lower.includes('team')) return { icon: '💼', badge: 'TEAMS', color: 'border-blue-600/30 text-blue-300 bg-blue-600/10' };
     if (lower.includes('player')) return { icon: '🏃', badge: 'PLAYERS', color: 'border-blue-500/40 text-blue-300 bg-blue-500/10' };
-    if (lower.includes('bid')) return { icon: '⚡', badge: 'BIDDING', color: 'border-yellow-500/40 text-yellow-300 bg-yellow-500/10' };
-    if (lower.includes('report')) return { icon: '📊', badge: 'REPORTS', color: 'border-indigo-500/40 text-indigo-300 bg-indigo-500/10' };
+    if (lower.includes('bid')) return { icon: '⚡', badge: 'BIDDING', color: 'border-blue-500/40 text-blue-300 bg-blue-600/10' };
+    if (lower.includes('report')) return { icon: '📊', badge: 'REPORTS', color: 'border-blue-500/40 text-blue-300 bg-blue-600/10' };
     if (lower.includes('audit')) return { icon: '📜', badge: 'AUDIT', color: 'border-blue-600/30 text-blue-300 bg-blue-600/10' };
-    if (lower.includes('user')) return { icon: '👥', badge: 'USERS', color: 'border-pink-500/40 text-pink-300 bg-pink-500/10' };
+    if (lower.includes('user')) return { icon: '👥', badge: 'USERS', color: 'border-blue-500/40 text-blue-300 bg-blue-600/10' };
     return { icon: '⚙️', badge: mod.toUpperCase(), color: 'border-slate-700 text-slate-300 bg-slate-800' };
   };
 
@@ -591,7 +591,7 @@ export const RolePermissionManagement: React.FC = () => {
             className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 font-bold text-xs border border-slate-800 flex items-center space-x-1.5 transition cursor-pointer"
             title="Refresh All"
           >
-            <RefreshCw className="w-3.5 h-3.5 text-amber-400" />
+            <RefreshCw className="w-3.5 h-3.5 text-blue-400" />
             <span>Refresh</span>
           </button>
         </div>
@@ -621,7 +621,7 @@ export const RolePermissionManagement: React.FC = () => {
               : 'bg-slate-900/80 text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800'
           }`}
         >
-          <Shield className="w-4 h-4 text-purple-400" />
+          <Shield className="w-4 h-4 text-blue-400" />
           <span>Role Permissions Matrix ({roles.length} Roles)</span>
         </button>
       </div>
@@ -637,12 +637,12 @@ export const RolePermissionManagement: React.FC = () => {
               <span className="text-[11px] font-mono text-slate-400">Total Users</span>
               <p className="text-xl font-black text-white font-mono mt-0.5">{users.length}</p>
             </div>
-            <div className="p-3.5 rounded-2xl bg-amber-950/20 border border-slate-800 shadow-sm">
-              <span className="text-[11px] font-mono text-amber-400 flex items-center gap-1">
+            <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 shadow-sm">
+              <span className="text-[11px] font-mono text-blue-400 flex items-center gap-1">
                 <Trophy className="w-3 h-3" />
                 <span>Franchise Managers</span>
               </span>
-              <p className="text-xl font-black text-amber-300 font-mono mt-0.5">
+              <p className="text-xl font-black text-blue-300 font-mono mt-0.5">
                 {users.filter(u => u.roleType === UserRoleType.TeamManager).length}
               </p>
             </div>
@@ -655,12 +655,12 @@ export const RolePermissionManagement: React.FC = () => {
                 {users.filter(u => u.roleType === UserRoleType.Viewer).length}
               </p>
             </div>
-            <div className="p-3.5 rounded-2xl bg-purple-950/20 border border-slate-800 shadow-sm">
-              <span className="text-[11px] font-mono text-purple-400 flex items-center gap-1">
+            <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 shadow-sm">
+              <span className="text-[11px] font-mono text-blue-400 flex items-center gap-1">
                 <Crown className="w-3 h-3" />
                 <span>Admins & Auctioneers</span>
               </span>
-              <p className="text-xl font-black text-purple-300 font-mono mt-0.5">
+              <p className="text-xl font-black text-blue-300 font-mono mt-0.5">
                 {users.filter(u => u.roleType === UserRoleType.Admin || u.roleType === UserRoleType.SuperAdmin || u.roleType === UserRoleType.Auctioneer).length}
               </p>
             </div>
@@ -675,7 +675,7 @@ export const RolePermissionManagement: React.FC = () => {
                 placeholder="Search user by name, email, or team..."
                 value={userSearch}
                 onChange={(e) => setUserSearch(e.target.value)}
-                className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
+                className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
               />
             </div>
 
@@ -694,7 +694,7 @@ export const RolePermissionManagement: React.FC = () => {
                   onClick={() => setSelectedRoleFilter(f.id)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                     selectedRoleFilter === f.id
-                      ? 'bg-amber-400 text-slate-950 font-black shadow-xs'
+                      ? 'bg-blue-600 text-white font-black shadow-xs'
                       : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
                   }`}
                 >
@@ -707,12 +707,12 @@ export const RolePermissionManagement: React.FC = () => {
           {/* Users Table */}
           {loadingUsers ? (
             <div className="p-12 text-center text-slate-400 font-mono text-xs glass-panel rounded-3xl border border-slate-800">
-              <RefreshCw className="w-6 h-6 text-amber-400 animate-spin mx-auto mb-2" />
+              <RefreshCw className="w-6 h-6 text-blue-400 animate-spin mx-auto mb-2" />
               <span>Loading user directory & roles...</span>
             </div>
           ) : filteredUsers.length === 0 ? (
             <div className="p-12 text-center text-slate-400 font-mono text-xs glass-panel rounded-3xl border border-slate-800">
-              <AlertTriangle className="w-6 h-6 text-amber-400 mx-auto mb-2" />
+              <AlertTriangle className="w-6 h-6 text-blue-400 mx-auto mb-2" />
               <span>No users found matching current filter or search criteria.</span>
             </div>
           ) : (
@@ -741,11 +741,11 @@ export const RolePermissionManagement: React.FC = () => {
                             <div className="flex items-center space-x-3">
                               <div className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xs shadow-inner shrink-0 ${
                                 isFranchise 
-                                  ? 'bg-amber-400 text-slate-950' 
+                                  ? 'bg-blue-600 text-white' 
                                   : isPlayer 
                                   ? 'bg-blue-600 text-white' 
                                   : isAdminRole 
-                                  ? 'bg-purple-600 text-white' 
+                                  ? 'bg-blue-600 text-white' 
                                   : 'bg-slate-800 text-slate-300'
                               }`}>
                                 {u.fullName ? u.fullName.charAt(0).toUpperCase() : u.username.charAt(0).toUpperCase()}
@@ -754,7 +754,7 @@ export const RolePermissionManagement: React.FC = () => {
                                 <p className="font-bold text-white text-xs flex items-center gap-1.5">
                                   <span>{u.fullName || u.username}</span>
                                   {isCurrent && (
-                                    <span className="text-[9px] bg-amber-500/20 text-amber-300 border border-slate-800 px-1 rounded font-mono font-bold">
+                                    <span className="text-[9px] bg-blue-600/20 text-blue-300 border border-slate-800 px-1 rounded font-mono font-bold">
                                       YOU
                                     </span>
                                   )}
@@ -767,30 +767,30 @@ export const RolePermissionManagement: React.FC = () => {
                           <td className="py-3 px-4">
                             <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase border ${
                               u.roleType === UserRoleType.SuperAdmin
-                                ? 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30'
+                                ? 'bg-blue-600/20 text-blue-300 border-blue-500/30'
                                 : u.roleType === UserRoleType.Admin
-                                ? 'bg-purple-500/20 text-purple-300 border-slate-800'
+                                ? 'bg-blue-600/20 text-blue-300 border-slate-800'
                                 : u.roleType === UserRoleType.Auctioneer
-                                ? 'bg-rose-500/20 text-rose-300 border-rose-500/30'
+                                ? 'bg-red-500/20 text-red-300 border-red-500/30'
                                 : isFranchise
-                                ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                                ? 'bg-blue-600/20 text-blue-300 border-blue-500/30'
                                 : 'bg-blue-600/15 text-blue-300 border-blue-600/30'
                             }`}>
-                              {isFranchise && <Trophy className="w-3 h-3 text-amber-400" />}
+                              {isFranchise && <Trophy className="w-3 h-3 text-blue-400" />}
                               {isPlayer && <UserCheck className="w-3 h-3 text-blue-400" />}
-                              {isAdminRole && <Shield className="w-3 h-3 text-purple-400" />}
+                              {isAdminRole && <Shield className="w-3 h-3 text-blue-400" />}
                               <span>{formatRoleType(u.roleType)}</span>
                             </span>
                           </td>
 
                           <td className="py-3 px-4">
                             {u.teamName ? (
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-800 text-amber-300 font-bold text-xs">
-                                <Trophy className="w-3 h-3 text-amber-400" />
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900 border border-slate-800 text-blue-300 font-bold text-xs">
+                                <Trophy className="w-3 h-3 text-blue-400" />
                                 <span>{u.teamName}</span>
                               </span>
                             ) : isFranchise ? (
-                              <span className="text-amber-500/70 font-mono text-[11px] italic">
+                              <span className="text-blue-400/70 font-mono text-[11px] italic">
                                 Franchise unassigned
                               </span>
                             ) : (
@@ -807,7 +807,7 @@ export const RolePermissionManagement: React.FC = () => {
                                 <span>Active</span>
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 text-rose-400 text-xs font-mono">
+                              <span className="inline-flex items-center gap-1 text-red-400 text-xs font-mono">
                                 <span className="w-1.5 h-1.5 rounded-full bg-rose-400" />
                                 <span>Suspended</span>
                               </span>
@@ -818,7 +818,7 @@ export const RolePermissionManagement: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleOpenEditUserModal(u)}
-                              className="px-3.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500 text-amber-300 hover:text-slate-950 font-bold text-xs border border-slate-800 transition shadow-xs cursor-pointer inline-flex items-center gap-1.5"
+                              className="px-3.5 py-1.5 rounded-xl bg-blue-600/15 hover:bg-blue-600 text-blue-300 hover:text-slate-950 font-bold text-xs border border-slate-800 transition shadow-xs cursor-pointer inline-flex items-center gap-1.5"
                             >
                               <Sliders className="w-3 h-3" />
                               <span>Set Role & Access</span>
@@ -843,29 +843,29 @@ export const RolePermissionManagement: React.FC = () => {
           {/* Quick Guidance / Instructions Banner */}
           <div className="p-4 rounded-3xl bg-slate-900 border border-slate-800 shadow-xl space-y-2">
             <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-2 text-purple-300 font-bold text-xs font-display">
-                <Sparkles className="w-4 h-4 text-purple-400 animate-pulse" />
+              <div className="flex items-center space-x-2 text-blue-300 font-bold text-xs font-display">
+                <Sparkles className="w-4 h-4 text-blue-400 animate-pulse" />
                 <span>SuperAdmin Role & Permission Manager Guide</span>
               </div>
-              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-slate-800">
+              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-blue-600/20 text-blue-300 border border-slate-800">
                 MODULE-WISE RBAC
               </span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-[11px] text-slate-300 font-sans pt-1">
               <div className="flex items-center space-x-2 p-2 rounded-xl bg-slate-900/60 border border-slate-800">
-                <span className="w-5 h-5 rounded-full bg-purple-500/20 text-purple-300 font-mono font-bold flex items-center justify-center shrink-0">1</span>
+                <span className="w-5 h-5 rounded-full bg-blue-600/20 text-blue-300 font-mono font-bold flex items-center justify-center shrink-0">1</span>
                 <span>Select Target Role below (e.g. <strong>TeamManager</strong>)</span>
               </div>
               <div className="flex items-center space-x-2 p-2 rounded-xl bg-slate-900/60 border border-slate-800">
-                <span className="w-5 h-5 rounded-full bg-purple-500/20 text-purple-300 font-mono font-bold flex items-center justify-center shrink-0">2</span>
+                <span className="w-5 h-5 rounded-full bg-blue-600/20 text-blue-300 font-mono font-bold flex items-center justify-center shrink-0">2</span>
                 <span>View & check active permissions per module</span>
               </div>
               <div className="flex items-center space-x-2 p-2 rounded-xl bg-slate-900/60 border border-slate-800">
-                <span className="w-5 h-5 rounded-full bg-purple-500/20 text-purple-300 font-mono font-bold flex items-center justify-center shrink-0">3</span>
+                <span className="w-5 h-5 rounded-full bg-blue-600/20 text-blue-300 font-mono font-bold flex items-center justify-center shrink-0">3</span>
                 <span>Click <strong>+ Add Permission</strong> to create new capabilities</span>
               </div>
               <div className="flex items-center space-x-2 p-2 rounded-xl bg-slate-900/60 border border-slate-800">
-                <span className="w-5 h-5 rounded-full bg-purple-500/20 text-purple-300 font-mono font-bold flex items-center justify-center shrink-0">4</span>
+                <span className="w-5 h-5 rounded-full bg-blue-600/20 text-blue-300 font-mono font-bold flex items-center justify-center shrink-0">4</span>
                 <span>Click <strong>Save Role Permissions</strong> to persist changes</span>
               </div>
             </div>
@@ -876,7 +876,7 @@ export const RolePermissionManagement: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
               <div>
                 <h3 className="text-sm font-bold text-white font-display flex items-center gap-2">
-                  <ShieldAlert className="w-4 h-4 text-purple-400" />
+                  <ShieldAlert className="w-4 h-4 text-blue-400" />
                   <span>Choose Target Role to Configure Permissions</span>
                 </h3>
                 <p className="text-xs text-slate-400">
@@ -901,7 +901,7 @@ export const RolePermissionManagement: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleApplyPreset('default')}
-                  className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-purple-300 text-xs font-bold transition cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-300 text-xs font-bold transition cursor-pointer"
                   title="Restore default permissions for this role"
                 >
                   Default Preset
@@ -966,7 +966,7 @@ export const RolePermissionManagement: React.FC = () => {
                         <span className="text-sm">{roleMeta.icon}</span>
                         <span className="font-black text-white text-xs">{roleMeta.mainTitle}</span>
                         <span className={`text-[10px] px-1.5 py-0.2 rounded font-mono ${
-                          isSelected ? 'bg-purple-950/80 text-purple-200 border border-purple-400/30' : 'bg-slate-900 text-slate-400 border border-slate-800'
+                          isSelected ? 'bg-slate-900 text-purple-200 border border-purple-400/30' : 'bg-slate-900 text-slate-400 border border-slate-800'
                         }`}>
                           ({roleMeta.systemCode})
                         </span>
@@ -989,20 +989,20 @@ export const RolePermissionManagement: React.FC = () => {
 
             {/* Selected Role Info Card with Active Permissions Drawer */}
             {selectedRole && (
-              <div className="p-4 rounded-3xl bg-purple-950/20 border border-slate-800 space-y-3">
+              <div className="p-4 rounded-3xl bg-slate-900 border border-slate-800 space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-purple-300 font-bold font-display text-sm">
+                      <span className="text-blue-300 font-bold font-display text-sm">
                         Configuring Permissions for:
                       </span>
                       <span className="inline-flex items-center gap-1.5 text-white bg-purple-900/60 px-2.5 py-0.5 rounded-xl border border-purple-400/40 font-black text-xs font-mono">
                         <span>{getRoleDisplayInfo(selectedRole.name).icon}</span>
                         <span>{getRoleDisplayInfo(selectedRole.name).mainTitle}</span>
-                        <span className="text-purple-300">({getRoleDisplayInfo(selectedRole.name).systemCode})</span>
+                        <span className="text-blue-300">({getRoleDisplayInfo(selectedRole.name).systemCode})</span>
                       </span>
                       {isDirty && (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black font-mono bg-amber-500/20 text-amber-300 border border-slate-800 animate-pulse">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black font-mono bg-blue-600/20 text-blue-300 border border-slate-800 animate-pulse">
                           ● Unsaved Changes
                         </span>
                       )}
@@ -1014,13 +1014,13 @@ export const RolePermissionManagement: React.FC = () => {
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="text-xs font-mono text-purple-300 font-bold bg-purple-900/40 px-3 py-1 rounded-xl border border-slate-800">
+                    <span className="text-xs font-mono text-blue-300 font-bold bg-purple-900/40 px-3 py-1 rounded-xl border border-slate-800">
                       {selectedPermissionIds.length} / {permissions.length} Permissions Active
                     </span>
                     <button
                       type="button"
                       onClick={() => setShowActiveDrawer(prev => !prev)}
-                      className="text-xs font-bold text-purple-400 hover:text-purple-300 flex items-center gap-1 transition cursor-pointer"
+                      className="text-xs font-bold text-blue-400 hover:text-blue-300 flex items-center gap-1 transition cursor-pointer"
                     >
                       <span>{showActiveDrawer ? 'Hide Active List' : 'Show Active List'}</span>
                       {showActiveDrawer ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -1032,7 +1032,7 @@ export const RolePermissionManagement: React.FC = () => {
                 {showActiveDrawer && (
                   <div className="pt-3 border-t border-slate-800 space-y-2">
                     <div className="flex items-center justify-between text-[11px] font-mono font-bold text-slate-400">
-                      <span className="flex items-center gap-1.5 text-purple-300">
+                      <span className="flex items-center gap-1.5 text-blue-300">
                         <CheckSquare className="w-3.5 h-3.5 text-blue-400" />
                         <span>CURRENTLY ACTIVE PERMISSIONS ({activePermissions.length})</span>
                       </span>
@@ -1046,9 +1046,9 @@ export const RolePermissionManagement: React.FC = () => {
                         {activePermissions.map(p => (
                           <div
                             key={p.id}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-purple-500/15 border border-slate-800 text-purple-200 text-xs font-medium group hover:bg-purple-500/25 transition"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-blue-600/15 border border-slate-800 text-purple-200 text-xs font-medium group hover:bg-blue-600/25 transition"
                           >
-                            <span className="text-[10px] uppercase font-bold text-purple-400 font-mono">
+                            <span className="text-[10px] uppercase font-bold text-blue-400 font-mono">
                               {p.module}:
                             </span>
                             <span className="font-semibold text-white">{p.name}</span>
@@ -1056,7 +1056,7 @@ export const RolePermissionManagement: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleRemoveActivePermissionTag(p.id)}
-                              className="text-slate-400 hover:text-rose-400 hover:scale-125 transition ml-0.5 cursor-pointer"
+                              className="text-slate-400 hover:text-red-400 hover:scale-125 transition ml-0.5 cursor-pointer"
                               title={`Revoke ${p.name}`}
                             >
                               <X className="w-3 h-3" />
@@ -1084,7 +1084,7 @@ export const RolePermissionManagement: React.FC = () => {
                   placeholder="Search permissions by name, code (e.g. teams.squad) or module..."
                   value={permSearch}
                   onChange={(e) => setPermSearch(e.target.value)}
-                  className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-500 text-xs focus:outline-none focus:border-purple-500 transition font-sans"
+                  className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder-slate-500 text-xs focus:outline-none focus:border-blue-500 transition font-sans"
                 />
                 {permSearch && (
                   <button
@@ -1110,7 +1110,7 @@ export const RolePermissionManagement: React.FC = () => {
                     onClick={() => setPermStatusFilter(tab.id as any)}
                     className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer font-mono ${
                       permStatusFilter === tab.id
-                        ? 'bg-purple-500 text-white shadow-md shadow-sm'
+                        ? 'bg-blue-600 text-white shadow-md shadow-sm'
                         : 'bg-slate-950 border border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
                     }`}
                   >
@@ -1122,7 +1122,7 @@ export const RolePermissionManagement: React.FC = () => {
                 <select
                   value={permModuleFilter}
                   onChange={(e) => setPermModuleFilter(e.target.value)}
-                  className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 text-xs font-bold focus:outline-none focus:border-purple-500 transition cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 text-xs font-bold focus:outline-none focus:border-blue-500 transition cursor-pointer"
                 >
                   <option value="all">All Modules ({Object.keys(groupedPermissions).length})</option>
                   {Object.entries(groupedPermissions).map(([modName, perms]) => {
@@ -1142,7 +1142,7 @@ export const RolePermissionManagement: React.FC = () => {
               <div className={`p-3 rounded-2xl text-xs font-semibold flex items-center space-x-2 ${
                 permsFeedback.type === 'success' 
                   ? 'bg-blue-950/40 border border-blue-600/30 text-blue-300' 
-                  : 'bg-rose-950/40 border border-rose-500/40 text-rose-300'
+                  : 'bg-rose-950/40 border border-red-500/40 text-red-300'
               }`}>
                 {permsFeedback.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
                 <span>{permsFeedback.message}</span>
@@ -1153,7 +1153,7 @@ export const RolePermissionManagement: React.FC = () => {
           {/* Grouped Permissions Matrix */}
           {loadingRolesPerms ? (
             <div className="p-12 text-center text-slate-400 font-mono text-xs glass-panel rounded-3xl border border-slate-800">
-              <RefreshCw className="w-6 h-6 text-purple-400 animate-spin mx-auto mb-2" />
+              <RefreshCw className="w-6 h-6 text-blue-400 animate-spin mx-auto mb-2" />
               <span>Loading permission modules...</span>
             </div>
           ) : Object.keys(filteredGroupedPermissions).length === 0 ? (
@@ -1170,7 +1170,7 @@ export const RolePermissionManagement: React.FC = () => {
                   setPermStatusFilter('all');
                   setPermModuleFilter('all');
                 }}
-                className="px-4 py-2 rounded-xl bg-purple-500 hover:bg-purple-400 text-white font-bold text-xs transition cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-purple-400 text-white font-bold text-xs transition cursor-pointer"
               >
                 Reset Filters
               </button>
@@ -1204,7 +1204,7 @@ export const RolePermissionManagement: React.FC = () => {
                           allModuleSelected
                             ? 'bg-blue-600/15 text-blue-300 border border-blue-600/30'
                             : hasActive
-                            ? 'bg-purple-500/20 text-purple-300 border border-slate-800'
+                            ? 'bg-blue-600/20 text-blue-300 border border-slate-800'
                             : 'bg-slate-800 text-slate-500'
                         }`}>
                           {activeInModCount} / {modulePerms.length} Active {allModuleSelected ? '• ALL' : ''}
@@ -1226,7 +1226,7 @@ export const RolePermissionManagement: React.FC = () => {
                           type="button"
                           onClick={() => handleToggleModulePermissions(modulePerms)}
                           className={`text-[11px] font-bold transition cursor-pointer ${
-                            allModuleSelected ? 'text-rose-400 hover:text-rose-300' : 'text-purple-400 hover:text-purple-300'
+                            allModuleSelected ? 'text-red-400 hover:text-red-300' : 'text-blue-400 hover:text-blue-300'
                           }`}
                         >
                           {allModuleSelected ? 'Uncheck All' : 'Check All'}
@@ -1244,7 +1244,7 @@ export const RolePermissionManagement: React.FC = () => {
                             key={perm.id}
                             className={`flex items-start space-x-3 p-2.5 rounded-2xl border transition cursor-pointer select-none ${
                               isChecked
-                                ? 'bg-purple-950/40 border-slate-800 text-purple-100 shadow-sm'
+                                ? 'bg-slate-900 border-slate-800 text-purple-100 shadow-sm'
                                 : 'bg-slate-950/60 border-slate-800/80 text-slate-400 hover:bg-slate-800/50'
                             }`}
                           >
@@ -1252,7 +1252,7 @@ export const RolePermissionManagement: React.FC = () => {
                               type="checkbox"
                               checked={isChecked}
                               onChange={() => handleTogglePermission(perm.id)}
-                              className="mt-0.5 rounded border-slate-700 text-purple-500 focus:ring-purple-400 cursor-pointer"
+                              className="mt-0.5 rounded border-slate-700 text-blue-400 focus:ring-purple-400 cursor-pointer"
                             />
                             <div className="flex-1 text-xs">
                               <div className="flex items-center justify-between">
@@ -1260,7 +1260,7 @@ export const RolePermissionManagement: React.FC = () => {
                                   {perm.name}
                                 </span>
                                 <span className={`font-mono text-[10px] px-1.5 py-0.2 rounded ${
-                                  isChecked ? 'bg-purple-900/50 text-purple-300' : 'bg-slate-900 text-slate-500'
+                                  isChecked ? 'bg-purple-900/50 text-blue-300' : 'bg-slate-900 text-slate-500'
                                 }`}>
                                   {perm.code}
                                 </span>
@@ -1284,14 +1284,14 @@ export const RolePermissionManagement: React.FC = () => {
           {/* Sticky Bottom Save Bar */}
           <div className="sticky bottom-4 z-20 glass-panel p-4 rounded-3xl border border-slate-800 bg-slate-950/95 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="flex items-center space-x-3 text-xs">
-              <Shield className="w-5 h-5 text-purple-400 shrink-0" />
+              <Shield className="w-5 h-5 text-blue-400 shrink-0" />
               <div className="space-y-0.5">
                 <span className="text-slate-300 font-mono">
-                  Role: <strong className="text-white">{selectedRole?.name}</strong> • Active Permissions: <strong className="text-purple-400">{selectedPermissionIds.length}</strong> / {permissions.length}
+                  Role: <strong className="text-white">{selectedRole?.name}</strong> • Active Permissions: <strong className="text-blue-400">{selectedPermissionIds.length}</strong> / {permissions.length}
                 </span>
                 {isDirty && (
-                  <p className="text-[11px] text-amber-400 font-bold flex items-center gap-1">
-                    <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping inline-block" />
+                  <p className="text-[11px] text-blue-400 font-bold flex items-center gap-1">
+                    <span className="w-2 h-2 rounded-full bg-blue-500 animate-ping inline-block" />
                     <span>Unsaved changes detected. Click 'Save Role Permissions' to persist.</span>
                   </p>
                 )}
@@ -1340,7 +1340,7 @@ export const RolePermissionManagement: React.FC = () => {
                 {selectedUserForEdit.fullName || selectedUserForEdit.username}
               </p>
               <p className="text-slate-400 font-mono text-[11px]">{selectedUserForEdit.email}</p>
-              <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-slate-900 border border-slate-700 text-amber-300">
+              <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono bg-slate-900 border border-slate-700 text-blue-300">
                 Current Role: {formatRoleType(selectedUserForEdit.roleType)}
               </span>
             </div>
@@ -1357,7 +1357,7 @@ export const RolePermissionManagement: React.FC = () => {
                   setEditRoleType(newRole);
                   setEditRoleId(newRole);
                 }}
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-bold focus:outline-none focus:border-amber-400 cursor-pointer"
+                className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-bold focus:outline-none focus:border-blue-500 cursor-pointer"
               >
                 <option value={UserRoleType.Viewer}>🏏 Player / Spectator (Viewer)</option>
                 <option value={UserRoleType.TeamManager}>💼 Franchise Manager (Team Manager)</option>
@@ -1376,14 +1376,14 @@ export const RolePermissionManagement: React.FC = () => {
 
             {/* Franchise Team Linking (Conditional on TeamManager or if linking) */}
             {editRoleType === UserRoleType.TeamManager && (
-              <div className="p-3.5 rounded-2xl bg-amber-950/20 border border-slate-800 space-y-2">
-                <label className="block font-semibold text-amber-300">
+              <div className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
+                <label className="block font-semibold text-blue-300">
                   Link to Franchise Team *
                 </label>
                 <select
                   value={editTeamId || ''}
                   onChange={(e) => setEditTeamId(e.target.value ? Number(e.target.value) : undefined)}
-                  className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-amber-200 font-bold focus:outline-none focus:border-amber-400 cursor-pointer"
+                  className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-blue-300 font-bold focus:outline-none focus:border-blue-500 cursor-pointer"
                 >
                   <option value="">-- Select Franchise Team --</option>
                   {teams.map((t) => (
@@ -1392,7 +1392,7 @@ export const RolePermissionManagement: React.FC = () => {
                     </option>
                   ))}
                 </select>
-                <p className="text-[10px] text-amber-400/80">
+                <p className="text-[10px] text-blue-400/80">
                   This user will be authorized to spend this franchise's purse budget on the auction floor.
                 </p>
               </div>
@@ -1405,7 +1405,7 @@ export const RolePermissionManagement: React.FC = () => {
                 id="editIsActiveCheckbox"
                 checked={editIsActive}
                 onChange={(e) => setEditIsActive(e.target.checked)}
-                className="rounded border-slate-700 text-amber-500 focus:ring-amber-400 cursor-pointer"
+                className="rounded border-slate-700 text-blue-400 focus:ring-blue-500/20 cursor-pointer"
               />
               <label htmlFor="editIsActiveCheckbox" className="font-semibold text-slate-300 cursor-pointer">
                 Account Active (uncheck to suspend account access)
@@ -1417,7 +1417,7 @@ export const RolePermissionManagement: React.FC = () => {
               <div className={`p-3 rounded-xl text-xs font-semibold flex items-center space-x-2 ${
                 userActionFeedback.type === 'success' 
                   ? 'bg-blue-950/40 border border-blue-600/30 text-blue-300' 
-                  : 'bg-rose-950/40 border border-rose-500/40 text-rose-300'
+                  : 'bg-rose-950/40 border border-red-500/40 text-red-300'
               }`}>
                 {userActionFeedback.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
                 <span>{userActionFeedback.message}</span>
@@ -1436,7 +1436,7 @@ export const RolePermissionManagement: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSavingUserRole}
-                className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black shadow-md shadow-sm transition cursor-pointer flex items-center space-x-1.5 disabled:opacity-50"
+                className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-600 text-white font-black shadow-md shadow-sm transition cursor-pointer flex items-center space-x-1.5 disabled:opacity-50"
               >
                 <Check className="w-4 h-4" />
                 <span>{isSavingUserRole ? 'Updating...' : 'Save Role Assignment'}</span>
@@ -1456,7 +1456,7 @@ export const RolePermissionManagement: React.FC = () => {
           title="Add New Permission to Module"
         >
           <form onSubmit={handleCreatePermission} className="space-y-4 text-xs">
-            <div className="p-3 rounded-2xl bg-purple-950/20 border border-slate-800 text-purple-300 font-sans leading-relaxed">
+            <div className="p-3 rounded-2xl bg-slate-900 border border-slate-800 text-blue-300 font-sans leading-relaxed">
               Register a new custom capability or access rule. SuperAdmin automatically receives all new permissions, and you can optionally assign it to <strong>{selectedRole ? `${getRoleDisplayInfo(selectedRole.name).mainTitle} (${getRoleDisplayInfo(selectedRole.name).systemCode})` : 'Selected Role'}</strong> immediately.
             </div>
 
@@ -1485,7 +1485,7 @@ export const RolePermissionManagement: React.FC = () => {
 
               {newPermModule === '__NEW__' && (
                 <div className="pt-2">
-                  <label className="block font-semibold text-purple-300 mb-1">
+                  <label className="block font-semibold text-blue-300 mb-1">
                     Enter New Module Name *
                   </label>
                   <input
@@ -1570,10 +1570,10 @@ export const RolePermissionManagement: React.FC = () => {
                   id="newPermAssignCurrentRoleCheckbox"
                   checked={newPermAssignCurrentRole}
                   onChange={(e) => setNewPermAssignCurrentRole(e.target.checked)}
-                  className="rounded border-slate-700 text-purple-500 focus:ring-purple-400 cursor-pointer"
+                  className="rounded border-slate-700 text-blue-400 focus:ring-purple-400 cursor-pointer"
                 />
                 <label htmlFor="newPermAssignCurrentRoleCheckbox" className="font-semibold text-slate-300 cursor-pointer text-xs">
-                  Immediately assign this permission to <strong className="text-purple-300">{getRoleDisplayInfo(selectedRole.name).mainTitle} ({getRoleDisplayInfo(selectedRole.name).systemCode})</strong>
+                  Immediately assign this permission to <strong className="text-blue-300">{getRoleDisplayInfo(selectedRole.name).mainTitle} ({getRoleDisplayInfo(selectedRole.name).systemCode})</strong>
                 </label>
               </div>
             )}
@@ -1583,7 +1583,7 @@ export const RolePermissionManagement: React.FC = () => {
               <div className={`p-3 rounded-xl text-xs font-semibold flex items-center space-x-2 ${
                 createPermFeedback.type === 'success' 
                   ? 'bg-blue-950/40 border border-blue-600/30 text-blue-300' 
-                  : 'bg-rose-950/40 border border-rose-500/40 text-rose-300'
+                  : 'bg-rose-950/40 border border-red-500/40 text-red-300'
               }`}>
                 {createPermFeedback.type === 'success' ? <CheckCircle2 className="w-4 h-4 shrink-0" /> : <AlertTriangle className="w-4 h-4 shrink-0" />}
                 <span>{createPermFeedback.message}</span>

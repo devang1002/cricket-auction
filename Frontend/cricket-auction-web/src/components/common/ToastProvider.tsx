@@ -55,9 +55,9 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const toast = useMemo(
     () => ({
       success: (t: string, m?: string, d?: number) => addToast('success', t, m, d),
-      error:   (t: string, m?: string, d?: number) => addToast('error', t, m, d ?? 6000),
+      error: (t: string, m?: string, d?: number) => addToast('error', t, m, d ?? 6000),
       warning: (t: string, m?: string, d?: number) => addToast('warning', t, m, d),
-      info:    (t: string, m?: string, d?: number) => addToast('info', t, m, d),
+      info: (t: string, m?: string, d?: number) => addToast('info', t, m, d),
     }),
     [addToast]
   );
@@ -80,16 +80,16 @@ export const useToast = (): ToastContextType => {
 // ─── Toast Container UI ───────────────────────────────────────────────────────
 const ICONS: Record<ToastType, React.ReactNode> = {
   success: <CheckCircle2 className="w-4 h-4 text-blue-400 shrink-0" />,
-  error:   <AlertCircle  className="w-4 h-4 text-red-400    shrink-0" />,
-  warning: <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />,
-  info:    <Info          className="w-4 h-4 text-blue-400  shrink-0" />,
+  error: <AlertCircle className="w-4 h-4 text-red-400    shrink-0" />,
+  warning: <AlertTriangle className="w-4 h-4 text-blue-400 shrink-0" />,
+  info: <Info className="w-4 h-4 text-blue-400  shrink-0" />,
 };
 
 const STYLES: Record<ToastType, string> = {
   success: 'bg-slate-950/95 border-blue-600/30',
-  error:   'bg-slate-950/95 border-red-500/40',
-  warning: 'bg-slate-950/95 border-amber-500/40',
-  info:    'bg-slate-950/95 border-blue-500/40',
+  error: 'bg-slate-950/95 border-red-500/40',
+  warning: 'bg-slate-950/95 border-blue-500/40',
+  info: 'bg-slate-950/95 border-blue-500/40',
 };
 
 const ToastContainer: React.FC<{ toasts: Toast[]; dismiss: (id: string) => void }> = ({

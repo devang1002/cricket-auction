@@ -53,7 +53,7 @@ export const AuditLogsViewer: React.FC = () => {
           />
         </div>
         <span className="text-xs font-mono text-slate-400">
-          Total Logs: <strong className="text-amber-400">{logsData?.totalRecords || 0}</strong>
+          Total Logs: <strong className="text-blue-400">{logsData?.totalRecords || 0}</strong>
         </span>
       </div>
 
@@ -76,7 +76,7 @@ export const AuditLogsViewer: React.FC = () => {
                     {formatDateTime(log.createdAt)}
                   </td>
                   <td className="py-3 px-4">
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-500/15 text-amber-300 border border-slate-800">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-blue-600/15 text-blue-300 border border-slate-800">
                       {log.action}
                     </span>
                   </td>

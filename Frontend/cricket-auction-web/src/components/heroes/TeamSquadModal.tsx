@@ -163,7 +163,7 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
         if (playing11Ids.includes(removeConfirmPlayer.id)) {
           const nextP11 = playing11Ids.filter(id => id !== removeConfirmPlayer.id);
           setPlaying11Ids(nextP11);
-          await cricketApi.setPlaying11(teamId, nextP11).catch(() => {});
+          await cricketApi.setPlaying11(teamId, nextP11).catch(() => { });
         }
         setRemoveConfirmPlayer(null);
         fetchTeamDetails();
@@ -456,21 +456,20 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
             <img
               src={team?.teamLogo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=120&q=80'}
               alt={team?.teamName}
-              className="w-14 h-14 rounded-2xl object-cover border-2 border-indigo-500/30 bg-slate-950 p-1 shadow-lg shrink-0"
+              className="w-14 h-14 rounded-2xl object-cover border-2 border-blue-500/30 bg-slate-950 p-1 shadow-lg shrink-0"
             />
             <div>
               <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full bg-indigo-500/20 border border-indigo-500/30 text-indigo-300 text-[10px] font-black uppercase tracking-wider">
+                <span className="px-2.5 py-0.5 rounded-full bg-blue-600/20 border border-blue-500/30 text-blue-300 text-[10px] font-black uppercase tracking-wider">
                   {team?.teamType} Team
                 </span>
                 <span className="px-2.5 py-0.5 rounded-full bg-blue-600/15 border border-blue-600/30 text-blue-400 text-[10px] font-black">
                   👥 {squad.length} Players in Squad
                 </span>
-                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black flex items-center gap-1 border ${
-                  playing11Ids.length === 11
-                    ? 'bg-amber-500/20 border-amber-500/40 text-amber-300 shadow-sm'
-                    : 'bg-indigo-500/20 border-indigo-500/30 text-indigo-300'
-                }`}>
+                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black flex items-center gap-1 border ${playing11Ids.length === 11
+                  ? 'bg-blue-600/20 border-blue-500/40 text-blue-300 shadow-sm'
+                  : 'bg-slate-800 border-slate-700 text-slate-300'
+                  }`}>
                   ⭐ Playing 11: {playing11Ids.length}/11 Selected
                 </span>
               </div>
@@ -484,7 +483,7 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
                 {team?.captain && squad.length > 0 && (
                   <>
                     <span>•</span>
-                    <span className="text-amber-400 font-bold flex items-center gap-1">
+                    <span className="text-blue-400 font-bold flex items-center gap-1">
                       <Crown className="w-3 h-3" /> Captain: {team.captain}
                     </span>
                   </>
@@ -496,11 +495,10 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowAddDrawer(!showAddDrawer)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-lg ${
-                showAddDrawer
-                  ? 'bg-amber-500 text-slate-950 font-black shadow-sm'
-                  : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-indigo-600/20'
-              }`}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-lg ${showAddDrawer
+                ? 'bg-blue-600 text-white font-black shadow-sm'
+                : 'bg-slate-800 hover:bg-slate-700 text-white'
+                }`}
             >
               <UserPlus className="w-4 h-4" />
               {showAddDrawer ? 'Close Quick Add' : 'Add Player to Team'}
@@ -523,11 +521,10 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
         {/* Message Banner */}
         {message && (
           <div
-            className={`mx-6 mt-4 p-3.5 rounded-xl text-xs font-bold flex items-center justify-between gap-2 shrink-0 ${
-              message.type === 'success'
-                ? 'bg-blue-600/10 border border-blue-600/30 text-blue-400'
-                : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'
-            }`}
+            className={`mx-6 mt-4 p-3.5 rounded-xl text-xs font-bold flex items-center justify-between gap-2 shrink-0 ${message.type === 'success'
+              ? 'bg-blue-600/10 border border-blue-600/30 text-blue-400'
+              : 'bg-red-500/10 border border-red-500/30 text-red-400'
+              }`}
           >
             <div className="flex items-center gap-2">
               {message.type === 'success' ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
@@ -541,11 +538,11 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
 
         {/* Quick Add Player Drawer */}
         {showAddDrawer && (
-          <div className="bg-slate-950 border-b border-indigo-500/20 p-4 sm:p-6 space-y-4 shrink-0 animate-fadeIn">
+          <div className="bg-slate-950 border-b border-blue-500/20 p-4 sm:p-6 space-y-4 shrink-0 animate-fadeIn">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h4 className="text-sm font-bold text-white flex items-center gap-2">
-                  <UserPlus className="w-4 h-4 text-amber-400" /> Select Existing Player to Add to Squad
+                  <UserPlus className="w-4 h-4 text-blue-400" /> Select Existing Player to Add to Squad
                 </h4>
                 <p className="text-[11px] text-slate-400">Search from registered master catalog of players</p>
               </div>
@@ -557,7 +554,7 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
                   placeholder="Search player by name or role..."
                   value={playerSearch}
                   onChange={(e) => setPlayerSearch(e.target.value)}
-                  className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-blue-500"
                 />
               </div>
             </div>
@@ -590,7 +587,7 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
                     <button
                       onClick={() => handleAddPlayerToTeam(p.id)}
                       disabled={addingPlayerId === p.id}
-                      className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-[11px] shrink-0 transition-all flex items-center gap-1 shadow"
+                      className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-600 text-white font-bold text-[11px] shrink-0 transition-all flex items-center gap-1 shadow"
                     >
                       <Plus className="w-3 h-3" />
                       {addingPlayerId === p.id ? 'Adding...' : 'Add'}
@@ -626,13 +623,12 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
                 <button
                   key={r}
                   onClick={() => setRoleFilter(r)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
-                    isSelected
-                      ? r === 'Playing 11'
-                        ? 'bg-blue-600 text-white shadow-md shadow-sm'
-                        : 'bg-indigo-600 text-white shadow-md shadow-indigo-600/20'
-                      : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
-                  }`}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${isSelected
+                    ? r === 'Playing 11'
+                      ? 'bg-blue-600 text-white shadow-md shadow-sm'
+                      : 'bg-blue-600 text-white shadow-md shadow-indigo-600/20'
+                    : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                    }`}
                 >
                   {label}
                 </button>
@@ -646,9 +642,9 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
               onClick={handleAutoPick11}
               disabled={savingPlaying11 || squad.length < 11}
               title="Automatically pick a balanced 11 players"
-              className="px-2.5 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-slate-800 text-xs font-bold flex items-center gap-1 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+              className="px-2.5 py-1.5 rounded-xl bg-blue-600/15 hover:bg-blue-600/25 text-blue-300 border border-blue-500/30 text-xs font-bold flex items-center gap-1 transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
-              <Zap className="w-3.5 h-3.5 text-amber-400" />
+              <Zap className="w-3.5 h-3.5 text-blue-400" />
               <span>Auto Pick 11</span>
             </button>
             {playing11Ids.length > 0 && (
@@ -656,7 +652,7 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
                 onClick={handleClearPlaying11}
                 disabled={savingPlaying11}
                 title="Clear selected Playing 11"
-                className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 border border-slate-700 hover:border-rose-500/30 text-xs font-bold transition-all cursor-pointer"
+                className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-red-500/20 text-slate-400 hover:text-red-300 border border-slate-700 hover:border-red-500/30 text-xs font-bold transition-all cursor-pointer"
               >
                 Clear
               </button>
@@ -688,15 +684,14 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
                 return (
                   <div
                     key={player.id}
-                    className={`rounded-2xl p-4 border transition-all flex flex-col justify-between space-y-3 relative group shadow-lg ${
-                      isInPlaying11
-                        ? isCaptain
-                          ? 'bg-gradient-to-br from-amber-500/10 via-blue-950/20 to-slate-950 border-blue-600/50 shadow-sm '
-                          : 'bg-slate-900 border-blue-600/30 shadow-sm'
-                        : isCaptain
-                        ? 'bg-gradient-to-br from-amber-500/10 via-slate-950 to-slate-950 border-amber-500/40 shadow-sm'
+                    className={`rounded-2xl p-4 border transition-all flex flex-col justify-between space-y-3 relative group shadow-lg ${isInPlaying11
+                      ? isCaptain
+                        ? 'bg-gradient-to-br from-blue-600/10 via-blue-950/20 to-slate-950 border-blue-600/50 shadow-sm '
+                        : 'bg-slate-900 border-blue-600/30 shadow-sm'
+                      : isCaptain
+                        ? 'bg-gradient-to-br from-blue-600/10 via-slate-950 to-slate-950 border-blue-500/40 shadow-sm'
                         : 'bg-slate-950/80 border-slate-800 hover:border-slate-700'
-                    }`}
+                      }`}
                   >
                     {/* Top Row: Avatar, Name, Role, Captain Badge */}
                     <div className="flex items-start justify-between gap-3">
@@ -708,7 +703,7 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
                             className="w-12 h-12 rounded-xl object-cover border border-slate-700 bg-slate-900"
                           />
                           {isCaptain && (
-                            <div className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center font-black shadow-md">
+                            <div className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center font-black shadow-md">
                               <Crown className="w-3 h-3" />
                             </div>
                           )}
@@ -720,7 +715,7 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
                               {player.displayName || player.fullName}
                             </h4>
                             {isCaptain && (
-                              <span className="px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 text-[10px] font-black">
+                              <span className="px-1.5 py-0.2 rounded bg-blue-600/20 text-blue-300 text-[10px] font-black">
                                 (C)
                               </span>
                             )}
@@ -766,11 +761,10 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
                           onClick={() => handleTogglePlaying11(player.id)}
                           disabled={savingPlaying11}
                           title={isInPlaying11 ? "Click to remove from Playing 11" : "Click to add to Playing 11"}
-                          className={`px-2.5 py-1 rounded-lg text-[10px] font-black flex items-center gap-1 transition-all border cursor-pointer ${
-                            isInPlaying11
-                              ? 'bg-blue-600 text-slate-950 border-blue-500 shadow-md shadow-sm hover:bg-blue-400'
-                              : 'bg-slate-800/90 hover:bg-blue-600/20 text-slate-300 hover:text-blue-300 border-slate-700 hover:border-blue-600/30'
-                          }`}
+                          className={`px-2.5 py-1 rounded-lg text-[10px] font-black flex items-center gap-1 transition-all border cursor-pointer ${isInPlaying11
+                            ? 'bg-blue-600 text-slate-950 border-blue-500 shadow-md shadow-sm hover:bg-blue-400'
+                            : 'bg-slate-800/90 hover:bg-blue-600/20 text-slate-300 hover:text-blue-300 border-slate-700 hover:border-blue-600/30'
+                            }`}
                         >
                           {isInPlaying11 ? (
                             <>
@@ -790,12 +784,12 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
                             type="button"
                             onClick={() => handleSetCaptain(player)}
                             title="Set as Captain"
-                            className="px-2 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-slate-800 text-[10px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                            className="px-2 py-1 rounded-lg bg-blue-600/15 hover:bg-blue-600/25 text-blue-300 border border-blue-500/30 text-[10px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
                           >
                             <Crown className="w-3 h-3" /> Captain
                           </button>
                         ) : (
-                          <span className="text-[10px] font-black text-amber-400 flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/20">
+                          <span className="text-[10px] font-black text-blue-400 flex items-center gap-1 px-1.5 py-0.5 rounded bg-blue-600/10 border border-blue-500/20">
                             <Crown className="w-3 h-3" /> Captain
                           </span>
                         )}
@@ -806,7 +800,7 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
                           type="button"
                           onClick={() => handleOpenEditPlayer(player)}
                           title="Edit Player Details"
-                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 hover:text-white text-slate-300 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 hover:text-white text-slate-300 transition-colors cursor-pointer"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
@@ -814,7 +808,7 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
                           type="button"
                           onClick={() => setRemoveConfirmPlayer(player)}
                           title="Remove from Team Squad"
-                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 hover:text-white text-slate-300 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-red-600 hover:text-white text-slate-300 transition-colors cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -832,14 +826,14 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
           <div className="text-xs text-slate-400 flex items-center gap-2 sm:gap-3 flex-wrap">
             <span>Total Squad: <strong className="text-white">{squad.length} Players</strong></span>
             <span>•</span>
-            <span className={playing11Ids.length === 11 ? 'text-blue-400 font-bold' : 'text-amber-300 font-bold'}>
+            <span className={playing11Ids.length === 11 ? 'text-blue-400 font-bold' : 'text-slate-400 font-bold'}>
               ⭐ Playing 11: {playing11Ids.length}/11 Selected {playing11Ids.length === 11 ? '(Ready for Match Scoring)' : '(Configure 11)'}
             </span>
           </div>
 
           <button
             onClick={onClose}
-            className="px-6 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white transition-all shadow-lg shadow-indigo-600/20 cursor-pointer"
+            className="px-6 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white transition-all shadow-sm cursor-pointer"
           >
             Done
           </button>
@@ -850,7 +844,7 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
       {removeConfirmPlayer && (
         <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn">
           <div className="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-4 shadow-2xl">
-            <div className="w-12 h-12 rounded-full bg-rose-500/10 text-rose-400 flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-full bg-red-500/10 text-red-400 flex items-center justify-center mx-auto">
               <AlertTriangle className="w-6 h-6" />
             </div>
             <div className="text-center space-y-1">
@@ -869,7 +863,7 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
               <button
                 onClick={handleRemovePlayer}
                 disabled={removing}
-                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white shadow-sm"
+                className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-600 text-xs font-bold text-white shadow-sm"
               >
                 {removing ? 'Removing...' : 'Confirm Remove'}
               </button>

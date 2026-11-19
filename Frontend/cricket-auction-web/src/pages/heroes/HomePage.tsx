@@ -126,7 +126,7 @@ export const HomePage: React.FC = () => {
                     </div>
 
                 <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-xs">
-                  <span className="text-amber-400 font-semibold truncate max-w-[50%] font-mono">
+                  <span className="text-blue-400 font-semibold truncate max-w-[50%] font-mono">
                     {m.liveMatchStatusText || m.resultSummary || 'Match in progress'}
                   </span>
                   <div className="flex items-center gap-2">
@@ -180,7 +180,7 @@ export const HomePage: React.FC = () => {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between mb-6">
           <div>
-            <div className="flex items-center gap-2 text-amber-400 text-xs font-mono font-bold uppercase tracking-wider mb-1">
+            <div className="flex items-center gap-2 text-blue-400 text-xs font-mono font-bold uppercase tracking-wider mb-1">
               <Trophy className="w-4 h-4" /> Local Championships
             </div>
             <h2 className="text-2xl font-black text-white tracking-tight font-display">
@@ -191,7 +191,7 @@ export const HomePage: React.FC = () => {
             {isContentManager && (
               <Link
                 to="/tournaments"
-                className="px-3.5 py-1.5 rounded-xl bg-amber-500/10 border border-slate-800 text-amber-400 text-xs font-mono font-bold hover:bg-amber-500/20 transition"
+                className="px-3.5 py-1.5 rounded-xl bg-blue-600/10 border border-slate-800 text-blue-400 text-xs font-mono font-bold hover:bg-blue-600/20 transition"
               >
                 + Manage Tournaments
               </Link>
@@ -275,7 +275,7 @@ export const HomePage: React.FC = () => {
         <div className="p-6 sm:p-8 rounded-2xl glass-panel bg-slate-900/80 border border-slate-800 shadow-xl space-y-6">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-6 border-b border-slate-800">
             <div>
-              <div className="flex items-center gap-2 text-amber-400 text-xs font-mono font-bold uppercase tracking-wider mb-1">
+              <div className="flex items-center gap-2 text-blue-400 text-xs font-mono font-bold uppercase tracking-wider mb-1">
                 <TrendingUp className="w-4 h-4" /> Dynamic Analytics
               </div>
               <h3 className="text-xl sm:text-2xl font-black text-white font-display">
@@ -325,7 +325,7 @@ export const HomePage: React.FC = () => {
                 />
                 <Bar dataKey="value1" fill="#2563eb" radius={[8, 8, 0, 0]} name={activeChartTab === 'runs' ? 'Total Runs' : 'Total Wickets'} />
                 {activeChartTab === 'runs' && (
-                  <Bar dataKey="value2" fill="#f59e0b" radius={[8, 8, 0, 0]} name="100s" />
+                  <Bar dataKey="value2" fill="#2563eb" radius={[8, 8, 0, 0]} name="100s" />
                 )}
               </BarChart>
             </ResponsiveContainer>

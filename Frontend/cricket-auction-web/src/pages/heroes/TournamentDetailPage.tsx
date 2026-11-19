@@ -105,7 +105,7 @@ export const TournamentDetailPage: React.FC = () => {
             <div className="flex flex-wrap items-center gap-3">
               <button
                 onClick={() => setShowTournamentReport(true)}
-                className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-xs shadow-sm transition active:scale-95 cursor-pointer"
+                className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-gradient-to-r from-blue-600 to-blue-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-xs shadow-sm transition active:scale-95 cursor-pointer"
               >
                 <Trophy className="w-4 h-4" /> Full Tournament Report
               </button>
@@ -160,7 +160,7 @@ export const TournamentDetailPage: React.FC = () => {
           <div className="p-6 rounded-3xl bg-slate-900 border border-slate-800 space-y-4 shadow-xl">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                <Trophy className="w-4 h-4 text-amber-400" /> Official CricHeroes Points Table
+                <Trophy className="w-4 h-4 text-blue-400" /> Official CricHeroes Points Table
               </h3>
               <span className="text-[11px] text-slate-400">Wins: 2 pts • Tie/NR: 1 pt</span>
             </div>
@@ -198,7 +198,7 @@ export const TournamentDetailPage: React.FC = () => {
                         <td className="p-3 text-slate-400">{pt.tied}</td>
                         <td className="p-3 text-slate-400">{pt.noResult}</td>
                         <td className="p-3 font-black text-blue-400 text-sm">{pt.points}</td>
-                        <td className="p-3 font-bold text-amber-400">{pt.netRunRate > 0 ? `+${pt.netRunRate}` : pt.netRunRate}</td>
+                        <td className="p-3 font-bold text-blue-400">{pt.netRunRate > 0 ? `+${pt.netRunRate}` : pt.netRunRate}</td>
                       </tr>
                     ))
                   ) : (
@@ -235,7 +235,7 @@ export const TournamentDetailPage: React.FC = () => {
                     </div>
                     <h4 className="text-base font-bold text-white">{m.team1Name} vs {m.team2Name}</h4>
                     <p className="text-xs text-slate-400">Venue: {m.venue} • Format: {m.matchType}</p>
-                    {m.resultSummary && <p className="text-xs text-amber-400 font-bold">{m.resultSummary}</p>}
+                    {m.resultSummary && <p className="text-xs text-blue-400 font-bold">{m.resultSummary}</p>}
                   </div>
 
                   <div className="flex items-center gap-2">

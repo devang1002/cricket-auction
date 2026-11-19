@@ -240,7 +240,7 @@ export const AuctionManagement: React.FC = () => {
       >
         <button
           onClick={handleOpenCreate}
-          className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs flex items-center space-x-2 transition shadow-sm"
+          className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-600 text-white font-bold text-xs flex items-center space-x-2 transition shadow-sm"
         >
           <Plus className="w-4 h-4" />
           <span>New Auction Event</span>
@@ -249,7 +249,7 @@ export const AuctionManagement: React.FC = () => {
 
       {visibleAuctions.length === 0 ? (
         <div className="glass-panel rounded-3xl p-12 border border-slate-800 bg-slate-900/50 text-center flex flex-col items-center justify-center space-y-4 shadow-xl">
-          <div className="w-16 h-16 rounded-2xl bg-purple-500/10 border border-slate-800 flex items-center justify-center text-purple-400">
+          <div className="w-16 h-16 rounded-2xl bg-blue-600/10 border border-slate-800 flex items-center justify-center text-blue-400">
             <Layers className="w-8 h-8" />
           </div>
           <div className="max-w-md">
@@ -298,7 +298,7 @@ export const AuctionManagement: React.FC = () => {
                     </div>
                     <div>
                       <span>Timer: </span>
-                      <span className="text-amber-400 font-bold">{auction.bidTimerSeconds || 20}s</span>
+                      <span className="text-blue-400 font-bold">{auction.bidTimerSeconds || 20}s</span>
                     </div>
                   </div>
                 </div>
@@ -328,7 +328,7 @@ export const AuctionManagement: React.FC = () => {
                     {(auction.status === AuctionStatus.Live || auction.status === AuctionStatus.Paused) && (
                       <button
                         onClick={() => handleCompleteAuction(auction.id)}
-                        className="px-2.5 py-1.5 rounded-lg bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 border border-rose-500/40 text-xs font-bold flex items-center space-x-1 transition"
+                        className="px-2.5 py-1.5 rounded-lg bg-red-500/20 text-red-400 hover:bg-red-500/30 border border-red-500/40 text-xs font-bold flex items-center space-x-1 transition"
                         title="Officially end / close this auction"
                       >
                         <StopCircle className="w-3.5 h-3.5" />
@@ -341,7 +341,7 @@ export const AuctionManagement: React.FC = () => {
                     {isSuperAdmin && (
                       <button
                         onClick={() => handleDeleteAuction(auction.id)}
-                        className="p-1.5 text-slate-500 hover:text-rose-400 rounded-lg hover:bg-rose-500/10 transition"
+                        className="p-1.5 text-slate-500 hover:text-red-400 rounded-lg hover:bg-red-500/10 transition"
                         title="Delete auction"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -350,7 +350,7 @@ export const AuctionManagement: React.FC = () => {
 
                     <Link
                       to={`/auction/${auction.id}`}
-                      className="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 border border-slate-800 text-xs font-bold flex items-center space-x-1 transition"
+                      className="px-3 py-1.5 rounded-lg bg-blue-600/20 text-blue-400 hover:bg-blue-600/30 border border-slate-800 text-xs font-bold flex items-center space-x-1 transition"
                     >
                       <span>Floor</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -375,7 +375,7 @@ export const AuctionManagement: React.FC = () => {
             <select
               value={formData.seasonId}
               onChange={(e) => setFormData({ ...formData, seasonId: parseInt(e.target.value) })}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
             >
               {visibleSeasons.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -393,7 +393,7 @@ export const AuctionManagement: React.FC = () => {
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               placeholder="e.g. PCL 2027 Mega Auction"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
             />
           </div>
 
@@ -403,7 +403,7 @@ export const AuctionManagement: React.FC = () => {
               <select
                 value={formData.auctionType}
                 onChange={(e) => setFormData({ ...formData, auctionType: parseInt(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
               >
                 <option value={AuctionType.MegaAuction}>Mega Auction</option>
                 <option value={AuctionType.MiniAuction}>Mini Auction</option>
@@ -417,7 +417,7 @@ export const AuctionManagement: React.FC = () => {
               <select
                 value={formData.status}
                 onChange={(e) => setFormData({ ...formData, status: parseInt(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
               >
                 <option value={AuctionStatus.Draft}>Draft</option>
                 <option value={AuctionStatus.Scheduled}>Scheduled</option>
@@ -443,7 +443,7 @@ export const AuctionManagement: React.FC = () => {
                 max={120}
                 value={formData.bidTimerSeconds}
                 onChange={(e) => setFormData({ ...formData, bidTimerSeconds: parseInt(e.target.value) })}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
               />
             </div>
           </div>
@@ -458,7 +458,7 @@ export const AuctionManagement: React.FC = () => {
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold uppercase tracking-wider shadow-sm"
+              className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-600 text-white font-bold uppercase tracking-wider shadow-sm"
             >
               Save Auction
             </button>
@@ -478,7 +478,7 @@ export const AuctionManagement: React.FC = () => {
           {/* Quick Add Player to Queue Bar */}
           <form onSubmit={handleAddPlayerToQueue} className="p-3.5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
             <div className="text-xs font-bold text-slate-200 flex items-center space-x-1.5 font-mono uppercase">
-              <UserPlus className="w-4 h-4 text-amber-400" />
+              <UserPlus className="w-4 h-4 text-blue-400" />
               <span>Add Player to Live Queue</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 text-xs">
@@ -487,7 +487,7 @@ export const AuctionManagement: React.FC = () => {
                   value={selectedPlayerToAdd}
                   onChange={(e) => setSelectedPlayerToAdd(Number(e.target.value))}
                   required
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-amber-400 focus:outline-none text-xs"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none text-xs"
                 >
                   {allPlayers.map((p) => {
                     const isAlreadyQueued = queue.some(q => q.playerId === p.id);
@@ -509,7 +509,7 @@ export const AuctionManagement: React.FC = () => {
                   onChange={(e) => setAddSetNumber(Number(e.target.value))}
                   placeholder="Set #"
                   title="Queue Set Number"
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-center focus:border-amber-400 focus:outline-none font-mono text-xs"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-center focus:border-blue-500 focus:outline-none font-mono text-xs"
                 />
               </div>
 
@@ -517,7 +517,7 @@ export const AuctionManagement: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isAddingPlayer || !selectedPlayerToAdd}
-                  className="w-full h-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs flex items-center justify-center space-x-1 transition disabled:opacity-50"
+                  className="w-full h-full py-2 rounded-xl bg-blue-600 hover:bg-blue-600 text-white font-bold text-xs flex items-center justify-center space-x-1 transition disabled:opacity-50"
                 >
                   <span>{isAddingPlayer ? 'Adding...' : '➕ Add'}</span>
                 </button>
@@ -528,7 +528,7 @@ export const AuctionManagement: React.FC = () => {
           {/* Action Bar & Stats */}
           <div className="flex flex-wrap items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800 gap-2">
             <span className="text-xs text-slate-400 font-mono">
-              Total Queue Items: <strong className="text-amber-400 font-bold">{queue.length}</strong>
+              Total Queue Items: <strong className="text-blue-400 font-bold">{queue.length}</strong>
             </span>
             
             <div className="flex items-center space-x-2">
@@ -536,7 +536,7 @@ export const AuctionManagement: React.FC = () => {
                 type="button"
                 onClick={handleBulkRegisterAndQueue}
                 disabled={isBulkPopulating}
-                className="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 border border-slate-800 text-xs font-bold hover:bg-amber-500/30 flex items-center space-x-1.5 transition disabled:opacity-50"
+                className="px-3 py-1.5 rounded-lg bg-blue-600/20 text-blue-300 border border-slate-800 text-xs font-bold hover:bg-blue-600/30 flex items-center space-x-1.5 transition disabled:opacity-50"
                 title="Automatically registers all players in the pool and generates sets"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isBulkPopulating ? 'animate-spin' : ''}`} />
@@ -564,7 +564,7 @@ export const AuctionManagement: React.FC = () => {
                   className="p-3 rounded-xl bg-slate-950 border border-slate-800/80 flex items-center justify-between text-xs hover:border-slate-700 transition"
                 >
                   <div className="flex items-center space-x-3">
-                    <span className="px-2 py-0.5 rounded bg-slate-800 text-amber-400 font-bold font-mono text-[11px]">
+                    <span className="px-2 py-0.5 rounded bg-slate-800 text-blue-400 font-bold font-mono text-[11px]">
                       Set {item.setNumber} • #{item.orderIndex}
                     </span>
                     <div>
@@ -576,13 +576,13 @@ export const AuctionManagement: React.FC = () => {
                   </div>
 
                   <div className="flex items-center space-x-3">
-                    <div className="text-right font-mono font-bold text-amber-400">
+                    <div className="text-right font-mono font-bold text-blue-400">
                       {formatCurrency(item.basePrice)}
                     </div>
                     <button
                       type="button"
                       onClick={() => handleRemoveFromQueue(item.playerId)}
-                      className="p-1.5 text-slate-500 hover:text-rose-400 rounded-lg hover:bg-rose-500/10 transition"
+                      className="p-1.5 text-slate-500 hover:text-red-400 rounded-lg hover:bg-red-500/10 transition"
                       title="Remove player from queue"
                     >
                       <Trash2 className="w-4 h-4" />

@@ -75,7 +75,7 @@ export default function AdminRankings() {
           className={`p-4 rounded-xl text-xs font-mono font-bold flex items-center gap-2 shadow-lg ${
             message.type === 'success'
               ? 'bg-blue-500/10 border border-blue-500/30 text-blue-400'
-              : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'
+              : 'bg-red-500/10 border border-red-500/30 text-red-400'
           }`}
         >
           {message.type === 'success' ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}

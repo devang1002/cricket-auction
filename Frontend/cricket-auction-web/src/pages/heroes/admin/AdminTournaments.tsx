@@ -165,11 +165,11 @@ export default function AdminTournaments() {
           className={`p-4 rounded-2xl text-xs font-semibold flex items-center justify-between shadow-lg ${
             message.type === 'success'
               ? 'bg-blue-600/10 border border-blue-600/30 text-blue-400'
-              : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'
+              : 'bg-red-500/10 border border-red-500/30 text-red-400'
           }`}
         >
           <div className="flex items-center gap-2">
-            {message.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-blue-400" /> : <AlertTriangle className="w-4 h-4 text-rose-400" />}
+            {message.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-blue-400" /> : <AlertTriangle className="w-4 h-4 text-red-400" />}
             <span>{message.text}</span>
           </div>
           <button type="button" onClick={() => setMessage(null)} className="text-slate-400 hover:text-white p-1">
@@ -230,10 +230,10 @@ export default function AdminTournaments() {
                 <button
                   type="button"
                   onClick={() => setSelectedReportTournament(t)}
-                  className="px-3 py-2 rounded-xl bg-gradient-to-r from-amber-500/20 to-yellow-500/10 hover:from-amber-500/30 hover:to-yellow-500/20 border border-slate-800 text-amber-300 font-black text-xs transition flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
+                  className="px-3 py-2 rounded-xl bg-gradient-to-r from-amber-500/20 to-yellow-500/10 hover:from-amber-500/30 hover:to-yellow-500/20 border border-slate-800 text-blue-300 font-black text-xs transition flex items-center justify-center gap-1.5 cursor-pointer shadow-sm"
                   title="View Full Series Championship Report"
                 >
-                  <Trophy className="w-3.5 h-3.5 text-amber-400" /> Full Report
+                  <Trophy className="w-3.5 h-3.5 text-blue-400" /> Full Report
                 </button>
               </div>
 
@@ -269,7 +269,7 @@ export default function AdminTournaments() {
                   <button
                     type="button"
                     onClick={() => setDeleteConfirmId(t.id)}
-                    className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 hover:text-white text-slate-300 transition-colors cursor-pointer"
+                    className="p-1.5 rounded-lg bg-slate-800 hover:bg-red-600 hover:text-white text-slate-300 transition-colors cursor-pointer"
                     title="Delete Tournament"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -285,7 +285,7 @@ export default function AdminTournaments() {
       {deleteConfirmId && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
           <div className="w-full max-w-sm glass-panel bg-slate-900/95 border border-slate-800 rounded-2xl p-6 space-y-4 shadow-2xl">
-            <div className="w-12 h-12 rounded-full bg-rose-500/10 text-rose-400 flex items-center justify-center mx-auto border border-rose-500/20">
+            <div className="w-12 h-12 rounded-full bg-red-500/10 text-red-400 flex items-center justify-center mx-auto border border-red-500/20">
               <AlertTriangle className="w-6 h-6" />
             </div>
             <div className="text-center space-y-1">
@@ -303,7 +303,7 @@ export default function AdminTournaments() {
               <button
                 type="button"
                 onClick={() => handleDelete(deleteConfirmId)}
-                className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-bold text-white shadow-sm transition cursor-pointer"
+                className="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-600 text-xs font-bold text-white shadow-sm transition cursor-pointer"
               >
                 Confirm Delete
               </button>

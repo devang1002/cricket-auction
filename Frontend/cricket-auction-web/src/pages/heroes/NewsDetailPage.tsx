@@ -101,7 +101,7 @@ export default function NewsDetailPage() {
           {/* Header */}
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-3 text-xs">
-              <span className="px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 font-black uppercase tracking-wider">
+              <span className="px-3 py-1 rounded-full bg-blue-600/10 border border-blue-500/20 text-blue-400 font-black uppercase tracking-wider">
                 {article.category}
               </span>
               <span className="text-slate-400 flex items-center gap-1.5">
@@ -132,7 +132,7 @@ export default function NewsDetailPage() {
             {/* Author & Action Bar */}
             <div className="flex items-center justify-between py-4 border-y border-slate-800">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-300 font-bold">
+                <div className="w-10 h-10 rounded-full bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-300 font-bold">
                   {article.author ? article.author[0] : 'C'}
                 </div>
                 <div>
@@ -184,7 +184,7 @@ export default function NewsDetailPage() {
 
             <button
               onClick={handleShare}
-              className="inline-flex items-center gap-2 text-xs font-bold text-indigo-400 hover:text-indigo-300 transition-colors"
+              className="inline-flex items-center gap-2 text-xs font-bold text-blue-400 hover:text-blue-300 transition-colors"
             >
               <Share2 className="w-3.5 h-3.5" /> Share this report
             </button>
@@ -196,7 +196,7 @@ export default function NewsDetailPage() {
           {/* Related Stories */}
           <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 space-y-6 shadow-xl">
             <div className="flex items-center gap-2 text-white font-bold text-base">
-              <TrendingUp className="w-4 h-4 text-indigo-400" />
+              <TrendingUp className="w-4 h-4 text-blue-400" />
               <span>Trending Cricket News</span>
             </div>
 
@@ -205,12 +205,12 @@ export default function NewsDetailPage() {
                 <Link
                   key={item.id}
                   to={`/news/${item.slug || item.id}`}
-                  className="group block p-3 rounded-2xl bg-slate-950/60 border border-slate-800/80 hover:border-indigo-500/40 transition-all space-y-2"
+                  className="group block p-3 rounded-2xl bg-slate-950/60 border border-slate-800/80 hover:border-blue-500/40 transition-all space-y-2"
                 >
-                  <span className="text-[10px] font-black uppercase tracking-wider text-indigo-400">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-blue-400">
                     {item.category}
                   </span>
-                  <h4 className="text-xs font-bold text-white group-hover:text-indigo-400 transition-colors line-clamp-2 leading-snug">
+                  <h4 className="text-xs font-bold text-white group-hover:text-blue-400 transition-colors line-clamp-2 leading-snug">
                     {item.title}
                   </h4>
                   <div className="flex items-center gap-2 text-[10px] text-slate-500">

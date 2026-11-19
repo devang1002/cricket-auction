@@ -104,14 +104,14 @@ export default function AdminAchievements() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <h1 className="text-2xl font-black text-white flex items-center gap-2">
-            <Award className="w-6 h-6 text-amber-400" /> Player Hall of Fame & Achievements
+            <Award className="w-6 h-6 text-blue-400" /> Player Hall of Fame & Achievements
           </h1>
           <p className="text-xs text-slate-400">Award milestone badges, tournament trophies, and honors to cricket legends</p>
         </div>
 
         <button
           onClick={() => setIsModalOpen(true)}
-          className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-2 shadow-sm"
+          className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-600 text-white font-bold text-xs flex items-center gap-2 shadow-sm"
         >
           <Plus className="w-4 h-4" /> Grant Achievement
         </button>
@@ -122,7 +122,7 @@ export default function AdminAchievements() {
           className={`p-4 rounded-xl text-xs font-bold flex items-center gap-2 shadow-lg ${
             message.type === 'success'
               ? 'bg-blue-600/10 border border-blue-600/30 text-blue-400'
-              : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'
+              : 'bg-red-500/10 border border-red-500/30 text-red-400'
           }`}
         >
           {message.type === 'success' ? <CheckCircle2 className="w-4 h-4" /> : <AlertTriangle className="w-4 h-4" />}
@@ -136,7 +136,7 @@ export default function AdminAchievements() {
         <select
           value={selectedPlayerId || ''}
           onChange={(e) => setSelectedPlayerId(Number(e.target.value))}
-          className="px-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-bold focus:border-amber-500 focus:outline-none"
+          className="px-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-bold focus:border-blue-500 focus:outline-none"
         >
           {players.map((p) => (
             <option key={p.id} value={p.id}>
@@ -160,11 +160,11 @@ export default function AdminAchievements() {
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
-                    <Star className="w-6 h-6 fill-amber-400" />
+                  <div className="w-12 h-12 rounded-2xl bg-blue-600/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
+                    <Star className="w-6 h-6 fill-blue-400" />
                   </div>
                   <div>
-                    <span className="text-[10px] font-black uppercase tracking-wider text-amber-400">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-blue-400">
                       {a.category || 'Milestone'} • {a.achievementDate ? new Date(a.achievementDate).getFullYear() : 'Honor'}
                     </span>
                     <h3 className="font-bold text-white text-base leading-snug">{a.title}</h3>
@@ -177,7 +177,7 @@ export default function AdminAchievements() {
               <div className="pt-3 border-t border-slate-800 flex justify-end">
                 <button
                   onClick={() => handleDelete(a.id)}
-                  className="p-2 rounded-xl bg-slate-800 hover:bg-rose-600 hover:text-white text-slate-300 transition-colors"
+                  className="p-2 rounded-xl bg-slate-800 hover:bg-red-600 hover:text-white text-slate-300 transition-colors"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -193,7 +193,7 @@ export default function AdminAchievements() {
           <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-800 pb-4">
               <h3 className="text-lg font-black text-white flex items-center gap-2">
-                <Award className="w-5 h-5 text-amber-400" />
+                <Award className="w-5 h-5 text-blue-400" />
                 Add Player Honor
               </h3>
               <button onClick={() => setIsModalOpen(false)} className="text-slate-400 hover:text-white p-1">
@@ -210,7 +210,7 @@ export default function AdminAchievements() {
                   placeholder="e.g. ICC ODI Player of the Decade"
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-blue-500"
                 />
               </div>
 
@@ -220,7 +220,7 @@ export default function AdminAchievements() {
                   <select
                     value={formData.category}
                     onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-blue-500"
                   >
                     <option value="Trophy">Trophy</option>
                     <option value="Award">Award</option>
@@ -235,7 +235,7 @@ export default function AdminAchievements() {
                     type="number"
                     value={formData.year}
                     onChange={(e) => setFormData({ ...formData, year: Number(e.target.value) })}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-blue-500"
                   />
                 </div>
               </div>
@@ -247,7 +247,7 @@ export default function AdminAchievements() {
                   placeholder="Details of the feat..."
                   value={formData.description}
                   onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-blue-500"
                 />
               </div>
 
@@ -262,7 +262,7 @@ export default function AdminAchievements() {
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-sm"
+                  className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-600 text-white font-bold text-xs shadow-sm"
                 >
                   {saving ? 'Saving...' : 'Pin Achievement'}
                 </button>
