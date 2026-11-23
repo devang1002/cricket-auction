@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Modal } from '../../components/common/Modal';
+import { ConfirmModal } from '../../components/common/ConfirmModal';
 import { DateInput } from '../../components/common/DateInput';
 import { Season, SeasonStatus, Team, Auction, PlayerRegistration, RegistrationStatus, Player, PlayerCategory, PlayerType } from '../../types';
 import { auctionApi } from '../../api/auctionApi';
@@ -44,6 +45,22 @@ export const SeasonManagement: React.FC = () => {
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingSeason, setEditingSeason] = useState<Season | null>(null);
+  // Custom Confirmation Dialog State
+  const [confirmDialog, setConfirmDialog] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    confirmText?: string;
+    cancelText?: string;
+    confirmVariant?: 'danger' | 'warning' | 'primary';
+    onConfirm: () => Promise<void> | void;
+  }>({
+    isOpen: false,
+    title: '',
+    message: '',
+    onConfirm: () => {},
+  });
+
   
   // ==========================================
   // In-Page Tournament Season Hub Modal State
@@ -465,37 +482,58 @@ export const SeasonManagement: React.FC = () => {
     }
   };
 
-  const handleRejectFranchiseInHub = async (team: Team) => {
-    if (window.confirm(`Are you sure you want to reject franchise application for '${team.teamName}'?`)) {
-      try {
-        await teamApi.deleteTeam(team.id);
-        setActionSuccess(`Franchise application for '${team.teamName}' was rejected.`);
-        await fetchAllData();
-      } catch (err: any) {
-        setActionError(err.response?.data?.message || err.message || 'Failed to reject franchise.');
+  const handleRejectFranchiseInHub = (team: Team) => {
+    setConfirmDialog({
+      isOpen: true,
+      title: 'Reject Franchise Application',
+      message: `Are you sure you want to reject franchise application for '${team.teamName}'?`,
+      confirmText: 'Reject Franchise',
+      cancelText: 'Cancel',
+      confirmVariant: 'danger',
+      onConfirm: async () => {
+        try {
+          setIsSubmitting(true);
+          await teamApi.deleteTeam(team.id);
+          setActionSuccess(`Franchise application for '${team.teamName}' was rejected.`);
+          await fetchAllData();
+        } catch (err: any) {
+          setActionError(err.response?.data?.message || err.message || 'Failed to reject franchise.');
+        } finally {
+          setIsSubmitting(false);
+          setConfirmDialog(prev => ({ ...prev, isOpen: false }));
+        }
       }
-    }
+    });
   };
 
-  const handleRevertFranchiseToPending = async (team: Team) => {
-    if (window.confirm(`Move '${team.teamName}' back to Pending Requests awaiting approval?`)) {
-      try {
-        setIsSubmitting(true);
-        await teamApi.approveFranchise(team.id, {
-          isApproved: false,
-          approvedPurse: team.initialPurse,
-          maxSquadSize: team.maxSquadSize || 25,
-          minSquadSize: team.minSquadSize || 18,
-          maxForeignPlayers: team.maxForeignPlayers || 8
-        });
-        setActionSuccess(`Franchise '${team.teamName}' moved to Pending Requests.`);
-        await fetchAllData();
-      } catch (err: any) {
-        setActionError(err.response?.data?.message || err.message || 'Failed to update franchise status.');
-      } finally {
-        setIsSubmitting(false);
+  const handleRevertFranchiseToPending = (team: Team) => {
+    setConfirmDialog({
+      isOpen: true,
+      title: 'Move to Pending Requests',
+      message: `Move '${team.teamName}' back to Pending Requests awaiting approval?`,
+      confirmText: 'Move to Pending',
+      cancelText: 'Cancel',
+      confirmVariant: 'warning',
+      onConfirm: async () => {
+        try {
+          setIsSubmitting(true);
+          await teamApi.approveFranchise(team.id, {
+            isApproved: false,
+            approvedPurse: team.initialPurse,
+            maxSquadSize: team.maxSquadSize || 25,
+            minSquadSize: team.minSquadSize || 18,
+            maxForeignPlayers: team.maxForeignPlayers || 8
+          });
+          setActionSuccess(`Franchise '${team.teamName}' moved to Pending Requests.`);
+          await fetchAllData();
+        } catch (err: any) {
+          setActionError(err.response?.data?.message || err.message || 'Failed to update franchise status.');
+        } finally {
+          setIsSubmitting(false);
+          setConfirmDialog(prev => ({ ...prev, isOpen: false }));
+        }
       }
-    }
+    });
   };
 
   const handleOpenAdjustPurse = (team: Team) => {
@@ -742,27 +780,34 @@ export const SeasonManagement: React.FC = () => {
     }
   };
 
-  const handleBulkRejectSelectedInHub = async () => {
+  const handleBulkRejectSelectedInHub = () => {
     if (selectedRegIds.length === 0) return;
-    if (window.confirm(`Are you sure you want to reject ${selectedRegIds.length} player nominations?`)) {
-      try {
-        setIsLoadingHub(true);
-        // Instant optimistic UI update
-        setHubRegistrations(prev =>
-          prev.map(r => selectedRegIds.includes(r.id) ? { ...r, registrationStatus: RegistrationStatus.Rejected } : r)
-        );
-        await Promise.all(selectedRegIds.map(id => playerApi.approveRegistration({ registrationId: id, isApproved: false })));
-        setActionSuccess(`Rejected ${selectedRegIds.length} player nominations.`);
-        setSelectedRegIds([]);
-        if (selectedSeasonForHub) await loadHubData(selectedSeasonForHub);
-        await fetchAllData();
-      } catch (err: any) {
-        setActionError(err.response?.data?.message || err.message || 'Failed to reject selected players.');
-        if (selectedSeasonForHub) await loadHubData(selectedSeasonForHub);
-      } finally {
-        setIsLoadingHub(false);
+    setConfirmDialog({
+      isOpen: true,
+      title: 'Reject Player Nominations',
+      message: `Are you sure you want to reject ${selectedRegIds.length} player nomination${selectedRegIds.length === 1 ? '' : 's'}?`,
+      confirmText: 'Reject Nominations',
+      cancelText: 'Cancel',
+      confirmVariant: 'danger',
+      onConfirm: async () => {
+        try {
+          setIsLoadingHub(true);
+          setHubRegistrations(prev =>
+            prev.map(r => selectedRegIds.includes(r.id) ? { ...r, registrationStatus: RegistrationStatus.Rejected } : r)
+          );
+          await Promise.all(selectedRegIds.map(id => playerApi.approveRegistration({ registrationId: id, isApproved: false })));
+          setActionSuccess(`Rejected ${selectedRegIds.length} player nominations.`);
+          setSelectedRegIds([]);
+          if (selectedSeasonForHub) await loadHubData(selectedSeasonForHub);
+          await fetchAllData();
+        } catch (err: any) {
+          setActionError(err.response?.data?.message || err.message || 'Failed to reject selected players.');
+        } finally {
+          setIsLoadingHub(false);
+          setConfirmDialog(prev => ({ ...prev, isOpen: false }));
+        }
       }
-    }
+    });
   };
 
   const handleBulkApproveAllPendingInHub = async (pendingRegs: PlayerRegistration[]) => {
@@ -1006,17 +1051,27 @@ export const SeasonManagement: React.FC = () => {
     }
   };
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = (id: number) => {
     const s = seasons.find(item => item.id === id);
-    if (window.confirm(`Are you sure you want to delete season '${s?.name || id}'?`)) {
-      try {
-        await auctionApi.deleteSeason(id);
-        setActionSuccess(`Season deleted successfully.`);
-        fetchAllData();
-      } catch (err: any) {
-        setActionError(err.response?.data?.message || 'Failed to delete season.');
+    setConfirmDialog({
+      isOpen: true,
+      title: 'Delete Tournament Season',
+      message: `Are you sure you want to delete season '${s?.name || id}'? This action cannot be undone.`,
+      confirmText: 'Delete Season',
+      cancelText: 'Cancel',
+      confirmVariant: 'danger',
+      onConfirm: async () => {
+        try {
+          await auctionApi.deleteSeason(id);
+          setActionSuccess(`Season deleted successfully.`);
+          fetchAllData();
+        } catch (err: any) {
+          setActionError(err.response?.data?.message || 'Failed to delete season.');
+        } finally {
+          setConfirmDialog(prev => ({ ...prev, isOpen: false }));
+        }
       }
-    }
+    });
   };
 
   const getRegistrationStatusBadge = (regStart?: string, regEnd?: string) => {
@@ -3220,6 +3275,18 @@ export const SeasonManagement: React.FC = () => {
           </div>
         </form>
       </Modal>
+      {/* Custom Confirmation Popup Dialog */}
+      <ConfirmModal
+        isOpen={confirmDialog.isOpen}
+        onClose={() => setConfirmDialog(prev => ({ ...prev, isOpen: false }))}
+        onConfirm={confirmDialog.onConfirm}
+        title={confirmDialog.title}
+        message={confirmDialog.message}
+        confirmText={confirmDialog.confirmText}
+        cancelText={confirmDialog.cancelText}
+        confirmVariant={confirmDialog.confirmVariant}
+        isLoading={isSubmitting}
+      />
     </div>
   );
 };

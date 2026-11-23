@@ -301,7 +301,7 @@ export const TeamDashboard: React.FC = () => {
             <span>{team.status ? 'Enter Live Bidding Floor' : 'View Auction Floor'}</span>
           </Link>
           <Link
-            to={`/admin/teams?teamId=${team.id}`}
+            to={`/heroes/admin/teams?teamId=${team.id}`}
             className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-300 font-bold text-xs border border-slate-800 transition flex items-center space-x-1.5"
           >
             <span>✏️ Edit Logo & Franchise</span>

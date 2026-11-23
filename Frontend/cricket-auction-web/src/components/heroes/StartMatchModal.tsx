@@ -15,7 +15,10 @@ import {
   ChevronRight,
   ChevronLeft,
   X,
-  Target
+  Target,
+  Download,
+  Upload,
+  FileSpreadsheet
 } from 'lucide-react';
 import { cricketApi } from '@/services/cricketHeroesApi';
 import { Team, Tournament, Player } from '@/types/cricketHeroes';
@@ -334,6 +337,89 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
     return matched; // Fallback to full squad from database if Playing 11 not yet set
   };
 
+  const handleExportCSV = () => {
+    const t1Obj = teams.find((t) => t.id === team1Id);
+    const t2Obj = teams.find((t) => t.id === team2Id);
+    const tournObj = tournaments.find((t) => t.id === tournamentId);
+
+    const headers = 'Tournament,Team1,Team2,Format,Overs,BallType,Venue,City,Date,TossWinner,TossDecision\n';
+    const row = `"${tournObj?.tournamentName || ''}","${t1Obj?.shortName || t1Obj?.teamName || ''}","${t2Obj?.shortName || t2Obj?.teamName || ''}","${matchType}",${totalOvers},"${ballType}","${venue}","${city}","${matchDate}","${tossWinnerId ? teams.find((t) => t.id === tossWinnerId)?.shortName : ''}","${tossDecision}"\n`;
+
+    const blob = new Blob([headers + row], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `start_match_config_${matchDate}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportCSV = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const text = event.target?.result as string;
+        if (!text) return;
+        const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+        if (lines.length === 0) return;
+
+        const dataLine =
+          lines.length > 1 &&
+          (lines[0].toLowerCase().includes('team') ||
+            lines[0].toLowerCase().includes('format') ||
+            lines[0].toLowerCase().includes('tournament'))
+            ? lines[1]
+            : lines[0];
+
+        const delimiter = dataLine.includes('\t') ? '\t' : ',';
+        const cols = dataLine.split(delimiter).map((c) => c.trim().replace(/^["']|["']$/g, ''));
+
+        if (cols.length >= 2) {
+          const tournStr = cols[0];
+          const t1Str = cols[1];
+          const t2Str = cols[2];
+
+          const matchedTourn = tournaments.find(
+            (t) => t.tournamentName.toLowerCase().includes(tournStr.toLowerCase()) || t.id.toString() === tournStr
+          );
+          if (matchedTourn) setTournamentId(matchedTourn.id);
+
+          const matchedT1 = teams.find(
+            (t) =>
+              t.shortName?.toLowerCase() === t1Str?.toLowerCase() ||
+              t.teamName?.toLowerCase() === t1Str?.toLowerCase() ||
+              t.teamName?.toLowerCase().includes(t1Str?.toLowerCase())
+          );
+          if (matchedT1) setTeam1Id(matchedT1.id);
+
+          const matchedT2 = teams.find(
+            (t) =>
+              t.shortName?.toLowerCase() === t2Str?.toLowerCase() ||
+              t.teamName?.toLowerCase() === t2Str?.toLowerCase() ||
+              t.teamName?.toLowerCase().includes(t2Str?.toLowerCase())
+          );
+          if (matchedT2) setTeam2Id(matchedT2.id);
+
+          if (cols[3]) setMatchType(cols[3]);
+          if (cols[4] && !isNaN(Number(cols[4]))) setTotalOvers(Number(cols[4]));
+          if (cols[5]) setBallType(cols[5]);
+          if (cols[6]) setVenue(cols[6]);
+          if (cols[7]) setCity(cols[7]);
+          if (cols[8]) setMatchDate(cols[8]);
+        }
+      } catch (err) {
+        console.error('Failed to parse match CSV', err);
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -384,6 +470,30 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
               <span className="hidden sm:inline">{s.label}</span>
             </button>
           ))}
+        </div>
+
+        {/* Match Add Quick Import / Export Tools */}
+        <div className="mx-6 mt-3 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
+          <span className="font-bold text-slate-300 flex items-center gap-1.5">
+            <FileSpreadsheet className="w-3.5 h-3.5 text-blue-400" />
+            Quick Setup:
+          </span>
+          <div className="flex items-center gap-2">
+            <label className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-blue-300 font-bold text-[11px] flex items-center gap-1 transition cursor-pointer border border-slate-700">
+              <Upload className="w-3 h-3 text-blue-400" />
+              <span>Import CSV</span>
+              <input type="file" accept=".csv, .txt, .tsv" onChange={handleImportCSV} className="hidden" />
+            </label>
+            <button
+              type="button"
+              onClick={handleExportCSV}
+              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 font-bold text-[11px] flex items-center gap-1 transition cursor-pointer border border-slate-700"
+              title="Export match setup to CSV"
+            >
+              <Download className="w-3 h-3 text-emerald-400" />
+              <span>Export CSV</span>
+            </button>
+          </div>
         </div>
 
         {/* Error Notification */}
