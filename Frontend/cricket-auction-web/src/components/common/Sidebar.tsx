@@ -462,7 +462,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
                   badge: <span className="text-[8px] bg-purple-500/20 text-purple-300 border border-slate-800 px-1 rounded font-mono font-bold">RBAC</span>
                 })}
                 {renderNavItem('/admin/registrations', 'Player Pool Approvals', ShieldCheck, { accentColor: 'sky' })}
-                {renderNavItem('/admin/teams', 'Franchise Management', Users, { accentColor: 'amber' })}
                 {renderNavItem('/admin/rules', 'Auction Rule Configuration', Sliders, { accentColor: 'sky' })}
                 {renderNavItem('/heroes/admin/dashboard', 'Heroes Engine Analytics', Activity, { accentColor: 'purple' })}
               </div>

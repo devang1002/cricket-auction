@@ -107,16 +107,6 @@ export const AuctionRulesConfig: React.FC = () => {
     fetchRule();
   }, [selectedAuctionId]);
 
-  const handleApplyPreset = (presetId: string) => {
-    if (!rules) return;
-    const preset = PRESETS.find(p => p.id === presetId);
-    if (!preset) return;
-    setRules({
-      ...rules,
-      bidIncrementRules: [...preset.tiers]
-    });
-  };
-
   const handleAddIncrement = () => {
     if (!rules) return;
     const lastTier = rules.bidIncrementRules[rules.bidIncrementRules.length - 1];
@@ -252,30 +242,6 @@ export const AuctionRulesConfig: React.FC = () => {
             </button>
           </div>
 
-          {/* Quick Apply Presets */}
-          <div className="space-y-2">
-            <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider font-mono">
-              Load Preset Templates:
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {PRESETS.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => handleApplyPreset(p.id)}
-                  className="p-3.5 rounded-2xl bg-slate-950/70 hover:bg-slate-800/80 border border-slate-800 hover:border-slate-700/60 text-left transition-all group"
-                >
-                  <div className="font-bold text-xs text-white group-hover:text-blue-400 flex items-center justify-between font-display">
-                    <span>{p.name}</span>
-                    <span className="text-[10px] text-blue-400 font-mono opacity-80">Apply</span>
-                  </div>
-                  <div className="text-[11px] text-slate-400 mt-1 line-clamp-2 leading-relaxed">
-                    {p.description}
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
 
           {/* Interactive Tier List */}
           <div className="space-y-3 pt-2">

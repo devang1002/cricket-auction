@@ -262,7 +262,7 @@ export const TeamsGallery: React.FC = () => {
         <div className="flex items-center space-x-3">
           {hasAdminPrivileges ? (
             <Link
-              to="/admin/teams"
+              to="/heroes/admin/teams"
               className="px-3.5 py-1.5 rounded-xl text-xs font-black bg-blue-600 hover:bg-blue-500 text-white transition flex items-center space-x-1.5 shadow-sm active:scale-95 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -384,7 +384,7 @@ export const TeamsGallery: React.FC = () => {
           </p>
           {hasAdminPrivileges && (
             <Link
-              to="/admin/teams"
+              to="/heroes/admin/teams"
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs shadow-sm transition active:scale-95 cursor-pointer"
             >
               <Plus className="w-4 h-4" />

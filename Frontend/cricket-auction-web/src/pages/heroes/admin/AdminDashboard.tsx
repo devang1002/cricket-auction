@@ -137,7 +137,7 @@ export default function AdminDashboard() {
           <div className="space-y-1">
             <div className="text-xs text-slate-400 uppercase font-bold tracking-wider font-mono">Active Teams</div>
             <div className="text-3xl font-black text-white font-mono">{loading ? '...' : summary?.totalTeams ?? 0}</div>
-            <Link to="/admin/teams" className="text-xs text-blue-400 font-bold hover:underline inline-flex items-center gap-1 font-mono">
+            <Link to="/heroes/admin/teams" className="text-xs text-blue-400 font-bold hover:underline inline-flex items-center gap-1 font-mono">
               Manage Teams <ArrowRight className="w-3 h-3" />
             </Link>
           </div>
@@ -213,7 +213,7 @@ export default function AdminDashboard() {
               </Link>
 
               <Link
-                to="/admin/teams"
+                to="/heroes/admin/teams"
                 className="p-4 rounded-xl bg-slate-950 border border-slate-800 hover:border-indigo-500 transition-all flex items-center gap-4 group shadow-xs"
               >
                 <div className="w-10 h-10 rounded-xl bg-blue-600/10 text-blue-400 flex items-center justify-center group-hover:scale-110 transition-transform">

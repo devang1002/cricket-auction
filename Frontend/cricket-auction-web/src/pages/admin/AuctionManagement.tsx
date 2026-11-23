@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Modal } from '../../components/common/Modal';
+import { ConfirmModal } from '../../components/common/ConfirmModal';
 import { DateInput } from '../../components/common/DateInput';
 import { Auction, AuctionType, AuctionStatus, Season, AuctionQueueItem, Player, Team } from '../../types';
 import { auctionApi } from '../../api/auctionApi';
@@ -23,6 +24,21 @@ export const AuctionManagement: React.FC = () => {
   const [queue, setQueue] = useState<AuctionQueueItem[]>([]);
   const [allPlayers, setAllPlayers] = useState<Player[]>([]);
   const [selectedPlayerToAdd, setSelectedPlayerToAdd] = useState<number | ''>('');
+  const [confirmDialog, setConfirmDialog] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    confirmText?: string;
+    cancelText?: string;
+    confirmVariant?: 'danger' | 'warning' | 'primary';
+    onConfirm: () => Promise<void> | void;
+  }>({
+    isOpen: false,
+    title: '',
+    message: '',
+    onConfirm: () => {},
+  });
+
   const [addSetNumber, setAddSetNumber] = useState<number>(1);
   const [isAddingPlayer, setIsAddingPlayer] = useState(false);
   const [isBulkPopulating, setIsBulkPopulating] = useState(false);
@@ -211,24 +227,46 @@ export const AuctionManagement: React.FC = () => {
     }
   };
 
-  const handleCompleteAuction = async (auctionId: number) => {
-    if (!window.confirm('Are you sure you want to officially end this auction?')) return;
-    try {
-      await biddingApi.completeAuction(auctionId);
-      await fetchData();
-    } catch (err) {
-      console.error(err);
-    }
+  const handleCompleteAuction = (auctionId: number) => {
+    setConfirmDialog({
+      isOpen: true,
+      title: 'Officially End Auction',
+      message: 'Are you sure you want to officially end this auction? No further bids will be accepted.',
+      confirmText: 'End Auction',
+      cancelText: 'Cancel',
+      confirmVariant: 'warning',
+      onConfirm: async () => {
+        try {
+          await biddingApi.completeAuction(auctionId);
+          await fetchData();
+        } catch (err) {
+          console.error(err);
+        } finally {
+          setConfirmDialog(prev => ({ ...prev, isOpen: false }));
+        }
+      }
+    });
   };
 
-  const handleDeleteAuction = async (auctionId: number) => {
-    if (!window.confirm('Are you sure you want to delete this auction event?')) return;
-    try {
-      await auctionApi.deleteAuction(auctionId);
-      await fetchData();
-    } catch (err) {
-      console.error(err);
-    }
+  const handleDeleteAuction = (auctionId: number) => {
+    setConfirmDialog({
+      isOpen: true,
+      title: 'Delete Auction Event',
+      message: 'Are you sure you want to delete this auction event? This cannot be undone.',
+      confirmText: 'Delete Auction',
+      cancelText: 'Cancel',
+      confirmVariant: 'danger',
+      onConfirm: async () => {
+        try {
+          await auctionApi.deleteAuction(auctionId);
+          await fetchData();
+        } catch (err) {
+          console.error(err);
+        } finally {
+          setConfirmDialog(prev => ({ ...prev, isOpen: false }));
+        }
+      }
+    });
   };
 
   return (
@@ -598,6 +636,17 @@ export const AuctionManagement: React.FC = () => {
           </div>
         </div>
       </Modal>
+      {/* Custom Confirmation Popup Dialog */}
+      <ConfirmModal
+        isOpen={confirmDialog.isOpen}
+        onClose={() => setConfirmDialog(prev => ({ ...prev, isOpen: false }))}
+        onConfirm={confirmDialog.onConfirm}
+        title={confirmDialog.title}
+        message={confirmDialog.message}
+        confirmText={confirmDialog.confirmText}
+        cancelText={confirmDialog.cancelText}
+        confirmVariant={confirmDialog.confirmVariant}
+      />
     </div>
   );
 };

@@ -12,7 +12,6 @@ import { OverviewDashboard } from '../pages/dashboard/OverviewDashboard';
 import { LiveAuctionRoom } from '../pages/auction/LiveAuctionRoom';
 import { SeasonManagement } from '../pages/admin/SeasonManagement';
 import { AuctionManagement } from '../pages/admin/AuctionManagement';
-import { TeamManagement } from '../pages/admin/TeamManagement';
 import { PlayerManagement } from '../pages/admin/PlayerManagement';
 import { PlayerRegistrationApproval } from '../pages/admin/PlayerRegistrationApproval';
 import { AuctionRulesConfig } from '../pages/admin/AuctionRulesConfig';
@@ -120,15 +119,7 @@ export const AppRoutes: React.FC = () => {
             </ProtectedRoute>
           } 
         />
-        <Route 
-          path="/admin/teams" 
-          element={
-            <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin, UserRoleType.MatchOrganizer, UserRoleType.TeamManager]}>
-              <TeamManagement />
-            </ProtectedRoute>
-          } 
-        />
-        <Route 
+                <Route 
           path="/admin/players" 
           element={
             <ProtectedRoute allowedRoles={[UserRoleType.SuperAdmin, UserRoleType.Admin, UserRoleType.MatchOrganizer]}>
