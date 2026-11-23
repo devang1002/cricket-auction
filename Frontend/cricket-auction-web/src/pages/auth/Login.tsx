@@ -50,7 +50,6 @@ export const Login: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showFranchisePassword, setShowFranchisePassword] = useState(false);
   const [showPlayerPassword, setShowPlayerPassword] = useState(false);
-  const [showDemoLogins, setShowDemoLogins] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [forgotEmail, setForgotEmail] = useState('');
   const [forgotSubmitted, setForgotSubmitted] = useState(false);
@@ -436,41 +435,6 @@ export const Login: React.FC = () => {
                     </button>
                   </div>
                 </form>
-
-                {/* Quick Demo Logins Drawer */}
-                <div className="pt-2 border-t border-slate-800/70">
-                  <button
-                    type="button"
-                    onClick={() => setShowDemoLogins(!showDemoLogins)}
-                    className="w-full flex items-center justify-between text-xs text-slate-400 hover:text-slate-300 py-1 transition cursor-pointer"
-                  >
-                    <span className="flex items-center gap-1.5 font-medium">
-                      <Sparkles className="w-3.5 h-3.5 text-blue-400" /> Quick Demo Credentials
-                    </span>
-                    {showDemoLogins ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                  </button>
-
-                  {showDemoLogins && (
-                    <div className="grid grid-cols-2 gap-2 mt-2.5 animate-in fade-in text-[11px]">
-                      <button
-                        type="button"
-                        onClick={() => { setLoginIdentifier('superadmin'); setLoginPassword('SuperAdmin@123'); }}
-                        className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 text-left transition cursor-pointer"
-                      >
-                        <div className="font-bold text-blue-400">👑 SuperAdmin</div>
-                        <div className="text-slate-400 text-[10px] truncate">superadmin</div>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => { setLoginIdentifier('admin'); setLoginPassword('Admin@123'); }}
-                        className="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-blue-500/40 text-left transition cursor-pointer"
-                      >
-                        <div className="font-bold text-blue-400">🛡️ League Admin</div>
-                        <div className="text-slate-400 text-[10px] truncate">admin</div>
-                      </button>
-                    </div>
-                  )}
-                </div>
 
               </div>
             )}

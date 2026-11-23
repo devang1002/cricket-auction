@@ -139,11 +139,153 @@ namespace CricketHeroes.API.Data
                 }
                 await context.SaveChangesAsync();
 
+                // 5. Ensure Realistic Career Stats and Hero Scores for Cricket Heroes Directory
+                await SeedPlayerStatsAndHeroScoresAsync(context, logger);
+
                 logger.LogInformation("Database initialization completed safely without deleting any user teams, tournaments, or players.");
             }
             catch (Exception ex)
             {
                 logger.LogError(ex, "An error occurred while initializing the database.");
+            }
+        }
+
+        private static async Task SeedPlayerStatsAndHeroScoresAsync(CricketHeroesDbContext context, ILogger logger)
+        {
+            try
+            {
+                var allPlayers = await context.Players.ToListAsync();
+                if (!allPlayers.Any()) return;
+
+                var playerIds = allPlayers.Select(p => p.Id).ToList();
+                var allCareerStats = await context.PlayerCareerStats.Where(cs => playerIds.Contains(cs.PlayerId)).ToListAsync();
+                var allHeroScores = await context.HeroScores.Where(h => playerIds.Contains(h.PlayerId)).ToListAsync();
+
+                var statsMap = allCareerStats.GroupBy(cs => cs.PlayerId).ToDictionary(g => g.Key, g => g.ToList());
+                var heroMap = allHeroScores.ToDictionary(h => h.PlayerId);
+
+                logger.LogInformation("Calculating player stats and Hero Scores strictly from platform match data for {Count} players...", allPlayers.Count);
+
+                var battingPerfs = await context.BattingPerformances.ToListAsync();
+                var bowlingPerfs = await context.BowlingPerformances.ToListAsync();
+
+                var battingMap = battingPerfs.GroupBy(bp => bp.PlayerId).ToDictionary(g => g.Key, g => g.ToList());
+                var bowlingMap = bowlingPerfs.GroupBy(bp => bp.PlayerId).ToDictionary(g => g.Key, g => g.ToList());
+
+                foreach (var player in allPlayers)
+                {
+                    battingMap.TryGetValue(player.Id, out var pBatting);
+                    bowlingMap.TryGetValue(player.Id, out var pBowling);
+
+                    // Strictly platform match performance calculations
+                    int totalRuns = pBatting?.Sum(b => b.Runs) ?? 0;
+                    int totalWickets = pBowling?.Sum(b => b.Wickets) ?? 0;
+                    int totalHundreds = pBatting?.Count(b => b.Runs >= 100) ?? 0;
+                    int totalFifties = pBatting?.Count(b => b.Runs >= 50 && b.Runs < 100) ?? 0;
+                    int totalMatches = (pBatting?.Select(b => b.InningsId).Concat(pBowling?.Select(b => b.InningsId) ?? Enumerable.Empty<int>()) ?? Enumerable.Empty<int>()).Distinct().Count();
+
+                    int ballsFaced = pBatting?.Sum(b => b.BallsFaced) ?? 0;
+                    int outs = pBatting?.Count(b => !b.IsNotOut) ?? 0;
+                    decimal batAvg = outs > 0 ? Math.Round((decimal)totalRuns / outs, 2) : (totalRuns > 0 ? (decimal)totalRuns : 0m);
+                    decimal strikeRate = ballsFaced > 0 ? Math.Round(((decimal)totalRuns / ballsFaced) * 100m, 2) : 0m;
+
+                    decimal overs = pBowling?.Sum(b => b.Overs) ?? 0m;
+                    int runsConceded = pBowling?.Sum(b => b.RunsConceded) ?? 0;
+                    decimal econ = overs > 0 ? Math.Round((decimal)runsConceded / overs, 2) : 0m;
+                    decimal bowlAvg = totalWickets > 0 ? Math.Round((decimal)runsConceded / totalWickets, 2) : 0m;
+
+                    decimal heroScoreVal = totalMatches == 0
+                        ? 50.0m
+                        : Math.Min(99.0m, Math.Max(50.0m, 50.0m + (totalRuns / 20m) + (totalWickets * 1.5m) + (totalMatches * 0.5m)));
+                    string perfLevel = totalMatches == 0
+                        ? "Uncapped"
+                        : (heroScoreVal >= 90m ? "Legend" : (heroScoreVal >= 80m ? "Elite" : "Emerging"));
+
+                    // Populate or update PlayerCareerStats (Format "T20")
+                    if (!statsMap.TryGetValue(player.Id, out var pStats) || !pStats.Any())
+                    {
+                        var t20Stat = new PlayerCareerStat
+                        {
+                            PlayerId = player.Id,
+                            Format = "T20",
+                            Matches = totalMatches,
+                            Innings = pBatting?.Count ?? 0,
+                            Runs = totalRuns,
+                            HighestScore = pBatting?.Any() == true ? pBatting.Max(b => b.Runs) : 0,
+                            BattingAverage = batAvg,
+                            BattingStrikeRate = strikeRate,
+                            Hundreds = totalHundreds,
+                            Fifties = totalFifties,
+                            Wickets = totalWickets,
+                            EconomyRate = econ,
+                            BowlingAverage = bowlAvg,
+                            FourWickets = pBowling?.Count(b => b.Wickets == 4) ?? 0,
+                            FiveWickets = pBowling?.Count(b => b.Wickets >= 5) ?? 0
+                        };
+                        await context.PlayerCareerStats.AddAsync(t20Stat);
+                    }
+                    else
+                    {
+                        foreach (var primaryStat in pStats)
+                        {
+                            primaryStat.Matches = totalMatches;
+                            primaryStat.Innings = pBatting?.Count ?? 0;
+                            primaryStat.Runs = totalRuns;
+                            primaryStat.HighestScore = pBatting?.Any() == true ? pBatting.Max(b => b.Runs) : 0;
+                            primaryStat.BattingAverage = batAvg;
+                            primaryStat.BattingStrikeRate = strikeRate;
+                            primaryStat.Hundreds = totalHundreds;
+                            primaryStat.Fifties = totalFifties;
+                            primaryStat.Wickets = totalWickets;
+                            primaryStat.EconomyRate = econ;
+                            primaryStat.BowlingAverage = bowlAvg;
+                            primaryStat.FourWickets = pBowling?.Count(b => b.Wickets == 4) ?? 0;
+                            primaryStat.FiveWickets = pBowling?.Count(b => b.Wickets >= 5) ?? 0;
+                            context.PlayerCareerStats.Update(primaryStat);
+                        }
+                    }
+
+                    // Populate or update HeroScore
+                    if (!heroMap.TryGetValue(player.Id, out var heroDoc))
+                    {
+                        var newScore = new HeroScore
+                        {
+                            PlayerId = player.Id,
+                            TotalScore = heroScoreVal,
+                            PerformanceScore = heroScoreVal,
+                            ConsistencyScore = heroScoreVal,
+                            RecentFormScore = heroScoreVal,
+                            MatchImpactScore = heroScoreVal,
+                            AwardsScore = 75.0m,
+                            BigMatchImpactScore = heroScoreVal,
+                            PerformanceLevel = perfLevel,
+                            RecentForm = totalMatches > 0 ? "Active" : "Uncapped",
+                            CareerImpact = totalMatches > 0 ? "Tournament Player" : "Uncapped",
+                            LastCalculatedAt = DateTime.UtcNow
+                        };
+                        await context.HeroScores.AddAsync(newScore);
+                    }
+                    else
+                    {
+                        heroDoc.TotalScore = heroScoreVal;
+                        heroDoc.PerformanceScore = heroScoreVal;
+                        heroDoc.ConsistencyScore = heroScoreVal;
+                        heroDoc.RecentFormScore = heroScoreVal;
+                        heroDoc.MatchImpactScore = heroScoreVal;
+                        heroDoc.PerformanceLevel = perfLevel;
+                        heroDoc.RecentForm = totalMatches > 0 ? "Active" : "Uncapped";
+                        heroDoc.CareerImpact = totalMatches > 0 ? "Tournament Player" : "Uncapped";
+                        heroDoc.LastCalculatedAt = DateTime.UtcNow;
+                        context.HeroScores.Update(heroDoc);
+                    }
+                }
+
+                await context.SaveChangesAsync();
+                logger.LogInformation("Successfully backfilled career stats and Hero Scores for all cricket players!");
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Failed to backfill player career stats in DbInitializer");
             }
         }
     }

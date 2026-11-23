@@ -19,11 +19,15 @@ import {
   Filter,
   Coins,
   RefreshCw,
+  Download,
+  FileSpreadsheet,
+  Upload,
 } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useCricketHeroesAuth } from '@/contexts/CricketHeroesAuthContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { TournamentReportModal } from '@/components/heroes/TournamentReportModal';
+import { BulkMatchImportModal } from '@/components/heroes/BulkMatchImportModal';
 
 export default function AdminMatches() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -46,6 +50,7 @@ export default function AdminMatches() {
     return tId ? Number(tId) : 'ALL';
   });
   const [showReportModal, setShowReportModal] = useState<boolean>(false);
+  const [isBulkMatchModalOpen, setIsBulkMatchModalOpen] = useState<boolean>(false);
 
   const [formData, setFormData] = useState({
     tournamentId: 1,
@@ -243,6 +248,162 @@ export default function AdminMatches() {
     }
   };
 
+  const handleExportMatchesCSV = () => {
+    if (!matches || matches.length === 0) {
+      setMessage({ type: 'error', text: 'No match fixtures available to export.' });
+      return;
+    }
+
+    const headers = [
+      'MatchID',
+      'Tournament',
+      'Format',
+      'Team1',
+      'Team2',
+      'Venue',
+      'City',
+      'MatchDate',
+      'StartTime',
+      'Status',
+      'TossWinner',
+      'TossDecision',
+      'Winner',
+      'ResultSummary'
+    ];
+
+    const escapeCSV = (val: any) => {
+      if (val === null || val === undefined) return '""';
+      const str = String(val).replace(/"/g, '""');
+      return `"${str}"`;
+    };
+
+    const rows = matches.map((m) => [
+      m.id,
+      escapeCSV(m.tournamentName || m.tournamentId),
+      escapeCSV(m.matchType || 'T20'),
+      escapeCSV(m.team1Name || m.team1ShortName || m.team1Id),
+      escapeCSV(m.team2Name || m.team2ShortName || m.team2Id),
+      escapeCSV(m.venue || ''),
+      escapeCSV(m.city || ''),
+      escapeCSV(m.matchDate ? new Date(m.matchDate).toISOString().split('T')[0] : ''),
+      escapeCSV(m.startTime || ''),
+      escapeCSV(m.status || 'Scheduled'),
+      escapeCSV(m.tossWinnerName || m.tossWinnerId || ''),
+      escapeCSV(m.tossDecision || ''),
+      escapeCSV(m.winnerTeamName || m.winnerTeamId || ''),
+      escapeCSV(m.resultSummary || '')
+    ].join(','));
+
+    const csvContent = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `cricheroes_fixtures_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    setMessage({ type: 'success', text: `Exported ${matches.length} match fixtures to CSV successfully!` });
+  };
+
+  const handleSingleMatchCSVUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const text = event.target?.result as string;
+        if (!text) return;
+        const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
+        if (lines.length === 0) return;
+
+        const dataLine =
+          lines.length > 1 && (lines[0].toLowerCase().includes('team') || lines[0].toLowerCase().includes('tournament'))
+            ? lines[1]
+            : lines[0];
+
+        const delimiter = dataLine.includes('\t') ? '\t' : ',';
+        const cols = dataLine.split(delimiter).map((c) => c.trim().replace(/^["']|["']$/g, ''));
+
+        if (cols.length >= 2) {
+          let matchedTourn = tournaments.find(
+            (t) => t.tournamentName.toLowerCase() === cols[0].toLowerCase() || t.id.toString() === cols[0]
+          );
+          let t1Str = cols[1];
+          let t2Str = cols[2];
+
+          if (!matchedTourn && (cols.length < 3 || !tournaments.some((t) => t.tournamentName.toLowerCase().includes(cols[0].toLowerCase())))) {
+            t1Str = cols[0];
+            t2Str = cols[1];
+          }
+
+          const matchedT1 = teams.find(
+            (t) =>
+              t.shortName?.toLowerCase() === t1Str?.toLowerCase() ||
+              t.teamName?.toLowerCase() === t1Str?.toLowerCase() ||
+              t.teamName?.toLowerCase().includes(t1Str?.toLowerCase()) ||
+              t.id.toString() === t1Str
+          );
+          const matchedT2 = teams.find(
+            (t) =>
+              t.shortName?.toLowerCase() === t2Str?.toLowerCase() ||
+              t.teamName?.toLowerCase() === t2Str?.toLowerCase() ||
+              t.teamName?.toLowerCase().includes(t2Str?.toLowerCase()) ||
+              t.id.toString() === t2Str
+          );
+
+          setFormData((prev) => ({
+            ...prev,
+            tournamentId: matchedTourn?.id || prev.tournamentId,
+            team1Id: matchedT1?.id || prev.team1Id,
+            team2Id: matchedT2?.id || prev.team2Id,
+            matchType: cols[3] || prev.matchType,
+            venue: cols[4] || prev.venue,
+            city: cols[5] || prev.city,
+            matchDate: cols[6] || prev.matchDate,
+            startTime: cols[7] || prev.startTime,
+            status: cols[8] || prev.status,
+            tossWinnerId: (cols[9] ? teams.find((t) => t.shortName?.toLowerCase() === cols[9].toLowerCase())?.id : matchedT1?.id) || prev.tossWinnerId,
+            tossDecision: cols[10] || prev.tossDecision,
+          }));
+
+          setMessage({
+            type: 'success',
+            text: `Match fields populated from CSV: ${matchedT1?.shortName || t1Str} vs ${matchedT2?.shortName || t2Str}!`,
+          });
+        }
+      } catch (err) {
+        setMessage({ type: 'error', text: 'Failed to parse CSV file for match pre-fill.' });
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const handleExportCurrentMatchDraft = () => {
+    const t1Obj = teams.find((t) => t.id === formData.team1Id);
+    const t2Obj = teams.find((t) => t.id === formData.team2Id);
+    const tournObj = tournaments.find((t) => t.id === formData.tournamentId);
+
+    const headers = 'Tournament,Team1,Team2,Format,Venue,City,MatchDate,StartTime,Status,TossWinner,TossDecision\n';
+    const row = `"${tournObj?.tournamentName || formData.tournamentId}","${t1Obj?.shortName || t1Obj?.teamName || formData.team1Id}","${t2Obj?.shortName || t2Obj?.teamName || formData.team2Id}","${formData.matchType}","${formData.venue}","${formData.city}","${formData.matchDate}","${formData.startTime}","${formData.status}","${formData.tossWinnerId}","${formData.tossDecision}"\n`;
+
+    const blob = new Blob([headers + row], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `match_fixture_draft_${formData.matchDate}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    setMessage({ type: 'success', text: 'Match fixture draft exported to CSV successfully!' });
+  };
+
   return (
     <div className="w-full space-y-6 animate-fadeIn">
       {/* Header */}
@@ -260,7 +421,27 @@ export default function AdminMatches() {
           <p className="text-sm text-slate-400 mt-1">Schedule encounters, update match outcomes, and trigger live ball scorer</p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportMatchesCSV}
+            className="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 hover:border-slate-600 font-bold text-xs flex items-center gap-2 shadow-xs transition cursor-pointer"
+            title="Export fixtures list to CSV"
+          >
+            <Download className="w-3.5 h-3.5 text-emerald-400" />
+            <span className="hidden sm:inline">Export CSV</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setIsBulkMatchModalOpen(true)}
+            className="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 hover:border-slate-600 font-bold text-xs flex items-center gap-2 shadow-xs transition cursor-pointer"
+            title="Bulk import match fixtures from CSV / Excel"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5 text-blue-400" />
+            <span className="hidden sm:inline">Bulk Import CSV</span>
+          </button>
+
           <button
             type="button"
             onClick={() => fetchMatchesList(false)}
@@ -546,6 +727,46 @@ export default function AdminMatches() {
               </button>
             </div>
 
+            {/* Match Add Time: Quick Import / Export Tools */}
+            <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 flex flex-wrap items-center justify-between gap-2 shadow-xs">
+              <div className="flex items-center gap-1.5 text-xs text-slate-300 font-bold">
+                <FileSpreadsheet className="w-4 h-4 text-blue-400 shrink-0" />
+                <span>Match Add Tools:</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <label className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-300 hover:text-white font-bold text-[11px] flex items-center gap-1.5 transition cursor-pointer border border-slate-700 shadow-xs">
+                  <Upload className="w-3.5 h-3.5 text-blue-400" />
+                  <span>Import CSV</span>
+                  <input
+                    type="file"
+                    accept=".csv, .txt, .tsv"
+                    onChange={handleSingleMatchCSVUpload}
+                    className="hidden"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={handleExportCurrentMatchDraft}
+                  className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 hover:text-emerald-300 font-bold text-[11px] flex items-center gap-1.5 transition cursor-pointer border border-slate-700 shadow-xs"
+                  title="Export this match setup to CSV draft"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Export Draft</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsModalOpen(false);
+                    setIsBulkMatchModalOpen(true);
+                  }}
+                  className="px-2.5 py-1.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 hover:text-blue-300 font-bold text-[11px] flex items-center gap-1 transition cursor-pointer border border-blue-500/30"
+                  title="Switch to bulk fixtures import modal"
+                >
+                  <span>Bulk Fixtures</span>
+                </button>
+              </div>
+            </div>
+
             <form onSubmit={handleSave} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1">
@@ -772,6 +993,22 @@ export default function AdminMatches() {
             ? tournaments.find((t) => t.id === selectedTournamentFilter)?.tournamentName
             : undefined
         }
+      />
+
+      {/* Bulk Match Import Modal */}
+      <BulkMatchImportModal
+        isOpen={isBulkMatchModalOpen}
+        onClose={() => setIsBulkMatchModalOpen(false)}
+        onSuccess={() => {
+          setIsBulkMatchModalOpen(false);
+          setMessage({ type: 'success', text: 'Match fixtures imported successfully!' });
+          fetchMatchesList(false);
+        }}
+        allTournaments={tournaments}
+        allTeams={teams}
+        preselectedTournamentId={selectedTournamentFilter !== 'ALL' ? selectedTournamentFilter : null}
+        currentUserId={currentUserId}
+        currentUserName={currentUserName}
       />
     </div>
   );

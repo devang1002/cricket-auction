@@ -39,11 +39,6 @@ export default function LoginPage() {
     }
   };
 
-  const handleQuickLogin = (demoEmail: string, demoPass: string) => {
-    setEmail(demoEmail);
-    setPassword(demoPass);
-  };
-
   return (
     <div className="w-full min-h-[80vh] flex items-center justify-center py-10 px-4 animate-fadeIn">
       <div className="w-full max-w-md space-y-6">
@@ -64,37 +59,6 @@ export default function LoginPage() {
           </Link>
           <h2 className="text-2xl font-black text-white pt-2">Welcome Back</h2>
           <p className="text-xs text-slate-400">Sign in to manage players, live scores, and personal watchlists</p>
-        </div>
-
-        {/* Quick Demo Login Cards */}
-        <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 space-y-2.5 shadow-inner">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-400 uppercase tracking-wider">
-            <Zap className="w-3.5 h-3.5 text-blue-400 fill-blue-400" />
-            Quick Demo Auto-Fill:
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => handleQuickLogin('admin@cricketheroes.com', 'Admin@123')}
-              className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-blue-600/15 hover:text-blue-400 border border-slate-700 text-[11px] font-bold text-slate-300 transition-all text-center"
-            >
-              SuperAdmin
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickLogin('manager@cricketheroes.com', 'Manager@123')}
-              className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-blue-600/20 hover:text-blue-400 border border-slate-700 text-[11px] font-bold text-slate-300 transition-all text-center"
-            >
-              Scorer / Mgr
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickLogin('user@cricketheroes.com', 'User@123')}
-              className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-blue-500/20 hover:text-blue-400 border border-slate-700 text-[11px] font-bold text-slate-300 transition-all text-center"
-            >
-              Fan User
-            </button>
-          </div>
         </div>
 
         {/* Form Card */}

@@ -123,6 +123,11 @@ namespace CricketHeroes.Application.DTOs
         public bool IsActive { get; set; } = true;
         public string? Biography { get; set; }
         public List<int>? TeamIds { get; set; }
+        public int? CareerRuns { get; set; }
+        public int? CareerWickets { get; set; }
+        public int? CareerHundreds { get; set; }
+        public int? CareerFifties { get; set; }
+        public int? CareerMatches { get; set; }
     }
 
     public class UpdatePlayerDto : CreatePlayerDto
@@ -143,5 +148,20 @@ namespace CricketHeroes.Application.DTOs
         public List<PlayerComparisonItemDto> Players { get; set; } = new List<PlayerComparisonItemDto>();
         public List<string> FormatsAvailable { get; set; } = new List<string> { "TEST", "ODI", "T20", "IPL" };
         public string Summary { get; set; } = string.Empty;
+    }
+
+    public class BulkCreatePlayersDto
+    {
+        public List<CreatePlayerDto> Players { get; set; } = new List<CreatePlayerDto>();
+        public int? TargetTeamId { get; set; }
+    }
+
+    public class BulkImportResultDto
+    {
+        public int TotalSubmitted { get; set; }
+        public int Successful { get; set; }
+        public int Failed { get; set; }
+        public List<string> Errors { get; set; } = new List<string>();
+        public List<PlayerDto> CreatedPlayers { get; set; } = new List<PlayerDto>();
     }
 }
