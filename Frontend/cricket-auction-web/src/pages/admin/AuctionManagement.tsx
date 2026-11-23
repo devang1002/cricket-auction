@@ -9,7 +9,7 @@ import { biddingApi } from '../../api/biddingApi';
 import { playerApi } from '../../api/playerApi';
 import { teamApi } from '../../api/teamApi';
 import { formatDate, formatCurrency, formatPlayerType, getAuctionStatusBadge } from '../../utils/formatters';
-import { Plus, Play, Layers, ListOrdered, Sparkles, Sliders, Trash2, Edit2, ArrowRight, StopCircle, UserPlus, RefreshCw, CheckCircle2, Trophy } from 'lucide-react';
+import { Plus, Play, Layers, ListOrdered, Sparkles, Sliders, Trash2, Edit2, ArrowRight, StopCircle, UserPlus, RefreshCw, CheckCircle2, Trophy, RotateCcw } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -36,7 +36,7 @@ export const AuctionManagement: React.FC = () => {
     isOpen: false,
     title: '',
     message: '',
-    onConfirm: () => {},
+    onConfirm: () => { },
   });
 
   const [addSetNumber, setAddSetNumber] = useState<number>(1);
@@ -248,6 +248,27 @@ export const AuctionManagement: React.FC = () => {
     });
   };
 
+  const handleResetAuction = (auctionId: number) => {
+    setConfirmDialog({
+      isOpen: true,
+      title: 'Reset & Restart Auction',
+      message: 'This will reset the auction back to Ready status, return all players back to the queue (Round 1), refund purchased player costs back to franchise purses, and clear squad allocations for this auction. Are you sure you want to proceed?',
+      confirmText: 'Reset Auction',
+      cancelText: 'Cancel',
+      confirmVariant: 'warning',
+      onConfirm: async () => {
+        try {
+          await biddingApi.resetAuction(auctionId);
+          await fetchData();
+        } catch (err) {
+          console.error(err);
+        } finally {
+          setConfirmDialog(prev => ({ ...prev, isOpen: false }));
+        }
+      }
+    });
+  };
+
   const handleDeleteAuction = (auctionId: number) => {
     setConfirmDialog({
       isOpen: true,
@@ -360,6 +381,17 @@ export const AuctionManagement: React.FC = () => {
                       >
                         <Play className="w-3.5 h-3.5" />
                         <span>Start</span>
+                      </button>
+                    )}
+
+                    {auction.status === AuctionStatus.Completed && (
+                      <button
+                        onClick={() => handleResetAuction(auction.id)}
+                        className="px-2.5 py-1.5 rounded-lg bg-blue-600/15 text-blue-400 hover:bg-blue-600/30 border border-blue-600/30 text-xs font-bold flex items-center space-x-1 transition"
+                        title="Reset auction state to Ready and return players to queue"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Reset</span>
                       </button>
                     )}
 
@@ -568,7 +600,7 @@ export const AuctionManagement: React.FC = () => {
             <span className="text-xs text-slate-400 font-mono">
               Total Queue Items: <strong className="text-blue-400 font-bold">{queue.length}</strong>
             </span>
-            
+
             <div className="flex items-center space-x-2">
               <button
                 type="button"
