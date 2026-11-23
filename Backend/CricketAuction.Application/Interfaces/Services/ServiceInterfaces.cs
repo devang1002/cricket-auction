@@ -105,6 +105,7 @@ namespace CricketAuction.Application.Interfaces.Services
         Task<ApiResponse<LiveAuctionStateDto>> PauseAuctionAsync(int auctionId);
         Task<ApiResponse<LiveAuctionStateDto>> ResumeAuctionAsync(int auctionId);
         Task<ApiResponse<LiveAuctionStateDto>> CompleteAuctionAsync(int auctionId);
+        Task<ApiResponse<LiveAuctionStateDto>> ResetAuctionAsync(int auctionId);
         Task<ApiResponse<LiveAuctionStateDto>> NextPlayerAsync(int auctionId, int? specificPlayerId = null);
         Task<ApiResponse<LiveAuctionStateDto>> OpenBiddingAsync(int auctionId);
         Task<ApiResponse<AuctionResultDto>> MarkSoldAsync(int auctionId);

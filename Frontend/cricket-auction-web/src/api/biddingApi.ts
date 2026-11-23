@@ -40,6 +40,11 @@ export const biddingApi = {
     return res.data.data!;
   },
 
+  resetAuction: async (auctionId: number): Promise<LiveAuctionState> => {
+    const res = await apiClient.post<ApiResponse<LiveAuctionState>>(`/auctions/${auctionId}/reset`);
+    return res.data.data!;
+  },
+
   nextPlayer: async (auctionId: number, playerId?: number): Promise<LiveAuctionState> => {
     const res = await apiClient.post<ApiResponse<LiveAuctionState>>(`/auctions/${auctionId}/next-player`, { playerId });
     return res.data.data!;
