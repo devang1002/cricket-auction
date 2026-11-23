@@ -142,6 +142,26 @@ namespace CricketHeroes.API.Controllers
             return res.Success ? Ok(res) : BadRequest(res);
         }
 
+        [HttpPost("bulk")]
+        [Authorize]
+        public async Task<IActionResult> BulkCreatePlayers([FromBody] BulkCreatePlayersDto request, CancellationToken ct)
+        {
+            int? userId = null;
+            var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (int.TryParse(userIdStr, out int uid)) userId = uid;
+
+            var res = await _playerService.BulkCreatePlayersAsync(request, userId, ct);
+            return res.Success ? Ok(res) : BadRequest(res);
+        }
+
+        [HttpPost("sync-stats")]
+        [Authorize]
+        public async Task<IActionResult> SyncPlayerStats(CancellationToken ct)
+        {
+            var res = await _playerService.SyncAllPlayerStatsAsync(ct);
+            return Ok(res);
+        }
+
         [HttpPut("{id}")]
         [Authorize(Roles = "SuperAdmin,Admin,ContentManager,Auctioneer,MatchOrganizer")]
         public async Task<IActionResult> UpdatePlayer(int id, [FromBody] UpdatePlayerDto request, CancellationToken ct)

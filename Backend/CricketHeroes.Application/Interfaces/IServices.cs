@@ -26,7 +26,9 @@ namespace CricketHeroes.Application.Interfaces
         Task<ApiResponse<bool>> DeletePlayerAsync(int id, int? userId = null, CancellationToken ct = default);
         Task<ApiResponse<bool>> TogglePlayerActiveStatusAsync(int id, int? userId = null, CancellationToken ct = default);
         Task<ApiResponse<PlayerComparisonDto>> ComparePlayersAsync(List<int> playerIds, CancellationToken ct = default);
+        Task<ApiResponse<BulkImportResultDto>> BulkCreatePlayersAsync(BulkCreatePlayersDto request, int? userId = null, CancellationToken ct = default);
         Task<ApiResponse<List<CountryDto>>> GetCountriesAsync(CancellationToken ct = default);
+        Task<ApiResponse<int>> SyncAllPlayerStatsAsync(CancellationToken ct = default);
     }
 
     public interface ITeamService

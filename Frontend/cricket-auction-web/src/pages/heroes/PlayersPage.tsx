@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Trophy, Filter, ArrowUpDown, Plus, UserPlus, CheckCircle2 } from 'lucide-react';
+import { Search, Trophy, Filter, ArrowUpDown, Plus, UserPlus, CheckCircle2, Download, FileSpreadsheet } from 'lucide-react';
 import { cricketApi } from '@/services/cricketHeroesApi';
 import { Player, Country } from '@/types/cricketHeroes';
 import { PlayerCard } from '@/components/heroes/PlayerCard';
 import { CreatePlayerModal } from '@/components/heroes/CreatePlayerModal';
+import { BulkPlayerImportModal } from '@/components/heroes/BulkPlayerImportModal';
 
 export const PlayersPage: React.FC = () => {
   const [players, setPlayers] = useState<Player[]>([]);
@@ -12,7 +13,70 @@ export const PlayersPage: React.FC = () => {
 
   // Add Player Modal & Notification
   const [showCreatePlayer, setShowCreatePlayer] = useState<boolean>(false);
+  const [showBulkImport, setShowBulkImport] = useState<boolean>(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const handleExportCSV = () => {
+    if (!players || players.length === 0) {
+      setToastMessage('No players available to export.');
+      setTimeout(() => setToastMessage(null), 3000);
+      return;
+    }
+
+    const headers = [
+      'ID',
+      'FullName',
+      'DisplayName',
+      'Role',
+      'BattingStyle',
+      'BowlingStyle',
+      'JerseyNumber',
+      'Nationality',
+      'HeroScore',
+      'Runs',
+      'Wickets',
+      'Hundreds',
+      'Fifties',
+      'Matches'
+    ];
+
+    const escapeCSV = (val: any) => {
+      if (val === null || val === undefined) return '""';
+      const str = String(val).replace(/"/g, '""');
+      return `"${str}"`;
+    };
+
+    const rows = players.map((p) => [
+      p.id,
+      escapeCSV(p.fullName),
+      escapeCSV(p.displayName || p.fullName),
+      escapeCSV(p.playingRole || 'Batsman'),
+      escapeCSV(p.battingStyle || 'Right-hand bat'),
+      escapeCSV(p.bowlingStyle || 'Right-arm medium'),
+      p.jerseyNumber || 0,
+      escapeCSV(p.nationality || 'India'),
+      p.heroScore || 0,
+      p.totalRuns || 0,
+      p.totalWickets || 0,
+      p.totalHundreds || 0,
+      p.totalFifties || 0,
+      p.totalMatches || 0
+    ].join(','));
+
+    const csvContent = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `cricheroes_players_directory_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    setToastMessage(`Exported ${players.length} players to CSV successfully!`);
+    setTimeout(() => setToastMessage(null), 4000);
+  };
 
   // Filters & Pagination
   const [search, setSearch] = useState<string>('');
@@ -87,8 +151,28 @@ export const PlayersPage: React.FC = () => {
           </p>
         </div>
 
-        {/* Action Controls: Add New Player + Sort dropdown */}
-        <div className="flex flex-wrap items-center gap-3">
+        {/* Action Controls: Add New Player + Export/Import + Sort dropdown */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleExportCSV}
+            className="flex items-center gap-1.5 px-3.5 py-2.5 bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 hover:border-slate-600 font-bold text-xs rounded-xl shadow-sm transition-all cursor-pointer"
+            title="Export player directory to CSV"
+          >
+            <Download className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Export CSV</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowBulkImport(true)}
+            className="flex items-center gap-1.5 px-3.5 py-2.5 bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 hover:border-slate-600 font-bold text-xs rounded-xl shadow-sm transition-all cursor-pointer"
+            title="Bulk import players from CSV / Excel"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5 text-blue-400" />
+            <span>Import CSV</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setShowCreatePlayer(true)}
@@ -258,6 +342,18 @@ export const PlayersPage: React.FC = () => {
         onCreated={(newPlayer) => {
           setShowCreatePlayer(false);
           setToastMessage(`Player "${newPlayer.displayName || newPlayer.fullName}" was successfully registered!`);
+          setTimeout(() => setToastMessage(null), 5000);
+          fetchPlayers();
+        }}
+      />
+
+      {/* Bulk Player Import Modal */}
+      <BulkPlayerImportModal
+        isOpen={showBulkImport}
+        onClose={() => setShowBulkImport(false)}
+        onSuccess={() => {
+          setShowBulkImport(false);
+          setToastMessage('Bulk players imported successfully!');
           setTimeout(() => setToastMessage(null), 5000);
           fetchPlayers();
         }}

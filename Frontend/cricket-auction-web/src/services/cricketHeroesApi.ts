@@ -158,6 +158,15 @@ export const cricketApi = {
     api.get<ApiResponse<PagedResponse<Player>>>('/heroes/players', { params }),
   getPlayerById: (id: number) => api.get<ApiResponse<Player & { careerStats: PlayerCareerStat[]; achievements: PlayerAchievement[]; teams: Team[]; heroScoreDetail?: HeroScoreDetail; rankings: PlayerRanking[]; recentBatting: any[]; recentBowling: any[] }>>(`/heroes/players/${id}`),
   createPlayer: (data: any) => api.post<ApiResponse<Player>>('/heroes/players', data),
+  bulkCreatePlayers: (data: { players: any[]; targetTeamId?: number }) =>
+    api.post<ApiResponse<{ totalSubmitted: number; successful: number; failed: number; errors: string[]; createdPlayers: Player[] }>>(
+      '/heroes/players/bulk',
+      data
+    ),
+  syncPlayerStats: () => {
+    clearApiCache();
+    return api.post<ApiResponse<number>>('/heroes/players/sync-stats');
+  },
   updatePlayer: (id: number, data: any) => api.put<ApiResponse<Player>>(`/heroes/players/${id}`, data),
   togglePlayerStatus: (id: number) => api.patch<ApiResponse<boolean>>(`/heroes/players/${id}/toggle-status`),
   deletePlayer: (id: number) => api.delete<ApiResponse<boolean>>(`/heroes/players/${id}`),

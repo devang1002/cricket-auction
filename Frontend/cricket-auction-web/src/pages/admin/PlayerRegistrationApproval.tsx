@@ -7,6 +7,7 @@ import { auctionApi } from '../../api/auctionApi';
 import { formatCurrency, formatPlayerType } from '../../utils/formatters';
 import { CheckCircle2, XCircle, Clock, ShieldCheck, Filter, Sparkles, Plus, Search, UserCheck, RefreshCw, Sliders, Edit2, Check, DollarSign } from 'lucide-react';
 import { Modal } from '../../components/common/Modal';
+import { ConfirmModal } from '../../components/common/ConfirmModal';
 
 export const PlayerRegistrationApproval: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -20,6 +21,21 @@ export const PlayerRegistrationApproval: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
   const [isBulkRegistering, setIsBulkRegistering] = useState(false);
+  const [confirmDialog, setConfirmDialog] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+    confirmText?: string;
+    cancelText?: string;
+    confirmVariant?: 'danger' | 'warning' | 'primary';
+    onConfirm: () => Promise<void> | void;
+  }>({
+    isOpen: false,
+    title: '',
+    message: '',
+    onConfirm: () => {},
+  });
+
   
   const [selectedPlayerId, setSelectedPlayerId] = useState<number | ''>('');
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | ''>('');
@@ -344,24 +360,33 @@ export const PlayerRegistrationApproval: React.FC = () => {
     }
   };
 
-  const handleBulkRejectSelected = async () => {
+  const handleBulkRejectSelected = () => {
     if (selectedRegIds.length === 0) return;
-    if (window.confirm(`Reject ${selectedRegIds.length} selected player registrations?`)) {
-      setSubmitting(true);
-      try {
-        setRegistrations(prev =>
-          prev.map(r => selectedRegIds.includes(r.id) ? { ...r, registrationStatus: RegistrationStatus.Rejected } : r)
-        );
-        await Promise.all(selectedRegIds.map(id => playerApi.approveRegistration({ registrationId: id, isApproved: false })));
-        setSelectedRegIds([]);
-        await fetchData();
-      } catch (err: any) {
-        console.error(err);
-        await fetchData();
-      } finally {
-        setSubmitting(false);
+    setConfirmDialog({
+      isOpen: true,
+      title: 'Reject Registrations',
+      message: `Are you sure you want to reject ${selectedRegIds.length} selected player registration${selectedRegIds.length === 1 ? '' : 's'}?`,
+      confirmText: 'Reject Registrations',
+      cancelText: 'Cancel',
+      confirmVariant: 'danger',
+      onConfirm: async () => {
+        setSubmitting(true);
+        try {
+          setRegistrations(prev =>
+            prev.map(r => selectedRegIds.includes(r.id) ? { ...r, registrationStatus: RegistrationStatus.Rejected } : r)
+          );
+          await Promise.all(selectedRegIds.map(id => playerApi.approveRegistration({ registrationId: id, isApproved: false })));
+          setSelectedRegIds([]);
+          await fetchData();
+        } catch (err: any) {
+          console.error(err);
+          await fetchData();
+        } finally {
+          setSubmitting(false);
+          setConfirmDialog(prev => ({ ...prev, isOpen: false }));
+        }
       }
-    }
+    });
   };
 
   const handleBulkRegisterAll = async () => {
@@ -1105,6 +1130,18 @@ export const PlayerRegistrationApproval: React.FC = () => {
           </div>
         </form>
       </Modal>
+      {/* Custom Confirmation Popup Dialog */}
+      <ConfirmModal
+        isOpen={confirmDialog.isOpen}
+        onClose={() => setConfirmDialog(prev => ({ ...prev, isOpen: false }))}
+        onConfirm={confirmDialog.onConfirm}
+        title={confirmDialog.title}
+        message={confirmDialog.message}
+        confirmText={confirmDialog.confirmText}
+        cancelText={confirmDialog.cancelText}
+        confirmVariant={confirmDialog.confirmVariant}
+        isLoading={submitting}
+      />
     </div>
   );
 };

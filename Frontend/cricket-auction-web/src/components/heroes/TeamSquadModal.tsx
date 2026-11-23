@@ -16,11 +16,13 @@ import {
   Phone,
   Calendar,
   Layers,
-  ArrowRight
+  ArrowRight,
+  FileSpreadsheet
 } from 'lucide-react';
 import { cricketApi } from '@/services/cricketHeroesApi';
 import { Team, Player, Country } from '@/types/cricketHeroes';
 import HeroScoreBadge from './HeroScoreBadge';
+import { BulkPlayerImportModal } from './BulkPlayerImportModal';
 
 interface TeamSquadModalProps {
   isOpen: boolean;
@@ -50,6 +52,7 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
 
   // Player Create / Edit Sub-Modal State
   const [isPlayerModalOpen, setIsPlayerModalOpen] = useState(false);
+  const [isBulkModalOpen, setIsBulkModalOpen] = useState(false);
   const [editingPlayer, setEditingPlayer] = useState<Player | null>(null);
   const [countries, setCountries] = useState<Country[]>([]);
   const [playerFormData, setPlayerFormData] = useState({
@@ -502,6 +505,13 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
             >
               <UserPlus className="w-4 h-4" />
               {showAddDrawer ? 'Close Quick Add' : 'Add Player to Team'}
+            </button>
+            <button
+              onClick={() => setIsBulkModalOpen(true)}
+              className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
+              title="Import players from CSV and assign directly to this squad"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-blue-400" /> Import CSV
             </button>
             <button
               onClick={handleOpenCreatePlayer}
@@ -1036,6 +1046,21 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
           </div>
         </div>
       )}
+      {/* Bulk Player Import Modal */}
+      <BulkPlayerImportModal
+        isOpen={isBulkModalOpen}
+        onClose={() => setIsBulkModalOpen(false)}
+        onSuccess={() => {
+          fetchTeamDetails();
+          if (onSquadUpdated) onSquadUpdated();
+          setMessage({
+            type: 'success',
+            text: `Players successfully imported and added to ${team?.teamName || 'the squad'}!`
+          });
+        }}
+        preselectedTeamId={teamId}
+        preselectedTeamName={team?.teamName}
+      />
     </div>
   );
 };

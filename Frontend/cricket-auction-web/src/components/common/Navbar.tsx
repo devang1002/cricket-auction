@@ -180,13 +180,22 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
 
               {/* Aesthetic Frosted Glass Dropdown Menu */}
               {showUserMenu && (
-                <div className="absolute right-0 mt-3 w-64 rounded-3xl bg-slate-950/95 border border-slate-800/90 shadow-2xl shadow-black/80 py-2.5 z-50  animate-in fade-in zoom-in-95 duration-150 text-slate-100">
+                <div className="absolute right-0 mt-3 w-64 rounded-3xl bg-slate-950/95 border border-slate-800/90 shadow-2xl shadow-black/80 py-2.5 z-50 animate-in fade-in zoom-in-95 duration-150 text-slate-100">
                   {/* User Profile Info Header */}
                   <div className="px-4 py-3 border-b border-slate-800/80 bg-gradient-to-b from-slate-900/60 to-transparent">
-                    <p className="text-xs font-black text-white truncate">{user.fullName || user.username}</p>
+                    <div className="flex items-center gap-1.5">
+                      <p className="text-xs font-black text-white truncate">{user.fullName || user.username}</p>
+                      {hasAdmin && <Crown className="w-3.5 h-3.5 text-amber-400 shrink-0" />}
+                    </div>
                     <p className="text-[10px] text-slate-400 font-mono truncate mt-0.5">{user.email}</p>
                     <div className="flex items-center gap-1.5 mt-2">
-                      <span className="px-2 py-0.5 text-[9px] font-mono rounded-full bg-amber-500/15 text-amber-300 border border-slate-800 font-bold uppercase">
+                      <span className={`px-2 py-0.5 text-[9px] font-mono rounded-full border font-bold uppercase tracking-wider ${
+                        hasAdmin
+                          ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                          : isTeamManager
+                          ? 'bg-blue-600/15 text-blue-300 border-blue-600/30'
+                          : 'bg-slate-800 text-slate-300 border-slate-700'
+                      }`}>
                         {formatRoleType(user.roleType)}
                       </span>
                       {user.teamName && (
@@ -197,62 +206,6 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
                     </div>
                   </div>
                   
-                  {/* Dynamic Nav Links in Menu */}
-                  <div className="py-1.5 space-y-0.5 text-xs">
-                    {(isViewer || hasAdmin) && (
-                      <Link
-                        to="/player/my-hub"
-                        onClick={() => setShowUserMenu(false)}
-                        className="flex items-center space-x-2 px-4 py-2 text-slate-300 hover:text-white hover:bg-slate-900/80 font-semibold transition"
-                      >
-                        <Sparkles className="w-3.5 h-3.5 text-blue-400" />
-                        <span>My Player Locker & Hub</span>
-                      </Link>
-                    )}
-
-                    {(isTeamManager || hasAdmin) && (
-                      <>
-                        <Link
-                          to="/admin/teams"
-                          onClick={() => setShowUserMenu(false)}
-                          className="flex items-center space-x-2 px-4 py-2 text-slate-300 hover:text-white hover:bg-slate-900/80 font-semibold transition"
-                        >
-                          <Trophy className="w-3.5 h-3.5 text-amber-400" />
-                          <span>My Franchise Team & Logo</span>
-                        </Link>
-                        <Link
-                          to="/register-franchise"
-                          onClick={() => setShowUserMenu(false)}
-                          className="flex items-center space-x-2 px-4 py-2 text-slate-300 hover:text-white hover:bg-slate-900/80 font-semibold transition"
-                        >
-                          <Trophy className="w-3.5 h-3.5 text-yellow-400" />
-                          <span>Tournaments & Entry</span>
-                        </Link>
-                      </>
-                    )}
-
-                    {hasAdmin && (
-                      <>
-                        <Link
-                          to="/admin/roles-permissions"
-                          onClick={() => setShowUserMenu(false)}
-                          className="flex items-center space-x-2 px-4 py-2 text-slate-300 hover:text-white hover:bg-slate-900/80 font-semibold transition"
-                        >
-                          <Crown className="w-3.5 h-3.5 text-purple-400" />
-                          <span>Roles & Permissions Console</span>
-                        </Link>
-                        <Link
-                          to="/admin/rules"
-                          onClick={() => setShowUserMenu(false)}
-                          className="flex items-center space-x-2 px-4 py-2 text-slate-300 hover:text-white hover:bg-slate-900/80 font-semibold transition"
-                        >
-                          <Sliders className="w-3.5 h-3.5 text-blue-400" />
-                          <span>Auction Rules Engine</span>
-                        </Link>
-                      </>
-                    )}
-                  </div>
-
                   {/* Sign Out Action */}
                   <div className="pt-1.5 border-t border-slate-800/80">
                     <button
@@ -262,7 +215,7 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
                         setShowUserMenu(false);
                         navigate('/login');
                       }}
-                      className="w-full text-left px-4 py-2 text-xs text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 flex items-center space-x-2 cursor-pointer transition font-bold"
+                      className="w-full text-left px-4 py-2 text-xs text-rose-400 hover:text-rose-300 hover:bg-rose-950/30 flex items-center space-x-2.5 cursor-pointer transition font-bold"
                     >
                       <LogOut className="w-3.5 h-3.5" />
                       <span>Sign Out</span>
