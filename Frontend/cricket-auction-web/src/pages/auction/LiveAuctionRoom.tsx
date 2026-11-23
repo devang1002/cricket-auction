@@ -9,7 +9,8 @@ import { PurseTicker } from '../../components/auction/PurseTicker';
 import { UpcomingQueue } from '../../components/auction/UpcomingQueue';
 import { AuctioneerControlBar } from '../../components/auction/AuctioneerControlBar';
 import { SoldCelebrationModal } from '../../components/auction/SoldCelebrationModal';
-import { Gavel, Radio, AlertCircle, RefreshCw, ChevronDown, CheckCircle, Wifi, WifiOff, X, Trophy } from 'lucide-react';
+import { Gavel, Radio, AlertCircle, RefreshCw, ChevronDown, CheckCircle, Wifi, WifiOff, X, Trophy, RotateCcw } from 'lucide-react';
+import { ConfirmModal } from '../../components/common/ConfirmModal';
 import { auctionApi } from '../../api/auctionApi';
 import { biddingApi } from '../../api/biddingApi';
 import { auctionSignalR } from '../../services/auctionSignalR';
@@ -44,6 +45,22 @@ export const LiveAuctionRoom: React.FC = () => {
   // All Auctions State for Dropdown Selector
   const [auctions, setAuctions] = useState<Auction[]>([]);
   const [loadingAuctions, setLoadingAuctions] = useState<boolean>(true);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
+
+  const handleResetAuction = async () => {
+    try {
+      setIsResetting(true);
+      await biddingApi.resetAuction(auctionId);
+      await loadAuction(auctionId);
+      setConfirmResetOpen(false);
+      toast.success('Auction Reset', 'Auction state has been reset to Ready with queue restored.');
+    } catch (err: any) {
+      toast.error('Reset Failed', err.message || 'Could not reset auction.');
+    } finally {
+      setIsResetting(false);
+    }
+  };
 
   // Fetch all available auctions for switcher dropdown
   useEffect(() => {
@@ -119,7 +136,7 @@ export const LiveAuctionRoom: React.FC = () => {
 
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
-      
+
       {/* Live Floor Header Bar with All Auctions Dropdown */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
         <div className="flex items-center space-x-3 flex-wrap gap-y-2">
@@ -338,36 +355,45 @@ export const LiveAuctionRoom: React.FC = () => {
                           The official bidding session has concluded. All sold players have been allocated to their franchise squads.
                         </p>
                       </div>
-                      <div className="flex items-center gap-3 pt-2">
-                        <button
-                          onClick={() => navigate('/dashboard')}
-                          className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs uppercase tracking-wider transition shadow-sm"
-                        >
-                          View Overview Dashboard
-                        </button>
+                        <div className="flex items-center flex-wrap justify-center gap-3 pt-2">
+                          <button
+                            onClick={() => navigate('/dashboard')}
+                            className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs uppercase tracking-wider transition shadow-sm"
+                          >
+                            View Overview Dashboard
+                          </button>
+                          {showAuctioneerControls && (
+                            <button
+                              onClick={() => setConfirmResetOpen(true)}
+                              className="px-6 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs uppercase tracking-wider transition shadow-sm flex items-center space-x-2"
+                            >
+                              <RotateCcw className="w-4 h-4 text-blue-400" />
+                              <span>Restart / Reset Auction</span>
+                            </button>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  ) : (
-                    <div className="glass-panel rounded-3xl p-12 text-center border border-slate-800 bg-slate-900/60 h-full flex flex-col items-center justify-center">
-                      <Gavel className="w-16 h-16 text-slate-700 mb-4 animate-bounce" />
-                      <h3 className="text-xl font-bold text-white font-display">Auction Floor Standing By</h3>
-                      <p className="text-xs text-slate-400 max-w-sm mt-1">
-                        The auctioneer will bring the next queued player to the spotlight shortly.
-                      </p>
-                    </div>
+                      ) : (
+                      <div className="glass-panel rounded-3xl p-12 text-center border border-slate-800 bg-slate-900/60 h-full flex flex-col items-center justify-center">
+                        <Gavel className="w-16 h-16 text-slate-700 mb-4 animate-bounce" />
+                        <h3 className="text-xl font-bold text-white font-display">Auction Floor Standing By</h3>
+                        <p className="text-xs text-slate-400 max-w-sm mt-1">
+                          The auctioneer will bring the next queued player to the spotlight shortly.
+                        </p>
+                      </div>
                   )}
-                </div>
+                    </div>
 
                 {/* Right Live Bidding Panel & Real-time Bid Feed */}
-                <div className="lg:col-span-5 flex flex-col space-y-6">
-                  <LiveBidPanel
-                    state={state}
-                    onPlaceBid={placeBid}
-                    timerSeconds={timerSeconds}
-                    isTimerPaused={isTimerPaused}
-                  />
+                  <div className="lg:col-span-5 flex flex-col space-y-6">
+                    <LiveBidPanel
+                      state={state}
+                      onPlaceBid={placeBid}
+                      timerSeconds={timerSeconds}
+                      isTimerPaused={isTimerPaused}
+                    />
+                  </div>
                 </div>
-              </div>
             </SectionErrorBoundary>
           )}
 
@@ -407,6 +433,17 @@ export const LiveAuctionRoom: React.FC = () => {
         </>
       )}
 
+      {/* Confirmation Modal for Resetting Auction */}
+      <ConfirmModal
+        isOpen={confirmResetOpen}
+        onClose={() => setConfirmResetOpen(false)}
+        onConfirm={handleResetAuction}
+        title="Reset & Restart Auction?"
+        message="This will reset the auction back to Ready status, restore all players back to the queue (Round 1), refund player purchase costs back to franchise purse balances, and remove auction squad assignments. Are you sure you want to proceed?"
+        confirmText="Yes, Reset Auction"
+        confirmVariant="warning"
+        isLoading={isResetting}
+      />
     </div>
   );
 };

@@ -244,6 +244,15 @@ namespace CricketAuction.API.Controllers
             return Ok(result);
         }
 
+        [HttpPost("{id}/reset")]
+        [Authorize(Roles = "SuperAdmin,Admin,Auctioneer")]
+        public async Task<IActionResult> ResetAuction(int id)
+        {
+            var result = await _biddingService.ResetAuctionAsync(id);
+            if (!result.Success) return BadRequest(result);
+            return Ok(result);
+        }
+
         [HttpPost("{id}/sync-to-cricketheroes")]
         [Authorize(Roles = "SuperAdmin,Admin,Auctioneer")]
         public async Task<IActionResult> SyncToCricketHeroes(int id, [FromBody] AuctionSyncRequestDto? request = null)
