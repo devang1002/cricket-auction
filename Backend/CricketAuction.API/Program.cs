@@ -176,6 +176,8 @@ try
             Description = "Unified REST & Real-time API serving both Cricket Auction Management & CricHeroes Ecosystem"
         });
 
+        c.ResolveConflictingActions(apiDescriptions => apiDescriptions.First());
+
         c.CustomSchemaIds(type => type.FullName ?? type.Name);
 
         c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
