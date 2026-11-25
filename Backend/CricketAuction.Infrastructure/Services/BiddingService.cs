@@ -89,7 +89,7 @@ namespace CricketAuction.Infrastructure.Services
                 TimerSeconds = auction.BidTimerSeconds,
                 RemainingTimerSeconds = auction.RemainingTimerSeconds,
                 IsTimerPaused = auction.IsTimerPaused,
-                IsTimerDisabled = (auction.RemainingTimerSeconds == 0 && auction.IsTimerPaused),
+                IsTimerDisabled = auction.BidTimerSeconds == 0,
                 IsBiddingOpen = auction.Status == AuctionStatus.Live && auction.CurrentPlayerId.HasValue
             };
 
@@ -1401,7 +1401,7 @@ namespace CricketAuction.Infrastructure.Services
             var auction = await _unitOfWork.Auctions.GetByIdAsync(auctionId);
             if (auction != null)
             {
-                bool disabledVal = isDisabled ?? (secondsRemaining == 0 && isPaused);
+                bool disabledVal = isDisabled ?? false;
                 auction.RemainingTimerSeconds = disabledVal ? 0 : (secondsRemaining > 0 ? secondsRemaining : (auction.BidTimerSeconds > 0 ? auction.BidTimerSeconds : 20));
                 auction.IsTimerPaused = isPaused;
                 await _unitOfWork.Auctions.UpdateAsync(auction);
