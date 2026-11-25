@@ -314,7 +314,7 @@ namespace CricketHeroes.API.Controllers
     }
 
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/heroes/notifications")]
     public class NotificationsController : ControllerBase
     {
         private readonly INotificationService _notificationService;
@@ -430,7 +430,7 @@ namespace CricketHeroes.API.Controllers
     }
 
     [ApiController]
-    [Route("api/audit-logs")]
+    [Route("api/heroes/audit-logs")]
     [Authorize(Roles = "SuperAdmin,Admin")]
     public class AuditLogsController : ControllerBase
     {
