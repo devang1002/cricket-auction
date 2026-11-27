@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Palette, X, Check, RotateCcw } from 'lucide-react';
 import { THEME_PRESETS, useColorTheme } from '../../contexts/ColorThemeContext';
+import { useAuth } from '../../contexts/AuthContext';
 
 export const ThemeCustomizerDrawer: React.FC = () => {
+  const { isAuthenticated } = useAuth();
+  const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
   const {
     presetId,
@@ -12,6 +16,11 @@ export const ThemeCustomizerDrawer: React.FC = () => {
     setCustomColors,
     resetToDefault,
   } = useColorTheme();
+
+  // Only show and allow theme customization after login (never on /login)
+  if (!isAuthenticated || location.pathname === '/login') {
+    return null;
+  }
 
   return (
     <>
