@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { useLocation } from 'react-router-dom';
 
 export interface ThemePreset {
   id: string;
@@ -186,6 +187,7 @@ export function applyThemeCssVariables(primaryRaw: string, accentRaw: string) {
 const ColorThemeContext = createContext<ColorThemeContextType | undefined>(undefined);
 
 export const ColorThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const location = useLocation();
   const [theme, setTheme] = useState<SavedColorTheme>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -206,13 +208,18 @@ export const ColorThemeProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   });
 
   useEffect(() => {
-    applyThemeCssVariables(theme.primary, theme.accent);
+    // Keep Login page fixed in Classic Heritage; apply custom colors on all post-login pages
+    if (location.pathname === '/login') {
+      applyThemeCssVariables(DEFAULT_THEME.primary, DEFAULT_THEME.accent);
+    } else {
+      applyThemeCssVariables(theme.primary, theme.accent);
+    }
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(theme));
     } catch {
       // Ignore storage quota errors
     }
-  }, [theme]);
+  }, [theme, location.pathname]);
 
   const applyPreset = useCallback((preset: ThemePreset) => {
     setTheme({
