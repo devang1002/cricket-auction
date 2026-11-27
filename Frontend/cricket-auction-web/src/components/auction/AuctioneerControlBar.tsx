@@ -17,7 +17,8 @@ import {
   Zap,
   StopCircle,
   Clock,
-  RotateCcw
+  RotateCcw,
+  Radio
 } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { ConfirmModal } from '../common/ConfirmModal';
@@ -53,6 +54,23 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
   const [timerModalOpen, setTimerModalOpen] = useState<boolean>(false);
   const [customTimerInput, setCustomTimerInput] = useState<string>('20');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [syncSuccessMsg, setSyncSuccessMsg] = useState<string | null>(null);
+
+  const handleSyncToCricHeroes = async () => {
+    setLoadingAction('SYNC');
+    setErrorMsg(null);
+    setSyncSuccessMsg(null);
+    try {
+      const res = await auctionApi.syncToCricketHeroes(auctionId);
+      setSyncSuccessMsg(res?.message || 'Squads and sold players published to CricHeroes successfully!');
+      await onRefresh();
+    } catch (err: any) {
+      console.error(err);
+      setErrorMsg(err.response?.data?.message || 'Failed to publish squads to CricHeroes.');
+    } finally {
+      setLoadingAction(null);
+    }
+  };
 
   // Auto-advance after SOLD or UNSOLD
   const [autoAdvanceCountdown, setAutoAdvanceCountdown] = useState<number | null>(null);
@@ -284,6 +302,22 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
           </div>
         )}
 
+        {/* Sync Success Notification */}
+        {syncSuccessMsg && (
+          <div className="text-xs text-cyan-300 bg-cyan-500/15 px-3.5 py-2 rounded-xl border border-cyan-500/30 flex items-center justify-between gap-3 animate-fadeIn">
+            <div className="flex items-center space-x-1.5">
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-cyan-400" />
+              <span className="font-bold">{syncSuccessMsg}</span>
+            </div>
+            <a
+              href="/heroes/admin/matches"
+              className="underline text-white hover:text-cyan-300 font-mono text-[11px] shrink-0"
+            >
+              Go to Match Scheduler →
+            </a>
+          </div>
+        )}
+
         {/* Action Buttons Bar */}
         <div className="flex items-center flex-wrap gap-2">
           {/* Auto-Advance Active Countdown Indicator */}
@@ -313,17 +347,27 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
           {isCompleted ? (
               <div className="flex items-center flex-wrap gap-2">
                 <div className="flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-slate-200 font-bold text-xs">
-                  <CheckCircle2 className="w-4 h-4 text-blue-400" />
+                  <CheckCircle2 className="w-4 h-4 text-cyan-400" />
                   <span>AUCTION CONCLUDED (All Players Completed)</span>
                 </div>
                 <button
                   type="button"
+                  onClick={handleSyncToCricHeroes}
+                  disabled={!!loadingAction}
+                  className="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-black text-xs flex items-center space-x-1.5 transition shadow-md shadow-cyan-600/20 cursor-pointer"
+                  title="Publish squads and sold players to CricHeroes for match scoring"
+                >
+                  <Radio className="w-3.5 h-3.5" />
+                  <span>{loadingAction === 'SYNC' ? 'PUBLISHING TO CRICHEROES...' : 'PUBLISH TO CRICHEROES'}</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => setConfirmResetOpen(true)}
                   disabled={!!loadingAction}
-                  className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center space-x-1.5 transition shadow-md shadow-sm"
+                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold text-xs flex items-center space-x-1.5 transition shadow-sm"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
-                  <span>RESTART / RESET AUCTION</span>
+                  <span>RESET AUCTION</span>
                 </button>
               </div>
               ) : (
