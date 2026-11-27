@@ -18,6 +18,14 @@ export const authApi = {
     return res.data.data;
   },
 
+  updateProfile: async (data: { fullName: string; phoneNumber?: string; avatarUrl?: string }): Promise<User> => {
+    const res = await apiClient.put<ApiResponse<User>>('/auth/profile', data);
+    if (!res.data.success || !res.data.data) {
+      throw new Error(res.data.message || 'Failed to update profile');
+    }
+    return res.data.data;
+  },
+
   changePassword: async (data: { currentPassword: string; newPassword: string }): Promise<void> => {
     const res = await apiClient.post<ApiResponse>('/auth/change-password', data);
     if (!res.data.success) {

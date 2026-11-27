@@ -19,14 +19,18 @@ import {
   Calendar,
   Layers,
   ArrowUpRight,
-  CheckCircle2
+  CheckCircle2,
+  Pencil
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/CricketHeroesSettingsContext';
 import { useScorerAccess } from '../../hooks/useScorerAccess';
+import { useToast } from './ToastProvider';
+import { authApi } from '../../api/authApi';
 import { formatRoleType } from '../../utils/formatters';
 import { CricketAuctionLogo } from './CricketAuctionLogo';
 import { UserAvatar } from './UserAvatar';
+import { Modal } from './Modal';
 
 interface NavbarProps {
   isMobileSidebarOpen?: boolean;
@@ -34,11 +38,41 @@ interface NavbarProps {
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSidebar }) => {
-  const { user, logout, isSuperAdmin, isAdmin, isAuctioneer, isTeamManager, isViewer } = useAuth();
+  const { user, logout, updateUser, isSuperAdmin, isAdmin, isAuctioneer, isTeamManager, isViewer } = useAuth();
   const { canAccessScorerMenu } = useScorerAccess();
+  const { toast } = useToast();
   const navigate = useNavigate();
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
+  const [editFullName, setEditFullName] = useState('');
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
+
+  const handleOpenEditProfile = () => {
+    setEditFullName(user?.fullName || user?.username || '');
+    setShowUserMenu(false);
+    setIsEditProfileOpen(true);
+  };
+
+  const handleSaveProfileName = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = editFullName.trim();
+    if (!trimmed) {
+      toast.error('Please enter a valid profile name.');
+      return;
+    }
+    setIsSavingProfile(true);
+    try {
+      const updated = await authApi.updateProfile({ fullName: trimmed });
+      updateUser({ fullName: updated.fullName });
+      toast.success('Profile name updated successfully!');
+      setIsEditProfileOpen(false);
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to update profile name.');
+    } finally {
+      setIsSavingProfile(false);
+    }
+  };
 
   const hasAdmin = isSuperAdmin || isAdmin;
   const canAccessScorer = canAccessScorerMenu;
@@ -204,6 +238,18 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
                     </div>
                   </div>
                   
+                  {/* Edit Profile Name Action */}
+                  <div className="py-1">
+                    <button
+                      type="button"
+                      onClick={handleOpenEditProfile}
+                      className="w-full text-left px-4 py-2 text-xs text-slate-200 hover:text-sand hover:bg-slate-900/80 flex items-center space-x-2.5 cursor-pointer transition font-bold"
+                    >
+                      <Pencil className="w-3.5 h-3.5 text-sand" />
+                      <span>Edit Profile Name</span>
+                    </button>
+                  </div>
+
                   {/* Sign Out Action */}
                   <div className="pt-1.5 border-t border-slate-800/80">
                     <button
@@ -233,6 +279,47 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
 
         </div>
       </div>
+
+      {/* Edit Profile Name Modal */}
+      <Modal
+        isOpen={isEditProfileOpen}
+        onClose={() => setIsEditProfileOpen(false)}
+        title="Edit Profile Name"
+      >
+        <form onSubmit={handleSaveProfileName} className="space-y-4">
+          <div className="space-y-1.5">
+            <label className="block text-xs font-mono font-bold uppercase tracking-wider text-slate-300">
+              Display / Full Name
+            </label>
+            <input
+              type="text"
+              required
+              autoFocus
+              maxLength={80}
+              value={editFullName}
+              onChange={(e) => setEditFullName(e.target.value)}
+              placeholder="Enter your display name"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-crimson focus:ring-1 focus:ring-crimson/40 transition"
+            />
+          </div>
+          <div className="flex items-center justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setIsEditProfileOpen(false)}
+              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-bold transition cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSavingProfile}
+              className="px-4 py-2 rounded-xl bg-crimson hover:bg-crimson-hover border border-crimson-hover text-sand text-xs font-bold transition cursor-pointer disabled:opacity-50"
+            >
+              {isSavingProfile ? 'Saving...' : 'Save Name'}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </header>
   );
 };
