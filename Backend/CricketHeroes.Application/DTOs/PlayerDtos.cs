@@ -81,6 +81,8 @@ namespace CricketHeroes.Application.DTOs
         public int TotalMatches { get; set; }
         public int TotalHundreds { get; set; }
         public int TotalFifties { get; set; }
+        public decimal BattingStrikeRate { get; set; }
+        public decimal BowlingEconomy { get; set; }
         public decimal HeroScore { get; set; } = 50.0m;
         public string? PerformanceLevel { get; set; }
         public string? RecentForm { get; set; }

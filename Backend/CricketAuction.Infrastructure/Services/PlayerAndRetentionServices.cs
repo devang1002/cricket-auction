@@ -734,7 +734,7 @@ namespace CricketAuction.Infrastructure.Services
                     WicketKeeper = request.WicketKeeper,
                     DateOfBirth = request.DateOfBirth,
                     Biography = request.Biography,
-                    ProfileImage = string.IsNullOrWhiteSpace(request.ProfileImage) ? "https://images.unsplash.com/photo-1534447677768-be436bb09401?w=150" : request.ProfileImage,
+                    ProfileImage = string.IsNullOrWhiteSpace(request.ProfileImage) ? null : request.ProfileImage,
                     IsActive = true
                 };
 

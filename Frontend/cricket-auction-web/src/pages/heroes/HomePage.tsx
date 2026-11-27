@@ -108,7 +108,13 @@ export const HomePage: React.FC = () => {
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                          <img src={m.team1Logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100'} alt="" className="w-8 h-8 rounded-lg object-cover border border-slate-800" />
+                          {m.team1Logo && !m.team1Logo.includes('unsplash') ? (
+                            <img src={m.team1Logo} alt="" className="w-8 h-8 rounded-lg object-cover border border-slate-800" />
+                          ) : (
+                            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 via-indigo-700 to-slate-950 flex items-center justify-center text-white font-mono font-bold text-[10px] border border-slate-800">
+                              {m.team1Name?.substring(0, 2).toUpperCase() || 'T1'}
+                            </div>
+                          )}
                           <span className={`font-bold text-sm ${isTeam1Active ? 'text-white' : 'text-slate-300'}`}>{m.team1Name}</span>
                           {isTeam1Active && <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />}
                         </div>
@@ -117,7 +123,13 @@ export const HomePage: React.FC = () => {
 
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                          <img src={m.team2Logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100'} alt="" className="w-8 h-8 rounded-lg object-cover border border-slate-800" />
+                          {m.team2Logo && !m.team2Logo.includes('unsplash') ? (
+                            <img src={m.team2Logo} alt="" className="w-8 h-8 rounded-lg object-cover border border-slate-800" />
+                          ) : (
+                            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 via-indigo-700 to-slate-950 flex items-center justify-center text-white font-mono font-bold text-[10px] border border-slate-800">
+                              {m.team2Name?.substring(0, 2).toUpperCase() || 'T2'}
+                            </div>
+                          )}
                           <span className={`font-bold text-sm ${isTeam2Active ? 'text-white' : 'text-slate-300'}`}>{m.team2Name}</span>
                           {isTeam2Active && <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />}
                         </div>
@@ -211,11 +223,17 @@ export const HomePage: React.FC = () => {
             >
               <div className="flex items-center gap-3.5">
                 <div className="w-14 h-14 rounded-xl bg-slate-950 p-2 border border-slate-800 flex items-center justify-center shrink-0 shadow-inner">
-                  <img
-                    src={t.logo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=200'}
-                    alt=""
-                    className="w-full h-full object-cover rounded-lg"
-                  />
+                  {t.logo && !t.logo.includes('unsplash') ? (
+                    <img
+                      src={t.logo}
+                      alt=""
+                      className="w-full h-full object-cover rounded-lg"
+                    />
+                  ) : (
+                    <div className="w-full h-full rounded-lg bg-gradient-to-br from-blue-600 via-indigo-700 to-slate-950 flex items-center justify-center text-white font-mono font-bold text-xs">
+                      {t.tournamentName?.substring(0, 2).toUpperCase() || 'TN'}
+                    </div>
+                  )}
                 </div>
                 <div>
                   <span className="text-[10px] font-bold text-blue-400 uppercase tracking-wider font-mono">

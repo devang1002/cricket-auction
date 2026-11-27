@@ -20,6 +20,7 @@ import { cricketApi } from '@/services/cricketHeroesApi';
 import { Player, PlayerCareerStat, PlayerAchievement, Team, HeroScoreDetail, PlayerRanking } from '@/types/cricketHeroes';
 import { HeroScoreBadge } from '@/components/heroes/HeroScoreBadge';
 import { useAuth } from '@/contexts/CricketHeroesAuthContext';
+import { PlayerAvatar } from '@/components/common/PlayerAvatar';
 
 export const PlayerDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -143,18 +144,14 @@ export const PlayerDetailPage: React.FC = () => {
           <div className="flex flex-col lg:flex-row items-center lg:items-start gap-8">
             {/* Player Avatar */}
             <div className="relative group shrink-0">
-              <div className="w-44 h-44 sm:w-52 sm:h-52 rounded-3xl overflow-hidden bg-slate-900 border-2 border-blue-600/30 p-1 ">
-                <img
-                  src={player.profileImage || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=500'}
-                  alt={player.fullName}
-                  className="w-full h-full object-cover rounded-2xl"
-                />
-              </div>
-              {player.jerseyNumber && (
-                <div className="absolute -bottom-3 -right-3 bg-slate-900 border-2 border-blue-600 text-blue-400 font-black text-base px-3 py-1 rounded-xl shadow-xl">
-                  #{player.jerseyNumber}
-                </div>
-              )}
+              <PlayerAvatar
+                name={player.fullName || player.displayName}
+                imageUrl={player.profileImage}
+                role={player.playingRole}
+                size="4xl"
+                shape="rounded"
+                jerseyNumber={player.jerseyNumber}
+              />
             </div>
 
             {/* Profile Info Details */}
@@ -505,7 +502,13 @@ export const PlayerDetailPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {(player.teams || []).map((t) => (
               <Link key={t.id} to={`/teams/${t.id}`} className="p-4 rounded-2xl bg-slate-900 border border-slate-800 hover:border-slate-700 flex items-center gap-4 transition-all">
-                <img src={t.teamLogo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100'} alt="" className="w-12 h-12 rounded-xl object-cover" />
+                {t.teamLogo && !t.teamLogo.includes('unsplash') ? (
+                  <img src={t.teamLogo} alt="" className="w-12 h-12 rounded-xl object-cover" />
+                ) : (
+                  <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-600 via-indigo-700 to-slate-950 flex items-center justify-center text-white shrink-0 font-mono font-bold text-xs">
+                    {t.teamName?.substring(0, 2).toUpperCase() || 'TM'}
+                  </div>
+                )}
                 <div>
                   <h4 className="text-sm font-bold text-white">{t.teamName}</h4>
                   <span className="text-xs text-blue-400">{t.teamType}</span>

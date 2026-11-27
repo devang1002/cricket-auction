@@ -39,6 +39,7 @@ import { playerApi } from '../../api/playerApi';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency, formatPlayerType } from '../../utils/formatters';
 import { Modal } from '../../components/common/Modal';
+import { PlayerAvatar } from '../../components/common/PlayerAvatar';
 
 export const RegisterFranchisePage: React.FC = () => {
   const navigate = useNavigate();
@@ -994,13 +995,12 @@ export const RegisterFranchisePage: React.FC = () => {
                       className="p-3 rounded-2xl bg-slate-950 border border-slate-800 hover:border-slate-700 transition flex items-center justify-between gap-3 text-xs"
                     >
                       <div className="flex items-center gap-3 overflow-hidden">
-                        <img
-                          src={player.profileImage || player.playerImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80'}
-                          alt={player.playerName}
-                          className="w-10 h-10 rounded-xl object-cover border border-slate-700 shrink-0"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80';
-                          }}
+                        <PlayerAvatar
+                          name={player.playerName}
+                          imageUrl={player.profileImage || player.playerImage}
+                          role={formatPlayerType(player.playerType)}
+                          size="md"
+                          shape="rounded"
                         />
                         <div className="overflow-hidden">
                           <div className="font-bold text-white flex items-center gap-1.5 truncate">

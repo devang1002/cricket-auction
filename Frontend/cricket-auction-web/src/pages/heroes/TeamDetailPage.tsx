@@ -138,7 +138,13 @@ export const TeamDetailPage: React.FC = () => {
 
           <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6">
             <div className="w-28 h-28 rounded-3xl bg-slate-900 border-2 border-blue-600/30 p-3 flex items-center justify-center shrink-0 shadow-2xl">
-              <img src={team.teamLogo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=200'} alt="" className="w-full h-full object-cover rounded-2xl" />
+              {team.teamLogo && !team.teamLogo.includes('unsplash') ? (
+                <img src={team.teamLogo} alt="" className="w-full h-full object-cover rounded-2xl" />
+              ) : (
+                <div className="w-full h-full rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-700 to-slate-950 flex flex-col items-center justify-center text-white">
+                  <span className="font-mono font-black text-2xl">{team.shortName || team.teamName?.substring(0, 2).toUpperCase()}</span>
+                </div>
+              )}
             </div>
 
             <div className="text-center sm:text-left space-y-2 flex-1">

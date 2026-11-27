@@ -8,6 +8,7 @@ import { formatCurrency, formatPlayerType } from '../../utils/formatters';
 import { CheckCircle2, XCircle, Clock, ShieldCheck, Filter, Sparkles, Plus, Search, UserCheck, RefreshCw, Sliders, Edit2, Check, DollarSign } from 'lucide-react';
 import { Modal } from '../../components/common/Modal';
 import { ConfirmModal } from '../../components/common/ConfirmModal';
+import { PlayerAvatar } from '../../components/common/PlayerAvatar';
 
 export const PlayerRegistrationApproval: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -685,16 +686,13 @@ export const PlayerRegistrationApproval: React.FC = () => {
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="flex items-center space-x-3">
-                          <div className="w-9 h-9 rounded-lg overflow-hidden bg-slate-950 border border-slate-700 shrink-0">
-                            <img
-                              src={reg.playerImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80&auto=format&fit=crop&q=80'}
-                              alt={reg.playerName}
-                              className="w-full h-full object-cover"
-                              onError={(e) => {
-                                (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80&auto=format&fit=crop&q=80';
-                              }}
-                            />
-                          </div>
+                          <PlayerAvatar
+                            name={reg.playerName}
+                            imageUrl={reg.playerImage}
+                            role={reg.categoryName || 'Player'}
+                            size="sm"
+                            shape="rounded"
+                          />
                           <div>
                             <div className="font-bold text-white text-sm">{reg.playerName}</div>
                             <div className="text-[10px] text-slate-400">

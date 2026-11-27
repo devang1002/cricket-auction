@@ -230,6 +230,8 @@ namespace CricketHeroes.Infrastructure.Data
             // BattingPerformances
             modelBuilder.Entity<BattingPerformance>(entity =>
             {
+                entity.Ignore(b => b.Balls);
+                entity.Ignore(b => b.Dismissal);
                 entity.HasIndex(b => b.InningsId);
                 entity.HasIndex(b => b.MatchId);
                 entity.HasIndex(b => b.PlayerId);
@@ -263,6 +265,7 @@ namespace CricketHeroes.Infrastructure.Data
             // BowlingPerformances
             modelBuilder.Entity<BowlingPerformance>(entity =>
             {
+                entity.Ignore(b => b.Economy);
                 entity.HasIndex(b => b.InningsId);
                 entity.HasIndex(b => b.MatchId);
                 entity.HasIndex(b => b.PlayerId);

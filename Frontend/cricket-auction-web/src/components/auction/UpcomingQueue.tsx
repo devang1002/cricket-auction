@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AuctionQueueItem, AuctionResult } from '../../types';
 import { formatCurrency, formatPlayerType } from '../../utils/formatters';
 import { ListOrdered, CheckCircle2, XCircle, Trophy, UserCheck } from 'lucide-react';
+import { PlayerAvatar } from '../common/PlayerAvatar';
 
 interface UpcomingQueueProps {
   queue?: AuctionQueueItem[];
@@ -71,13 +72,12 @@ export const UpcomingQueue: React.FC<UpcomingQueueProps> = ({
                 className="min-w-[210px] p-3 rounded-xl bg-slate-900/60 border border-slate-800 hover:border-slate-700 transition shrink-0 flex items-center space-x-3"
               >
                 <div className="relative">
-                  <img
-                    src={item.playerImage || item.profileImage || `https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100&auto=format&fit=crop&q=80`}
-                    alt={item.playerName}
-                    className="w-10 h-10 rounded-xl object-cover border border-slate-700"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100&auto=format&fit=crop&q=80';
-                    }}
+                  <PlayerAvatar
+                    name={item.playerName}
+                    imageUrl={item.playerImage || item.profileImage}
+                    role={formatPlayerType(item.playerType)}
+                    size="md"
+                    shape="rounded"
                   />
                   <span className="absolute -bottom-1 -right-1 px-1 text-[8px] font-mono bg-slate-800 border border-slate-700 rounded text-slate-300 font-bold">
                     #{index + 1}
@@ -122,13 +122,12 @@ export const UpcomingQueue: React.FC<UpcomingQueueProps> = ({
                 className="min-w-[240px] p-3 rounded-xl bg-slate-900/60 border border-slate-800 hover:border-slate-700 transition shrink-0 flex items-center space-x-3 shadow-md"
               >
                 <div className="relative">
-                  <img
-                    src={item.playerImage || `https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100&auto=format&fit=crop&q=80`}
-                    alt={item.playerName}
-                    className="w-11 h-11 rounded-xl object-cover border border-slate-700"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100&auto=format&fit=crop&q=80';
-                    }}
+                  <PlayerAvatar
+                    name={item.playerName}
+                    imageUrl={item.playerImage}
+                    role={formatPlayerType(item.playerType)}
+                    size="md"
+                    shape="rounded"
                   />
                   <span className="absolute -bottom-1 -right-1 px-1 py-0.2 text-[8px] font-mono bg-blue-600 text-white font-black rounded uppercase">
                     SOLD

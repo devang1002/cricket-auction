@@ -3,6 +3,7 @@ import { useSearchParams, Link } from 'react-router-dom';
 import { PageHeader } from '../../components/common/PageHeader';
 import { StatCard } from '../../components/common/StatCard';
 import { Modal } from '../../components/common/Modal';
+import { PlayerAvatar } from '../../components/common/PlayerAvatar';
 import { useAuth } from '../../contexts/AuthContext';
 import { teamApi } from '../../api/teamApi';
 import { auctionApi } from '../../api/auctionApi';
@@ -384,13 +385,12 @@ export const TeamDashboard: React.FC = () => {
                     <tr key={player.id} className="hover:bg-slate-800/40 transition">
                       <td className="py-3 px-3">
                         <div className="flex items-center space-x-2.5">
-                          <img
-                            src={player.playerImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80&auto=format&fit=crop&q=80'}
-                            alt={player.playerName}
-                            className="w-8 h-8 rounded-lg object-cover border border-slate-700"
-                            onError={(e) => {
-                              (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80&auto=format&fit=crop&q=80';
-                            }}
+                          <PlayerAvatar
+                            name={player.playerName}
+                            imageUrl={player.playerImage}
+                            role={formatPlayerType(player.playerType)}
+                            size="sm"
+                            shape="rounded"
                           />
                           <div>
                             <div className="font-bold text-white flex items-center space-x-1.5">

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations.Schema;
 using CricketHeroes.Domain.Common;
 
 namespace CricketHeroes.Domain.Entities
@@ -7,8 +8,10 @@ namespace CricketHeroes.Domain.Entities
     public class Country : BaseEntity
     {
         public string CountryName { get; set; } = string.Empty;
+        [NotMapped]
         public string Name { get => CountryName; set => CountryName = value; }
         public string ShortCode { get; set; } = string.Empty;
+        [NotMapped]
         public string Code { get => ShortCode; set => ShortCode = value; }
         public string? FlagImage { get; set; }
         public bool IsActive { get; set; } = true;

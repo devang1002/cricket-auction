@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Modal } from '../../components/common/Modal';
+import { PlayerAvatar } from '../../components/common/PlayerAvatar';
 import { Player, PlayerType, BattingStyle, BowlingStyle, PagedResponse } from '../../types';
 import { playerApi } from '../../api/playerApi';
 import { formatPlayerType, formatBattingStyle, formatBowlingStyle } from '../../utils/formatters';
@@ -207,16 +208,13 @@ export const PlayerManagement: React.FC = () => {
           >
             <div>
               <div className="flex items-start space-x-3">
-                <div className="w-14 h-14 rounded-xl overflow-hidden bg-slate-950 border border-slate-700 shrink-0 group-hover:border-slate-700 transition">
-                  <img
-                    src={player.profileImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100&auto=format&fit=crop&q=80'}
-                    alt={player.displayName}
-                    className="w-full h-full object-cover"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100&auto=format&fit=crop&q=80';
-                    }}
-                  />
-                </div>
+                <PlayerAvatar
+                  name={player.displayName}
+                  imageUrl={player.profileImage}
+                  role={formatPlayerType(player.playerType)}
+                  size="xl"
+                  shape="rounded"
+                />
 
                 <div className="overflow-hidden">
                   <h4 className="text-sm font-black text-white font-display truncate">

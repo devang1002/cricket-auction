@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Modal } from '../../components/common/Modal';
+import { PlayerAvatar } from '../../components/common/PlayerAvatar';
 import { Team, Player } from '../../types';
 import { teamApi } from '../../api/teamApi';
 import { playerApi } from '../../api/playerApi';
@@ -94,16 +95,13 @@ export const RetentionReleaseManager: React.FC = () => {
               </div>
 
               <div className="flex items-center space-x-3 my-2">
-                <div className="w-12 h-12 rounded-xl overflow-hidden bg-slate-950 border border-slate-700 shrink-0">
-                  <img
-                    src={item.playerImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100&auto=format&fit=crop&q=80'}
-                    alt={item.playerName}
-                    className="w-full h-full object-cover"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100&auto=format&fit=crop&q=80';
-                    }}
+                <PlayerAvatar
+                    name={item.playerName}
+                    imageUrl={item.playerImage}
+                    role={formatPlayerType(item.playerType)}
+                    size="md"
+                    shape="rounded"
                   />
-                </div>
                 <div>
                   <h4 className="text-sm font-black text-white">{item.playerName}</h4>
                   <div className="text-[10px] text-slate-400">
