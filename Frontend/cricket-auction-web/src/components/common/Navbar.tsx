@@ -248,6 +248,14 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
                       <Pencil className="w-3.5 h-3.5 text-sand" />
                       <span>Edit Profile Name</span>
                     </button>
+                    <Link
+                      to="/privacy-policy"
+                      onClick={() => setShowUserMenu(false)}
+                      className="w-full text-left px-4 py-2 text-xs text-slate-300 hover:text-sand hover:bg-slate-900/80 flex items-center space-x-2.5 cursor-pointer transition font-semibold"
+                    >
+                      <Shield className="w-3.5 h-3.5 text-slate-400" />
+                      <span>Privacy Policy</span>
+                    </Link>
                   </div>
 
                   {/* Sign Out Action */}

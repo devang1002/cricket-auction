@@ -22,6 +22,7 @@ import { RegisterFranchisePage } from '../pages/public/RegisterFranchisePage';
 import { LeaguePlayerRegistrationPage } from '../pages/public/LeaguePlayerRegistrationPage';
 import { PlayerProfileHub } from '../pages/viewer/PlayerProfileHub';
 import { Login } from '../pages/auth/Login';
+import { PrivacyPolicyPage } from '../pages/public/PrivacyPolicyPage';
 
 // ==========================================
 // CRICHEROES PAGES
@@ -67,6 +68,7 @@ export const AppRoutes: React.FC = () => {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
       <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
       {/* Main Unified Layout */}

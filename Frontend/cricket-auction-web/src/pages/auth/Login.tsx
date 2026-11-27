@@ -945,12 +945,16 @@ export const Login: React.FC = () => {
       <footer className="relative z-10 w-full py-3 px-6 text-center text-[11px] text-slate-400 backdrop-blur-md bg-slate-950/80 border-t border-slate-800/80 shadow-xl">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>Cricket Auction & Arena Platform &copy; {new Date().getFullYear()}</span>
-          <div className="flex items-center gap-3 text-slate-400">
+          <div className="flex items-center gap-3 text-slate-400 flex-wrap justify-center">
             <span>Live Floor Engine</span>
             <span>•</span>
             <span>CricHeroes Integration</span>
             <span>•</span>
             <span className="text-sand font-bold">SignalR Low Latency</span>
+            <span>•</span>
+            <Link to="/privacy-policy" className="text-slate-300 hover:text-sand hover:underline transition font-semibold">
+              Privacy Policy
+            </Link>
           </div>
         </div>
       </footer>
