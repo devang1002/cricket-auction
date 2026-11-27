@@ -295,16 +295,16 @@ export const OverviewDashboard: React.FC = () => {
         position: idx + 1
       }));
 
-  // Helper for branded team crest shield using the unified Two-Color Palette (Blue & Cyan)
+  // Helper for branded team crest shield using Option A (Crimson & Champagne Sand)
   const renderTeamCrest = (code?: string, size: 'sm' | 'md' | 'lg' = 'md') => {
     const c = (code || 'TM').toUpperCase();
     const dim = size === 'sm' ? 'w-7 h-7 rounded-lg' : size === 'lg' ? 'w-12 h-12 rounded-2xl' : 'w-9 h-9 rounded-xl';
     const innerDim = size === 'sm' ? 'rounded-[7px] text-[10px]' : size === 'lg' ? 'rounded-[14px] text-xs' : 'rounded-[9px] text-[11px]';
 
     return (
-      <div className={`relative shrink-0 p-0.5 bg-gradient-to-br from-blue-500 to-cyan-500 ${dim} shadow-md shadow-blue-500/10`}>
+      <div className={`relative shrink-0 p-0.5 bg-gradient-to-br from-crimson to-sand ${dim} shadow-md shadow-crimson/15`}>
         <div className={`w-full h-full bg-slate-950 flex flex-col items-center justify-center relative overflow-hidden ${innerDim}`}>
-          <Shield className="w-3 h-3 text-cyan-400 mb-0.5 opacity-90" />
+          <Shield className="w-3 h-3 text-sand mb-0.5 opacity-90" />
           <span className="font-mono font-black text-white tracking-wider">{c}</span>
         </div>
       </div>
@@ -315,24 +315,24 @@ export const OverviewDashboard: React.FC = () => {
     <div className="space-y-6 animate-in fade-in duration-300 pb-16 text-slate-100">
       
       {/* ========================================================================= */}
-      {/* 1. TOP WELCOME & CHAMPIONSHIP COMMAND BANNER (Two-Color Palette: Blue & Cyan) */}
+      {/* 1. TOP WELCOME & CHAMPIONSHIP COMMAND BANNER (Option A: Heritage Colors)  */}
       {/* ========================================================================= */}
-      <div className="relative overflow-hidden rounded-3xl border border-blue-500/20 bg-slate-900/90 p-6 sm:p-8 shadow-2xl">
+      <div className="relative overflow-hidden rounded-3xl border border-crimson/30 bg-slate-900/90 p-6 sm:p-8 shadow-2xl">
         {/* Subtle ambient lighting */}
-        <div className="absolute top-0 right-0 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
-        <div className="absolute bottom-0 right-1/3 w-80 h-40 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-0 right-0 w-96 h-96 bg-crimson/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
+        <div className="absolute bottom-0 right-1/3 w-80 h-40 bg-sand/10 rounded-full blur-3xl pointer-events-none" />
 
         {/* Content */}
         <div className="relative z-10 max-w-4xl">
           <div className="flex items-start gap-4">
             {/* Trophy Icon */}
-            <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-cyan-400 shadow-lg shadow-blue-500/10 shrink-0">
+            <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-crimson/20 border border-crimson/40 flex items-center justify-center text-sand shadow-lg shadow-crimson/15 shrink-0">
               <Trophy className="w-7 h-7 sm:w-8 sm:h-8" />
             </div>
 
             <div>
               <h1 className="text-2xl sm:text-3xl font-black text-white font-display tracking-tight leading-tight">
-                Welcome back, <span className="text-cyan-400">{user?.fullName || user?.username || 'Super Admin'}!</span>
+                Welcome back, <span className="text-sand">{user?.fullName || user?.username || 'Super Admin'}!</span>
               </h1>
               <div className="flex items-center gap-2 mt-1.5 text-xs sm:text-sm text-slate-400 font-mono flex-wrap">
                 <span className="text-white font-bold">{activeTournament?.tournamentName || 'Skyttus Premier League 2026'}</span>
@@ -342,14 +342,14 @@ export const OverviewDashboard: React.FC = () => {
             </div>
           </div>
 
-          {/* 5 Quick Action Buttons (Consistent Unified Styling) */}
+          {/* 5 Quick Action Buttons (Option A Styling) */}
           <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap mt-6 pt-1">
             {/* 1. Create Auction */}
             <Link
               to="/admin/auctions"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs font-mono shadow-md shadow-blue-600/20 hover:scale-[1.02] active:scale-95 transition"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-crimson hover:bg-crimson-hover text-white font-bold text-xs font-mono shadow-md shadow-crimson/20 hover:scale-[1.02] active:scale-95 transition border border-crimson-hover"
             >
-              <Gavel className="w-4 h-4" />
+              <Gavel className="w-4 h-4 text-sand" />
               <span>Create Auction</span>
             </Link>
 
@@ -357,9 +357,9 @@ export const OverviewDashboard: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowStartMatch(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-cyan-300 font-bold text-xs font-mono shadow-sm hover:scale-[1.02] active:scale-95 transition cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-crimson/20 hover:bg-crimson/30 border border-crimson/40 text-sand font-bold text-xs font-mono shadow-sm hover:scale-[1.02] active:scale-95 transition cursor-pointer"
             >
-              <Calendar className="w-4 h-4 text-cyan-400" />
+              <Calendar className="w-4 h-4 text-sand" />
               <span>Schedule Match</span>
             </button>
 
@@ -373,9 +373,9 @@ export const OverviewDashboard: React.FC = () => {
                   setShowStartMatch(true);
                 }
               }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-cyan-300 font-bold text-xs font-mono shadow-sm hover:scale-[1.02] active:scale-95 transition cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-crimson hover:bg-crimson-hover border border-crimson-hover text-white font-bold text-xs font-mono shadow-md hover:scale-[1.02] active:scale-95 transition cursor-pointer"
             >
-              <Play className="w-4 h-4 fill-cyan-400 text-cyan-400" />
+              <Play className="w-4 h-4 fill-sand text-sand" />
               <span>Start Live Scoring</span>
             </button>
 
@@ -383,9 +383,9 @@ export const OverviewDashboard: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowCreatePlayer(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-cyan-300 font-bold text-xs font-mono shadow-sm hover:scale-[1.02] active:scale-95 transition cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-crimson/20 hover:bg-crimson/30 border border-crimson/40 text-sand font-bold text-xs font-mono shadow-sm hover:scale-[1.02] active:scale-95 transition cursor-pointer"
             >
-              <Users className="w-4 h-4 text-cyan-400" />
+              <Users className="w-4 h-4 text-sand" />
               <span>Add Player</span>
             </button>
 
@@ -403,18 +403,18 @@ export const OverviewDashboard: React.FC = () => {
       </div>
 
       {/* ========================================================================= */}
-      {/* 2. FIVE KEY METRICS ROW (Unified Two Colors: Blue & Cyan)                 */}
+      {/* 2. FIVE KEY METRICS ROW (Option A: Crimson & Champagne Sand)              */}
       {/* ========================================================================= */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4">
         
         {/* Metric 1: Total Players */}
-        <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-5 shadow-lg group hover:border-blue-500/40 transition">
+        <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-5 shadow-lg group hover:border-crimson/50 transition">
           <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-cyan-400">
+            <div className="w-10 h-10 rounded-xl bg-crimson/15 border border-crimson/30 flex items-center justify-center text-sand">
               <Users className="w-5 h-5" />
             </div>
             <div className="text-right">
-              <span className="text-xs font-mono font-bold text-cyan-400">
+              <span className="text-xs font-mono font-bold text-sand">
                 Live DB
               </span>
             </div>
@@ -425,23 +425,23 @@ export const OverviewDashboard: React.FC = () => {
             </div>
             <div className="text-xs text-slate-400 font-mono mt-0.5">Total Players</div>
           </div>
-          {/* Blue/Cyan Sparkline Wave */}
-          <div className="w-full h-8 mt-2 overflow-hidden opacity-70 group-hover:opacity-100 transition">
+          {/* Crimson/Sand Sparkline Wave */}
+          <div className="w-full h-8 mt-2 overflow-hidden opacity-75 group-hover:opacity-100 transition">
             <svg viewBox="0 0 100 25" preserveAspectRatio="none" className="w-full h-full">
-              <path d="M 0 18 Q 20 8 40 14 T 75 6 T 100 12 L 100 25 L 0 25 Z" fill="#2563eb" fillOpacity="0.12" />
-              <path d="M 0 18 Q 20 8 40 14 T 75 6 T 100 12" fill="none" stroke="#38bdf8" strokeWidth="2" />
+              <path d="M 0 18 Q 20 8 40 14 T 75 6 T 100 12 L 100 25 L 0 25 Z" fill="var(--color-crimson)" fillOpacity="0.18" />
+              <path d="M 0 18 Q 20 8 40 14 T 75 6 T 100 12" fill="none" stroke="var(--color-sand)" strokeWidth="2" />
             </svg>
           </div>
         </div>
 
         {/* Metric 2: Franchises */}
-        <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-5 shadow-lg group hover:border-blue-500/40 transition">
+        <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-5 shadow-lg group hover:border-crimson/50 transition">
           <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-cyan-400">
+            <div className="w-10 h-10 rounded-xl bg-crimson/15 border border-crimson/30 flex items-center justify-center text-sand">
               <Shield className="w-5 h-5" />
             </div>
             <div className="text-right">
-              <span className="text-xs font-mono font-bold text-cyan-400">
+              <span className="text-xs font-mono font-bold text-sand">
                 Active
               </span>
             </div>
@@ -452,23 +452,23 @@ export const OverviewDashboard: React.FC = () => {
             </div>
             <div className="text-xs text-slate-400 font-mono mt-0.5">Franchises</div>
           </div>
-          {/* Blue/Cyan Sparkline Wave */}
-          <div className="w-full h-8 mt-2 overflow-hidden opacity-70 group-hover:opacity-100 transition">
+          {/* Crimson/Sand Sparkline Wave */}
+          <div className="w-full h-8 mt-2 overflow-hidden opacity-75 group-hover:opacity-100 transition">
             <svg viewBox="0 0 100 25" preserveAspectRatio="none" className="w-full h-full">
-              <path d="M 0 16 Q 30 6 60 18 T 90 8 T 100 14 L 100 25 L 0 25 Z" fill="#2563eb" fillOpacity="0.12" />
-              <path d="M 0 16 Q 30 6 60 18 T 90 8 T 100 14" fill="none" stroke="#38bdf8" strokeWidth="2" />
+              <path d="M 0 16 Q 30 6 60 18 T 90 8 T 100 14 L 100 25 L 0 25 Z" fill="var(--color-crimson)" fillOpacity="0.18" />
+              <path d="M 0 16 Q 30 6 60 18 T 90 8 T 100 14" fill="none" stroke="var(--color-sand)" strokeWidth="2" />
             </svg>
           </div>
         </div>
 
         {/* Metric 3: Auctions */}
-        <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-5 shadow-lg group hover:border-blue-500/40 transition">
+        <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-5 shadow-lg group hover:border-crimson/50 transition">
           <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-cyan-400">
+            <div className="w-10 h-10 rounded-xl bg-crimson/15 border border-crimson/30 flex items-center justify-center text-sand">
               <Gavel className="w-5 h-5" />
             </div>
             <div className="text-right">
-              <span className="text-xs font-mono font-bold text-cyan-400">
+              <span className="text-xs font-mono font-bold text-sand">
                 Season 1
               </span>
             </div>
@@ -479,23 +479,23 @@ export const OverviewDashboard: React.FC = () => {
             </div>
             <div className="text-xs text-slate-400 font-mono mt-0.5">Auctions</div>
           </div>
-          {/* Blue/Cyan Sparkline Wave */}
-          <div className="w-full h-8 mt-2 overflow-hidden opacity-70 group-hover:opacity-100 transition">
+          {/* Crimson/Sand Sparkline Wave */}
+          <div className="w-full h-8 mt-2 overflow-hidden opacity-75 group-hover:opacity-100 transition">
             <svg viewBox="0 0 100 25" preserveAspectRatio="none" className="w-full h-full">
-              <path d="M 0 14 Q 25 20 50 10 T 80 15 T 100 8 L 100 25 L 0 25 Z" fill="#2563eb" fillOpacity="0.12" />
-              <path d="M 0 14 Q 25 20 50 10 T 80 15 T 100 8" fill="none" stroke="#38bdf8" strokeWidth="2" />
+              <path d="M 0 14 Q 25 20 50 10 T 80 15 T 100 8 L 100 25 L 0 25 Z" fill="var(--color-crimson)" fillOpacity="0.18" />
+              <path d="M 0 14 Q 25 20 50 10 T 80 15 T 100 8" fill="none" stroke="var(--color-sand)" strokeWidth="2" />
             </svg>
           </div>
         </div>
 
         {/* Metric 4: Active Auction */}
-        <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-5 shadow-lg group hover:border-blue-500/40 transition">
+        <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-5 shadow-lg group hover:border-crimson/50 transition">
           <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-cyan-400">
+            <div className="w-10 h-10 rounded-xl bg-crimson/15 border border-crimson/30 flex items-center justify-center text-sand">
               <Radio className="w-5 h-5" />
             </div>
             <div className="text-right">
-              <span className="px-2 py-0.5 rounded-full bg-blue-500/20 text-cyan-300 border border-blue-500/30 text-[10px] font-mono font-bold">
+              <span className="px-2 py-0.5 rounded-full bg-crimson/25 text-sand border border-crimson/40 text-[10px] font-mono font-bold">
                 {isAuctionLive ? 'LIVE' : 'IDLE'}
               </span>
             </div>
@@ -506,19 +506,19 @@ export const OverviewDashboard: React.FC = () => {
             </div>
             <div className="text-xs text-slate-400 font-mono mt-0.5">Active Auction</div>
           </div>
-          {/* Blue/Cyan Sparkline Wave */}
-          <div className="w-full h-8 mt-2 overflow-hidden opacity-70 group-hover:opacity-100 transition">
+          {/* Crimson/Sand Sparkline Wave */}
+          <div className="w-full h-8 mt-2 overflow-hidden opacity-75 group-hover:opacity-100 transition">
             <svg viewBox="0 0 100 25" preserveAspectRatio="none" className="w-full h-full">
-              <path d="M 0 18 Q 20 6 50 14 T 80 5 T 100 10 L 100 25 L 0 25 Z" fill="#2563eb" fillOpacity="0.12" />
-              <path d="M 0 18 Q 20 6 50 14 T 80 5 T 100 10" fill="none" stroke="#38bdf8" strokeWidth="2" />
+              <path d="M 0 18 Q 20 6 50 14 T 80 5 T 100 10 L 100 25 L 0 25 Z" fill="var(--color-crimson)" fillOpacity="0.18" />
+              <path d="M 0 18 Q 20 6 50 14 T 80 5 T 100 10" fill="none" stroke="var(--color-sand)" strokeWidth="2" />
             </svg>
           </div>
         </div>
 
         {/* Metric 5: Live Matches */}
-        <div className="col-span-2 sm:col-span-1 relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-5 shadow-lg group hover:border-blue-500/40 transition">
+        <div className="col-span-2 sm:col-span-1 relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-5 shadow-lg group hover:border-crimson/50 transition">
           <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-cyan-400">
+            <div className="w-10 h-10 rounded-xl bg-crimson/15 border border-crimson/30 flex items-center justify-center text-sand">
               <Trophy className="w-5 h-5" />
             </div>
             <div className="text-right">
@@ -533,11 +533,11 @@ export const OverviewDashboard: React.FC = () => {
             </div>
             <div className="text-xs text-slate-400 font-mono mt-0.5">Live Matches</div>
           </div>
-          {/* Blue/Cyan Sparkline Wave */}
-          <div className="w-full h-8 mt-2 overflow-hidden opacity-70 group-hover:opacity-100 transition">
+          {/* Crimson/Sand Sparkline Wave */}
+          <div className="w-full h-8 mt-2 overflow-hidden opacity-75 group-hover:opacity-100 transition">
             <svg viewBox="0 0 100 25" preserveAspectRatio="none" className="w-full h-full">
-              <path d="M 0 12 Q 25 18 55 8 T 85 16 T 100 10 L 100 25 L 0 25 Z" fill="#2563eb" fillOpacity="0.12" />
-              <path d="M 0 12 Q 25 18 55 8 T 85 16 T 100 10" fill="none" stroke="#38bdf8" strokeWidth="2" />
+              <path d="M 0 12 Q 25 18 55 8 T 85 16 T 100 10 L 100 25 L 0 25 Z" fill="var(--color-crimson)" fillOpacity="0.18" />
+              <path d="M 0 12 Q 25 18 55 8 T 85 16 T 100 10" fill="none" stroke="var(--color-sand)" strokeWidth="2" />
             </svg>
           </div>
         </div>
@@ -551,17 +551,17 @@ export const OverviewDashboard: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         
         {/* CARD 1: LIVE AUCTION CENTER (~40% -> lg:col-span-5) */}
-        <div className="lg:col-span-5 rounded-3xl border border-slate-800 bg-slate-900/90 p-5 sm:p-6 shadow-xl flex flex-col justify-between">
+        <div className="lg:col-span-5 rounded-3xl border border-slate-800 bg-slate-900/90 p-5 sm:p-6 shadow-xl flex flex-col justify-between hover:border-crimson/40 transition">
           <div>
             {/* Header */}
             <div className="flex items-center justify-between pb-3.5 border-b border-slate-800/80">
               <div className="flex items-center gap-2">
-                <Gavel className="w-5 h-5 text-cyan-400" />
+                <Gavel className="w-5 h-5 text-sand" />
                 <h2 className="text-base font-bold text-white font-display tracking-tight">
                   Live Auction Center
                 </h2>
               </div>
-              <Link to="/admin/auctions" className="text-xs font-mono font-bold text-blue-400 hover:text-cyan-300 transition flex items-center gap-1">
+              <Link to="/admin/auctions" className="text-xs font-mono font-bold text-sand hover:underline transition flex items-center gap-1">
                 <span>View All</span>
                 <span>→</span>
               </Link>
@@ -572,7 +572,7 @@ export const OverviewDashboard: React.FC = () => {
               <span className="text-xs font-mono font-bold text-white">
                 {currentAuction?.name || 'SPL 2026 Mega Auction'}
               </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-blue-500/20 text-cyan-300 border border-blue-500/30 text-[10px] font-mono font-bold">
+              <span className="px-2.5 py-0.5 rounded-full bg-crimson/25 text-sand border border-crimson/40 text-[10px] font-mono font-bold">
                 {isAuctionLive ? 'LIVE' : 'SCHEDULED'}
               </span>
             </div>
@@ -596,7 +596,7 @@ export const OverviewDashboard: React.FC = () => {
                       {(liveState.currentPlayer as any).playingRole || 'Player'}
                     </p>
                     <div className="mt-2">
-                      <span className="text-base sm:text-lg font-black font-mono text-cyan-400 block leading-tight">
+                      <span className="text-base sm:text-lg font-black font-mono text-sand block leading-tight">
                         {formatCurrency(liveState.currentBid || 0)}
                       </span>
                       <span className="text-[10px] text-slate-500 font-mono block">Current Highest Bid</span>
@@ -614,7 +614,7 @@ export const OverviewDashboard: React.FC = () => {
 
                 <div className="sm:col-span-5 flex flex-col justify-between gap-2">
                   <div className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
-                    <div className="text-cyan-400 text-xs font-mono font-bold truncate">
+                    <div className="text-sand text-xs font-mono font-bold truncate">
                       {formatCurrency(remainingPurse)}
                     </div>
                     <span className="text-[10px] text-slate-400 font-mono block mt-0.5">Remaining Purse</span>
@@ -643,7 +643,7 @@ export const OverviewDashboard: React.FC = () => {
                   </div>
                   <div className="flex items-center justify-between text-xs font-mono">
                     <span className="text-slate-400">Total Purse Allocated:</span>
-                    <strong className="text-cyan-400 font-bold">{formatCurrency(totalPurseAllTeams)}</strong>
+                    <strong className="text-sand font-bold">{formatCurrency(totalPurseAllTeams)}</strong>
                   </div>
                   <div className="flex items-center justify-between text-xs font-mono">
                     <span className="text-slate-400">Total Remaining Purse:</span>
@@ -659,11 +659,11 @@ export const OverviewDashboard: React.FC = () => {
                 <div>
                   <div className="flex items-center justify-between text-xs font-mono text-slate-400 mb-1.5">
                     <span>Auction Progress</span>
-                    <span className="text-cyan-400 font-bold">{auctionProgressPercent}% Complete</span>
+                    <span className="text-sand font-bold">{auctionProgressPercent}% Complete</span>
                   </div>
                   <div className="w-full h-2 rounded-full bg-slate-950 overflow-hidden border border-slate-800">
                     <div 
-                      className="h-full bg-blue-600 rounded-full transition-all duration-700"
+                      className="h-full bg-crimson rounded-full transition-all duration-700"
                       style={{ width: `${Math.max(0, Math.min(100, auctionProgressPercent))}%` }}
                     />
                   </div>
@@ -676,7 +676,7 @@ export const OverviewDashboard: React.FC = () => {
           <div className="grid grid-cols-3 gap-2 mt-5 pt-3 border-t border-slate-800/80">
             <Link
               to={`/auction/${selectedAuctionId}`}
-              className="px-2.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs font-mono text-center shadow-md transition"
+              className="px-2.5 py-2 rounded-xl bg-crimson hover:bg-crimson-hover border border-crimson-hover text-white font-bold text-xs font-mono text-center shadow-md transition"
             >
               Enter Floor
             </Link>
@@ -696,20 +696,20 @@ export const OverviewDashboard: React.FC = () => {
         </div>
 
         {/* CARD 2: LIVE MATCH CENTER (~35% -> lg:col-span-4) */}
-        <div className="lg:col-span-4 rounded-3xl border border-slate-800 bg-slate-900/90 p-5 sm:p-6 shadow-xl flex flex-col justify-between">
+        <div className="lg:col-span-4 rounded-3xl border border-slate-800 bg-slate-900/90 p-5 sm:p-6 shadow-xl flex flex-col justify-between hover:border-crimson/40 transition">
           <div>
             {/* Header */}
             <div className="flex items-center justify-between pb-3.5 border-b border-slate-800/80">
               <div className="flex items-center gap-2">
-                <Activity className="w-5 h-5 text-cyan-400" />
+                <Activity className="w-5 h-5 text-sand" />
                 <h2 className="text-base font-bold text-white font-display tracking-tight">
                   Live Match Center
                 </h2>
-                <span className="px-2 py-0.5 rounded-full bg-blue-500/20 text-cyan-300 border border-blue-500/30 text-[10px] font-mono font-bold">
+                <span className="px-2 py-0.5 rounded-full bg-crimson/25 text-sand border border-crimson/40 text-[10px] font-mono font-bold">
                   {liveMatches.length > 0 ? '• Live' : 'No Live Match'}
                 </span>
               </div>
-              <Link to="/heroes/matches" className="text-xs font-mono font-bold text-blue-400 hover:text-cyan-300 transition flex items-center gap-1">
+              <Link to="/heroes/matches" className="text-xs font-mono font-bold text-sand hover:underline transition flex items-center gap-1">
                 <span>View All</span>
                 <span>→</span>
               </Link>
@@ -741,7 +741,7 @@ export const OverviewDashboard: React.FC = () => {
                   </div>
                 </div>
                 <div className="mt-4 pt-3 border-t border-slate-800/80 text-center">
-                  <p className="text-xs font-bold text-cyan-400 font-mono">
+                  <p className="text-xs font-bold text-sand font-mono">
                     {liveMatches[0].liveMatchStatusText || liveMatches[0].resultSummary || 'Match in progress'}
                   </p>
                 </div>
@@ -777,7 +777,7 @@ export const OverviewDashboard: React.FC = () => {
             ) : (
               /* REAL STATE: Zero matches in database */
               <div className="rounded-2xl bg-slate-950/80 border border-slate-800 p-6 mt-4 text-center">
-                <div className="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-cyan-400 mx-auto mb-3">
+                <div className="w-12 h-12 rounded-2xl bg-crimson/15 border border-crimson/30 flex items-center justify-center text-sand mx-auto mb-3">
                   <Activity className="w-6 h-6" />
                 </div>
                 <h3 className="text-sm font-bold text-white font-display">
@@ -790,7 +790,7 @@ export const OverviewDashboard: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowStartMatch(true)}
-                    className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs font-mono shadow-md transition cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-crimson hover:bg-crimson-hover text-white font-bold text-xs font-mono shadow-md transition cursor-pointer border border-crimson-hover"
                   >
                     + Schedule First Match
                   </button>
@@ -810,7 +810,7 @@ export const OverviewDashboard: React.FC = () => {
                   setShowStartMatch(true);
                 }
               }}
-              className="px-2.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs font-mono text-center shadow-md transition cursor-pointer"
+              className="px-2.5 py-2 rounded-xl bg-crimson hover:bg-crimson-hover border border-crimson-hover text-white font-bold text-xs font-mono text-center shadow-md transition cursor-pointer"
             >
               Open Scorer
             </button>
@@ -825,12 +825,12 @@ export const OverviewDashboard: React.FC = () => {
         </div>
 
         {/* CARD 3: TOURNAMENT STANDINGS (~25% -> lg:col-span-3) */}
-        <div className="lg:col-span-3 rounded-3xl border border-slate-800 bg-slate-900/90 p-5 sm:p-6 shadow-xl flex flex-col justify-between">
+        <div className="lg:col-span-3 rounded-3xl border border-slate-800 bg-slate-900/90 p-5 sm:p-6 shadow-xl flex flex-col justify-between hover:border-crimson/40 transition">
           <div>
             {/* Header */}
             <div className="flex items-center justify-between pb-3.5 border-b border-slate-800/80">
               <div className="flex items-center gap-2">
-                <Trophy className="w-5 h-5 text-cyan-400" />
+                <Trophy className="w-5 h-5 text-sand" />
                 <h2 className="text-base font-bold text-white font-display tracking-tight">
                   Tournament Standings
                 </h2>
@@ -838,7 +838,7 @@ export const OverviewDashboard: React.FC = () => {
               <button 
                 type="button"
                 onClick={() => setShowPointsTableModal(true)}
-                className="text-xs font-mono font-bold text-blue-400 hover:text-cyan-300 transition flex items-center gap-1 cursor-pointer"
+                className="text-xs font-mono font-bold text-sand hover:underline transition flex items-center gap-1 cursor-pointer"
               >
                 <span>View All</span>
                 <span>→</span>
@@ -861,7 +861,7 @@ export const OverviewDashboard: React.FC = () => {
                   {displayedPointsTable.slice(0, 5).map((row, idx) => (
                     <tr key={row.teamId || idx} className="hover:bg-slate-800/40 transition">
                       <td className="py-2.5 pr-1">
-                        <span className="w-4 h-4 rounded-full bg-blue-500/15 border border-blue-500/30 text-cyan-300 flex items-center justify-center text-[10px] font-black">
+                        <span className="w-4 h-4 rounded-full bg-crimson/20 border border-crimson/40 text-sand flex items-center justify-center text-[10px] font-black">
                           {idx + 1}
                         </span>
                       </td>
@@ -875,7 +875,7 @@ export const OverviewDashboard: React.FC = () => {
                       <td className="py-2.5 px-1 text-right text-slate-400 font-mono">
                         {row.netRunRate > 0 ? `+${row.netRunRate.toFixed(2)}` : row.netRunRate.toFixed(2)}
                       </td>
-                      <td className="py-2.5 pl-1 text-right font-black text-cyan-400">{row.points}</td>
+                      <td className="py-2.5 pl-1 text-right font-black text-sand">{row.points}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -902,17 +902,17 @@ export const OverviewDashboard: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         
         {/* CARD 1: UPCOMING MATCHES */}
-        <div className="rounded-3xl border border-slate-800 bg-slate-900/90 p-5 sm:p-6 shadow-xl flex flex-col justify-between">
+        <div className="rounded-3xl border border-slate-800 bg-slate-900/90 p-5 sm:p-6 shadow-xl flex flex-col justify-between hover:border-crimson/40 transition">
           <div>
             {/* Header */}
             <div className="flex items-center justify-between pb-3.5 border-b border-slate-800/80">
               <div className="flex items-center gap-2">
-                <Calendar className="w-5 h-5 text-cyan-400" />
+                <Calendar className="w-5 h-5 text-sand" />
                 <h2 className="text-base font-bold text-white font-display tracking-tight">
                   Upcoming Matches
                 </h2>
               </div>
-              <Link to="/heroes/matches" className="text-xs font-mono font-bold text-blue-400 hover:text-cyan-300 transition flex items-center gap-1">
+              <Link to="/heroes/matches" className="text-xs font-mono font-bold text-sand hover:underline transition flex items-center gap-1">
                 <span>View All</span>
                 <span>→</span>
               </Link>
@@ -939,7 +939,7 @@ export const OverviewDashboard: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => navigate(`/heroes/matches/${m.id}`)}
-                      className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs font-mono shadow-xs transition cursor-pointer shrink-0"
+                      className="px-3 py-1.5 rounded-lg bg-crimson hover:bg-crimson-hover text-white font-bold text-xs font-mono shadow-xs transition cursor-pointer shrink-0 border border-crimson-hover"
                     >
                       Details
                     </button>
@@ -958,7 +958,7 @@ export const OverviewDashboard: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowStartMatch(true)}
-                  className="mt-3.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs font-mono transition"
+                  className="mt-3.5 px-3.5 py-1.5 rounded-xl bg-crimson hover:bg-crimson-hover text-white font-bold text-xs font-mono transition border border-crimson-hover"
                 >
                   + Schedule Fixture
                 </button>
@@ -968,17 +968,17 @@ export const OverviewDashboard: React.FC = () => {
         </div>
 
         {/* CARD 2: TOURNAMENT PROGRESS (Real 0% or actual progress) */}
-        <div className="rounded-3xl border border-slate-800 bg-slate-900/90 p-5 sm:p-6 shadow-xl flex flex-col justify-between">
+        <div className="rounded-3xl border border-slate-800 bg-slate-900/90 p-5 sm:p-6 shadow-xl flex flex-col justify-between hover:border-crimson/40 transition">
           <div>
             {/* Header */}
             <div className="flex items-center justify-between pb-3.5 border-b border-slate-800/80">
               <div className="flex items-center gap-2">
-                <TrendingUp className="w-5 h-5 text-cyan-400" />
+                <TrendingUp className="w-5 h-5 text-sand" />
                 <h2 className="text-base font-bold text-white font-display tracking-tight">
                   Tournament Progress
                 </h2>
               </div>
-              <span className="px-2 py-0.5 rounded-full bg-blue-500/20 text-cyan-300 border border-blue-500/30 text-[10px] font-mono font-bold">
+              <span className="px-2 py-0.5 rounded-full bg-crimson/25 text-sand border border-crimson/40 text-[10px] font-mono font-bold">
                 {tournamentProgressPercent}% Complete
               </span>
             </div>
@@ -1000,7 +1000,7 @@ export const OverviewDashboard: React.FC = () => {
                     cx="50"
                     cy="50"
                     r="40"
-                    stroke="#0284c7"
+                    stroke="var(--color-crimson)"
                     strokeWidth="10"
                     strokeDasharray="251.2"
                     strokeDashoffset={251.2 - (251.2 * tournamentProgressPercent) / 100}
@@ -1022,7 +1022,7 @@ export const OverviewDashboard: React.FC = () => {
               <div className="space-y-2.5 font-mono text-xs w-full sm:w-auto">
                 <div className="flex items-center justify-between sm:justify-start gap-3">
                   <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-crimson" />
                     <span className="text-slate-400">Completed Matches:</span>
                   </div>
                   <strong className="text-white font-bold">{completedMatchesCount}</strong>
@@ -1030,7 +1030,7 @@ export const OverviewDashboard: React.FC = () => {
 
                 <div className="flex items-center justify-between sm:justify-start gap-3">
                   <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-cyan-400" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-sand" />
                     <span className="text-slate-400">Remaining Matches:</span>
                   </div>
                   <strong className="text-white font-bold">{remainingMatchesCount}</strong>
@@ -1038,7 +1038,7 @@ export const OverviewDashboard: React.FC = () => {
 
                 <div className="flex items-center justify-between sm:justify-start gap-3">
                   <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-blue-600" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-crimson-light" />
                     <span className="text-slate-400">Total Matches:</span>
                   </div>
                   <strong className="text-white font-bold">{totalMatchesCount}</strong>
@@ -1049,12 +1049,12 @@ export const OverviewDashboard: React.FC = () => {
         </div>
 
         {/* CARD 3: RECENT ACTIVITY (Real Dynamic System Events) */}
-        <div className="rounded-3xl border border-slate-800 bg-slate-900/90 p-5 sm:p-6 shadow-xl flex flex-col justify-between">
+        <div className="rounded-3xl border border-slate-800 bg-slate-900/90 p-5 sm:p-6 shadow-xl flex flex-col justify-between hover:border-crimson/40 transition">
           <div>
             {/* Header */}
             <div className="flex items-center justify-between pb-3.5 border-b border-slate-800/80">
               <div className="flex items-center gap-2">
-                <Zap className="w-5 h-5 text-cyan-400" />
+                <Zap className="w-5 h-5 text-sand" />
                 <h2 className="text-base font-bold text-white font-display tracking-tight">
                   Recent Activity
                 </h2>
@@ -1062,7 +1062,7 @@ export const OverviewDashboard: React.FC = () => {
               <button 
                 type="button" 
                 onClick={() => navigate('/admin/auctions')}
-                className="text-xs font-mono font-bold text-blue-400 hover:text-cyan-300 transition flex items-center gap-1 cursor-pointer"
+                className="text-xs font-mono font-bold text-sand hover:underline transition flex items-center gap-1 cursor-pointer"
               >
                 <span>View All</span>
                 <span>→</span>
@@ -1073,7 +1073,7 @@ export const OverviewDashboard: React.FC = () => {
             <div className="space-y-4 mt-4 font-mono text-xs">
               {/* Event 1: Auction state */}
               <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-cyan-400 shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-crimson/15 border border-crimson/30 flex items-center justify-center text-sand shrink-0">
                   <Gavel className="w-4 h-4" />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -1089,7 +1089,7 @@ export const OverviewDashboard: React.FC = () => {
               {/* Event 2: Franchise registration */}
               {teams.length > 0 && (
                 <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-cyan-400 shrink-0">
+                  <div className="w-8 h-8 rounded-xl bg-crimson/15 border border-crimson/30 flex items-center justify-center text-sand shrink-0">
                     <Shield className="w-4 h-4" />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -1105,7 +1105,7 @@ export const OverviewDashboard: React.FC = () => {
 
               {/* Event 3: Master player pool */}
               <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-cyan-400 shrink-0">
+                <div className="w-8 h-8 rounded-xl bg-crimson/15 border border-crimson/30 flex items-center justify-center text-sand shrink-0">
                   <Users className="w-4 h-4" />
                 </div>
                 <div className="min-w-0 flex-1">

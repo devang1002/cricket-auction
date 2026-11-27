@@ -96,12 +96,12 @@ export default function RegisterPage() {
         {/* CricHeroes Brand Header */}
         <div className="text-center space-y-2">
           <Link to="/" className="inline-flex items-center gap-3 group">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-blue-400 to-blue-600 flex items-center justify-center text-slate-950 shadow-sm group-hover:scale-105 transition-all">
+            <div className="w-12 h-12 rounded-2xl bg-crimson border border-crimson-hover flex items-center justify-center text-sand shadow-md group-hover:scale-105 transition-all">
               <Trophy className="w-6 h-6" />
             </div>
             <div className="text-left">
               <span className="text-xl font-black tracking-tight text-white block">
-                CRICKET <span className="text-blue-400">HEROES</span>
+                CRICKET <span className="text-sand">HEROES</span>
               </span>
               <span className="text-[10px] uppercase tracking-widest text-slate-400 block font-semibold">
                 Grassroots & Tournament Network
@@ -115,7 +115,7 @@ export default function RegisterPage() {
         </div>
 
         {/* Registration Card */}
-        <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
+        <div className="bg-slate-900/90 border border-crimson/30 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
           {error && (
             <div className="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs font-semibold">
               {error}
@@ -132,7 +132,7 @@ export default function RegisterPage() {
                   onClick={() => setCricRole('PLAYER')}
                   className={`p-3 rounded-2xl border text-center transition flex flex-col items-center gap-1.5 ${
                     cricRole === 'PLAYER'
-                      ? 'bg-blue-600/15 border-blue-600 text-blue-400 shadow-md shadow-sm'
+                      ? 'bg-crimson/25 border-crimson text-sand shadow-md'
                       : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700'
                   }`}
                 >
@@ -146,7 +146,7 @@ export default function RegisterPage() {
                   onClick={() => setCricRole('CAPTAIN')}
                   className={`p-3 rounded-2xl border text-center transition flex flex-col items-center gap-1.5 ${
                     cricRole === 'CAPTAIN'
-                      ? 'bg-blue-600/15 border-blue-600 text-blue-400 shadow-md shadow-sm'
+                      ? 'bg-crimson/25 border-crimson text-sand shadow-md'
                       : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700'
                   }`}
                 >
@@ -160,7 +160,7 @@ export default function RegisterPage() {
                   onClick={() => setCricRole('ORGANIZER')}
                   className={`p-3 rounded-2xl border text-center transition flex flex-col items-center gap-1.5 ${
                     cricRole === 'ORGANIZER'
-                      ? 'bg-blue-600/15 border-blue-600 text-blue-400 shadow-md shadow-sm'
+                      ? 'bg-crimson/25 border-crimson text-sand shadow-md'
                       : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700'
                   }`}
                 >
@@ -174,7 +174,7 @@ export default function RegisterPage() {
                   onClick={() => setCricRole('SCORER')}
                   className={`p-3 rounded-2xl border text-center transition flex flex-col items-center gap-1.5 ${
                     cricRole === 'SCORER'
-                      ? 'bg-blue-600/15 border-blue-600 text-blue-400 shadow-md shadow-sm'
+                      ? 'bg-crimson/25 border-crimson text-sand shadow-md'
                       : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700'
                   }`}
                 >
@@ -197,7 +197,7 @@ export default function RegisterPage() {
                     placeholder="e.g. Rahul Sharma"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-blue-600 transition"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-crimson transition"
                   />
                 </div>
               </div>
@@ -212,7 +212,7 @@ export default function RegisterPage() {
                     placeholder="e.g. +91 98765 43210"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-blue-600 transition"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-crimson transition"
                   />
                 </div>
               </div>
@@ -229,7 +229,7 @@ export default function RegisterPage() {
                     placeholder="name@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-blue-600 transition"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-crimson transition"
                   />
                 </div>
               </div>
@@ -243,7 +243,7 @@ export default function RegisterPage() {
                     placeholder="e.g. Mumbai, Surat, Bangalore"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-blue-600 transition"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-crimson transition"
                   />
                 </div>
               </div>
@@ -252,7 +252,7 @@ export default function RegisterPage() {
             {/* Cricket Profile Attributes (Shown for Players / Captains) */}
             {(cricRole === 'PLAYER' || cricRole === 'CAPTAIN') && (
               <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-3">
-                <div className="text-xs font-bold text-blue-400 flex items-center gap-1.5">
+                <div className="text-xs font-bold text-sand flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5" /> Your Cricket Hero Profile Attributes
                 </div>
 
@@ -262,7 +262,7 @@ export default function RegisterPage() {
                     <select
                       value={playingRole}
                       onChange={(e) => setPlayingRole(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white outline-none focus:border-blue-600"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white outline-none focus:border-crimson"
                     >
                       <option value="Top-order Batter">Top-order Batter</option>
                       <option value="Middle-order Batter">Middle-order Batter</option>
@@ -278,7 +278,7 @@ export default function RegisterPage() {
                     <select
                       value={battingStyle}
                       onChange={(e) => setBattingStyle(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white outline-none focus:border-blue-600"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white outline-none focus:border-crimson"
                     >
                       <option value="Right-hand bat">Right-hand bat</option>
                       <option value="Left-hand bat">Left-hand bat</option>
@@ -290,7 +290,7 @@ export default function RegisterPage() {
                     <select
                       value={bowlingStyle}
                       onChange={(e) => setBowlingStyle(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white outline-none focus:border-blue-600"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white outline-none focus:border-crimson"
                     >
                       <option value="Right-arm fast">Right-arm fast</option>
                       <option value="Right-arm medium">Right-arm medium</option>
@@ -316,7 +316,7 @@ export default function RegisterPage() {
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-blue-600 transition"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-crimson transition"
                   />
                 </div>
               </div>
@@ -331,7 +331,7 @@ export default function RegisterPage() {
                     placeholder="••••••••"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-blue-600 transition"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-600 focus:outline-none focus:border-crimson transition"
                   />
                 </div>
               </div>
@@ -340,10 +340,10 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-blue-400 to-blue-600 text-slate-950 font-black hover:brightness-110 shadow-sm transition flex items-center justify-center gap-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
+              className="w-full py-3.5 rounded-2xl bg-crimson hover:bg-crimson-hover text-sand font-black border border-crimson-hover shadow-md transition flex items-center justify-center gap-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
             >
               {loading ? (
-                <div className="w-5 h-5 border-2 border-slate-950 border-t-transparent rounded-full animate-spin"></div>
+                <div className="w-5 h-5 border-2 border-sand border-t-transparent rounded-full animate-spin"></div>
               ) : (
                 <>
                   Complete CricHeroes Registration <ArrowRight className="w-4 h-4" />
@@ -355,7 +355,7 @@ export default function RegisterPage() {
           <div className="text-center pt-2 border-t border-slate-800/80">
             <p className="text-xs text-slate-400">
               Already have a CricHeroes account?{' '}
-              <Link to="/login" className="text-blue-400 font-bold hover:underline">
+              <Link to="/login" className="text-sand font-bold hover:underline">
                 Sign In
               </Link>
             </p>

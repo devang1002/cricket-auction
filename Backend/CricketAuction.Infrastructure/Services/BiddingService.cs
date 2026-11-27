@@ -630,8 +630,13 @@ namespace CricketAuction.Infrastructure.Services
                 }
             }
 
+            if (auction.Status == AuctionStatus.Draft || auction.Status == AuctionStatus.Ready)
+            {
+                auction.BidTimerSeconds = 0;
+                auction.RemainingTimerSeconds = 0;
+            }
             auction.Status = AuctionStatus.Live;
-            auction.IsTimerPaused = false;
+            auction.IsTimerPaused = auction.BidTimerSeconds == 0;
             await _unitOfWork.Auctions.UpdateAsync(auction);
             await _unitOfWork.SaveChangesAsync();
 
@@ -733,8 +738,9 @@ namespace CricketAuction.Infrastructure.Services
                 auction.CurrentWinningTeamId = null;
                 auction.CurrentWinningTeam = null;
                 auction.CurrentBid = 0;
+                auction.BidTimerSeconds = 0;
                 auction.IsTimerPaused = true;
-                auction.RemainingTimerSeconds = auction.Rule?.DefaultBidTimerSeconds ?? 20;
+                auction.RemainingTimerSeconds = 0;
 
                 await _unitOfWork.Auctions.UpdateAsync(auction);
                 await _auditService.LogActionAsync("AUCTION_RESET", "Auction", "Auction", auctionId.ToString(), null, "Auction was reset to Ready state with restored queues and purses.");
@@ -776,8 +782,13 @@ namespace CricketAuction.Infrastructure.Services
                 return ApiResponse<LiveAuctionStateDto>.Fail("Auction not found.");
             }
 
+            if (auction.Status == AuctionStatus.Draft || auction.Status == AuctionStatus.Ready)
+            {
+                auction.BidTimerSeconds = 0;
+                auction.RemainingTimerSeconds = 0;
+            }
             auction.Status = AuctionStatus.Live;
-            auction.IsTimerPaused = false;
+            auction.IsTimerPaused = auction.BidTimerSeconds == 0;
             await _unitOfWork.Auctions.UpdateAsync(auction);
             await _unitOfWork.SaveChangesAsync();
 
@@ -1019,8 +1030,8 @@ namespace CricketAuction.Infrastructure.Services
             auction.CurrentBid = reg.BasePrice;
             auction.CurrentWinningTeamId = null;
             auction.CurrentWinningTeam = null;
-            auction.RemainingTimerSeconds = auction.Rule?.DefaultBidTimerSeconds ?? 20;
-            auction.IsTimerPaused = false;
+            auction.RemainingTimerSeconds = auction.BidTimerSeconds == 0 ? 0 : (auction.BidTimerSeconds > 0 ? auction.BidTimerSeconds : (auction.Rule?.DefaultBidTimerSeconds ?? 20));
+            auction.IsTimerPaused = auction.BidTimerSeconds == 0;
 
             await _unitOfWork.Auctions.UpdateAsync(auction);
             await _unitOfWork.SaveChangesAsync();
@@ -1402,7 +1413,8 @@ namespace CricketAuction.Infrastructure.Services
             if (auction != null)
             {
                 bool disabledVal = isDisabled ?? false;
-                auction.RemainingTimerSeconds = disabledVal ? 0 : (secondsRemaining > 0 ? secondsRemaining : (auction.BidTimerSeconds > 0 ? auction.BidTimerSeconds : 20));
+                auction.BidTimerSeconds = disabledVal ? 0 : (secondsRemaining > 0 ? secondsRemaining : (auction.BidTimerSeconds > 0 ? auction.BidTimerSeconds : 20));
+                auction.RemainingTimerSeconds = auction.BidTimerSeconds;
                 auction.IsTimerPaused = isPaused;
                 await _unitOfWork.Auctions.UpdateAsync(auction);
                 await _unitOfWork.SaveChangesAsync();

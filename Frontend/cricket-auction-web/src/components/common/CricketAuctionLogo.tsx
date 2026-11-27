@@ -46,10 +46,10 @@ export const CricketAuctionLogo: React.FC<CricketAuctionLogoProps> = ({
               <stop offset="100%" stopColor="#020617" />
             </linearGradient>
 
-            {/* Electric Cyan/Blue Speed Inset Streak */}
+            {/* Option A Heritage Crimson & Sand Speed Inset Streak */}
             <linearGradient id="blueAccentGrad" x1="16" y1="16" x2="48" y2="48" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#38BDF8" />
-              <stop offset="100%" stopColor="#2563EB" />
+              <stop offset="0%" stopColor="var(--color-sand)" />
+              <stop offset="100%" stopColor="var(--color-crimson)" />
             </linearGradient>
 
             {/* Polished Metallic Gavel Gradient */}
@@ -119,9 +119,9 @@ export const CricketAuctionLogo: React.FC<CricketAuctionLogoProps> = ({
           <g transform="rotate(40 32 33)">
             {/* Grip / Handle */}
             <rect x="30" y="11" width="4" height="13" rx="2" fill="#F8FAFC" stroke="#0F172A" strokeWidth="0.8" />
-            <line x1="30" y1="14" x2="34" y2="14" stroke="#0284C7" strokeWidth="0.8" />
-            <line x1="30" y1="17" x2="34" y2="17" stroke="#0284C7" strokeWidth="0.8" />
-            <line x1="30" y1="20" x2="34" y2="20" stroke="#0284C7" strokeWidth="0.8" />
+            <line x1="30" y1="14" x2="34" y2="14" stroke="var(--color-crimson)" strokeWidth="0.8" />
+            <line x1="30" y1="17" x2="34" y2="17" stroke="var(--color-crimson)" strokeWidth="0.8" />
+            <line x1="30" y1="20" x2="34" y2="20" stroke="var(--color-crimson)" strokeWidth="0.8" />
             {/* Bat Blade */}
             <path
               d="M29.5 24C28 25 27.5 45 28 47.5C28.3 49 35.7 49 36 47.5C36.5 45 36 25 34.5 24Z"

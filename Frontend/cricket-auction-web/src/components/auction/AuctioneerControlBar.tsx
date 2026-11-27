@@ -323,12 +323,12 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
           {/* Auto-Advance Active Countdown Indicator */}
           {autoAdvanceCountdown !== null && !isCompleted && (
             <div className="flex items-center space-x-2 px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold animate-pulse">
-              <FastForward className="w-3.5 h-3.5 text-blue-400 animate-spin" />
+              <FastForward className="w-3.5 h-3.5 text-sand animate-spin" />
               <span>Next in queue in {autoAdvanceCountdown}s...</span>
               <button
                 type="button"
                 onClick={triggerNextNow}
-                className="px-2 py-0.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-black uppercase tracking-wider transition"
+                className="px-2 py-0.5 rounded-lg bg-crimson hover:bg-crimson-hover text-sand text-[10px] font-black uppercase tracking-wider transition border border-crimson-hover"
               >
                 Advance Now
               </button>
@@ -347,17 +347,17 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
           {isCompleted ? (
               <div className="flex items-center flex-wrap gap-2">
                 <div className="flex items-center space-x-2 px-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-slate-200 font-bold text-xs">
-                  <CheckCircle2 className="w-4 h-4 text-cyan-400" />
+                  <CheckCircle2 className="w-4 h-4 text-sand" />
                   <span>AUCTION CONCLUDED (All Players Completed)</span>
                 </div>
                 <button
                   type="button"
                   onClick={handleSyncToCricHeroes}
                   disabled={!!loadingAction}
-                  className="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-slate-950 font-black text-xs flex items-center space-x-1.5 transition shadow-md shadow-cyan-600/20 cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-crimson hover:bg-crimson-hover text-sand border border-crimson-hover font-black text-xs flex items-center space-x-1.5 transition shadow-md shadow-crimson/20 cursor-pointer"
                   title="Publish squads and sold players to CricHeroes for match scoring"
                 >
-                  <Radio className="w-3.5 h-3.5" />
+                  <Radio className="w-3.5 h-3.5 text-sand" />
                   <span>{loadingAction === 'SYNC' ? 'PUBLISHING TO CRICHEROES...' : 'PUBLISH TO CRICHEROES'}</span>
                 </button>
                 <button
@@ -377,16 +377,16 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                   <button
                     onClick={() => executeAction('START', () => isPaused ? biddingApi.resumeAuction(auctionId) : biddingApi.startAuction(auctionId))}
                     disabled={!!loadingAction}
-                    className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center space-x-1.5 transition shadow-md shadow-sm"
+                    className="px-4 py-2 rounded-xl bg-crimson hover:bg-crimson-hover text-sand font-bold text-xs flex items-center space-x-1.5 transition shadow-md shadow-sm border border-crimson-hover cursor-pointer"
                   >
-                    <Play className="w-4 h-4 fill-current" />
+                    <Play className="w-4 h-4 fill-current text-sand" />
                     <span>{isPaused ? 'RESUME AUCTION' : 'START AUCTION'}</span>
                   </button>
                 ) : (
                   <button
                     onClick={() => executeAction('PAUSE', () => biddingApi.pauseAuction(auctionId))}
                     disabled={!!loadingAction}
-                    className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs flex items-center space-x-1.5 transition"
+                    className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs flex items-center space-x-1.5 transition cursor-pointer"
                   >
                     <Pause className="w-3.5 h-3.5 fill-current" />
                     <span>PAUSE</span>
@@ -400,10 +400,10 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                     executeAction('NEXT_PLAYER', () => biddingApi.nextPlayer(auctionId));
                   }}
                   disabled={!!loadingAction}
-                  className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-xs flex items-center space-x-1.5 transition"
+                  className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-xs flex items-center space-x-1.5 transition cursor-pointer"
                   title="Bring next player in scheduled queue"
                 >
-                  <FastForward className="w-3.5 h-3.5 text-blue-400" />
+                  <FastForward className="w-3.5 h-3.5 text-sand" />
                   <span>NEXT IN QUEUE</span>
                 </button>
 
@@ -411,10 +411,10 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                 <button
                   onClick={handleOpenSpotlightModal}
                   disabled={!!loadingAction}
-                  className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs flex items-center space-x-1.5 transition"
+                  className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs flex items-center space-x-1.5 transition cursor-pointer"
                   title="Search & select any player from pool to bring directly to live table"
                 >
-                  <Zap className="w-3.5 h-3.5 text-blue-400" />
+                  <Zap className="w-3.5 h-3.5 text-sand" />
                   <span>SPOTLIGHT PLAYER</span>
                 </button>
 
@@ -425,9 +425,9 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                     <button
                       onClick={() => setConfirmSoldOpen(true)}
                       disabled={!!loadingAction || !hasPlayer || !hasWinningBid}
-                      className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs tracking-wider uppercase flex items-center space-x-1.5 transition shadow-sm disabled:opacity-40"
+                      className="px-5 py-2 rounded-xl bg-crimson hover:bg-crimson-hover text-sand font-bold text-xs tracking-wider uppercase flex items-center space-x-1.5 transition shadow-sm disabled:opacity-40 border border-crimson-hover cursor-pointer"
                     >
-                      <CheckCircle2 className="w-4 h-4" />
+                      <CheckCircle2 className="w-4 h-4 text-sand" />
                       <span>HAMMER DOWN (SOLD)</span>
                     </button>
 
@@ -578,8 +578,8 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
 
             {/* Search Bar & Role Filters */}
             <div className="space-y-2">
-              <div className="flex items-center space-x-2 bg-slate-950 border border-slate-700/80 rounded-2xl px-4 py-3 shadow-inner focus-within:border-blue-500 transition">
-                <Search className="w-4 h-4 text-blue-400 shrink-0" />
+              <div className="flex items-center space-x-2 bg-slate-950 border border-slate-700/80 rounded-2xl px-4 py-3 shadow-inner focus-within:border-crimson transition">
+                <Search className="w-4 h-4 text-sand shrink-0" />
                 <input
                   type="text"
                   autoFocus
@@ -607,7 +607,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                     type="button"
                     onClick={() => setSelectedStatusFilter('ALL')}
                     className={`px-3 py-1 rounded-xl font-bold transition whitespace-nowrap ${selectedStatusFilter === 'ALL'
-                      ? 'bg-blue-600 text-white shadow-md shadow-sm'
+                      ? 'bg-crimson text-white shadow-md shadow-sm'
                       : 'bg-slate-950 border border-slate-800 text-slate-400 hover:text-white'
                       }`}
                   >
@@ -617,8 +617,8 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                     type="button"
                     onClick={() => setSelectedStatusFilter('AVAILABLE')}
                     className={`px-3 py-1 rounded-xl font-bold transition whitespace-nowrap ${selectedStatusFilter === 'AVAILABLE'
-                      ? 'bg-blue-600 text-white shadow-md shadow-sm'
-                      : 'bg-slate-950 border border-slate-800 text-blue-400/80 hover:text-blue-300'
+                      ? 'bg-crimson text-sand shadow-md shadow-sm'
+                      : 'bg-slate-950 border border-slate-800 text-sand/80 hover:text-sand'
                       }`}
                   >
                     Available ({statusCounts.available})
@@ -627,8 +627,8 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                     type="button"
                     onClick={() => setSelectedStatusFilter('SOLD')}
                     className={`px-3 py-1 rounded-xl font-bold transition whitespace-nowrap ${selectedStatusFilter === 'SOLD'
-                      ? 'bg-blue-600 text-white shadow-md shadow-sm'
-                      : 'bg-slate-950 border border-slate-800 text-blue-400 hover:text-blue-300'
+                      ? 'bg-crimson text-sand shadow-md shadow-sm'
+                      : 'bg-slate-950 border border-slate-800 text-sand hover:text-sand'
                       }`}
                   >
                     🟢 Sold ({statusCounts.sold})

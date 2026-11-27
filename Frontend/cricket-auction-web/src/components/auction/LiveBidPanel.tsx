@@ -227,8 +227,8 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
               autoAdvanceOnExpire ? (
                 state.currentWinningTeamName ? (
                   <>
-                    <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
-                    <span className="text-xs font-bold text-blue-400 tracking-wider font-mono uppercase">
+                    <span className="w-2 h-2 rounded-full bg-crimson animate-pulse" />
+                    <span className="text-xs font-bold text-sand tracking-wider font-mono uppercase">
                       SOLD! MOVING TO NEXT PLAYER...
                     </span>
                   </>
@@ -250,8 +250,8 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
               )
             ) : isLive && hasPlayer ? (
               <>
-                <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
-                <span className="text-xs font-bold text-blue-400 tracking-wider font-mono uppercase">
+                <span className="w-2 h-2 rounded-full bg-crimson animate-pulse" />
+                <span className="text-xs font-bold text-sand tracking-wider font-mono uppercase">
                   Live Bidding Active
                 </span>
               </>
@@ -273,7 +273,7 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
                   : isLive && hasPlayer && timerSeconds <= 5
                     ? 'bg-red-500/20 text-red-400 border-red-500/40 animate-pulse'
                     : isLive && hasPlayer
-                      ? 'bg-slate-800 text-blue-400 border-slate-700'
+                      ? 'bg-slate-800 text-sand border-slate-700'
                       : 'bg-slate-800 text-slate-400 border-slate-700'
                 }`}
             >
@@ -322,7 +322,7 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
               <span className="text-sm font-extrabold text-white font-display">
                 {state.currentWinningTeamName}
               </span>
-              <span className="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-blue-500/10 text-blue-400 border border-blue-500/30 font-mono">
+              <span className="px-2 py-0.5 text-[10px] font-bold uppercase rounded bg-crimson/20 text-sand border border-crimson/40 font-mono">
                 LEADING
               </span>
             </div>
@@ -358,7 +358,7 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
           /* 1. SuperAdmin / Admin / Auctioneer: Auction Official Desk */
           <div className="text-center py-6 px-4 rounded-2xl bg-slate-950/70 border border-slate-800 text-xs text-slate-400 space-y-2 animate-in fade-in">
             <div className="font-bold flex items-center justify-center gap-2 text-slate-200 text-sm">
-              <ShieldCheck className="w-5 h-5 text-blue-400" />
+              <ShieldCheck className="w-5 h-5 text-sand" />
               <span>Auction Official / Admin Desk</span>
             </div>
             <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
@@ -376,7 +376,7 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
                 ) : (
                   <div
                     className="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold text-white shadow-inner"
-                    style={{ backgroundColor: myFranchise.primaryColor || '#1E40AF' }}
+                    style={{ backgroundColor: myFranchise.primaryColor || '#881337' }}
                   >
                     {(myFranchise.shortCode || myFranchise.teamName || 'T').charAt(0)}
                   </div>
@@ -393,7 +393,7 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
                     <button
                       type="button"
                       onClick={() => handleSetManualTeamId(null)}
-                      className="ml-2 text-[10px] text-blue-400 hover:text-blue-300 underline font-mono"
+                      className="ml-2 text-[10px] text-sand hover:underline font-mono"
                     >
                       (Switch)
                     </button>
@@ -402,15 +402,15 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
               </div>
               <div className="flex items-center gap-1.5 font-mono">
                 <span className="text-[11px] text-slate-400">Purse: </span>
-                <span className="font-extrabold text-blue-400 font-mono text-xs">
+                <span className="font-extrabold text-sand font-mono text-xs">
                   {formatCurrency(myFranchise.currentPurse ?? 0)}
                 </span>
               </div>
             </div>
 
             {isWinning ? (
-              <div className="p-4 rounded-2xl bg-blue-500/15 border border-blue-500/40 text-center animate-in fade-in">
-                <div className="flex items-center justify-center space-x-2 text-blue-400 font-bold text-sm">
+              <div className="p-4 rounded-2xl bg-crimson/20 border border-crimson/50 text-center animate-in fade-in">
+                <div className="flex items-center justify-center space-x-2 text-sand font-bold text-sm">
                   <ShieldCheck className="w-5 h-5" />
                   <span>{currentTeamSummary.teamName.toUpperCase()} CURRENTLY HOLDS THE WINNING BID!</span>
                 </div>
@@ -422,7 +422,7 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
                   <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider font-mono">
                     Quick Bid Increment
                   </div>
-                  <div className="text-[11px] font-bold text-blue-400 font-mono">
+                  <div className="text-[11px] font-bold text-sand font-mono">
                     Step: +{formatCurrency(increment)}
                   </div>
                 </div>
@@ -450,9 +450,9 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
                         onClick={() => handleQuickBid(opt)}
                         title={!isAffordable ? `Requires ${formatCurrency(opt)} (Purse: ${formatCurrency(currentTeamSummary.currentPurse)})` : `Bid ${formatCurrency(opt)}`}
                         className={`px-3 py-2.5 rounded-xl font-mono font-bold text-xs border transition-all ${index === 0 && isAffordable
-                            ? 'bg-blue-600 text-white border-blue-500 hover:bg-blue-500'
+                            ? 'bg-crimson text-sand border-crimson hover:bg-crimson-hover'
                             : isAffordable
-                              ? 'bg-slate-800 text-slate-200 border-slate-700 hover:border-blue-500/50 hover:bg-slate-700'
+                              ? 'bg-slate-800 text-slate-200 border-slate-700 hover:border-crimson/50 hover:bg-slate-700'
                               : 'bg-slate-900 text-slate-600 border-slate-800 cursor-not-allowed opacity-40'
                           }`}
                       >
@@ -462,7 +462,7 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
                   })}
                 </div>
 
-                {/* Primary Raise Bid Button */}
+                {/* Primary Raise Bid Button (Option A: Classic Heritage Crimson & Sand) */}
                 <button
                   type="button"
                   disabled={isSubmitting || currentTeamSummary.currentPurse < nextMinBid || !isLive || !hasPlayer}
@@ -478,7 +478,7 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
                   }
                   className={`w-full py-3.5 rounded-xl font-extrabold text-base tracking-wide uppercase transition-all shadow-md flex items-center justify-center space-x-2 font-display ${currentTeamSummary.currentPurse < nextMinBid
                       ? 'bg-slate-900 text-slate-500 border border-slate-800 cursor-not-allowed opacity-60'
-                      : 'bg-blue-600 hover:bg-blue-500 text-white shadow-sm cursor-pointer'
+                      : 'bg-crimson hover:bg-crimson-hover text-sand border border-crimson-hover shadow-md cursor-pointer'
                     }`}
                 >
                   <Gavel className="w-5 h-5" />
@@ -505,13 +505,13 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
                       onChange={(e) => setCustomBid(e.target.value)}
                       placeholder={`Custom bid (min ${formatCurrency(nextMinBid)})`}
                       disabled={isSubmitting || !isLive || !hasPlayer || currentTeamSummary.currentPurse < nextMinBid}
-                      className="w-full pl-7 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-blue-500 text-white font-mono text-xs placeholder:text-slate-600 focus:outline-none transition"
+                      className="w-full pl-7 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-crimson text-white font-mono text-xs placeholder:text-slate-600 focus:outline-none transition"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={isSubmitting || !customBid || parseFloat(customBid) < nextMinBid || parseFloat(customBid) > currentTeamSummary.currentPurse || !isLive || !hasPlayer}
-                    className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-blue-600 hover:text-white text-slate-200 border border-slate-700 font-bold text-xs font-mono transition disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                    className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-crimson hover:text-sand text-slate-200 border border-slate-700 font-bold text-xs font-mono transition disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
                   >
                     Place Custom
                   </button>
@@ -522,8 +522,8 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
         ) : !isTeamManager ? (
           /* 2. Registered Player / Guest Spectator: Live Auction Spectator View (NO BIDDING ACCESS) */
           <div className="text-center py-6 px-4 rounded-2xl bg-slate-950/70 border border-slate-800 text-xs text-slate-300 space-y-2 animate-in fade-in">
-            <div className="font-bold flex items-center justify-center gap-2 text-blue-400 text-sm">
-              <Eye className="w-5 h-5 text-blue-400" />
+            <div className="font-bold flex items-center justify-center gap-2 text-sand text-sm">
+              <Eye className="w-5 h-5 text-sand" />
               <span>Player / Spectator Live Stream</span>
             </div>
             <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
@@ -547,8 +547,8 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
         ) : (
           /* 3. Verified Franchise Manager whose franchise could not be auto-detected */
           <div className="text-center py-5 px-4 rounded-2xl bg-slate-950/80 border border-slate-800 text-xs text-slate-300 space-y-3 animate-in fade-in">
-            <div className="font-bold flex items-center justify-center gap-2 text-blue-400 text-sm">
-              <ShieldCheck className="w-5 h-5 text-blue-400" />
+            <div className="font-bold flex items-center justify-center gap-2 text-sand text-sm">
+              <ShieldCheck className="w-5 h-5 text-sand" />
               <span>Select Your Approved Franchise</span>
             </div>
             <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
@@ -558,7 +558,7 @@ export const LiveBidPanel: React.FC<LiveBidPanelProps> = ({
               <select
                 value={manualTeamId || ''}
                 onChange={(e) => handleSetManualTeamId(Number(e.target.value) || null)}
-                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500 font-display cursor-pointer"
+                className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-crimson font-display cursor-pointer"
               >
                 <option value="">-- Choose Your Franchise --</option>
                 {teamsList.map((t: any) => {

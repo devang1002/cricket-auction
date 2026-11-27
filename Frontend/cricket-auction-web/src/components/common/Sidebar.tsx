@@ -71,34 +71,34 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
 
     const accentClasses = {
       amber: {
-        active: 'bg-slate-800 text-amber-300 border-amber-500/50',
-        activeBar: 'bg-amber-500',
-        activeIcon: 'text-amber-400',
-        hoverIcon: 'group-hover:text-amber-400'
+        active: 'bg-crimson/20 text-sand border-crimson/50',
+        activeBar: 'bg-crimson',
+        activeIcon: 'text-sand',
+        hoverIcon: 'group-hover:text-sand'
       },
       emerald: {
-        active: 'bg-slate-800 text-blue-300 border-blue-500/50',
-        activeBar: 'bg-blue-600',
-        activeIcon: 'text-blue-400',
-        hoverIcon: 'group-hover:text-blue-400'
+        active: 'bg-crimson/20 text-sand border-crimson/50',
+        activeBar: 'bg-crimson',
+        activeIcon: 'text-sand',
+        hoverIcon: 'group-hover:text-sand'
       },
       purple: {
-        active: 'bg-slate-800 text-purple-300 border-slate-800',
-        activeBar: 'bg-purple-500',
-        activeIcon: 'text-purple-400',
-        hoverIcon: 'group-hover:text-purple-400'
+        active: 'bg-crimson/20 text-sand border-crimson/50',
+        activeBar: 'bg-crimson',
+        activeIcon: 'text-sand',
+        hoverIcon: 'group-hover:text-sand'
       },
       sky: {
-        active: 'bg-slate-800 text-blue-300 border-blue-500/50',
-        activeBar: 'bg-blue-600',
-        activeIcon: 'text-blue-400',
-        hoverIcon: 'group-hover:text-blue-400'
+        active: 'bg-crimson/20 text-sand border-crimson/50',
+        activeBar: 'bg-crimson',
+        activeIcon: 'text-sand',
+        hoverIcon: 'group-hover:text-sand'
       },
       rose: {
-        active: 'bg-slate-800 text-rose-300 border-rose-500/50',
-        activeBar: 'bg-rose-500',
-        activeIcon: 'text-rose-400',
-        hoverIcon: 'group-hover:text-rose-400'
+        active: 'bg-crimson/25 text-sand border-crimson/60',
+        activeBar: 'bg-crimson-light',
+        activeIcon: 'text-sand',
+        hoverIcon: 'group-hover:text-sand'
       }
     }[accentColor];
 
@@ -145,11 +145,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
 
   return (
     <aside 
-      className="stadium-dark-sidebar w-full h-full flex flex-col justify-between shrink-0 overflow-y-auto select-none custom-scrollbar text-slate-200 relative bg-[#070a10]"
-      style={{ borderRight: '1px solid rgba(30, 41, 59, 0.7)' }}
+      className="stadium-dark-sidebar w-full h-full flex flex-col justify-between shrink-0 overflow-y-auto select-none custom-scrollbar text-slate-200 relative bg-[#0a0f1d]"
+      style={{ borderRight: '1px solid color-mix(in srgb, var(--color-crimson) 25%, transparent)' }}
     >
-      {/* Ambient Top Glow Effect */}
-      <div className="absolute top-0 left-0 right-0 h-40 bg-gradient-to-b from-amber-500/[0.04] via-blue-600/[0.02] to-transparent pointer-events-none" />
+      {/* Ambient Top Glow Effect (Option A: Heritage Crimson & Champagne Sand) */}
+      <div className="absolute top-0 left-0 right-0 h-40 bg-gradient-to-b from-crimson/[0.09] via-sand/[0.04] to-transparent pointer-events-none" />
 
       <div className="p-3 space-y-3.5 relative z-10">
 
@@ -157,7 +157,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
         {onCloseMobile && (
           <div className="flex items-center justify-between pb-2 border-b border-slate-800/80 lg:hidden">
             <div className="flex items-center space-x-2">
-              <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
+              <span className="w-2 h-2 rounded-full bg-sand animate-ping" />
               <span className="text-xs font-mono font-bold tracking-wider text-slate-300 uppercase">
                 Stadium Navigation
               </span>
@@ -175,13 +175,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
 
         {/* 2. User Profile Card (Sleek Glassmorphic Hub) */}
         {user ? (
-          <div className="relative group p-3 rounded-2xl bg-gradient-to-b from-slate-900/90 to-slate-950/90 border border-slate-800/80 shadow-lg shadow-black/40 backdrop-blur-xl transition hover:border-slate-700/80">
+          <div className="relative group p-3 rounded-2xl bg-gradient-to-b from-slate-900/90 to-slate-950/90 border border-slate-800/80 shadow-lg shadow-black/40 backdrop-blur-xl transition hover:border-crimson/50">
             <div className="flex items-center justify-between gap-2.5">
               <div className="flex items-center space-x-2.5 truncate">
                 <UserAvatar user={user} size="md" shape="rounded" />
 
                 <div className="truncate flex flex-col">
-                  <span className="text-xs font-bold text-white truncate group-hover:text-amber-300 transition-colors">
+                  <span className="text-xs font-bold text-white truncate group-hover:text-sand transition-colors">
                     {user.fullName || user.username}
                   </span>
                   <span className="text-[10px] font-mono text-slate-400 truncate">
@@ -191,15 +191,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
               </div>
 
               {/* Identity Pill Badge */}
-              <span className={`text-[9px] font-mono px-2 py-0.5 rounded-full font-black uppercase tracking-wider shrink-0 border ${
-                isViewer 
-                  ? 'bg-blue-600/10 text-blue-300 border-blue-600/30'
-                  : isTeamManager 
-                  ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
-                  : isAuctioneer
-                  ? 'bg-rose-500/10 text-rose-300 border-rose-500/30'
-                  : 'bg-purple-500/10 text-purple-300 border-slate-800'
-              }`}>
+              <span className="text-[9px] font-mono px-2 py-0.5 rounded-full font-black uppercase tracking-wider shrink-0 border bg-crimson/15 text-sand border-crimson/40">
                 {isViewer ? 'PLAYER' : isTeamManager ? 'FRANCHISE' : isAuctioneer ? 'AUCTION' : 'ADMIN'}
               </span>
             </div>
@@ -218,26 +210,26 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
             <Link 
               to="/login"
               onClick={onCloseMobile}
-              className="px-3 py-1.5 text-[10px] font-bold rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 hover:from-amber-400 hover:to-amber-500 transition shadow-sm font-mono flex items-center space-x-1"
+              className="px-3 py-1.5 text-[10px] font-bold rounded-xl bg-crimson text-white hover:bg-crimson-hover transition shadow-sm font-mono flex items-center space-x-1 border border-crimson-hover"
             >
-              <LogIn className="w-3 h-3" />
+              <LogIn className="w-3 h-3 text-sand" />
               <span>Login</span>
             </Link>
           </div>
         )}
 
-        {/* 3. Aesthetic Dual-Ecosystem Switcher Tabs */}
+        {/* 3. Aesthetic Dual-Ecosystem Switcher Tabs (Option A) */}
         <div className="p-1 bg-slate-950/80 border border-slate-800/80 rounded-2xl flex items-center shadow-inner">
           <button
             type="button"
             onClick={() => setEcosystemTab('all')}
             className={`flex-1 py-1.5 px-2 rounded-xl text-[10px] font-mono font-bold tracking-tight transition cursor-pointer flex items-center justify-center space-x-1 ${
               ecosystemTab === 'all'
-                ? 'bg-slate-800 text-white shadow-xs border border-slate-700'
+                ? 'bg-crimson text-white shadow-xs border border-crimson-hover'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            <Zap className="w-3 h-3 text-amber-400" />
+            <Zap className="w-3 h-3 text-sand" />
             <span>ALL</span>
           </button>
           <button
@@ -245,11 +237,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
             onClick={() => setEcosystemTab('auction')}
             className={`flex-1 py-1.5 px-2 rounded-xl text-[10px] font-mono font-bold tracking-tight transition cursor-pointer flex items-center justify-center space-x-1 ${
               ecosystemTab === 'auction'
-                ? 'bg-amber-500/20 text-amber-300 shadow-xs border border-slate-800'
-                : 'text-slate-400 hover:text-amber-300'
+                ? 'bg-crimson/30 text-sand shadow-xs border border-crimson/60'
+                : 'text-slate-400 hover:text-sand'
             }`}
           >
-            <Gavel className="w-3 h-3 text-amber-400" />
+            <Gavel className="w-3 h-3 text-sand" />
             <span>AUCTION</span>
           </button>
           <button
@@ -257,11 +249,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
             onClick={() => setEcosystemTab('heroes')}
             className={`flex-1 py-1.5 px-2 rounded-xl text-[10px] font-mono font-bold tracking-tight transition cursor-pointer flex items-center justify-center space-x-1 ${
               ecosystemTab === 'heroes'
-                ? 'bg-blue-600/15 text-blue-300 shadow-xs border border-blue-600/30'
-                : 'text-slate-400 hover:text-blue-300'
+                ? 'bg-sand/20 text-sand shadow-xs border border-sand/40'
+                : 'text-slate-400 hover:text-sand'
             }`}
           >
-            <Flame className="w-3 h-3 text-blue-400" />
+            <Flame className="w-3 h-3 text-sand" />
             <span>HEROES</span>
           </button>
         </div>
@@ -298,13 +290,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
 
         {/* 5. Role-Specific VIP Launchpad (Franchise War-Room / Player Locker / Scorer) */}
         {isTeamManager && !hasAdmin && (
-          <div className="p-2 rounded-2xl bg-gradient-to-b from-amber-500/10 to-slate-950/80 border border-slate-800 space-y-1">
+          <div className="p-2 rounded-2xl bg-gradient-to-b from-crimson/15 to-slate-950/80 border border-crimson/30 space-y-1">
             <div className="px-2 py-1 flex items-center justify-between">
-              <span className="text-[10px] font-mono font-black uppercase text-amber-300 tracking-wider flex items-center gap-1.5">
-                <Trophy className="w-3.5 h-3.5 text-amber-400" />
+              <span className="text-[10px] font-mono font-black uppercase text-sand tracking-wider flex items-center gap-1.5">
+                <Trophy className="w-3.5 h-3.5 text-sand" />
                 <span>FRANCHISE WAR-ROOM</span>
               </span>
-              <span className="text-[9px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-slate-800 px-1.5 rounded">
+              <span className="text-[9px] font-mono font-bold bg-crimson/20 text-sand border border-crimson/40 px-1.5 rounded">
                 FRANCHISE
               </span>
             </div>
@@ -339,13 +331,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ onCloseMobile }) => {
               className="w-full flex items-center justify-between px-2.5 py-1.5 text-slate-400 hover:text-white transition group cursor-pointer"
             >
               <div className="flex items-center space-x-2">
-                <Gavel className="w-3.5 h-3.5 text-amber-400" />
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-300 group-hover:text-amber-300 transition-colors">
+                <Gavel className="w-3.5 h-3.5 text-sand" />
+                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-300 group-hover:text-sand transition-colors">
                   Auction Arena
                 </span>
               </div>
               <div className="flex items-center space-x-1">
-                <span className="text-[9px] font-mono bg-amber-500/15 text-amber-300 border border-slate-800 px-1.5 rounded font-bold">
+                <span className="text-[9px] font-mono bg-crimson/20 text-sand border border-crimson/40 px-1.5 rounded font-bold">
                   AUCTION
                 </span>
                 {isAuctionOpen ? <ChevronDown className="w-3.5 h-3.5 text-slate-500" /> : <ChevronRight className="w-3.5 h-3.5 text-slate-500" />}

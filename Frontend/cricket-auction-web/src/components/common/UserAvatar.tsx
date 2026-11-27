@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Crown, Shield, Gavel, User as UserIcon } from 'lucide-react';
 import { User, UserRoleType } from '../../types';
 
 interface UserAvatarProps {
@@ -48,22 +49,30 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
 
   const shapeClass = shape === 'circle' ? 'rounded-full' : 'rounded-xl';
 
-  const roleBgGradient = hasAdmin
-    ? 'bg-gradient-to-tr from-amber-400 via-yellow-500 to-amber-600 text-slate-950 font-black'
-    : isTeamManager
-    ? 'bg-gradient-to-tr from-amber-500 to-orange-500 text-slate-950 font-black'
-    : isAuctioneer
-    ? 'bg-gradient-to-tr from-rose-600 to-pink-500 text-white font-black'
-    : 'bg-gradient-to-tr from-blue-600 to-blue-400 text-slate-950 font-black';
+  const iconSizeClasses = {
+    xs: 'w-3 h-3',
+    sm: 'w-4 h-4',
+    md: 'w-4 h-4',
+    lg: 'w-5 h-5',
+    xl: 'w-6 h-6'
+  }[size];
 
-  const roleEmoji = hasAdmin ? '👑' : isTeamManager ? '💼' : isAuctioneer ? '🔨' : '🏏';
+  const roleBgGradient = 'bg-gradient-to-br from-crimson via-crimson to-crimson-dark text-sand border border-sand/30 font-black';
+
+  const RoleIcon = hasAdmin
+    ? Crown
+    : isTeamManager
+    ? Shield
+    : isAuctioneer
+    ? Gavel
+    : UserIcon;
 
   const shouldRenderImage = Boolean(cleanUrl && !hasError);
 
   return (
     <div
-      className={`relative overflow-hidden flex items-center justify-center shrink-0 shadow-md ring-1 ring-white/10 ${sizeClasses} ${shapeClass} ${
-        shouldRenderImage ? 'bg-slate-900' : roleBgGradient
+      className={`relative overflow-hidden flex items-center justify-center shrink-0 shadow-md ${sizeClasses} ${shapeClass} ${
+        shouldRenderImage ? 'bg-slate-900 ring-1 ring-white/10' : roleBgGradient
       } ${className}`}
       title={displayName}
     >
@@ -76,7 +85,7 @@ export const UserAvatar: React.FC<UserAvatarProps> = ({
           loading="eager"
         />
       ) : (
-        <span className="select-none leading-none drop-shadow-sm">{roleEmoji}</span>
+        <RoleIcon className={`${iconSizeClasses} text-sand`} strokeWidth={2.2} />
       )}
     </div>
   );

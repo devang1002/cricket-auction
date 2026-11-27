@@ -38,68 +38,34 @@ const isInvalidOrPlaceholder = (url?: string | null): boolean => {
 
 const getRoleGradients = (role?: string | null) => {
   const r = (role || '').toLowerCase();
+  let label = 'CRICKETER';
+  let icon = User;
+
   if (r.includes('bat') || r.includes('top-order') || r.includes('middle-order') || r.includes('finisher')) {
-    return {
-      bg: 'bg-gradient-to-b from-blue-700 via-indigo-900 to-slate-950',
-      border: 'border-blue-500/40',
-      glow: 'shadow-blue-500/20',
-      tintStart: '#ffffff',
-      tintEnd: '#bfdbfe',
-      accentText: 'text-blue-300',
-      accentBg: 'bg-blue-600/30 border-blue-500/40',
-      label: 'BATTER',
-      icon: Zap
-    };
+    label = 'BATTER';
+    icon = Zap;
+  } else if (r.includes('bowl') || r.includes('fast') || r.includes('spin') || r.includes('pace') || r.includes('medium')) {
+    label = 'BOWLER';
+    icon = Shield;
+  } else if (r.includes('all') || r.includes('all-rounder') || r.includes('allrounder')) {
+    label = 'ALL-ROUNDER';
+    icon = Trophy;
+  } else if (r.includes('keep') || r.includes('wk') || r.includes('wicket')) {
+    label = 'WK-KEEPER';
+    icon = Shield;
   }
-  if (r.includes('bowl') || r.includes('fast') || r.includes('spin') || r.includes('pace') || r.includes('medium')) {
-    return {
-      bg: 'bg-gradient-to-b from-emerald-700 via-teal-950 to-slate-950',
-      border: 'border-emerald-500/40',
-      glow: 'shadow-emerald-500/20',
-      tintStart: '#ffffff',
-      tintEnd: '#a7f3d0',
-      accentText: 'text-emerald-300',
-      accentBg: 'bg-emerald-600/30 border-emerald-500/40',
-      label: 'BOWLER',
-      icon: Shield
-    };
-  }
-  if (r.includes('all') || r.includes('all-rounder') || r.includes('allrounder')) {
-    return {
-      bg: 'bg-gradient-to-b from-purple-700 via-indigo-950 to-slate-950',
-      border: 'border-purple-500/40',
-      glow: 'shadow-purple-500/20',
-      tintStart: '#ffffff',
-      tintEnd: '#e9d5ff',
-      accentText: 'text-purple-300',
-      accentBg: 'bg-purple-600/30 border-purple-500/40',
-      label: 'ALL-ROUNDER',
-      icon: Trophy
-    };
-  }
-  if (r.includes('keep') || r.includes('wk') || r.includes('wicket')) {
-    return {
-      bg: 'bg-gradient-to-b from-amber-600 via-orange-950 to-slate-950',
-      border: 'border-amber-500/40',
-      glow: 'shadow-amber-500/20',
-      tintStart: '#ffffff',
-      tintEnd: '#fed7aa',
-      accentText: 'text-amber-300',
-      accentBg: 'bg-amber-600/30 border-amber-500/40',
-      label: 'WK-KEEPER',
-      icon: Shield
-    };
-  }
+
+  // Unified Option A: Classic Heritage (Cricket Crimson #881337 & Champagne Sand #E2C799)
   return {
-    bg: 'bg-gradient-to-b from-slate-700 via-slate-900 to-slate-950',
-    border: 'border-slate-700',
-    glow: 'shadow-slate-500/10',
+    bg: 'bg-gradient-to-b from-crimson via-[#5c0922] to-slate-950',
+    border: 'border-crimson/45',
+    glow: 'shadow-crimson/20',
     tintStart: '#ffffff',
-    tintEnd: '#cbd5e1',
-    accentText: 'text-slate-300',
-    accentBg: 'bg-slate-800 border-slate-700',
-    label: 'CRICKETER',
-    icon: User
+    tintEnd: '#e2c799',
+    accentText: 'text-sand',
+    accentBg: 'bg-crimson/35 border-crimson/50',
+    label,
+    icon
   };
 };
 
@@ -149,7 +115,7 @@ export const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
           onError={() => setHasError(true)}
         />
         {jerseyNumber !== undefined && jerseyNumber !== null && jerseyNumber > 0 && (
-          <span className="absolute bottom-0 right-0 bg-slate-950/90 text-blue-400 font-mono text-[9px] font-bold px-1 rounded-tl">
+          <span className="absolute bottom-0 right-0 bg-slate-950/90 text-sand font-mono text-[9px] font-bold px-1 rounded-tl">
             #{jerseyNumber}
           </span>
         )}

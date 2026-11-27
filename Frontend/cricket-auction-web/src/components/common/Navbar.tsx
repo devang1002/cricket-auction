@@ -56,16 +56,16 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
 
   // Avatar Border Ring based on role
   const getRoleRingColor = () => {
-    if (hasAdmin) return 'ring-amber-400/80 ';
-    if (isTeamManager) return 'ring-amber-500/80 ';
-    if (isAuctioneer) return 'ring-rose-500/80 ';
-    return 'ring-blue-400/80 ';
+    if (hasAdmin) return 'ring-crimson/60 ';
+    if (isTeamManager) return 'ring-sand/60 ';
+    if (isAuctioneer) return 'ring-crimson/60 ';
+    return 'ring-crimson/60 ';
   };
 
   return (
-    <header className="fixed top-0 left-0 right-0 h-16 z-50 bg-[#070a10]/85 border-b border-slate-800/80  w-full shadow-2xl transition-all">
-      {/* Top Luminous Ambient Accent Hairline */}
-      <div className="absolute top-0 left-0 right-0 h-[1.5px] bg-gradient-to-r from-transparent via-amber-500/50 via-blue-600/40 to-transparent pointer-events-none" />
+    <header className="fixed top-0 left-0 right-0 h-16 z-50 bg-[#0a0f1d]/90 border-b border-rose-950/40 w-full shadow-2xl transition-all backdrop-blur-md">
+      {/* Top Luminous Ambient Accent Hairline (Option A: Crimson & Champagne Sand) */}
+      <div className="absolute top-0 left-0 right-0 h-[1.5px] bg-gradient-to-r from-transparent via-crimson/60 via-sand/50 to-transparent pointer-events-none" />
 
       <div className="w-full px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         
@@ -80,25 +80,25 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
               className="lg:hidden p-2 -ml-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-900/90 border border-slate-800/80 transition cursor-pointer"
               aria-label="Toggle navigation menu"
             >
-              {isMobileSidebarOpen ? <X className="w-5 h-5 text-amber-400" /> : <Menu className="w-5 h-5" />}
+              {isMobileSidebarOpen ? <X className="w-5 h-5 text-sand" /> : <Menu className="w-5 h-5" />}
             </button>
           )}
 
           <Link to="/" className="flex items-center space-x-3 group">
             {/* Logo Container */}
-            <div className="relative p-1.5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800/80 shadow-md group-hover:border-slate-700 transition-all">
+            <div className="relative p-1.5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800/80 shadow-md group-hover:border-crimson/60 transition-all">
               <CricketAuctionLogo size="md" />
-              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-blue-400 animate-ping" />
-              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-blue-600" />
+              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-sand animate-ping" />
+              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-crimson" />
             </div>
 
             <div className="flex flex-col">
               <div className="flex items-center gap-2">
-                <span className="font-extrabold text-base sm:text-lg tracking-tight bg-gradient-to-r from-white via-slate-100 to-slate-300 bg-clip-text text-transparent font-display">
+                <span className="font-extrabold text-base sm:text-lg tracking-tight bg-gradient-to-r from-white via-slate-100 to-sand bg-clip-text text-transparent font-display">
                   CRICHEROES ARENA
                 </span>
-                <span className="hidden sm:inline-flex items-center gap-1 text-[9px] font-mono font-black uppercase px-2 py-0.5 rounded-full bg-blue-600/10 text-blue-400 border border-blue-600/30">
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
+                <span className="hidden sm:inline-flex items-center gap-1 text-[9px] font-mono font-black uppercase px-2 py-0.5 rounded-full bg-crimson/20 text-sand border border-crimson/50">
+                  <span className="w-1.5 h-1.5 rounded-full bg-sand animate-pulse" />
                   LIVE ECOSYSTEM
                 </span>
               </div>
@@ -115,19 +115,19 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
           {canAccessScorer ? (
             <Link
               to="/heroes/admin/scorer"
-              className="hidden sm:inline-flex items-center space-x-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl bg-gradient-to-r from-blue-600 via-blue-600 to-blue-600 text-white hover:from-blue-600 hover:to-blue-400 shadow-md shadow-sm border border-blue-500/40 transition transform hover:-translate-y-0.5 active:translate-y-0"
+              className="hidden sm:inline-flex items-center space-x-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl bg-crimson hover:bg-crimson-hover text-white shadow-md shadow-crimson/20 border border-crimson-hover transition transform hover:-translate-y-0.5 active:translate-y-0"
               title="Official Match Scorer Desk"
             >
-              <Radio className="w-3.5 h-3.5 text-white animate-pulse" />
+              <Radio className="w-3.5 h-3.5 text-sand animate-pulse" />
               <span>Match Scorer Desk</span>
-              <span className="text-[9px] bg-black/30 px-1.5 py-0.2 rounded font-mono font-black text-blue-200">
+              <span className="text-[9px] bg-black/40 px-1.5 py-0.2 rounded font-mono font-black text-sand">
                 SCORER
               </span>
             </Link>
           ) : isTeamManager ? (
             <Link
               to="/register-franchise"
-              className="hidden sm:inline-flex items-center space-x-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-600 text-slate-950 hover:from-amber-400 hover:to-yellow-300 shadow-md shadow-sm border border-amber-300/40 transition transform hover:-translate-y-0.5 active:translate-y-0"
+              className="hidden sm:inline-flex items-center space-x-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl bg-sand hover:bg-sand-hover text-slate-950 shadow-md border border-[#cbb080] transition transform hover:-translate-y-0.5 active:translate-y-0"
               title="Franchise Tournaments & Entry"
             >
               <Trophy className="w-3.5 h-3.5 text-slate-950" />
@@ -139,12 +139,12 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
           ) : isViewer ? (
             <Link
               to="/player/my-hub"
-              className="hidden sm:inline-flex items-center space-x-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl bg-gradient-to-r from-blue-600 via-blue-600 to-blue-600 text-white hover:from-blue-600 hover:to-blue-400 shadow-md shadow-sm border border-blue-500/40 transition transform hover:-translate-y-0.5 active:translate-y-0"
+              className="hidden sm:inline-flex items-center space-x-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl bg-crimson hover:bg-crimson-hover text-white shadow-md border border-crimson-hover transition transform hover:-translate-y-0.5 active:translate-y-0"
               title="Player Hub & Career Profile"
             >
-              <Sparkles className="w-3.5 h-3.5 text-blue-200" />
+              <Sparkles className="w-3.5 h-3.5 text-sand" />
               <span>Player Locker Hub</span>
-              <span className="text-[9px] bg-black/30 text-blue-200 px-1.5 py-0.2 rounded font-mono font-black">
+              <span className="text-[9px] bg-black/40 text-sand px-1.5 py-0.2 rounded font-mono font-black">
                 PLAYER
               </span>
             </Link>
@@ -156,7 +156,7 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
               <button
                 type="button"
                 onClick={() => setShowUserMenu(!showUserMenu)}
-                className="flex items-center space-x-2.5 p-1.5 pr-3 rounded-2xl bg-slate-900/80 hover:bg-slate-800/90 border border-slate-800 shadow-md backdrop-blur-xl transition cursor-pointer text-slate-100 group hover:border-slate-700"
+                className="flex items-center space-x-2.5 p-1.5 pr-3 rounded-2xl bg-slate-900/80 hover:bg-slate-800/90 border border-slate-800 shadow-md backdrop-blur-xl transition cursor-pointer text-slate-100 group hover:border-crimson/50"
               >
                 {/* Glowing Avatar */}
                 <UserAvatar 
@@ -167,10 +167,10 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
                 />
 
                 <div className="hidden md:flex flex-col text-left pr-1 max-w-[130px]">
-                  <span className="text-xs font-bold text-white leading-tight truncate group-hover:text-amber-300 transition-colors">
+                  <span className="text-xs font-bold text-white leading-tight truncate group-hover:text-sand transition-colors">
                     {user.fullName || user.username}
                   </span>
-                  <span className="text-[10px] text-amber-400/90 font-mono font-semibold truncate leading-tight mt-0.5">
+                  <span className="text-[10px] text-sand font-mono font-semibold truncate leading-tight mt-0.5">
                     {user.teamName ? user.teamName : formatRoleType(user.roleType)}
                   </span>
                 </div>
@@ -185,15 +185,15 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
                   <div className="px-4 py-3 border-b border-slate-800/80 bg-gradient-to-b from-slate-900/60 to-transparent">
                     <div className="flex items-center gap-1.5">
                       <p className="text-xs font-black text-white truncate">{user.fullName || user.username}</p>
-                      {hasAdmin && <Crown className="w-3.5 h-3.5 text-amber-400 shrink-0" />}
+                      {hasAdmin && <Crown className="w-3.5 h-3.5 text-sand shrink-0" />}
                     </div>
                     <p className="text-[10px] text-slate-400 font-mono truncate mt-0.5">{user.email}</p>
                     <div className="flex items-center gap-1.5 mt-2">
                       <span className={`px-2 py-0.5 text-[9px] font-mono rounded-full border font-bold uppercase tracking-wider ${
                         hasAdmin
-                          ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                          ? 'bg-crimson/20 text-sand border-crimson/50'
                           : isTeamManager
-                          ? 'bg-blue-600/15 text-blue-300 border-blue-600/30'
+                          ? 'bg-sand/15 text-sand border-sand/40'
                           : 'bg-slate-800 text-slate-300 border-slate-700'
                       }`}>
                         {formatRoleType(user.roleType)}
@@ -227,7 +227,7 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
           ) : (
             <Link
               to="/login"
-              className="px-4 sm:px-5 py-2 text-xs font-black rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 transition shadow-sm border border-amber-300/40"
+              className="px-4 sm:px-5 py-2 text-xs font-black rounded-xl bg-crimson hover:bg-crimson-hover text-white transition shadow-sm border border-crimson-hover"
             >
               Sign In
             </Link>

@@ -457,9 +457,9 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('events')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'events'
-                ? 'bg-blue-600 text-white shadow-md'
+                ? 'bg-crimson text-sand border border-crimson-hover shadow-md'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -469,9 +469,9 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('form')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'form'
-                ? 'bg-blue-600 text-slate-950 shadow-md'
+                ? 'bg-crimson text-sand border border-crimson-hover shadow-md'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -1146,7 +1146,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
           {/* Active Tournament Highlight Header */}
           <div className={`p-4 sm:p-5 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${
             isSelectedLeagueOpen
-              ? 'bg-gradient-to-r from-amber-500/10 via-slate-900 to-blue-600/10 border-blue-500/30'
+              ? 'bg-gradient-to-r from-crimson/15 via-slate-900 to-crimson/15 border-crimson/40'
               : selectedLeagueObj?.status === 'RegistrationClosed'
               ? 'bg-slate-900 border-rose-800/40'
               : 'bg-slate-900 border-slate-800'
