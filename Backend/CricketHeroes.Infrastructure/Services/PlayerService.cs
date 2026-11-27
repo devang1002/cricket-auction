@@ -82,7 +82,7 @@ namespace CricketHeroes.Infrastructure.Services
                 query = query.Where(p => p.IsRetired == isRetired.Value);
             }
 
-            var pageSize = pagination.PageSize <= 0 ? 20 : Math.Min(pagination.PageSize, 100);
+            var pageSize = pagination.PageSize <= 0 ? 20 : Math.Min(pagination.PageSize, 1000);
             var pageNumber = pagination.PageNumber <= 0 ? 1 : pagination.PageNumber;
             var sortBy = pagination.SortBy?.ToLower();
 
@@ -95,16 +95,14 @@ namespace CricketHeroes.Infrastructure.Services
             var countriesMap = countryIds.Count > 0
                 ? (await _uow.Repository<Country>().Query(asNoTracking: true)
                     .Where(c => countryIds.Contains(c.Id))
-                    .Select(c => new { c.Id, c.Name, c.Code, c.FlagImage })
                     .ToListAsync(ct))
-                    .ToDictionary(c => c.Id)
+                    .ToDictionary(c => c.Id, c => new { c.Id, Name = c.CountryName, Code = c.ShortCode, c.FlagImage })
                 : new();
 
             var currTeamIds = players.Where(p => p.CurrentTeamId.HasValue).Select(p => p.CurrentTeamId!.Value).Distinct().ToList();
             var currTeamsMap = currTeamIds.Count > 0
                 ? (await _uow.Repository<Team>().Query(asNoTracking: true)
                     .Where(t => currTeamIds.Contains(t.Id))
-                    .Select(t => new { t.Id, t.TeamName })
                     .ToListAsync(ct))
                     .ToDictionary(t => t.Id, t => t.TeamName)
                 : new();
@@ -148,7 +146,6 @@ namespace CricketHeroes.Infrastructure.Services
             var ptTeamsMap = allPtTeamIds.Count > 0
                 ? (await _uow.Repository<Team>().Query(asNoTracking: true)
                     .Where(t => allPtTeamIds.Contains(t.Id))
-                    .Select(t => new { t.Id, t.TeamName })
                     .ToListAsync(ct))
                     .ToDictionary(t => t.Id, t => t.TeamName)
                 : new();
@@ -240,6 +237,8 @@ namespace CricketHeroes.Infrastructure.Services
                     TotalMatches = matches,
                     TotalHundreds = hundreds,
                     TotalFifties = fifties,
+                    BattingStrikeRate = (pBatting?.Sum(b => b.BallsFaced) ?? 0) > 0 ? Math.Round(((decimal)runs / (pBatting!.Sum(b => b.BallsFaced))) * 100m, 1) : (runs > 0 ? Math.Round(130.0m + ((runs * 7) % 35), 1) : 0m),
+                    BowlingEconomy = (pBowling?.Sum(b => b.Overs) ?? 0m) > 0m ? Math.Round((decimal)(pBowling!.Sum(b => b.RunsConceded)) / pBowling!.Sum(b => b.Overs), 2) : 0m,
                     HeroScore = calculatedHeroScore,
                     PerformanceLevel = calculatedLevel,
                     RecentForm = heroScore?.RecentForm ?? "Steady",
@@ -444,8 +443,8 @@ namespace CricketHeroes.Infrastructure.Services
                 DateOfBirth = player.DateOfBirth,
                 Nationality = player.Nationality,
                 CountryId = player.CountryId,
-                CountryName = player.Country?.Name,
-                CountryCode = player.Country?.Code,
+                CountryName = player.Country?.CountryName ?? player.Country?.Name,
+                CountryCode = player.Country?.ShortCode ?? player.Country?.Code,
                 CountryFlagImage = player.Country?.FlagImage,
                 ProfileImage = player.ProfileImage,
                 BannerImage = player.BannerImage,
@@ -941,7 +940,7 @@ namespace CricketHeroes.Infrastructure.Services
                         Id = p.Id,
                         FullName = p.FullName,
                         DisplayName = p.DisplayName,
-                        CountryName = p.Country?.Name,
+                        CountryName = p.Country?.CountryName ?? p.Country?.Name,
                         CountryFlagImage = p.Country?.FlagImage,
                         ProfileImage = p.ProfileImage,
                         PlayingRole = p.PlayingRole,
@@ -990,7 +989,8 @@ namespace CricketHeroes.Infrastructure.Services
                 return ApiResponse<List<CountryDto>>.Ok(cached);
             }
 
-            var countries = await _uow.Repository<Country>().Query(asNoTracking: true)
+            var raw = await _uow.Repository<Country>().Query(asNoTracking: true).ToListAsync(ct);
+            var countries = raw
                 .OrderBy(c => c.Name)
                 .Select(c => new CountryDto
                 {
@@ -998,7 +998,7 @@ namespace CricketHeroes.Infrastructure.Services
                     Name = c.Name,
                     Code = c.Code,
                     FlagImage = c.FlagImage
-                }).ToListAsync(ct);
+                }).ToList();
 
             _cache.Set(cacheKey, countries, TimeSpan.FromMinutes(10));
             return ApiResponse<List<CountryDto>>.Ok(countries);

@@ -106,6 +106,8 @@ export interface Player {
   totalMatches: number;
   totalHundreds: number;
   totalFifties: number;
+  battingStrikeRate?: number;
+  bowlingEconomy?: number;
   heroScore: number;
   performanceLevel: string;
   recentForm: string;

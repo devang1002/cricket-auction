@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { Modal } from '../common/Modal';
 import { ConfirmModal } from '../common/ConfirmModal';
+import { PlayerAvatar } from '../common/PlayerAvatar';
 import { useLiveAuction } from '../../contexts/LiveAuctionContext';
 
 interface AuctioneerControlBarProps {
@@ -684,17 +685,16 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                           }`}
                       >
                         <div className="flex items-center space-x-3 overflow-hidden">
-                          <div className="w-10 h-10 rounded-xl bg-slate-900 border border-slate-700 overflow-hidden shrink-0 flex items-center justify-center relative">
-                            <img
-                              src={q.playerImage || q.profileImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80&auto=format&fit=crop&q=80'}
-                              alt={q.playerName}
-                              className="w-full h-full object-cover"
-                              onError={(e) => {
-                                (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80&auto=format&fit=crop&q=80';
-                              }}
+                          <div className="relative shrink-0 flex items-center justify-center">
+                            <PlayerAvatar
+                              name={q.playerName}
+                              imageUrl={q.playerImage || q.profileImage}
+                              role={formatPlayerType(q.playerType)}
+                              size="md"
+                              shape="rounded"
                             />
                             {isSold && (
-                              <span className="absolute inset-0 bg-blue-950/80 flex items-center justify-center text-blue-300 font-black text-[9px] font-mono tracking-wider">
+                              <span className="absolute inset-0 bg-blue-950/80 flex items-center justify-center text-blue-300 font-black text-[9px] font-mono tracking-wider rounded-2xl">
                                 SOLD
                               </span>
                             )}
@@ -774,16 +774,13 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                 {selectedQueueItem ? (
                   <div>
                     <div className="flex items-start space-x-3 pb-3 border-b border-slate-800/80">
-                      <div className="w-16 h-16 rounded-2xl overflow-hidden bg-slate-900 border border-blue-500/40 shrink-0 shadow-lg">
-                        <img
-                          src={selectedQueueItem.playerImage || selectedQueueItem.profileImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=120&auto=format&fit=crop&q=80'}
-                          alt={selectedQueueItem.playerName}
-                          className="w-full h-full object-cover"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=120&auto=format&fit=crop&q=80';
-                          }}
-                        />
-                      </div>
+                      <PlayerAvatar
+                        name={selectedQueueItem.playerName}
+                        imageUrl={selectedQueueItem.playerImage || selectedQueueItem.profileImage}
+                        role={formatPlayerType(selectedQueueItem.playerType)}
+                        size="xl"
+                        shape="rounded"
+                      />
                       <div>
                         <span className="px-2 py-0.5 rounded-md bg-blue-600/15 text-blue-300 border border-blue-500/30 text-[10px] font-bold uppercase font-mono">
                           {formatPlayerType(selectedQueueItem.playerType)}

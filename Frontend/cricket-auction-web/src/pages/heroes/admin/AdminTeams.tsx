@@ -303,11 +303,17 @@ export default function AdminTeams() {
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3">
-                    <img
-                      src={team.teamLogo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=120&q=80'}
-                      alt={team.teamName}
-                      className="w-13 h-13 rounded-2xl object-cover border border-slate-800 bg-slate-950 p-1 shadow-md shrink-0"
-                    />
+                    {team.teamLogo && !team.teamLogo.includes('unsplash') ? (
+                      <img
+                        src={team.teamLogo}
+                        alt={team.teamName}
+                        className="w-13 h-13 rounded-2xl object-cover border border-slate-800 bg-slate-950 p-1 shadow-md shrink-0"
+                      />
+                    ) : (
+                      <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-blue-600 via-indigo-700 to-slate-950 border border-slate-800 p-1 shadow-md shrink-0 flex items-center justify-center text-white">
+                        <span className="font-mono font-black text-xs">{team.shortName || team.teamName?.substring(0, 2).toUpperCase()}</span>
+                      </div>
+                    )}
                     <div>
                       <h3 className="font-bold text-white text-base leading-tight group-hover:text-blue-300 transition-colors">
                         {team.teamName}

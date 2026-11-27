@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Modal } from '../../components/common/Modal';
+import { PlayerAvatar } from '../../components/common/PlayerAvatar';
 import { useAuth } from '../../contexts/AuthContext';
 import { playerApi } from '../../api/playerApi';
 import { teamApi } from '../../api/teamApi';
@@ -321,13 +322,12 @@ export const PlayerProfileHub: React.FC = () => {
               onClick={handleOpenEdit}
               title="Click to edit player profile & photo"
             >
-              <img
-                src={player?.profileImage || user?.avatarUrl || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=200&auto=format&fit=crop&q=80'}
-                alt={player?.displayName || user?.fullName || 'Player'}
-                className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl object-cover border border-slate-800 shadow-2xl shadow-sm group-hover:brightness-75 transition"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=200&auto=format&fit=crop&q=80';
-                }}
+              <PlayerAvatar
+                name={player?.displayName || user?.fullName || 'Player'}
+                imageUrl={player?.profileImage || user?.avatarUrl}
+                role={player?.playerType ? formatPlayerType(player.playerType) : 'Cricketer'}
+                size="2xl"
+                shape="rounded"
               />
               <div className="absolute inset-0 rounded-3xl flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition bg-black/40 backdrop-blur-xs text-blue-300 font-bold text-[10px]">
                 <Camera className="w-5 h-5 mb-0.5" />
@@ -522,13 +522,12 @@ export const PlayerProfileHub: React.FC = () => {
                         }`}
                       >
                         <div className="flex items-center space-x-3 overflow-hidden">
-                          <img
-                            src={teammate.profileImage || teammate.playerImage || (isMe ? (player?.profileImage || user?.avatarUrl) : null) || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80'}
-                            alt={teammate.playerName}
-                            className="w-10 h-10 rounded-xl object-cover border border-slate-700 shrink-0"
-                            onError={(e) => {
-                              (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80';
-                            }}
+                          <PlayerAvatar
+                            name={teammate.playerName}
+                            imageUrl={teammate.profileImage || teammate.playerImage || (isMe ? (player?.profileImage || user?.avatarUrl) : null)}
+                            role={formatPlayerType(teammate.playerType)}
+                            size="md"
+                            shape="rounded"
                           />
                           <div className="overflow-hidden">
                             <div className="font-bold text-white text-xs flex items-center space-x-1.5 truncate">

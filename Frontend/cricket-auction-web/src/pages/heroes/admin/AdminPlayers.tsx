@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { BulkPlayerImportModal } from '@/components/heroes/BulkPlayerImportModal';
+import { PlayerAvatar } from '@/components/common/PlayerAvatar';
 
 export default function AdminPlayers() {
   const [players, setPlayers] = useState<Player[]>([]);
@@ -525,10 +526,12 @@ export default function AdminPlayers() {
                   <tr key={player.id} className="hover:bg-slate-800/40 transition-colors">
                     <td className="py-3 px-5">
                       <div className="flex items-center gap-3">
-                        <img
-                          src={player.profileImage || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80'}
-                          alt={player.displayName}
-                          className="w-10 h-10 rounded-full object-cover border border-slate-800 bg-slate-950 shrink-0 shadow-xs"
+                        <PlayerAvatar
+                          name={player.displayName || player.fullName}
+                          imageUrl={player.profileImage}
+                          role={player.playingRole}
+                          size="md"
+                          shape="circle"
                         />
                         <div>
                           <div className="font-bold text-white text-sm flex items-center gap-1.5">

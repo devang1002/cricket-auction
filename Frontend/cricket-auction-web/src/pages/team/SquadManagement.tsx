@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PageHeader } from '../../components/common/PageHeader';
 import { Modal } from '../../components/common/Modal';
+import { PlayerAvatar } from '../../components/common/PlayerAvatar';
 import { useAuth } from '../../contexts/AuthContext';
 import { teamApi } from '../../api/teamApi';
 import { Team, TeamSquadMember, PlayerType } from '../../types';
@@ -235,16 +236,13 @@ export const SquadManagement: React.FC = () => {
               className="p-3.5 rounded-2xl glass-panel bg-slate-900/60 border border-slate-800 flex items-center justify-between hover:border-slate-700/30 transition shadow-md group"
             >
               <div className="flex items-center space-x-3">
-                <div className="w-11 h-11 rounded-xl overflow-hidden bg-slate-950 border border-slate-700 shrink-0">
-                  <img
-                    src={member.playerImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100&auto=format&fit=crop&q=80'}
-                    alt={member.playerName}
-                    className="w-full h-full object-cover"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100&auto=format&fit=crop&q=80';
-                    }}
-                  />
-                </div>
+                <PlayerAvatar
+                  name={member.playerName}
+                  imageUrl={member.playerImage}
+                  role={formatPlayerType(member.playerType)}
+                  size="md"
+                  shape="rounded"
+                />
 
                 <div>
                   <div className="font-bold text-white text-xs flex items-center space-x-1.5">
@@ -497,13 +495,13 @@ export const SquadManagement: React.FC = () => {
                     }`}
                   >
                     <div className="flex items-center space-x-2.5">
-                      <div className="w-8 h-8 rounded-lg overflow-hidden bg-slate-950 border border-slate-700 shrink-0">
-                        <img
-                          src={p.profileImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100&auto=format&fit=crop&q=80'}
-                          alt={p.displayName || p.firstName}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
+                      <PlayerAvatar
+                        name={p.displayName || `${p.firstName} ${p.lastName}`}
+                        imageUrl={p.profileImage}
+                        role={formatPlayerType(p.playerType)}
+                        size="sm"
+                        shape="rounded"
+                      />
                       <div>
                         <div className="font-bold text-xs text-white flex items-center gap-1.5">
                           <span>{p.displayName || `${p.firstName} ${p.lastName}`}</span>

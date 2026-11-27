@@ -2,6 +2,7 @@ import React from 'react';
 import { Player, PlayerRegistration, BowlingStyle } from '../../types';
 import { formatCurrency, formatPlayerType, formatBattingStyle, formatBowlingStyle } from '../../utils/formatters';
 import { Globe, Shield, Award, Activity, Zap } from 'lucide-react';
+import { PlayerAvatar } from '../common/PlayerAvatar';
 
 interface SpotlightPlayerCardProps {
   player: Player;
@@ -44,17 +45,13 @@ export const SpotlightPlayerCard: React.FC<SpotlightPlayerCardProps> = ({ player
       {/* Main Profile Info */}
       <div className="flex flex-col sm:flex-row items-center gap-6 pb-6 border-b border-slate-800/80">
         <div className="relative group">
-          <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-2xl overflow-hidden border border-slate-700 p-1 bg-slate-950 shadow-md group-hover:border-blue-500/50 transition-all">
-            <img
-              src={player.profileImage || `https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=400&auto=format&fit=crop&q=80`}
-              alt={player.displayName}
-              className="w-full h-full object-cover rounded-xl"
-              onError={(e) => {
-                // Fallback image
-                (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=400&auto=format&fit=crop&q=80';
-              }}
-            />
-          </div>
+          <PlayerAvatar
+            name={player.displayName}
+            imageUrl={player.profileImage}
+            role={formatPlayerType(player.playerType)}
+            size="3xl"
+            shape="rounded"
+          />
           <div className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-200 shadow font-mono whitespace-nowrap">
             #{player.id.toString().padStart(3, '0')}
           </div>

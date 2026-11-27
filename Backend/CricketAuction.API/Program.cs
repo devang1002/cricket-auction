@@ -31,15 +31,11 @@ try
 
     var builder = WebApplication.CreateBuilder(args);
     
-    // Listen on dynamic cloud port (e.g. Render, Railway) or default to 5000/5050 for local dev & emulators
+    // Listen on dynamic cloud port (e.g. Render, Railway)
     var cloudPort = Environment.GetEnvironmentVariable("PORT");
     if (!string.IsNullOrEmpty(cloudPort))
     {
         builder.WebHost.UseUrls($"http://0.0.0.0:{cloudPort}");
-    }
-    else
-    {
-        builder.WebHost.UseUrls("http://0.0.0.0:5000", "http://0.0.0.0:5050");
     }
 
     builder.Host.UseSerilog();

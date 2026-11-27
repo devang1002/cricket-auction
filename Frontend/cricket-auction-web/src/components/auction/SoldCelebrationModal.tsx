@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AuctionResult } from '../../types';
 import { formatCurrency, formatPlayerType } from '../../utils/formatters';
 import { Modal } from '../common/Modal';
+import { PlayerAvatar } from '../common/PlayerAvatar';
 import { Trophy, XCircle, FastForward, Pause, Play } from 'lucide-react';
 
 interface SoldCelebrationModalProps {
@@ -75,14 +76,13 @@ export const SoldCelebrationModal: React.FC<SoldCelebrationModalProps> = ({
         </div>
 
         {/* Player Avatar */}
-        <div className="w-24 h-24 mx-auto rounded-2xl overflow-hidden border-2 border-blue-500/40 p-0.5 shadow-2xl shadow-sm">
-          <img
-            src={result.playerImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=200&auto=format&fit=crop&q=80'}
-            alt={result.playerName}
-            className="w-full h-full object-cover rounded-xl"
-            onError={(e) => {
-              (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=200&auto=format&fit=crop&q=80';
-            }}
+        <div className="flex justify-center">
+          <PlayerAvatar
+            name={result.playerName}
+            imageUrl={result.playerImage}
+            role={formatPlayerType(result.playerType)}
+            size="2xl"
+            shape="rounded"
           />
         </div>
 

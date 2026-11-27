@@ -131,7 +131,7 @@ namespace CricketHeroes.API.Controllers
                             CountryId = defaultCountry.Id,
                             CurrentTeamId = team.Id,
                             JerseyNumber = playerData.JerseyNumber,
-                            ProfileImage = string.IsNullOrWhiteSpace(playerData.ProfileImage) ? "https://images.unsplash.com/photo-1534447677768-be436bb09401?w=150" : playerData.ProfileImage,
+                            ProfileImage = string.IsNullOrWhiteSpace(playerData.ProfileImage) ? null : playerData.ProfileImage,
                             IsActive = true
                         };
                         await _context.Players.AddAsync(player, ct);
