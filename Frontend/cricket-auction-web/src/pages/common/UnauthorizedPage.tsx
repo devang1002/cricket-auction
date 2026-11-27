@@ -100,7 +100,7 @@ export const UnauthorizedPage: React.FC<UnauthorizedPageProps> = ({
           {isViewer && (
             <Link
               to="/player/my-hub"
-              className="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-crimson hover:bg-crimson-hover text-sand font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 border border-crimson-hover shadow-sm transition cursor-pointer"
             >
               <span>🏏 Go to My Player Hub</span>
             </Link>
@@ -109,7 +109,7 @@ export const UnauthorizedPage: React.FC<UnauthorizedPageProps> = ({
           {isTeamManager && (
             <Link
               to="/register-franchise"
-              className="w-full py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-crimson hover:bg-crimson-hover text-sand font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 border border-crimson-hover shadow-sm transition cursor-pointer"
             >
               <span>💼 Go to Franchise Console</span>
             </Link>

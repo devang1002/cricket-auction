@@ -35,14 +35,7 @@ export const LiveAuctionProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [error, setError] = useState<string | null>(null);
   const [timerSeconds, setTimerSeconds] = useState<number>(20);
   const [isTimerPaused, setIsTimerPaused] = useState<boolean>(false);
-  const [isTimerDisabled, setIsTimerDisabled] = useState<boolean>(false);
-
-  useEffect(() => {
-    // Clear any legacy saved disabled flag so timer is always enabled by default
-    try {
-      localStorage.removeItem('cricket_auction_timer_disabled');
-    } catch {}
-  }, []);
+  const [isTimerDisabled, setIsTimerDisabled] = useState<boolean>(true);
   const [autoAdvanceOnExpire, setAutoAdvanceOnExpire] = useState<boolean>(() => {
     return localStorage.getItem('cricket_auction_auto_advance') === 'true';
   });
@@ -119,10 +112,10 @@ export const LiveAuctionProvider: React.FC<{ children: React.ReactNode }> = ({ c
       const currentSecs = normalized.remainingTimerSeconds > 0 ? normalized.remainingTimerSeconds : 20;
       setTimerSeconds(currentSecs);
       setIsTimerPaused(normalized.isTimerPaused);
-      if (normalized.currentPlayer) {
-        setIsTimerDisabled(false);
-      } else if (normalized.isTimerDisabled !== undefined) {
-        setIsTimerDisabled(normalized.isTimerDisabled);
+      if (normalized.isTimerDisabled !== undefined) {
+        setIsTimerDisabled(Boolean(normalized.isTimerDisabled));
+      } else {
+        setIsTimerDisabled(true);
       }
 
       // Connect SignalR and join rooms
@@ -186,10 +179,10 @@ export const LiveAuctionProvider: React.FC<{ children: React.ReactNode }> = ({ c
       const currentSecs = normalized.remainingTimerSeconds > 0 ? normalized.remainingTimerSeconds : 20;
       setTimerSeconds(currentSecs);
       setIsTimerPaused(normalized.isTimerPaused);
-      if (normalized.currentPlayer) {
-        setIsTimerDisabled(false);
-      } else if (normalized.isTimerDisabled !== undefined) {
-        setIsTimerDisabled(normalized.isTimerDisabled);
+      if (normalized.isTimerDisabled !== undefined) {
+        setIsTimerDisabled(Boolean(normalized.isTimerDisabled));
+      } else {
+        setIsTimerDisabled(true);
       }
       setLatestSoldResult(null);
       setLatestUnsoldResult(null);
@@ -411,9 +404,13 @@ export const LiveAuctionProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const toggleTimerDisabled = async (disabled?: boolean) => {
     const nextVal = disabled !== undefined ? disabled : !isTimerDisabled;
     setIsTimerDisabled(nextVal);
+    const activeSeconds = timerSeconds > 0 ? timerSeconds : 20;
+    if (!nextVal && timerSeconds <= 0) {
+      setTimerSeconds(activeSeconds);
+    }
     if (auctionId) {
       try {
-        await biddingApi.updateTimer(auctionId, nextVal ? 0 : 20, isTimerPaused, nextVal);
+        await biddingApi.updateTimer(auctionId, nextVal ? 0 : activeSeconds, isTimerPaused, nextVal);
       } catch (err) {
         console.error('Failed syncing timer disable state', err);
       }

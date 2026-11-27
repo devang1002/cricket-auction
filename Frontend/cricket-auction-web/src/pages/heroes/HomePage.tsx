@@ -230,7 +230,7 @@ export const HomePage: React.FC = () => {
                       className="w-full h-full object-cover rounded-lg"
                     />
                   ) : (
-                    <div className="w-full h-full rounded-lg bg-gradient-to-br from-blue-600 via-indigo-700 to-slate-950 flex items-center justify-center text-white font-mono font-bold text-xs">
+                    <div className="w-full h-full rounded-lg bg-gradient-to-br from-crimson via-crimson-dark to-slate-950 flex items-center justify-center text-sand font-mono font-bold text-xs border border-crimson/40">
                       {t.tournamentName?.substring(0, 2).toUpperCase() || 'TN'}
                     </div>
                   )}
@@ -267,7 +267,7 @@ export const HomePage: React.FC = () => {
               <Star className="w-4 h-4 fill-blue-400 text-blue-400" /> Rated by Dynamic 0–100 Engine
             </div>
             <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight font-display">
-              Top Ranked <span className="bg-gradient-to-r from-blue-400 to-blue-400 bg-clip-text text-transparent">Cricket Heroes</span>
+              Top Ranked <span className="text-sand">Cricket Heroes</span>
             </h2>
           </div>
 
@@ -307,7 +307,7 @@ export const HomePage: React.FC = () => {
                 onClick={() => setActiveChartTab('runs')}
                 className={`px-4 py-1.5 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
                   activeChartTab === 'runs'
-                    ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-slate-950 shadow-md font-black uppercase tracking-wider'
+                    ? 'bg-crimson text-sand border border-crimson-hover shadow-md font-black uppercase tracking-wider'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -318,7 +318,7 @@ export const HomePage: React.FC = () => {
                 onClick={() => setActiveChartTab('wickets')}
                 className={`px-4 py-1.5 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
                   activeChartTab === 'wickets'
-                    ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-slate-950 shadow-md font-black uppercase tracking-wider'
+                    ? 'bg-crimson text-sand border border-crimson-hover shadow-md font-black uppercase tracking-wider'
                     : 'text-slate-400 hover:text-white'
                 }`}
               >
@@ -338,12 +338,12 @@ export const HomePage: React.FC = () => {
                 <XAxis dataKey="label" stroke="#64748b" fontSize={12} tickLine={false} />
                 <YAxis stroke="#64748b" fontSize={12} tickLine={false} />
                 <Tooltip
-                  contentStyle={{ backgroundColor: '#090d16', borderColor: '#1e293b', borderRadius: '12px', color: '#fff' }}
-                  cursor={{ fill: 'rgba(20, 184, 166, 0.08)' }}
+                  contentStyle={{ backgroundColor: '#090d16', borderColor: 'var(--color-crimson)', borderRadius: '12px', color: '#fff' }}
+                  cursor={{ fill: 'color-mix(in srgb, var(--color-crimson) 15%, transparent)' }}
                 />
-                <Bar dataKey="value1" fill="#2563eb" radius={[8, 8, 0, 0]} name={activeChartTab === 'runs' ? 'Total Runs' : 'Total Wickets'} />
+                <Bar dataKey="value1" fill="var(--color-crimson)" radius={[8, 8, 0, 0]} name={activeChartTab === 'runs' ? 'Total Runs' : 'Total Wickets'} />
                 {activeChartTab === 'runs' && (
-                  <Bar dataKey="value2" fill="#2563eb" radius={[8, 8, 0, 0]} name="100s" />
+                  <Bar dataKey="value2" fill="var(--color-sand)" radius={[8, 8, 0, 0]} name="100s" />
                 )}
               </BarChart>
             </ResponsiveContainer>

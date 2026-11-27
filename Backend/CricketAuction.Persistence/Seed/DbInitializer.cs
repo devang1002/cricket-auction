@@ -169,7 +169,7 @@ namespace CricketAuction.Persistence.Seed
                         Username = "superadmin",
                         Email = "superadmin@cricketauction.com",
                         PasswordHash = hashedDefaultPassword,
-                        FullName = "Vikramaditya Singhania (Super Admin)",
+                        FullName = "Devang Prajapati",
                         RoleType = UserRoleType.SuperAdmin,
                         RoleId = superAdminRole?.Id ?? 1,
                         IsActive = true

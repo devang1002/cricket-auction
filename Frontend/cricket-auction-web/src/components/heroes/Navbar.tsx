@@ -158,7 +158,7 @@ export const Navbar: React.FC = () => {
             <div>
               <div className="flex items-center gap-1.5 font-black text-base sm:text-lg tracking-tight text-white font-display">
                 {firstWord}{' '}
-                <span className="text-blue-400">
+                <span className="text-sand">
                   {restWords}
                 </span>
               </div>
@@ -178,14 +178,14 @@ export const Navbar: React.FC = () => {
                   to={link.path}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                     isActive
-                      ? 'bg-blue-600/15 text-blue-400 border border-blue-600/30'
+                      ? 'bg-crimson/20 text-sand border border-crimson/50'
                       : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
                   }`}
                 >
                   {link.icon}
                   {link.name}
                   {link.badge && (
-                    <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-blue-600 text-slate-950 font-black">
+                    <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-crimson text-white font-black">
                       {link.badge}
                     </span>
                   )}
@@ -203,7 +203,7 @@ export const Navbar: React.FC = () => {
                 }`}
               >
                 <span>More</span>
-                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showMoreDropdown ? 'rotate-180 text-blue-400' : ''}`} />
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showMoreDropdown ? 'rotate-180 text-sand' : ''}`} />
               </button>
 
               {showMoreDropdown && (

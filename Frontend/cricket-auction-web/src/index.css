@@ -1,46 +1,74 @@
 @import "tailwindcss";
 
+@theme {
+  --color-crimson: #881337;
+  --color-crimson-hover: #9f1239;
+  --color-crimson-dark: #650c26;
+  --color-crimson-light: #be123c;
+  --color-sand: #e2c799;
+  --color-sand-hover: #ecdcb9;
+  --color-sand-dark: #cbb080;
+  --color-sand-light: #f5e9d3;
+  --color-obsidian: #0a0f1d;
+  --color-card-dark: #0f172a;
+
+  /* Global Option A Classic Heritage Unified Palette (Crimson #881337 + Sand #E2C799) */
+  --color-blue-50: #fdf8f4;
+  --color-blue-100: #fbf0e8;
+  --color-blue-200: #f5e9d3;
+  --color-blue-300: #ecdcb9;
+  --color-blue-400: #e2c799;
+  --color-blue-500: #9f1239;
+  --color-blue-600: #881337;
+  --color-blue-700: #650c26;
+  --color-blue-800: #4c0519;
+  --color-blue-900: #2a030e;
+  --color-blue-950: #0a0f1d;
+
+  --color-indigo-400: #e2c799;
+  --color-indigo-500: #9f1239;
+  --color-indigo-600: #881337;
+  --color-indigo-700: #650c26;
+  --color-indigo-950: #0a0f1d;
+
+  --color-cyan-300: #ecdcb9;
+  --color-cyan-400: #e2c799;
+  --color-cyan-500: #881337;
+
+  --color-purple-400: #e2c799;
+  --color-purple-500: #9f1239;
+  --color-purple-600: #881337;
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Custom sleek dark scrollbar */
+/* Hide scrollbar visually while preserving smooth scrollability */
 .custom-scrollbar::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.4);
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(51, 65, 85, 0.7);
-  border-radius: 9999px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.9);
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .custom-scrollbar {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(51, 65, 85, 0.7) rgba(15, 23, 42, 0.4);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
-/* Stadium Dark Sidebar Explicit Theme Guarantee */
+/* Stadium Dark Sidebar Explicit Theme Guarantee (Option A: Classic Heritage) */
 aside.stadium-dark-sidebar,
 .stadium-dark-sidebar,
 html.dark aside.stadium-dark-sidebar,
 html.light aside.stadium-dark-sidebar {
-  background-color: #080c14 !important;
+  background-color: #0a0f1d !important;
   color: #f8fafc !important;
-  border-right: 1px solid rgba(51, 65, 85, 0.6) !important;
+  border-right: 1px solid color-mix(in srgb, var(--color-crimson) 25%, transparent) !important;
 }
 
 .stadium-dark-sidebar .sidebar-card,
 html.dark .stadium-dark-sidebar .sidebar-card,
 html.light .stadium-dark-sidebar .sidebar-card {
-  background: rgba(15, 23, 42, 0.88) !important;
-  border: 1px solid rgba(51, 65, 85, 0.6) !important;
+  background: rgba(15, 23, 42, 0.92) !important;
+  border: 1px solid color-mix(in srgb, var(--color-crimson) 25%, transparent) !important;
   backdrop-filter: blur(20px) !important;
   -webkit-backdrop-filter: blur(20px) !important;
   color: #f8fafc !important;
@@ -60,7 +88,7 @@ html.light .stadium-dark-sidebar .sidebar-card {
 
   body {
     font-family: var(--font-sans);
-    background-color: #080c14;
+    background-color: #0a0f1d;
     color: #f8fafc;
     overflow-x: hidden;
   }
@@ -78,21 +106,21 @@ html.light .stadium-dark-sidebar .sidebar-card {
 }
 
 /* ========================================================= */
-/* DYNAMIC DUAL THEME ENGINE (TOTAL DARK STADIUM NOIR)       */
+/* DYNAMIC DUAL THEME ENGINE (OPTION A: CLASSIC HERITAGE)    */
 /* ========================================================= */
 
 /* --------------------------------------------------------- */
-/* 1. DARK MODE DEFINITIONS (STADIUM NOIR DEFAULT)           */
+/* 1. DARK MODE DEFINITIONS (HERITAGE OBSIDIAN NOIR)         */
 /* --------------------------------------------------------- */
 body,
 html.dark body {
-  background-color: #080c14;
+  background-color: #0a0f1d;
   color: #f8fafc;
 }
 
 .cricket-portal-arena,
 html.dark .cricket-portal-arena {
-  background-color: #080c14;
+  background-color: #0a0f1d;
   color: #f8fafc;
 }
 
@@ -104,11 +132,11 @@ html.dark .glass-panel,
 html.dark .cricket-portal-arena .glass-panel,
 html.dark .cricket-card,
 html.dark .cricket-portal-arena .cricket-card {
-  background: rgba(15, 23, 42, 0.88);
+  background: rgba(15, 23, 42, 0.92);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(51, 65, 85, 0.6);
-  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(136, 19, 55, 0.22);
+  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.6);
   border-radius: 1.75rem;
   color: #f8fafc;
 }
@@ -142,27 +170,27 @@ html select option {
 }
 
 /* --------------------------------------------------------- */
-/* 2. ENFORCED STADIUM DARK THEME (DARK MODE ALL TIME)       */
+/* 2. ENFORCED HERITAGE DARK THEME (DARK MODE ALL TIME)      */
 /* --------------------------------------------------------- */
 html,
 html.dark,
 html.light {
   color-scheme: dark !important;
-  background-color: #080c14 !important;
+  background-color: #0a0f1d !important;
   color: #f8fafc !important;
 }
 
 html body,
 html.dark body,
 html.light body {
-  background-color: #080c14 !important;
+  background-color: #0a0f1d !important;
   color: #f8fafc !important;
 }
 
 .cricket-portal-arena,
 html.dark .cricket-portal-arena,
 html.light .cricket-portal-arena {
-  background-color: #080c14 !important;
+  background-color: #0a0f1d !important;
   color: #f8fafc !important;
 }
 
@@ -175,11 +203,11 @@ html.light .glass-panel,
 html.light .cricket-portal-arena .glass-panel,
 html.light .cricket-card,
 html.light .cricket-portal-arena .cricket-card {
-  background: rgba(15, 23, 42, 0.88) !important;
+  background: rgba(15, 23, 42, 0.92) !important;
   backdrop-filter: blur(20px) !important;
   -webkit-backdrop-filter: blur(20px) !important;
-  border: 1px solid rgba(51, 65, 85, 0.6) !important;
-  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5) !important;
+  border: 1px solid rgba(136, 19, 55, 0.22) !important;
+  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.6) !important;
   border-radius: 1.75rem !important;
   color: #f8fafc !important;
 }
@@ -206,48 +234,58 @@ html.light h6 {
   color: #ffffff !important;
 }
 
-/* 3-COLOR SYSTEM BUTTONS (Electric Blue + Crimson Red + Deep Obsidian) */
-/* Crimson Arena Action Button (High stakes, Auction, Live) */
+/* 2-COLOR OPTION A SYSTEM (Deep Cricket Crimson #881337 + Champagne Sand #E2C799) */
+/* Crimson Action Button (High stakes, Auction, Live, Primary Actions) */
 .cricket-btn-maroon,
-.cricket-btn-gold {
-  background: #dc2626;
-  color: #ffffff;
-  border: 1px solid #ef4444;
+.cricket-btn-crimson,
+.cricket-btn-pitch {
+  background: #881337 !important;
+  color: #ffffff !important;
+  border: 1px solid #9f1239 !important;
   border-radius: 9999px;
-  font-weight: 600;
-  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.25);
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(136, 19, 55, 0.35);
   transition: all 0.2s ease;
 }
 
 .cricket-btn-maroon:hover,
-.cricket-btn-gold:hover {
-  background: #b91c1c;
-  border-color: #f87171;
-  box-shadow: 0 4px 14px rgba(220, 38, 38, 0.4);
+.cricket-btn-crimson:hover,
+.cricket-btn-pitch:hover {
+  background: #9f1239 !important;
+  border-color: #be123c !important;
+  box-shadow: 0 4px 14px rgba(136, 19, 55, 0.5);
 }
 
-/* Cricket Normal Blue Stadium Pill Button (Normal Solid) */
-.cricket-btn-pitch {
-  background: #2563eb;
-  color: #ffffff;
-  border: 1px solid #1d4ed8;
+/* Champagne Sand Accent Pill Button (Secondary Actions, Badges, Highlights) */
+.cricket-btn-gold,
+.cricket-btn-sand {
+  background: #e2c799 !important;
+  color: #1a0f03 !important;
+  border: 1px solid #cbb080 !important;
   border-radius: 9999px;
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  font-weight: 800;
+  box-shadow: 0 2px 8px rgba(226, 199, 153, 0.25);
   transition: all 0.2s ease;
 }
 
-.cricket-btn-pitch:hover {
-  background: #1d4ed8;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+.cricket-btn-gold:hover,
+.cricket-btn-sand:hover {
+  background: #ecdcb9 !important;
+  border-color: #e2c799 !important;
+  box-shadow: 0 4px 14px rgba(226, 199, 153, 0.35);
 }
 
-.gold-gradient-text {
-  color: #ef4444;
+.gold-gradient-text,
+.sand-gradient-text {
+  color: #e2c799 !important;
+}
+
+.crimson-gradient-text {
+  color: #be123c !important;
 }
 
 .blue-gradient-text {
-  color: #3b82f6;
+  color: #e2c799 !important;
 }
 
 .sports-badge {
@@ -256,23 +294,16 @@ html.light h6 {
   text-transform: uppercase;
 }
 
-/* Custom Stadium Dark Scrollbar */
+/* Hide global scrollbar line while preserving scrollability */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: #080c14;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #1e293b;
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 /* Animations */
@@ -280,13 +311,13 @@ html.light h6 {
 
   0%,
   100% {
-    border-color: #2563eb;
-    box-shadow: 0 0 10px rgba(37, 99, 235, 0.3);
+    border-color: #881337;
+    box-shadow: 0 0 10px rgba(136, 19, 55, 0.35);
   }
 
   50% {
-    border-color: #dc2626;
-    box-shadow: 0 0 16px rgba(220, 38, 38, 0.45);
+    border-color: #e2c799;
+    box-shadow: 0 0 16px rgba(226, 199, 153, 0.4);
   }
 }
 

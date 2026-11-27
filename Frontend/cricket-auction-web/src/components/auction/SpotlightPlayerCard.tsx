@@ -21,14 +21,14 @@ export const SpotlightPlayerCard: React.FC<SpotlightPlayerCardProps> = ({ player
       <div className="flex items-center justify-between gap-2 mb-6">
         <div className="flex items-center space-x-2">
           {registration?.categoryName && (
-            <span className="px-3 py-1 text-xs font-semibold rounded-lg bg-blue-500/10 border border-blue-500/30 text-blue-400">
+            <span className="px-3 py-1 text-xs font-semibold rounded-lg bg-crimson/20 border border-crimson/40 text-sand">
               ⭐ {registration.categoryName}
             </span>
           )}
           <span className="px-3 py-1 text-xs font-semibold rounded-lg bg-slate-800 text-slate-200 border border-slate-700 flex items-center space-x-1.5">
-            <Globe className="w-3.5 h-3.5 text-blue-400" />
+            <Globe className="w-3.5 h-3.5 text-sand" />
             <span>{player.country}</span>
-            {player.isOverseas && <span className="text-[10px] text-slate-300 font-bold uppercase ml-1">(Overseas)</span>}
+            {player.isOverseas && <span className="text-[10px] text-sand font-bold uppercase ml-1">(Overseas)</span>}
           </span>
         </div>
 
@@ -86,7 +86,7 @@ export const SpotlightPlayerCard: React.FC<SpotlightPlayerCardProps> = ({ player
       <div className="mt-6">
         <div className="flex items-center justify-between mb-3">
           <span className="text-xs font-bold text-slate-300 uppercase tracking-wider font-mono flex items-center space-x-1.5">
-            <Activity className="w-3.5 h-3.5 text-blue-400" />
+            <Activity className="w-3.5 h-3.5 text-sand" />
             <span>T20 / League Career Profile</span>
           </span>
           <span className="text-[11px] text-slate-500 font-mono">Official Stats</span>

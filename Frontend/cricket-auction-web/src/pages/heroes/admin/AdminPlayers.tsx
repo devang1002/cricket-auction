@@ -346,7 +346,7 @@ export default function AdminPlayers() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <h1 className="text-2xl font-black text-white flex items-center gap-2 font-display">
-            <Users className="w-6 h-6 text-blue-400" /> Player Master Directory
+            <Users className="w-6 h-6 text-sand" /> Player Master Directory
           </h1>
           <p className="text-xs text-slate-400 font-mono">Manage cricket profiles, team-wise rosters, stats metadata, and dynamic Hero Score tags</p>
         </div>
@@ -359,7 +359,7 @@ export default function AdminPlayers() {
             className="px-3.5 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 hover:border-slate-600 text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-xs disabled:opacity-50"
             title="Recalculate and backfill stats & Hero Scores for all players"
           >
-            <RefreshCw className={`w-4 h-4 text-blue-400 ${syncingStats ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 text-sand ${syncingStats ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">Sync All Stats</span>
           </button>
           <button
@@ -376,14 +376,14 @@ export default function AdminPlayers() {
             className="px-3.5 py-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 hover:border-slate-600 text-xs font-bold flex items-center gap-2 transition-all cursor-pointer shadow-xs"
             title="Bulk import players from CSV / Excel"
           >
-            <FileSpreadsheet className="w-4 h-4 text-blue-400" /> Bulk Import CSV
+            <FileSpreadsheet className="w-4 h-4 text-sand" /> Bulk Import CSV
           </button>
           <button
             type="button"
             onClick={handleOpenAdd}
-            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-blue-400 to-blue-600 hover:from-blue-400 hover:to-blue-300 text-slate-950 font-extrabold text-xs flex items-center gap-2 shadow-xs transition-all cursor-pointer"
+            className="px-4 py-2.5 rounded-xl bg-crimson hover:bg-crimson-hover text-sand border border-crimson-hover font-extrabold text-xs flex items-center gap-2 shadow-md shadow-crimson/20 transition-all cursor-pointer"
           >
-            <Plus className="w-4 h-4" /> Add New Player
+            <Plus className="w-4 h-4 text-sand" /> Add New Player
           </button>
         </div>
       </div>
@@ -391,12 +391,12 @@ export default function AdminPlayers() {
       {message && (
         <div
           className={`p-4 rounded-xl text-xs font-bold flex items-center justify-between gap-2 shadow-lg ${message.type === 'success'
-            ? 'bg-blue-600/10 border border-blue-600/30 text-blue-400'
+            ? 'bg-crimson/15 border border-crimson/35 text-sand'
             : 'bg-red-500/10 border border-red-500/30 text-red-400'
             }`}
         >
           <div className="flex items-center gap-2">
-            {message.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-blue-600" /> : <AlertTriangle className="w-4 h-4 text-red-500" />}
+            {message.type === 'success' ? <CheckCircle2 className="w-4 h-4 text-sand" /> : <AlertTriangle className="w-4 h-4 text-red-500" />}
             {message.text}
           </div>
           <button type="button" onClick={() => setMessage(null)} className="text-slate-400 hover:text-white cursor-pointer">
@@ -414,7 +414,7 @@ export default function AdminPlayers() {
             placeholder="Search by name, role, country..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-600"
+            className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-crimson"
           />
         </form>
 
@@ -437,11 +437,7 @@ export default function AdminPlayers() {
                   setPage(1);
                 }}
                 className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${statusFilter === s.value
-                  ? s.value === 'INACTIVE'
-                    ? 'bg-blue-600/20 text-blue-300 border border-slate-800'
-                    : s.value === 'ACTIVE'
-                      ? 'bg-blue-600/15 text-blue-300 border border-blue-600/30'
-                      : 'bg-blue-600 text-white shadow-xs'
+                  ? 'bg-crimson text-white shadow-xs border border-crimson-hover'
                   : 'text-slate-400 hover:text-white'
                   }`}
               >
@@ -452,7 +448,7 @@ export default function AdminPlayers() {
 
           {/* Team Filter Dropdown */}
           <div className="flex items-center gap-1.5 bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800">
-            <Shield className="w-3.5 h-3.5 text-blue-400" />
+            <Shield className="w-3.5 h-3.5 text-sand" />
             <select
               value={teamFilter}
               onChange={(e) => {
@@ -481,7 +477,7 @@ export default function AdminPlayers() {
                   setPage(1);
                 }}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${roleFilter === r
-                  ? 'bg-blue-600/15 text-blue-400 border border-blue-600/30 shadow-xs'
+                  ? 'bg-crimson/25 text-sand border border-crimson/50 shadow-xs'
                   : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
                   }`}
               >

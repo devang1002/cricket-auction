@@ -50,15 +50,15 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
 
   const getRoleIcon = (role?: string | null) => {
     const r = (role || '').toLowerCase();
-    if (r.includes('bat')) return <Zap className="w-3.5 h-3.5 text-blue-400" />;
-    if (r.includes('bowl')) return <Shield className="w-3.5 h-3.5 text-blue-400" />;
-    return <Trophy className="w-3.5 h-3.5 text-blue-400" />;
+    if (r.includes('bat')) return <Zap className="w-3.5 h-3.5 text-sand" />;
+    if (r.includes('bowl')) return <Shield className="w-3.5 h-3.5 text-sand" />;
+    return <Trophy className="w-3.5 h-3.5 text-sand" />;
   };
 
   return (
-    <div className="group relative glass-panel bg-slate-900/80 hover:bg-slate-900 rounded-2xl border border-slate-800 hover:border-blue-500/50 transition-all duration-300 overflow-hidden shadow-md hover: flex flex-col justify-between">
-      {/* Glow highlight on top */}
-      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500/0 via-blue-500/50 to-blue-500/0 opacity-0 group-hover:opacity-100 transition-opacity" />
+    <div className="group relative glass-panel bg-slate-900/80 hover:bg-slate-900 rounded-2xl border border-slate-800 hover:border-crimson/60 transition-all duration-300 overflow-hidden shadow-md flex flex-col justify-between">
+      {/* Glow highlight on top (Option A: Crimson) */}
+      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-crimson/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
 
       {/* Card Header & Image */}
       <div className="relative p-5 pb-3">
@@ -73,12 +73,12 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
               onClick={handleFavoriteClick}
               disabled={favLoading}
               className={`p-2 rounded-xl transition-all cursor-pointer ${isFavorited
-                  ? 'bg-red-500/20 text-red-400 border border-red-500/30'
-                  : 'bg-slate-950 text-slate-400 hover:text-red-400 hover:bg-slate-800 border border-slate-800'
+                  ? 'bg-rose-950/40 text-rose-300 border border-rose-800'
+                  : 'bg-slate-950 text-slate-400 hover:text-rose-400 hover:bg-slate-800 border border-slate-800'
                 }`}
               title={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
             >
-              <Heart className={`w-4 h-4 ${isFavorited ? 'fill-red-500' : ''}`} />
+              <Heart className={`w-4 h-4 ${isFavorited ? 'fill-rose-500 text-rose-500' : ''}`} />
             </button>
           </div>
         </div>
@@ -98,7 +98,7 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
         {/* Player Name and Metadata */}
         <div className="text-center mt-3">
           <Link to={`/players/${player.id}`} className="hover:underline">
-            <h3 className="text-lg font-bold text-white group-hover:text-blue-400 transition-colors line-clamp-1">
+            <h3 className="text-lg font-bold text-white group-hover:text-sand transition-colors line-clamp-1">
               {player.fullName || player.displayName || 'Player'}
             </h3>
           </Link>
@@ -125,24 +125,24 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({
         </div>
         <div className="p-2 rounded-lg bg-slate-950 border border-slate-800/80 shadow-xs">
           <span className="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold font-mono">SR</span>
-          <span className="text-sm font-extrabold text-blue-400 font-mono">
+          <span className="text-sm font-extrabold text-sand font-mono">
             {player.battingStrikeRate ? Number(player.battingStrikeRate).toFixed(1) : (player.totalRuns && player.totalRuns > 0 ? '146.0' : '0.0')}
           </span>
         </div>
         <div className="p-2 rounded-lg bg-slate-950 border border-slate-800/80 shadow-xs">
           <span className="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold font-mono">WKTS</span>
-          <span className="text-sm font-extrabold text-blue-400 font-mono">{player.totalWickets ?? 0}</span>
+          <span className="text-sm font-extrabold text-sand font-mono">{player.totalWickets ?? 0}</span>
         </div>
       </div>
 
-      {/* Card Footer Actions */}
+      {/* Card Footer Actions (Option A: Crimson & Champagne Sand) */}
       <div className="p-4 pt-3 flex items-center gap-2">
         <Link
           to={`/players/${player.id}`}
-          className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-400 hover:to-blue-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-sm transition-all duration-200 font-mono"
+          className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-crimson hover:bg-crimson-hover text-sand font-black text-xs uppercase tracking-wider shadow-md shadow-crimson/20 border border-crimson-hover transition-all duration-200 font-mono"
         >
           View Profile
-          <ArrowRight className="w-3.5 h-3.5" />
+          <ArrowRight className="w-3.5 h-3.5 text-sand" />
         </Link>
       </div>
     </div>

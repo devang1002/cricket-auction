@@ -15,7 +15,7 @@ export const PurseTicker: React.FC<PurseTickerProps> = ({ teams = [], activeWinn
     <div className="glass-panel rounded-2xl p-4 border border-slate-800 bg-slate-950/80">
       <div className="flex items-center justify-between pb-3 border-b border-slate-800 mb-3">
         <div className="flex items-center space-x-2">
-          <Coins className="w-4 h-4 text-blue-400" />
+          <Coins className="w-4 h-4 text-sand" />
           <h3 className="text-xs font-bold text-slate-200 uppercase tracking-wider font-mono">
             Franchise Purses & Squad Status
           </h3>
@@ -38,7 +38,7 @@ export const PurseTicker: React.FC<PurseTickerProps> = ({ teams = [], activeWinn
               key={tId}
               className={`p-3 rounded-xl border transition-all ${
                 isWinning
-                  ? 'bg-blue-500/15 border-blue-500/50 shadow-sm scale-[1.02]'
+                  ? 'bg-crimson/20 border-crimson/60 shadow-sm scale-[1.02]'
                   : 'bg-slate-900/60 border-slate-800/80 hover:border-slate-700'
               }`}
             >
@@ -46,7 +46,7 @@ export const PurseTicker: React.FC<PurseTickerProps> = ({ teams = [], activeWinn
               <div className="flex items-center justify-between mb-1.5">
                 <span
                   className="px-2 py-0.5 rounded text-[10px] font-extrabold text-black uppercase font-mono shadow-sm"
-                  style={{ backgroundColor: team.primaryColor || '#3b82f6' }}
+                  style={{ backgroundColor: team.primaryColor || '#881337' }}
                 >
                   {team.shortCode || team.teamName?.slice(0, 3) || 'T'}
                 </span>
@@ -63,7 +63,7 @@ export const PurseTicker: React.FC<PurseTickerProps> = ({ teams = [], activeWinn
               </div>
 
               {/* Remaining Purse */}
-              <div className="text-sm font-black text-blue-400 font-mono tracking-tight">
+              <div className="text-sm font-black text-sand font-mono tracking-tight">
                 {formatCurrency(team.currentPurse || 0)}
               </div>
 

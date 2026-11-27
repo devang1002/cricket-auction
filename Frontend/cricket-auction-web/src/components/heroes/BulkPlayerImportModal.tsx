@@ -305,7 +305,7 @@ export const BulkPlayerImportModal: React.FC<BulkPlayerImportModalProps> = ({
         {/* Header */}
         <div className="p-6 border-b border-slate-800/80 flex items-center justify-between bg-slate-950/40">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
+            <div className="w-10 h-10 rounded-2xl bg-crimson/15 border border-crimson/30 flex items-center justify-center text-sand">
               <FileSpreadsheet className="w-5 h-5" />
             </div>
             <div>
@@ -313,7 +313,7 @@ export const BulkPlayerImportModal: React.FC<BulkPlayerImportModalProps> = ({
                 <h3 className="text-lg font-black text-white tracking-wide">
                   Bulk Import Players
                 </h3>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-black tracking-wider bg-blue-500/20 text-blue-400 border border-blue-500/30 uppercase">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-black tracking-wider bg-crimson/25 text-sand border border-crimson/40 uppercase">
                   CSV / EXCEL
                 </span>
               </div>
@@ -329,7 +329,7 @@ export const BulkPlayerImportModal: React.FC<BulkPlayerImportModalProps> = ({
               className="px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700/80 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
               title="Download standard CSV template"
             >
-              <Download className="w-3.5 h-3.5 text-blue-400" />
+              <Download className="w-3.5 h-3.5 text-sand" />
               <span>Download Template</span>
             </button>
             <button
@@ -346,7 +346,7 @@ export const BulkPlayerImportModal: React.FC<BulkPlayerImportModalProps> = ({
           {/* Target Team Assignment Banner */}
           <div className="p-4 rounded-2xl bg-slate-950/60 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <Shield className="w-4 h-4 text-blue-400" />
+              <Shield className="w-4 h-4 text-sand" />
               <div>
                 <span className="text-xs font-bold text-white block">
                   Assign Imported Players To Team
@@ -363,7 +363,7 @@ export const BulkPlayerImportModal: React.FC<BulkPlayerImportModalProps> = ({
               <select
                 value={selectedTeamId || ''}
                 onChange={(e) => setSelectedTeamId(e.target.value ? Number(e.target.value) : null)}
-                className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-xl text-xs font-bold text-white focus:outline-hidden focus:border-blue-500"
+                className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-xl text-xs font-bold text-white focus:outline-hidden focus:border-crimson"
               >
                 <option value="">No Team (Standalone Players Pool)</option>
                 {allTeams.map((t) => (
@@ -382,7 +382,7 @@ export const BulkPlayerImportModal: React.FC<BulkPlayerImportModalProps> = ({
               onClick={() => setShowPasteTab(false)}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 !showPasteTab
-                  ? 'bg-blue-600/20 text-blue-400 border border-blue-500/30'
+                  ? 'bg-crimson/25 text-sand border border-crimson/50'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
@@ -394,7 +394,7 @@ export const BulkPlayerImportModal: React.FC<BulkPlayerImportModalProps> = ({
               onClick={() => setShowPasteTab(true)}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 showPasteTab
-                  ? 'bg-blue-600/20 text-blue-400 border border-blue-500/30'
+                  ? 'bg-crimson/25 text-sand border border-crimson/50'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
@@ -407,7 +407,7 @@ export const BulkPlayerImportModal: React.FC<BulkPlayerImportModalProps> = ({
             /* Drag and Drop / File Input */
             <div
               onClick={() => fileInputRef.current?.click()}
-              className="border-2 border-dashed border-slate-700/80 hover:border-blue-500/60 rounded-3xl p-6 text-center cursor-pointer bg-slate-950/40 hover:bg-blue-500/5 transition-all group"
+              className="border-2 border-dashed border-slate-700/80 hover:border-crimson/70 rounded-3xl p-6 text-center cursor-pointer bg-slate-950/40 hover:bg-crimson/5 transition-all group"
             >
               <input
                 ref={fileInputRef}
@@ -416,7 +416,7 @@ export const BulkPlayerImportModal: React.FC<BulkPlayerImportModalProps> = ({
                 onChange={handleFileChange}
                 className="hidden"
               />
-              <div className="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
+              <div className="w-12 h-12 rounded-2xl bg-crimson/15 border border-crimson/30 text-sand flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
                 <Upload className="w-6 h-6" />
               </div>
               <h4 className="text-sm font-bold text-white mb-1">
@@ -431,14 +431,14 @@ export const BulkPlayerImportModal: React.FC<BulkPlayerImportModalProps> = ({
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs text-slate-400">
                 <span>Paste comma-separated or tab-separated text:</span>
-                <span className="text-[11px] text-blue-400 font-mono">Format: FullName, Role, Batting, Bowling, Jersey, Nationality</span>
+                <span className="text-[11px] text-sand font-mono">Format: FullName, Role, Batting, Bowling, Jersey, Nationality</span>
               </div>
               <textarea
                 rows={5}
                 value={rawText}
                 onChange={(e) => handleRawTextChange(e.target.value)}
                 placeholder={'Virat Kohli,Batsman,Right-hand bat,Right-arm medium,18,India\nJasprit Bumrah,Bowler,Right-hand bat,Right-arm fast,93,India'}
-                className="w-full p-3 bg-slate-950/80 border border-slate-800 rounded-2xl text-xs font-mono text-slate-200 focus:outline-hidden focus:border-blue-500"
+                className="w-full p-3 bg-slate-950/80 border border-slate-800 rounded-2xl text-xs font-mono text-slate-200 focus:outline-hidden focus:border-crimson"
               />
             </div>
           )}
@@ -581,7 +581,7 @@ export const BulkPlayerImportModal: React.FC<BulkPlayerImportModalProps> = ({
         {/* Footer */}
         <div className="p-5 border-t border-slate-800/80 bg-slate-950/40 flex items-center justify-between">
           <div className="flex items-center gap-2 text-xs text-slate-400">
-            <Info className="w-3.5 h-3.5 text-blue-400" />
+            <Info className="w-3.5 h-3.5 text-sand" />
             <span>Players will be initialized with baseline career stats &amp; hero scores</span>
           </div>
 
@@ -597,16 +597,16 @@ export const BulkPlayerImportModal: React.FC<BulkPlayerImportModalProps> = ({
               type="button"
               onClick={handleExecuteImport}
               disabled={isSubmitting || validCount === 0}
-              className="px-5 py-2 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-400 hover:to-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black text-xs shadow-md shadow-blue-500/20 flex items-center gap-2 cursor-pointer transition-all"
+              className="px-5 py-2 rounded-xl bg-crimson hover:bg-crimson-hover disabled:opacity-50 disabled:cursor-not-allowed text-sand border border-crimson-hover font-black text-xs shadow-md shadow-crimson/20 flex items-center gap-2 cursor-pointer transition-all"
             >
               {isSubmitting ? (
                 <>
-                  <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <div className="w-3.5 h-3.5 border-2 border-sand/30 border-t-sand rounded-full animate-spin" />
                   <span>Importing Players...</span>
                 </>
               ) : (
                 <>
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <Sparkles className="w-3.5 h-3.5 text-sand" />
                   <span>Import {validCount} Players</span>
                 </>
               )}
