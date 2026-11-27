@@ -51,6 +51,7 @@ namespace CricketAuction.Application.Interfaces.Services
         Task<ApiResponse<LoginResponseDto>> RefreshTokenAsync(RefreshTokenDto request);
         Task<ApiResponse<UserDto>> RegisterUserAsync(RegisterUserDto request);
         Task<ApiResponse<UserDto>> GetCurrentUserAsync();
+        Task<ApiResponse<UserDto>> UpdateProfileAsync(UpdateProfileDto request);
         Task<ApiResponse> ChangePasswordAsync(ChangePasswordDto request);
         Task<ApiResponse<PagedResponse<UserDto>>> GetUsersAsync(PaginationParams pagination, UserRoleType? roleFilter = null);
         Task<ApiResponse<UserDto>> UpdateUserAsync(int id, UpdateUserDto request);

@@ -10,7 +10,6 @@ import {
   Calendar, 
   Play, 
   Zap, 
-  TrendingUp, 
   ChevronRight,
   Clock,
   CheckCircle2,
@@ -311,276 +310,538 @@ export const OverviewDashboard: React.FC = () => {
     );
   };
 
+  const purseSpentPercent = totalPurseAllTeams > 0
+    ? Math.min(100, Math.round((totalSpentAllTeams / totalPurseAllTeams) * 100))
+    : 0;
+
   return (
-    <div className="space-y-6 animate-in fade-in duration-300 pb-16 text-slate-100">
-      
-      {/* ========================================================================= */}
-      {/* 1. TOP WELCOME & CHAMPIONSHIP COMMAND BANNER (Option A: Heritage Colors)  */}
-      {/* ========================================================================= */}
-      <div className="relative overflow-hidden rounded-3xl border border-crimson/30 bg-slate-900/90 p-6 sm:p-8 shadow-2xl">
-        {/* Subtle ambient lighting */}
-        <div className="absolute top-0 right-0 w-96 h-96 bg-crimson/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
-        <div className="absolute bottom-0 right-1/3 w-80 h-40 bg-sand/10 rounded-full blur-3xl pointer-events-none" />
+    <div className="space-y-5 animate-in fade-in duration-300 pb-16 text-slate-100">
 
-        {/* Content */}
-        <div className="relative z-10 max-w-4xl">
-          <div className="flex items-start gap-4">
-            {/* Trophy Icon */}
-            <div className="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-crimson/20 border border-crimson/40 flex items-center justify-center text-sand shadow-lg shadow-crimson/15 shrink-0">
-              <Trophy className="w-7 h-7 sm:w-8 sm:h-8" />
-            </div>
-
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white font-display tracking-tight leading-tight">
-                Welcome back, <span className="text-sand">{user?.fullName || user?.username || 'Super Admin'}!</span>
+      {/* ========================================================================= */}
+      {/* 1. COMPACT EXECUTIVE COMMAND HEADER                                       */}
+      {/* ========================================================================= */}
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
+        <div className="flex items-center gap-3 flex-wrap">
+          <div>
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-2xl sm:text-3xl font-black text-white font-display tracking-tight">
+                Command Center
               </h1>
-              <div className="flex items-center gap-2 mt-1.5 text-xs sm:text-sm text-slate-400 font-mono flex-wrap">
-                <span className="text-white font-bold">{activeTournament?.tournamentName || 'Skyttus Premier League 2026'}</span>
-                <span>•</span>
-                <span>{activeTournament?.description || 'Official SPL 2026 Franchise T20 Championship'}</span>
-              </div>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-crimson/20 border border-crimson/50 text-sand text-[10px] font-mono font-black uppercase tracking-wider">
+                <span className={`w-1.5 h-1.5 rounded-full ${isAuctionLive || liveMatchesCount > 0 ? 'bg-sand animate-pulse' : 'bg-slate-400'}`} />
+                {isAuctionLive || liveMatchesCount > 0 ? 'LIVE' : 'ACTIVE'}
+              </span>
             </div>
+            <p className="text-[11px] font-mono text-slate-400 mt-0.5">
+              {activeTournament?.tournamentName || 'SPL 2026 Championship'} • {user?.fullName || user?.username || 'Administrator'}
+            </p>
           </div>
 
-          {/* 5 Quick Action Buttons (Option A Styling) */}
-          <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap mt-6 pt-1">
-            {/* 1. Create Auction */}
-            <Link
-              to="/admin/auctions"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-crimson hover:bg-crimson-hover text-white font-bold text-xs font-mono shadow-md shadow-crimson/20 hover:scale-[1.02] active:scale-95 transition border border-crimson-hover"
+          {tournaments.length > 1 && (
+            <select
+              value={selectedTournamentId}
+              onChange={(e) => setSelectedTournamentId(Number(e.target.value))}
+              className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-crimson/50 text-xs font-mono font-bold text-slate-200 focus:outline-none focus:border-crimson transition cursor-pointer"
             >
-              <Gavel className="w-4 h-4 text-sand" />
-              <span>Create Auction</span>
-            </Link>
+              {tournaments.map((t) => (
+                <option key={t.id} value={t.id} className="bg-slate-900 text-white">
+                  {t.tournamentName}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
 
-            {/* 2. Schedule Match */}
-            <button
-              type="button"
-              onClick={() => setShowStartMatch(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-crimson/20 hover:bg-crimson/30 border border-crimson/40 text-sand font-bold text-xs font-mono shadow-sm hover:scale-[1.02] active:scale-95 transition cursor-pointer"
-            >
-              <Calendar className="w-4 h-4 text-sand" />
-              <span>Schedule Match</span>
-            </button>
+        {/* Sleek Action Toolbar */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <Link
+            to="/admin/auctions"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-crimson hover:bg-crimson-hover border border-crimson-hover text-sand font-bold text-xs font-mono shadow-sm transition active:scale-95"
+          >
+            <Gavel className="w-3.5 h-3.5" />
+            <span>Create Auction</span>
+          </Link>
 
-            {/* 3. Start Live Scoring */}
-            <button
-              type="button"
-              onClick={() => {
-                if (liveMatches.length > 0) {
-                  navigate(`/heroes/admin/scorer?matchId=${liveMatches[0].id}`);
-                } else {
-                  setShowStartMatch(true);
-                }
-              }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-crimson hover:bg-crimson-hover border border-crimson-hover text-white font-bold text-xs font-mono shadow-md hover:scale-[1.02] active:scale-95 transition cursor-pointer"
-            >
-              <Play className="w-4 h-4 fill-sand text-sand" />
-              <span>Start Live Scoring</span>
-            </button>
+          <button
+            type="button"
+            onClick={() => setShowStartMatch(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 hover:border-crimson/50 text-slate-200 font-bold text-xs font-mono transition cursor-pointer active:scale-95"
+          >
+            <Calendar className="w-3.5 h-3.5 text-sand" />
+            <span>Schedule Match</span>
+          </button>
 
-            {/* 4. Add Player */}
-            <button
-              type="button"
-              onClick={() => setShowCreatePlayer(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-crimson/20 hover:bg-crimson/30 border border-crimson/40 text-sand font-bold text-xs font-mono shadow-sm hover:scale-[1.02] active:scale-95 transition cursor-pointer"
-            >
-              <Users className="w-4 h-4 text-sand" />
-              <span>Add Player</span>
-            </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (liveMatches.length > 0) {
+                navigate(`/heroes/admin/scorer?matchId=${liveMatches[0].id}`);
+              } else {
+                setShowStartMatch(true);
+              }
+            }}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 hover:border-crimson/50 text-slate-200 font-bold text-xs font-mono transition cursor-pointer active:scale-95"
+          >
+            <Play className="w-3.5 h-3.5 text-sand fill-sand" />
+            <span>Live Scorer</span>
+          </button>
 
-            {/* 5. Manage Teams */}
-            <button
-              type="button"
-              onClick={() => setShowCreateTeam(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold text-xs font-mono shadow-sm hover:scale-[1.02] active:scale-95 transition cursor-pointer"
-            >
-              <Shield className="w-4 h-4 text-slate-400" />
-              <span>Manage Teams</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setShowCreatePlayer(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/80 hover:border-crimson/50 text-slate-200 font-bold text-xs font-mono transition cursor-pointer active:scale-95"
+          >
+            <Users className="w-3.5 h-3.5 text-sand" />
+            <span>Add Player</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowCreateTeam(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white font-bold text-xs font-mono transition cursor-pointer active:scale-95"
+            title="Manage Teams"
+          >
+            <Shield className="w-3.5 h-3.5 text-slate-400" />
+          </button>
         </div>
       </div>
 
       {/* ========================================================================= */}
-      {/* 2. FIVE KEY METRICS ROW (Option A: Crimson & Champagne Sand)              */}
+      {/* 2. TOP ROW: 4 DATA-DENSE PRO KPI CARDS                                    */}
       {/* ========================================================================= */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4">
-        
-        {/* Metric 1: Total Players */}
-        <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-5 shadow-lg group hover:border-crimson/50 transition">
-          <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-xl bg-crimson/15 border border-crimson/30 flex items-center justify-center text-sand">
-              <Users className="w-5 h-5" />
-            </div>
-            <div className="text-right">
-              <span className="text-xs font-mono font-bold text-sand">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+        {/* KPI 1: TOTAL PLAYERS */}
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-lg hover:border-crimson/50 transition flex items-end justify-between gap-3">
+          <div>
+            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400 block">
+              Total Players
+            </span>
+            <div className="flex items-baseline gap-2 mt-1.5">
+              <span className="text-3xl font-black font-mono text-white tracking-tight">
+                {totalPlayersCount}
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-crimson/20 border border-crimson/40 text-sand text-[10px] font-mono font-bold">
                 Live DB
               </span>
             </div>
           </div>
-          <div className="mt-3">
-            <div className="text-2xl sm:text-3xl font-black font-mono text-white tracking-tight">
-              {totalPlayersCount}
-            </div>
-            <div className="text-xs text-slate-400 font-mono mt-0.5">Total Players</div>
-          </div>
-          {/* Crimson/Sand Sparkline Wave */}
-          <div className="w-full h-8 mt-2 overflow-hidden opacity-75 group-hover:opacity-100 transition">
-            <svg viewBox="0 0 100 25" preserveAspectRatio="none" className="w-full h-full">
-              <path d="M 0 18 Q 20 8 40 14 T 75 6 T 100 12 L 100 25 L 0 25 Z" fill="var(--color-crimson)" fillOpacity="0.18" />
-              <path d="M 0 18 Q 20 8 40 14 T 75 6 T 100 12" fill="none" stroke="var(--color-sand)" strokeWidth="2" />
+          <div className="w-24 h-11 shrink-0 opacity-90">
+            <svg viewBox="0 0 100 32" preserveAspectRatio="none" className="w-full h-full">
+              <path d="M 0 26 Q 20 14 40 20 T 72 8 T 100 14 L 100 32 L 0 32 Z" fill="var(--color-crimson)" fillOpacity="0.22" />
+              <path d="M 0 26 Q 20 14 40 20 T 72 8 T 100 14" fill="none" stroke="var(--color-sand)" strokeWidth="2.2" strokeLinecap="round" />
             </svg>
           </div>
         </div>
 
-        {/* Metric 2: Franchises */}
-        <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-5 shadow-lg group hover:border-crimson/50 transition">
-          <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-xl bg-crimson/15 border border-crimson/30 flex items-center justify-center text-sand">
-              <Shield className="w-5 h-5" />
-            </div>
-            <div className="text-right">
-              <span className="text-xs font-mono font-bold text-sand">
-                Active
-              </span>
-            </div>
-          </div>
-          <div className="mt-3">
-            <div className="text-2xl sm:text-3xl font-black font-mono text-white tracking-tight">
+        {/* KPI 2: ACTIVE FRANCHISES */}
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-lg hover:border-crimson/50 transition flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400 block">
+              Active Franchises
+            </span>
+            <div className="text-3xl font-black font-mono text-white tracking-tight mt-1">
               {franchisesCount}
             </div>
-            <div className="text-xs text-slate-400 font-mono mt-0.5">Franchises</div>
+            <span className="text-[11px] font-mono text-slate-400 truncate block mt-0.5">
+              Purse Cap: <strong className="text-sand">{formatCurrency(totalPurseAllTeams)}</strong>
+            </span>
           </div>
-          {/* Crimson/Sand Sparkline Wave */}
-          <div className="w-full h-8 mt-2 overflow-hidden opacity-75 group-hover:opacity-100 transition">
-            <svg viewBox="0 0 100 25" preserveAspectRatio="none" className="w-full h-full">
-              <path d="M 0 16 Q 30 6 60 18 T 90 8 T 100 14 L 100 25 L 0 25 Z" fill="var(--color-crimson)" fillOpacity="0.18" />
-              <path d="M 0 16 Q 30 6 60 18 T 90 8 T 100 14" fill="none" stroke="var(--color-sand)" strokeWidth="2" />
-            </svg>
-          </div>
-        </div>
-
-        {/* Metric 3: Auctions */}
-        <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-5 shadow-lg group hover:border-crimson/50 transition">
-          <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-xl bg-crimson/15 border border-crimson/30 flex items-center justify-center text-sand">
-              <Gavel className="w-5 h-5" />
-            </div>
-            <div className="text-right">
-              <span className="text-xs font-mono font-bold text-sand">
-                Season 1
-              </span>
-            </div>
-          </div>
-          <div className="mt-3">
-            <div className="text-2xl sm:text-3xl font-black font-mono text-white tracking-tight">
-              {auctionsCount}
-            </div>
-            <div className="text-xs text-slate-400 font-mono mt-0.5">Auctions</div>
-          </div>
-          {/* Crimson/Sand Sparkline Wave */}
-          <div className="w-full h-8 mt-2 overflow-hidden opacity-75 group-hover:opacity-100 transition">
-            <svg viewBox="0 0 100 25" preserveAspectRatio="none" className="w-full h-full">
-              <path d="M 0 14 Q 25 20 50 10 T 80 15 T 100 8 L 100 25 L 0 25 Z" fill="var(--color-crimson)" fillOpacity="0.18" />
-              <path d="M 0 14 Q 25 20 50 10 T 80 15 T 100 8" fill="none" stroke="var(--color-sand)" strokeWidth="2" />
-            </svg>
+          <div className="flex items-end gap-1 h-10 shrink-0">
+            {[45, 70, 55, 90, 65, 80].map((h, i) => (
+              <div
+                key={i}
+                className={`w-1.5 rounded-t-sm ${i % 2 === 0 ? 'bg-sand' : 'bg-crimson'}`}
+                style={{ height: `${h}%` }}
+              />
+            ))}
           </div>
         </div>
 
-        {/* Metric 4: Active Auction */}
-        <div className="relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-5 shadow-lg group hover:border-crimson/50 transition">
+        {/* KPI 3: AUCTION POOL SPENT */}
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-lg hover:border-crimson/50 transition flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-xl bg-crimson/15 border border-crimson/30 flex items-center justify-center text-sand">
-              <Radio className="w-5 h-5" />
-            </div>
-            <div className="text-right">
-              <span className="px-2 py-0.5 rounded-full bg-crimson/25 text-sand border border-crimson/40 text-[10px] font-mono font-bold">
-                {isAuctionLive ? 'LIVE' : 'IDLE'}
-              </span>
-            </div>
+            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400">
+              Auction Pool Spent
+            </span>
+            <span className="text-[11px] font-mono font-bold text-slate-400">
+              {purseSpentPercent}%
+            </span>
           </div>
-          <div className="mt-3">
-            <div className="text-2xl sm:text-3xl font-black font-mono text-white tracking-tight">
-              {activeAuctionsCount}
-            </div>
-            <div className="text-xs text-slate-400 font-mono mt-0.5">Active Auction</div>
+          <div className="text-2xl sm:text-3xl font-black font-mono text-sand tracking-tight mt-1 truncate">
+            {formatCurrency(totalSpentAllTeams)}
           </div>
-          {/* Crimson/Sand Sparkline Wave */}
-          <div className="w-full h-8 mt-2 overflow-hidden opacity-75 group-hover:opacity-100 transition">
-            <svg viewBox="0 0 100 25" preserveAspectRatio="none" className="w-full h-full">
-              <path d="M 0 18 Q 20 6 50 14 T 80 5 T 100 10 L 100 25 L 0 25 Z" fill="var(--color-crimson)" fillOpacity="0.18" />
-              <path d="M 0 18 Q 20 6 50 14 T 80 5 T 100 10" fill="none" stroke="var(--color-sand)" strokeWidth="2" />
-            </svg>
+          <div className="w-full h-2 rounded-full bg-slate-950 border border-slate-800 overflow-hidden mt-2.5">
+            <div
+              className="h-full bg-crimson rounded-full transition-all duration-700"
+              style={{ width: `${Math.max(4, purseSpentPercent)}%` }}
+            />
           </div>
         </div>
 
-        {/* Metric 5: Live Matches */}
-        <div className="col-span-2 sm:col-span-1 relative overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-5 shadow-lg group hover:border-crimson/50 transition">
+        {/* KPI 4: LIVE MATCHES */}
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-lg hover:border-crimson/50 transition flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <div className="w-10 h-10 rounded-xl bg-crimson/15 border border-crimson/30 flex items-center justify-center text-sand">
-              <Trophy className="w-5 h-5" />
-            </div>
-            <div className="text-right">
-              <span className="text-xs font-mono font-bold text-slate-400">
-                {allMatches.length} Total
-              </span>
-            </div>
+            <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-400">
+              Live Matches
+            </span>
+            <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border ${
+              liveMatchesCount > 0
+                ? 'bg-crimson text-sand border-crimson-hover'
+                : 'bg-slate-800 text-slate-300 border-slate-700'
+            }`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${liveMatchesCount > 0 ? 'bg-sand animate-pulse' : 'bg-slate-400'}`} />
+              {liveMatchesCount > 0 ? 'LIVE' : 'STANDBY'}
+            </span>
           </div>
-          <div className="mt-3">
-            <div className="text-2xl sm:text-3xl font-black font-mono text-white tracking-tight">
-              {liveMatchesCount}
-            </div>
-            <div className="text-xs text-slate-400 font-mono mt-0.5">Live Matches</div>
+          <div className="text-3xl font-black font-mono text-white tracking-tight mt-1">
+            {liveMatchesCount}
           </div>
-          {/* Crimson/Sand Sparkline Wave */}
-          <div className="w-full h-8 mt-2 overflow-hidden opacity-75 group-hover:opacity-100 transition">
-            <svg viewBox="0 0 100 25" preserveAspectRatio="none" className="w-full h-full">
-              <path d="M 0 12 Q 25 18 55 8 T 85 16 T 100 10 L 100 25 L 0 25 Z" fill="var(--color-crimson)" fillOpacity="0.18" />
-              <path d="M 0 12 Q 25 18 55 8 T 85 16 T 100 10" fill="none" stroke="var(--color-sand)" strokeWidth="2" />
-            </svg>
-          </div>
+          <span className="text-[11px] font-mono text-slate-400 mt-1 block">
+            {completedMatchesCount} / {totalMatchesCount} Matches Completed
+          </span>
         </div>
 
       </div>
 
+
       {/* ========================================================================= */}
-      {/* 3. MIDDLE ROW: 3 MAJOR CENTERS                                            */}
-      {/*    [Live Auction Center (40%)] [Live Match Center (35%)] [Standings (25%)] */}
+      {/* 3. HERO FULL-WIDTH SECTION: LIVE MATCH CENTER                             */}
+      {/* ========================================================================= */}
+      <div className="rounded-2xl border border-crimson/40 bg-slate-900/90 p-5 sm:p-6 shadow-2xl hover:border-crimson/60 transition">
+        {/* Header Bar */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-800/80">
+          <div className="flex items-center gap-3 flex-wrap">
+            <div className="flex items-center gap-2">
+              <Activity className="w-5 h-5 text-sand" />
+              <h2 className="text-sm sm:text-base font-mono font-black uppercase tracking-wider text-white">
+                Live Match Center
+              </h2>
+            </div>
+
+            {(() => {
+              const featured = activeMatch || liveMatches[0] || allMatches[0];
+              const isLiveNow = featured?.status === 'Live';
+              return (
+                <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-black border ${
+                  isLiveNow
+                    ? 'bg-crimson text-sand border-crimson-hover'
+                    : 'bg-slate-800 text-slate-300 border-slate-700'
+                }`}>
+                  <span className={`w-1.5 h-1.5 rounded-full ${isLiveNow ? 'bg-sand animate-pulse' : 'bg-slate-400'}`} />
+                  {isLiveNow ? 'LIVE BROADCAST' : featured ? featured.status.toUpperCase() : 'NO ACTIVE MATCH'}
+                </span>
+              );
+            })()}
+
+            {/* Match Quick-Switcher Pills */}
+            {allMatches.length > 1 && (
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {allMatches.slice(0, 4).map((m) => {
+                  const isSelected = (activeMatch?.id ?? (liveMatches[0] || allMatches[0])?.id) === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setActiveMatch(m)}
+                      className={`px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold transition cursor-pointer border ${
+                        isSelected
+                          ? 'bg-crimson/25 text-sand border-crimson/60'
+                          : 'bg-slate-950/70 text-slate-400 border-slate-800 hover:text-white hover:border-slate-700'
+                      }`}
+                    >
+                      {m.team1ShortName} vs {m.team2ShortName}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Header Actions */}
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => {
+                const target = activeMatch || liveMatches[0];
+                if (target) {
+                  navigate(`/heroes/admin/scorer?matchId=${target.id}`);
+                } else {
+                  setShowStartMatch(true);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-crimson hover:bg-crimson-hover border border-crimson-hover text-sand font-bold text-xs font-mono shadow-sm transition cursor-pointer"
+            >
+              <Play className="w-3.5 h-3.5 fill-sand" />
+              <span>Open Live Scorer</span>
+            </button>
+            {(activeMatch || liveMatches[0] || allMatches[0]) && (
+              <button
+                type="button"
+                onClick={() => {
+                  const target = activeMatch || liveMatches[0] || allMatches[0];
+                  navigate(`/heroes/matches/${target.id}`);
+                }}
+                className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs font-mono transition cursor-pointer"
+              >
+                Full Scorecard
+              </button>
+            )}
+            <Link
+              to="/heroes/matches"
+              className="px-3 py-1.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-sand font-bold text-xs font-mono transition"
+            >
+              All Matches →
+            </Link>
+          </div>
+        </div>
+
+        {/* Full-Width Broadcast Content */}
+        {(() => {
+          const m = activeMatch || liveMatches[0] || allMatches[0];
+          if (!m) {
+            return (
+              <div className="py-10 text-center space-y-3">
+                <div className="w-12 h-12 rounded-2xl bg-crimson/15 border border-crimson/30 flex items-center justify-center text-sand mx-auto">
+                  <Activity className="w-6 h-6" />
+                </div>
+                <h3 className="text-base font-bold text-white font-display">No Active Live Match</h3>
+                <p className="text-xs text-slate-400 font-mono max-w-md mx-auto">
+                  There are no live or scheduled matches in this tournament yet. Schedule a fixture or launch the ball-by-ball scorer.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowStartMatch(true)}
+                  className="px-4 py-2 rounded-xl bg-crimson hover:bg-crimson-hover border border-crimson-hover text-sand font-bold text-xs font-mono transition cursor-pointer"
+                >
+                  + Schedule First Match
+                </button>
+              </div>
+            );
+          }
+
+          const isLiveNow = m.status === 'Live';
+          const inn = featuredScorecard?.innings?.[featuredScorecard.innings.length - 1];
+          const striker = featuredLiveState?.striker || inn?.battingPerformances?.find((b) => b.isNotOut);
+          const nonStriker = featuredLiveState?.nonStriker || inn?.battingPerformances?.filter((b) => b.isNotOut && b.playerId !== striker?.playerId)[0];
+          const bowler = featuredLiveState?.currentBowler || inn?.bowlingPerformances?.[inn.bowlingPerformances.length - 1];
+          const recentBalls = featuredLiveState?.recentOverBalls || inn?.recentBalls || [];
+          const crr = featuredLiveState?.currentRunRate ?? inn?.runRate ?? 0;
+          const rrr = featuredLiveState?.requiredRunRate;
+
+          return (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 mt-5">
+
+              {/* COL 1: TEAM SCOREBOARD & MOMENTUM (lg:col-span-5) */}
+              <div className="lg:col-span-5 p-4 rounded-2xl bg-slate-950/80 border border-slate-800 flex flex-col justify-between space-y-4">
+                <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                  <span className="truncate">{m.tournamentName || activeTournament?.tournamentName || 'Tournament Match'} • {m.venue || 'Main Stadium'}</span>
+                  <span className="text-sand font-bold shrink-0">{m.matchType || 'T20'}</span>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 py-1">
+                  <div className="flex items-center gap-3 min-w-0">
+                    {renderTeamCrest(m.team1ShortName || 'T1', 'lg')}
+                    <div className="min-w-0">
+                      <span className="text-xs font-mono font-bold text-slate-300 block truncate">
+                        {m.team1Name || m.team1ShortName}
+                      </span>
+                      <span className="text-xl sm:text-2xl font-black font-mono text-white block leading-tight">
+                        {m.team1Score || (isLiveNow ? '0/0' : m.status)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <span className="text-xs font-mono font-black text-slate-500 px-2 shrink-0">VS</span>
+
+                  <div className="flex items-center gap-3 text-right min-w-0">
+                    <div className="min-w-0">
+                      <span className="text-xs font-mono font-bold text-sand block truncate">
+                        {m.team2Name || m.team2ShortName}
+                      </span>
+                      <span className="text-xl sm:text-2xl font-black font-mono text-white block leading-tight">
+                        {m.team2Score || (isLiveNow ? 'Yet to bat' : m.status)}
+                      </span>
+                    </div>
+                    {renderTeamCrest(m.team2ShortName || 'T2', 'lg')}
+                  </div>
+                </div>
+
+                <div className="space-y-2 pt-2 border-t border-slate-800/80">
+                  <div className="flex items-center justify-between text-[11px] font-mono">
+                    <span className="text-slate-400">
+                      CRR: <strong className="text-white">{Number(crr).toFixed(2)}</strong>
+                      {rrr !== undefined && rrr > 0 && (
+                        <> • RRR: <strong className="text-sand">{Number(rrr).toFixed(2)}</strong></>
+                      )}
+                    </span>
+                    {featuredLiveState?.targetRuns && (
+                      <span className="text-sand font-bold">Target: {featuredLiveState.targetRuns}</span>
+                    )}
+                  </div>
+                  <div className="w-full h-2 rounded-full bg-slate-900 border border-slate-800 overflow-hidden flex">
+                    <div className="h-full bg-crimson w-1/2" />
+                    <div className="h-full bg-sand w-1/2" />
+                  </div>
+                  <p className="text-xs font-mono font-bold text-sand text-center truncate">
+                    {featuredLiveState?.statusSummary || m.liveMatchStatusText || m.resultSummary || (m.tossWinnerName ? `${m.tossWinnerName} won the toss (${m.tossDecision})` : `${m.team1ShortName} vs ${m.team2ShortName}`)}
+                  </p>
+                </div>
+              </div>
+
+              {/* COL 2: LIVE CREASE & BOWLER (lg:col-span-4) */}
+              <div className="lg:col-span-4 p-4 rounded-2xl bg-slate-950/80 border border-slate-800 flex flex-col justify-between space-y-3 font-mono text-xs">
+                <div className="flex items-center justify-between pb-2 border-b border-slate-800/80">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    On Crease &amp; Bowling
+                  </span>
+                  <span className="text-[10px] text-sand font-bold">
+                    {featuredLiveState?.battingTeamName || inn?.battingTeamName || m.team1ShortName}
+                  </span>
+                </div>
+
+                {striker || nonStriker || bowler ? (
+                  <div className="space-y-2.5 flex-1 flex flex-col justify-center">
+                    {striker && (
+                      <div className="flex items-center justify-between p-2 rounded-xl bg-slate-900/80 border border-crimson/30">
+                        <div className="min-w-0">
+                          <span className="font-bold text-white truncate block">
+                            {striker.playerName} <span className="text-sand">*</span>
+                          </span>
+                          <span className="text-[10px] text-slate-400">
+                            4s: {striker.fours} • 6s: {striker.sixes} • SR: {Number(striker.strikeRate || 0).toFixed(1)}
+                          </span>
+                        </div>
+                        <span className="text-sm font-black text-sand shrink-0">
+                          {striker.runs} <span className="text-[11px] text-slate-400 font-normal">({striker.balls})</span>
+                        </span>
+                      </div>
+                    )}
+
+                    {nonStriker && (
+                      <div className="flex items-center justify-between p-2 rounded-xl bg-slate-900/50 border border-slate-800/80">
+                        <div className="min-w-0">
+                          <span className="font-bold text-slate-200 truncate block">{nonStriker.playerName}</span>
+                          <span className="text-[10px] text-slate-500">
+                            4s: {nonStriker.fours} • 6s: {nonStriker.sixes}
+                          </span>
+                        </div>
+                        <span className="text-sm font-bold text-white shrink-0">
+                          {nonStriker.runs} <span className="text-[11px] text-slate-400 font-normal">({nonStriker.balls})</span>
+                        </span>
+                      </div>
+                    )}
+
+                    {bowler && (
+                      <div className="flex items-center justify-between p-2 rounded-xl bg-slate-900/50 border border-slate-800/80">
+                        <div className="min-w-0">
+                          <span className="font-bold text-slate-200 truncate block">
+                            {bowler.playerName} <span className="text-[10px] text-slate-500">(Bowler)</span>
+                          </span>
+                          <span className="text-[10px] text-slate-400">
+                            Econ: {Number(bowler.economyRate || 0).toFixed(2)}
+                          </span>
+                        </div>
+                        <span className="text-xs font-bold text-white shrink-0">
+                          {bowler.wickets}/{bowler.runsConceded} <span className="text-[11px] text-slate-400 font-normal">({bowler.overs} ov)</span>
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex-1 flex flex-col items-center justify-center text-center py-4 text-slate-400 space-y-1.5">
+                    <span className="text-xs font-bold text-slate-300">
+                      {isLiveNow ? 'Waiting for opening ball...' : `Scheduled: ${new Date(m.matchDate).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })}`}
+                    </span>
+                    <span className="text-[11px] text-slate-500">
+                      {m.tossWinnerName ? `Toss: ${m.tossWinnerName} chose to ${m.tossDecision}` : 'Batter & bowler stats appear once play begins'}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* COL 3: RECENT OVER / BALL-BY-BALL (lg:col-span-3) */}
+              <div className="lg:col-span-3 p-4 rounded-2xl bg-slate-950/80 border border-slate-800 flex flex-col justify-between space-y-3 font-mono">
+                <div className="flex items-center justify-between pb-2 border-b border-slate-800/80">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    Recent Balls
+                  </span>
+                  <span className="text-[10px] text-slate-400">
+                    {recentBalls.length > 0 ? `${recentBalls.length} balls` : 'Live Feed'}
+                  </span>
+                </div>
+
+                {recentBalls.length > 0 ? (
+                  <div className="flex flex-wrap gap-2 py-2">
+                    {recentBalls.slice(-8).map((ball, bIdx) => {
+                      const label = ball.isWicket
+                        ? 'W'
+                        : ball.ballDisplay || String(ball.runsScored);
+
+                      const isBoundary = !ball.extraType && (ball.runsScored === 4 || ball.runsScored === 6);
+                      const ballStyle = ball.isWicket
+                        ? 'bg-crimson text-sand border-crimson-hover'
+                        : isBoundary
+                        ? 'bg-sand text-slate-950 border-sand'
+                        : 'bg-slate-800 text-slate-200 border-slate-700';
+
+                      return (
+                        <span
+                          key={ball.id || bIdx}
+                          className={`w-8 h-8 rounded-full border flex items-center justify-center text-xs font-black ${ballStyle}`}
+                          title={ball.commentary || `Over ${ball.overNumber}.${ball.ballNumber}`}
+                        >
+                          {label}
+                        </span>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="flex-1 flex items-center justify-center text-center py-4">
+                    <span className="text-[11px] text-slate-500">
+                      Ball-by-ball timeline updates automatically during live play.
+                    </span>
+                  </div>
+                )}
+
+                <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+                  <span className="text-slate-400">Status: <strong className="text-white">{m.status}</strong></span>
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/heroes/matches/${m.id}`)}
+                    className="text-sand font-bold hover:underline cursor-pointer"
+                  >
+                    Match Center →
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          );
+        })()}
+      </div>
+
+      {/* ========================================================================= */}
+      {/* 4. LOWER BENTO ROW: AUCTION FLOOR (4) | STANDINGS (5) | ACTIVITY (3)     */}
       {/* ========================================================================= */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        
-        {/* CARD 1: LIVE AUCTION CENTER (~40% -> lg:col-span-5) */}
-        <div className="lg:col-span-5 rounded-3xl border border-slate-800 bg-slate-900/90 p-5 sm:p-6 shadow-xl flex flex-col justify-between hover:border-crimson/40 transition">
+
+        {/* CARD 1: LIVE AUCTION FLOOR (lg:col-span-4) */}
+        <div className="lg:col-span-4 rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-xl flex flex-col justify-between hover:border-crimson/40 transition">
           <div>
-            {/* Header */}
-            <div className="flex items-center justify-between pb-3.5 border-b border-slate-800/80">
-              <div className="flex items-center gap-2">
-                <Gavel className="w-5 h-5 text-sand" />
-                <h2 className="text-base font-bold text-white font-display tracking-tight">
-                  Live Auction Center
-                </h2>
-              </div>
-              <Link to="/admin/auctions" className="text-xs font-mono font-bold text-sand hover:underline transition flex items-center gap-1">
-                <span>View All</span>
-                <span>→</span>
-              </Link>
-            </div>
-
-            {/* Auction Title & Real Status */}
-            <div className="flex items-center justify-between mt-4">
-              <span className="text-xs font-mono font-bold text-white">
-                {currentAuction?.name || 'SPL 2026 Mega Auction'}
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800/80">
+              <span className="text-xs font-mono font-black uppercase tracking-wider text-white flex items-center gap-2">
+                <Gavel className="w-4 h-4 text-sand" />
+                Live Auction Floor
               </span>
-              <span className="px-2.5 py-0.5 rounded-full bg-crimson/25 text-sand border border-crimson/40 text-[10px] font-mono font-bold">
-                {isAuctionLive ? 'LIVE' : 'SCHEDULED'}
+              <span className="px-2 py-0.5 rounded-full bg-crimson/20 text-sand border border-crimson/40 text-[10px] font-mono font-bold">
+                {isAuctionLive ? 'LIVE' : 'READY'}
               </span>
             </div>
 
-            {/* If auction is currently live with a bidder/player */}
             {isAuctionLive && liveState?.currentPlayer ? (
-              <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 mt-3">
-                <div className="sm:col-span-7 rounded-2xl bg-slate-950/80 border border-slate-800 p-3.5 flex items-center gap-3.5">
+              <div className="mt-4 space-y-4">
+                <div className="flex items-center gap-4">
                   <PlayerAvatar
                     name={(liveState.currentPlayer as any).fullName || (liveState.currentPlayer as any).displayName}
                     imageUrl={(liveState.currentPlayer as any).profileImage}
@@ -588,541 +849,268 @@ export const OverviewDashboard: React.FC = () => {
                     size="xl"
                     shape="rounded"
                   />
-                  <div className="min-w-0">
-                    <h3 className="font-bold text-white text-sm truncate font-display">
-                      {(liveState.currentPlayer as any).displayName || (liveState.currentPlayer as any).fullName}
-                    </h3>
-                    <p className="text-[11px] text-slate-400 font-mono truncate">
-                      {(liveState.currentPlayer as any).playingRole || 'Player'}
-                    </p>
-                    <div className="mt-2">
-                      <span className="text-base sm:text-lg font-black font-mono text-sand block leading-tight">
-                        {formatCurrency(liveState.currentBid || 0)}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-black text-white text-base truncate font-display">
+                        {(liveState.currentPlayer as any).displayName || (liveState.currentPlayer as any).fullName}
+                      </h3>
+                      <span className="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-[10px] font-mono text-slate-300 shrink-0">
+                        {(liveState.currentPlayer as any).playingRole || 'Player'}
                       </span>
-                      <span className="text-[10px] text-slate-500 font-mono block">Current Highest Bid</span>
                     </div>
-                    {liveState.currentWinningTeamName && (
-                      <div className="flex items-center gap-1.5 mt-2">
-                        {renderTeamCrest(liveState.currentWinningTeamName.substring(0, 2), 'sm')}
-                        <span className="text-xs font-bold text-slate-300 truncate font-mono">
-                          {liveState.currentWinningTeamName}
+
+                    <div className="grid grid-cols-2 gap-2 mt-2.5">
+                      <div>
+                        <span className="text-[10px] text-slate-500 font-mono block">Base Price</span>
+                        <span className="text-xs font-bold font-mono text-slate-300">
+                          {formatCurrency(liveState.basePrice || (liveState.currentRegistration as any)?.basePrice || 0)}
                         </span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] text-slate-500 font-mono block">Current Bid</span>
+                        <span className="text-sm font-black font-mono text-sand">
+                          {formatCurrency(liveState.currentBid || 0)}
+                        </span>
+                      </div>
+                    </div>
+
+                    {liveState.currentWinningTeamName && (
+                      <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-crimson/20 border border-crimson/40 text-[11px] font-mono font-bold text-sand">
+                        <span>Leading: {liveState.currentWinningTeamName}</span>
                       </div>
                     )}
                   </div>
                 </div>
 
-                <div className="sm:col-span-5 flex flex-col justify-between gap-2">
-                  <div className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
-                    <div className="text-sand text-xs font-mono font-bold truncate">
-                      {formatCurrency(remainingPurse)}
-                    </div>
-                    <span className="text-[10px] text-slate-400 font-mono block mt-0.5">Remaining Purse</span>
+                <div className="grid grid-cols-4 gap-2 pt-3 border-t border-slate-800/80 text-center font-mono">
+                  <div className="p-2 rounded-xl bg-slate-950/70 border border-slate-800/80">
+                    <span className="text-[10px] text-slate-500 block">SOLD</span>
+                    <strong className="text-xs font-bold text-white">{soldPlayersCount}</strong>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
-                    <div className="text-white text-xs font-mono font-bold">
-                      {soldPlayersCount}
-                    </div>
-                    <span className="text-[10px] text-slate-400 font-mono block mt-0.5">Sold Players</span>
+                  <div className="p-2 rounded-xl bg-slate-950/70 border border-slate-800/80">
+                    <span className="text-[10px] text-slate-500 block">UNSOLD</span>
+                    <strong className="text-xs font-bold text-slate-300">{unsoldPlayersCount}</strong>
                   </div>
-                  <div className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80">
-                    <div className="text-slate-300 text-xs font-mono font-bold">
-                      {unsoldPlayersCount}
-                    </div>
-                    <span className="text-[10px] text-slate-400 font-mono block mt-0.5">Unsold Players</span>
+                  <div className="p-2 rounded-xl bg-slate-950/70 border border-slate-800/80">
+                    <span className="text-[10px] text-slate-500 block">POOL</span>
+                    <strong className="text-xs font-bold text-white">{totalPlayersCount}</strong>
+                  </div>
+                  <div className="p-2 rounded-xl bg-slate-950/70 border border-slate-800/80">
+                    <span className="text-[10px] text-slate-500 block">DONE</span>
+                    <strong className="text-xs font-bold text-sand">{auctionProgressPercent}%</strong>
                   </div>
                 </div>
               </div>
             ) : (
-              /* Real Scheduled Auction Overview */
-              <div className="mt-3.5 space-y-3">
-                <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-3">
-                  <div className="flex items-center justify-between text-xs font-mono">
-                    <span className="text-slate-400">Auction Pool Size:</span>
-                    <strong className="text-white font-bold">{totalPlayersCount} Players</strong>
+              <div className="mt-4 space-y-3">
+                <div className="text-xs font-mono font-bold text-white truncate">
+                  {currentAuction?.name || 'SPL 2026 Mega Auction'}
+                </div>
+                <div className="p-3.5 rounded-xl bg-slate-950/70 border border-slate-800/80 space-y-2 text-xs font-mono">
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Player Pool:</span>
+                    <strong className="text-white">{totalPlayersCount} Players</strong>
                   </div>
-                  <div className="flex items-center justify-between text-xs font-mono">
-                    <span className="text-slate-400">Total Purse Allocated:</span>
-                    <strong className="text-sand font-bold">{formatCurrency(totalPurseAllTeams)}</strong>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Total Purse:</span>
+                    <strong className="text-sand">{formatCurrency(totalPurseAllTeams)}</strong>
                   </div>
-                  <div className="flex items-center justify-between text-xs font-mono">
-                    <span className="text-slate-400">Total Remaining Purse:</span>
-                    <strong className="text-white font-bold">{formatCurrency(remainingPurse)}</strong>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Remaining:</span>
+                    <strong className="text-white">{formatCurrency(remainingPurse)}</strong>
                   </div>
-                  <div className="flex items-center justify-between text-xs font-mono">
+                  <div className="flex justify-between">
                     <span className="text-slate-400">Sold / Unsold:</span>
-                    <strong className="text-slate-300 font-bold">{soldPlayersCount} Sold • {unsoldPlayersCount} Unsold</strong>
+                    <strong className="text-slate-300">{soldPlayersCount} / {unsoldPlayersCount}</strong>
                   </div>
                 </div>
-
-                {/* Progress Bar */}
                 <div>
-                  <div className="flex items-center justify-between text-xs font-mono text-slate-400 mb-1.5">
+                  <div className="flex justify-between text-[11px] font-mono text-slate-400 mb-1">
                     <span>Auction Progress</span>
-                    <span className="text-sand font-bold">{auctionProgressPercent}% Complete</span>
+                    <span className="text-sand font-bold">{auctionProgressPercent}%</span>
                   </div>
-                  <div className="w-full h-2 rounded-full bg-slate-950 overflow-hidden border border-slate-800">
-                    <div 
-                      className="h-full bg-crimson rounded-full transition-all duration-700"
-                      style={{ width: `${Math.max(0, Math.min(100, auctionProgressPercent))}%` }}
-                    />
+                  <div className="w-full h-1.5 rounded-full bg-slate-950 border border-slate-800 overflow-hidden">
+                    <div className="h-full bg-crimson rounded-full" style={{ width: `${auctionProgressPercent}%` }} />
                   </div>
                 </div>
               </div>
             )}
           </div>
 
-          {/* Action Buttons */}
-          <div className="grid grid-cols-3 gap-2 mt-5 pt-3 border-t border-slate-800/80">
+          <div className="flex items-center gap-2 mt-4 pt-3 border-t border-slate-800/80">
             <Link
               to={`/auction/${selectedAuctionId}`}
-              className="px-2.5 py-2 rounded-xl bg-crimson hover:bg-crimson-hover border border-crimson-hover text-white font-bold text-xs font-mono text-center shadow-md transition"
+              className="flex-1 py-2 px-3 rounded-xl bg-crimson hover:bg-crimson-hover border border-crimson-hover text-sand font-bold text-xs font-mono text-center shadow-sm transition flex items-center justify-center gap-1.5"
             >
-              Enter Floor
-            </Link>
-            <Link
-              to="/admin/auctions"
-              className="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold text-xs font-mono text-center transition"
-            >
-              Auction Rules
+              <span>Open Auction Floor</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </Link>
             <Link
               to="/admin/players"
-              className="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold text-xs font-mono text-center transition"
+              className="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold text-xs font-mono transition"
             >
-              Player Pool
+              Pool
             </Link>
           </div>
         </div>
 
-        {/* CARD 2: LIVE MATCH CENTER (~35% -> lg:col-span-4) */}
-        <div className="lg:col-span-4 rounded-3xl border border-slate-800 bg-slate-900/90 p-5 sm:p-6 shadow-xl flex flex-col justify-between hover:border-crimson/40 transition">
+        {/* CARD 2: TOURNAMENT STANDINGS TABLE (lg:col-span-5) */}
+        <div className="lg:col-span-5 rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-xl flex flex-col justify-between hover:border-crimson/40 transition">
           <div>
-            {/* Header */}
-            <div className="flex items-center justify-between pb-3.5 border-b border-slate-800/80">
-              <div className="flex items-center gap-2">
-                <Activity className="w-5 h-5 text-sand" />
-                <h2 className="text-base font-bold text-white font-display tracking-tight">
-                  Live Match Center
-                </h2>
-                <span className="px-2 py-0.5 rounded-full bg-crimson/25 text-sand border border-crimson/40 text-[10px] font-mono font-bold">
-                  {liveMatches.length > 0 ? '• Live' : 'No Live Match'}
-                </span>
-              </div>
-              <Link to="/heroes/matches" className="text-xs font-mono font-bold text-sand hover:underline transition flex items-center gap-1">
-                <span>View All</span>
-                <span>→</span>
-              </Link>
-            </div>
-
-            {/* Dynamic Match State (Real from Database) */}
-            {liveMatches.length > 0 ? (
-              /* If a match is actually Live in database */
-              <div className="rounded-2xl bg-slate-950/80 border border-slate-800 p-4 mt-4">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    {renderTeamCrest(liveMatches[0].team1ShortName || 'T1', 'md')}
-                    <div>
-                      <span className="text-xs font-mono text-slate-400 block">{liveMatches[0].team1ShortName}</span>
-                      <span className="text-base sm:text-lg font-black font-mono text-white block leading-tight">
-                        {liveMatches[0].team1Score || 'Yet to bat'}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="text-xs font-mono font-black text-slate-500 px-2">VS</div>
-                  <div className="flex items-center gap-3 text-right">
-                    <div>
-                      <span className="text-xs font-mono text-slate-400 block">{liveMatches[0].team2ShortName}</span>
-                      <span className="text-base sm:text-lg font-black font-mono text-white block leading-tight">
-                        {liveMatches[0].team2Score || 'Yet to bat'}
-                      </span>
-                    </div>
-                    {renderTeamCrest(liveMatches[0].team2ShortName || 'T2', 'md')}
-                  </div>
-                </div>
-                <div className="mt-4 pt-3 border-t border-slate-800/80 text-center">
-                  <p className="text-xs font-bold text-sand font-mono">
-                    {liveMatches[0].liveMatchStatusText || liveMatches[0].resultSummary || 'Match in progress'}
-                  </p>
-                </div>
-              </div>
-            ) : allMatches.length > 0 ? (
-              /* If scheduled or completed match exists in database */
-              <div className="rounded-2xl bg-slate-950/80 border border-slate-800 p-4 mt-4">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    {renderTeamCrest(allMatches[0].team1ShortName || 'T1', 'md')}
-                    <div>
-                      <span className="text-xs font-mono text-slate-400 block">{allMatches[0].team1ShortName}</span>
-                      <span className="text-sm font-bold font-mono text-white block">
-                        {allMatches[0].team1Score || allMatches[0].status}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="text-xs font-mono font-black text-slate-500 px-2">VS</div>
-                  <div className="flex items-center gap-3 text-right">
-                    <div>
-                      <span className="text-xs font-mono text-slate-400 block">{allMatches[0].team2ShortName}</span>
-                      <span className="text-sm font-bold font-mono text-white block">
-                        {allMatches[0].team2Score || allMatches[0].status}
-                      </span>
-                    </div>
-                    {renderTeamCrest(allMatches[0].team2ShortName || 'T2', 'md')}
-                  </div>
-                </div>
-                <div className="mt-4 pt-3 border-t border-slate-800/80 text-center text-xs text-slate-400 font-mono">
-                  {allMatches[0].resultSummary || `Venue: ${allMatches[0].venue || 'Stadium'}`}
-                </div>
-              </div>
-            ) : (
-              /* REAL STATE: Zero matches in database */
-              <div className="rounded-2xl bg-slate-950/80 border border-slate-800 p-6 mt-4 text-center">
-                <div className="w-12 h-12 rounded-2xl bg-crimson/15 border border-crimson/30 flex items-center justify-center text-sand mx-auto mb-3">
-                  <Activity className="w-6 h-6" />
-                </div>
-                <h3 className="text-sm font-bold text-white font-display">
-                  No Active Live Match
-                </h3>
-                <p className="text-xs text-slate-400 font-mono mt-1 max-w-xs mx-auto">
-                  There are no live matches in progress right now. Schedule a fixture or launch the live scorer.
-                </p>
-                <div className="mt-4">
-                  <button
-                    type="button"
-                    onClick={() => setShowStartMatch(true)}
-                    className="px-4 py-2 rounded-xl bg-crimson hover:bg-crimson-hover text-white font-bold text-xs font-mono shadow-md transition cursor-pointer border border-crimson-hover"
-                  >
-                    + Schedule First Match
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Action Buttons */}
-          <div className="grid grid-cols-2 gap-2 mt-5 pt-3 border-t border-slate-800/80">
-            <button
-              type="button"
-              onClick={() => {
-                if (liveMatches.length > 0) {
-                  navigate(`/heroes/admin/scorer?matchId=${liveMatches[0].id}`);
-                } else {
-                  setShowStartMatch(true);
-                }
-              }}
-              className="px-2.5 py-2 rounded-xl bg-crimson hover:bg-crimson-hover border border-crimson-hover text-white font-bold text-xs font-mono text-center shadow-md transition cursor-pointer"
-            >
-              Open Scorer
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/heroes/matches')}
-              className="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold text-xs font-mono text-center transition cursor-pointer"
-            >
-              All Matches
-            </button>
-          </div>
-        </div>
-
-        {/* CARD 3: TOURNAMENT STANDINGS (~25% -> lg:col-span-3) */}
-        <div className="lg:col-span-3 rounded-3xl border border-slate-800 bg-slate-900/90 p-5 sm:p-6 shadow-xl flex flex-col justify-between hover:border-crimson/40 transition">
-          <div>
-            {/* Header */}
-            <div className="flex items-center justify-between pb-3.5 border-b border-slate-800/80">
-              <div className="flex items-center gap-2">
-                <Trophy className="w-5 h-5 text-sand" />
-                <h2 className="text-base font-bold text-white font-display tracking-tight">
-                  Tournament Standings
-                </h2>
-              </div>
-              <button 
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800/80">
+              <span className="text-xs font-mono font-black uppercase tracking-wider text-white flex items-center gap-2">
+                <Trophy className="w-4 h-4 text-sand" />
+                Tournament Standings
+              </span>
+              <button
                 type="button"
                 onClick={() => setShowPointsTableModal(true)}
-                className="text-xs font-mono font-bold text-sand hover:underline transition flex items-center gap-1 cursor-pointer"
+                className="text-[11px] font-mono font-bold text-sand hover:underline cursor-pointer"
               >
-                <span>View All</span>
-                <span>→</span>
+                Full Points Table →
               </button>
             </div>
 
-            {/* Standings Table (Real Data: 0 Played, 0 Pts) */}
             <div className="mt-3 overflow-x-auto">
               <table className="w-full text-xs font-mono text-left">
                 <thead>
-                  <tr className="text-slate-500 border-b border-slate-800/80 text-[11px]">
-                    <th className="py-2 pr-1 font-bold">#</th>
-                    <th className="py-2 px-1 font-bold">Team</th>
-                    <th className="py-2 px-1 text-center font-bold">P</th>
-                    <th className="py-2 px-1 text-right font-bold">NRR</th>
-                    <th className="py-2 pl-1 text-right font-bold">Pts</th>
+                  <tr className="text-slate-500 border-b border-slate-800/80 text-[11px] uppercase">
+                    <th className="py-2.5 pr-2 font-bold">Rank</th>
+                    <th className="py-2.5 px-2 font-bold">Team</th>
+                    <th className="py-2.5 px-2 text-center font-bold">P</th>
+                    <th className="py-2.5 px-2 text-center font-bold">W</th>
+                    <th className="py-2.5 px-2 text-center font-bold">L</th>
+                    <th className="py-2.5 px-2 text-right font-bold">NRR</th>
+                    <th className="py-2.5 pl-2 text-right font-bold">Pts</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/60">
-                  {displayedPointsTable.slice(0, 5).map((row, idx) => (
+                  {displayedPointsTable.slice(0, 6).map((row, idx) => (
                     <tr key={row.teamId || idx} className="hover:bg-slate-800/40 transition">
-                      <td className="py-2.5 pr-1">
-                        <span className="w-4 h-4 rounded-full bg-crimson/20 border border-crimson/40 text-sand flex items-center justify-center text-[10px] font-black">
+                      <td className="py-2.5 pr-2">
+                        <span className="w-5 h-5 rounded-full bg-crimson/20 border border-crimson/40 text-sand flex items-center justify-center text-[10px] font-black">
                           {idx + 1}
                         </span>
                       </td>
-                      <td className="py-2.5 px-1 font-bold text-white">
-                        <div className="flex items-center gap-1.5">
+                      <td className="py-2.5 px-2 font-bold text-white">
+                        <div className="flex items-center gap-2">
                           {renderTeamCrest(row.shortName, 'sm')}
-                          <span className="truncate max-w-[85px]">{row.teamName}</span>
+                          <span className="truncate max-w-[160px]">{row.teamName}</span>
                         </div>
                       </td>
-                      <td className="py-2.5 px-1 text-center text-slate-300 font-bold">{row.played}</td>
-                      <td className="py-2.5 px-1 text-right text-slate-400 font-mono">
+                      <td className="py-2.5 px-2 text-center text-slate-300 font-bold">{row.played}</td>
+                      <td className="py-2.5 px-2 text-center text-slate-300">{row.won}</td>
+                      <td className="py-2.5 px-2 text-center text-slate-400">{row.lost}</td>
+                      <td className="py-2.5 px-2 text-right text-slate-400">
                         {row.netRunRate > 0 ? `+${row.netRunRate.toFixed(2)}` : row.netRunRate.toFixed(2)}
                       </td>
-                      <td className="py-2.5 pl-1 text-right font-black text-sand">{row.points}</td>
+                      <td className="py-2.5 pl-2 text-right font-black text-sand">{row.points}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           </div>
+        </div>
 
-          <div className="pt-3 border-t border-slate-800/80 mt-4 text-center">
+        {/* CARD 3: RECENT ACTIVITY & UPCOMING FIXTURES (lg:col-span-3) */}
+        <div className="lg:col-span-3 rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-xl flex flex-col justify-between hover:border-crimson/40 transition">
+          <div>
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800/80">
+              <span className="text-xs font-mono font-black uppercase tracking-wider text-white flex items-center gap-2">
+                <Zap className="w-4 h-4 text-sand" />
+                Recent Activity &amp; Upcoming Fixtures
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-crimson/20 text-sand border border-crimson/40 text-[10px] font-mono font-bold">
+                {tournamentProgressPercent}% Season
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+              {/* Left Column: Timeline Activity */}
+              <div className="space-y-3 font-mono text-xs border-l border-slate-800 pl-3.5">
+                <div className="relative">
+                  <span className="absolute -left-[19px] top-1 w-2.5 h-2.5 rounded-full bg-crimson border border-sand/60" />
+                  <p className="text-white font-bold truncate">
+                    {currentAuction?.name || 'SPL 2026 Auction'}
+                  </p>
+                  <span className="text-[10px] text-slate-400 block">
+                    {totalPlayersCount} players in pool
+                  </span>
+                </div>
+
+                {teams.length > 0 && (
+                  <div className="relative">
+                    <span className="absolute -left-[19px] top-1 w-2.5 h-2.5 rounded-full bg-sand" />
+                    <p className="text-white font-bold truncate">
+                      {teams[0]?.teamName} active
+                    </p>
+                    <span className="text-[10px] text-slate-400 block">
+                      {teams[0]?.totalSquadCount || 0} squad players
+                    </span>
+                  </div>
+                )}
+
+                <div className="relative">
+                  <span className="absolute -left-[19px] top-1 w-2.5 h-2.5 rounded-full bg-slate-600" />
+                  <p className="text-slate-200 font-bold truncate">
+                    {completedMatchesCount} matches completed
+                  </p>
+                  <span className="text-[10px] text-slate-400 block">
+                    {remainingMatchesCount} fixtures remaining
+                  </span>
+                </div>
+              </div>
+
+              {/* Right Column: Upcoming Fixtures */}
+              <div className="space-y-2.5">
+                {upcomingMatches.length > 0 ? (
+                  upcomingMatches.slice(0, 2).map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => navigate(`/heroes/matches/${m.id}`)}
+                      className="w-full p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-crimson/50 text-left transition cursor-pointer"
+                    >
+                      <div className="flex items-center justify-between text-xs font-mono font-bold text-white">
+                        <span>{m.team1ShortName} vs {m.team2ShortName}</span>
+                        <ArrowRight className="w-3 h-3 text-sand" />
+                      </div>
+                      <span className="text-[10px] font-mono text-slate-400 block mt-0.5">
+                        {new Date(m.matchDate).toLocaleDateString(undefined, { day: '2-digit', month: 'short' })} • {new Date(m.matchDate).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                    </button>
+                  ))
+                ) : (
+                  <div className="p-3 rounded-xl bg-slate-950/70 border border-slate-800 text-center">
+                    <Calendar className="w-5 h-5 text-slate-500 mx-auto mb-1" />
+                    <span className="text-[11px] font-mono text-slate-400 block">No upcoming fixtures</span>
+                    <button
+                      type="button"
+                      onClick={() => setShowStartMatch(true)}
+                      className="mt-2 px-2.5 py-1 rounded-lg bg-crimson hover:bg-crimson-hover text-sand text-[10px] font-mono font-bold transition cursor-pointer"
+                    >
+                      + Schedule Match
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-3 mt-4 border-t border-slate-800/80 flex items-center justify-between text-[11px] font-mono text-slate-400">
+            <span>Series Progress</span>
             <button
               type="button"
-              onClick={() => setShowPointsTableModal(true)}
-              className="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-bold text-xs font-mono transition cursor-pointer"
+              onClick={() => setShowTournamentReport(true)}
+              className="text-sand font-bold hover:underline cursor-pointer"
             >
-              Full Points Table →
+              Series Report →
             </button>
           </div>
         </div>
 
       </div>
-
-      {/* ========================================================================= */}
-      {/* 4. BOTTOM ROW: UPCOMING MATCHES, TOURNAMENT PROGRESS, RECENT ACTIVITY    */}
-      {/* ========================================================================= */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        
-        {/* CARD 1: UPCOMING MATCHES */}
-        <div className="rounded-3xl border border-slate-800 bg-slate-900/90 p-5 sm:p-6 shadow-xl flex flex-col justify-between hover:border-crimson/40 transition">
-          <div>
-            {/* Header */}
-            <div className="flex items-center justify-between pb-3.5 border-b border-slate-800/80">
-              <div className="flex items-center gap-2">
-                <Calendar className="w-5 h-5 text-sand" />
-                <h2 className="text-base font-bold text-white font-display tracking-tight">
-                  Upcoming Matches
-                </h2>
-              </div>
-              <Link to="/heroes/matches" className="text-xs font-mono font-bold text-sand hover:underline transition flex items-center gap-1">
-                <span>View All</span>
-                <span>→</span>
-              </Link>
-            </div>
-
-            {/* Real Matches List or Clean Empty State */}
-            {upcomingMatches.length > 0 ? (
-              <div className="space-y-3 mt-4">
-                {upcomingMatches.slice(0, 3).map((m) => (
-                  <div key={m.id} className="p-3 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center justify-between gap-3">
-                    <div className="text-left font-mono shrink-0">
-                      <div className="text-xs font-bold text-white">
-                        {new Date(m.matchDate).toLocaleDateString(undefined, { day: '2-digit', month: 'short' })}
-                      </div>
-                      <div className="text-[10px] text-slate-500">
-                        {new Date(m.matchDate).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2 min-w-0 flex-1 justify-center">
-                      {renderTeamCrest(m.team1ShortName, 'sm')}
-                      <span className="text-xs font-bold font-mono text-white">{m.team1ShortName} vs {m.team2ShortName}</span>
-                      {renderTeamCrest(m.team2ShortName, 'sm')}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/heroes/matches/${m.id}`)}
-                      className="px-3 py-1.5 rounded-lg bg-crimson hover:bg-crimson-hover text-white font-bold text-xs font-mono shadow-xs transition cursor-pointer shrink-0 border border-crimson-hover"
-                    >
-                      Details
-                    </button>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="p-6 rounded-2xl bg-slate-950/70 border border-slate-800 text-center mt-4">
-                <Calendar className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-                <h3 className="text-xs font-bold text-slate-300 font-display">
-                  No Fixtures Scheduled Yet
-                </h3>
-                <p className="text-[11px] text-slate-500 font-mono mt-1">
-                  Schedule fixtures for {activeTournament?.shortName || 'SPL 2026'} to view upcoming match dates here.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setShowStartMatch(true)}
-                  className="mt-3.5 px-3.5 py-1.5 rounded-xl bg-crimson hover:bg-crimson-hover text-white font-bold text-xs font-mono transition border border-crimson-hover"
-                >
-                  + Schedule Fixture
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* CARD 2: TOURNAMENT PROGRESS (Real 0% or actual progress) */}
-        <div className="rounded-3xl border border-slate-800 bg-slate-900/90 p-5 sm:p-6 shadow-xl flex flex-col justify-between hover:border-crimson/40 transition">
-          <div>
-            {/* Header */}
-            <div className="flex items-center justify-between pb-3.5 border-b border-slate-800/80">
-              <div className="flex items-center gap-2">
-                <TrendingUp className="w-5 h-5 text-sand" />
-                <h2 className="text-base font-bold text-white font-display tracking-tight">
-                  Tournament Progress
-                </h2>
-              </div>
-              <span className="px-2 py-0.5 rounded-full bg-crimson/25 text-sand border border-crimson/40 text-[10px] font-mono font-bold">
-                {tournamentProgressPercent}% Complete
-              </span>
-            </div>
-
-            {/* Donut Chart & Legend */}
-            <div className="flex flex-col sm:flex-row items-center justify-around gap-6 mt-6">
-              {/* Circular SVG Donut */}
-              <div className="relative w-32 h-32 shrink-0">
-                <svg className="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="40"
-                    stroke="#1e293b"
-                    strokeWidth="10"
-                    fill="none"
-                  />
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="40"
-                    stroke="var(--color-crimson)"
-                    strokeWidth="10"
-                    strokeDasharray="251.2"
-                    strokeDashoffset={251.2 - (251.2 * tournamentProgressPercent) / 100}
-                    strokeLinecap="round"
-                    fill="none"
-                    className="transition-all duration-1000 ease-out"
-                  />
-                </svg>
-                {/* Center Percentage Display */}
-                <div className="absolute inset-0 flex flex-col items-center justify-center font-mono">
-                  <span className="text-2xl font-black text-white leading-none">
-                    {tournamentProgressPercent}%
-                  </span>
-                  <span className="text-[10px] text-slate-400 font-bold mt-0.5">PROGRESS</span>
-                </div>
-              </div>
-
-              {/* Legend List (Real Database Data) */}
-              <div className="space-y-2.5 font-mono text-xs w-full sm:w-auto">
-                <div className="flex items-center justify-between sm:justify-start gap-3">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-crimson" />
-                    <span className="text-slate-400">Completed Matches:</span>
-                  </div>
-                  <strong className="text-white font-bold">{completedMatchesCount}</strong>
-                </div>
-
-                <div className="flex items-center justify-between sm:justify-start gap-3">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-sand" />
-                    <span className="text-slate-400">Remaining Matches:</span>
-                  </div>
-                  <strong className="text-white font-bold">{remainingMatchesCount}</strong>
-                </div>
-
-                <div className="flex items-center justify-between sm:justify-start gap-3">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-crimson-light" />
-                    <span className="text-slate-400">Total Matches:</span>
-                  </div>
-                  <strong className="text-white font-bold">{totalMatchesCount}</strong>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* CARD 3: RECENT ACTIVITY (Real Dynamic System Events) */}
-        <div className="rounded-3xl border border-slate-800 bg-slate-900/90 p-5 sm:p-6 shadow-xl flex flex-col justify-between hover:border-crimson/40 transition">
-          <div>
-            {/* Header */}
-            <div className="flex items-center justify-between pb-3.5 border-b border-slate-800/80">
-              <div className="flex items-center gap-2">
-                <Zap className="w-5 h-5 text-sand" />
-                <h2 className="text-base font-bold text-white font-display tracking-tight">
-                  Recent Activity
-                </h2>
-              </div>
-              <button 
-                type="button" 
-                onClick={() => navigate('/admin/auctions')}
-                className="text-xs font-mono font-bold text-sand hover:underline transition flex items-center gap-1 cursor-pointer"
-              >
-                <span>View All</span>
-                <span>→</span>
-              </button>
-            </div>
-
-            {/* Real Activity Timeline (From Database) */}
-            <div className="space-y-4 mt-4 font-mono text-xs">
-              {/* Event 1: Auction state */}
-              <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-xl bg-crimson/15 border border-crimson/30 flex items-center justify-center text-sand shrink-0">
-                  <Gavel className="w-4 h-4" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-white font-bold truncate">
-                    {currentAuction?.name || 'SPL 2026 Mega Auction'} configured
-                  </p>
-                  <span className="text-[10px] text-slate-500 block mt-0.5">
-                    {totalPlayersCount} players pool loaded
-                  </span>
-                </div>
-              </div>
-
-              {/* Event 2: Franchise registration */}
-              {teams.length > 0 && (
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-xl bg-crimson/15 border border-crimson/30 flex items-center justify-center text-sand shrink-0">
-                    <Shield className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-white font-bold truncate">
-                      {teams[0]?.teamName || 'Skyttus Titans'} squad active
-                    </p>
-                    <span className="text-[10px] text-slate-500 block mt-0.5">
-                      {teams[0]?.totalSquadCount || 33} squad players registered
-                    </span>
-                  </div>
-                </div>
-              )}
-
-              {/* Event 3: Master player pool */}
-              <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-xl bg-crimson/15 border border-crimson/30 flex items-center justify-center text-sand shrink-0">
-                  <Users className="w-4 h-4" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-white font-bold truncate">
-                    {totalPlayersCount} registered players in CricHeroes catalog
-                  </p>
-                  <span className="text-[10px] text-slate-500 block mt-0.5">
-                    Database synchronized
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-      </div>
-
       {/* ========================================================================= */}
       {/* MODALS (Full Functionality Retained)                                      */}
       {/* ========================================================================= */}

@@ -59,6 +59,13 @@ namespace CricketAuction.Application.DTOs.Auth
         public int? TeamId { get; set; }
     }
 
+    public class UpdateProfileDto
+    {
+        public string FullName { get; set; } = string.Empty;
+        public string? PhoneNumber { get; set; }
+        public string? AvatarUrl { get; set; }
+    }
+
     public class ChangePasswordDto
     {
         public string CurrentPassword { get; set; } = string.Empty;
