@@ -165,6 +165,22 @@ export function applyThemeCssVariables(primaryRaw: string, accentRaw: string) {
   root.setProperty('--color-purple-400', accent);
   root.setProperty('--color-purple-500', primaryHover);
   root.setProperty('--color-purple-600', primary);
+
+  // Dynamically update browser favicon & theme-color to match active theme
+  try {
+    const svg = `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="h"><polygon points="32,4 56,18 56,46 32,60 8,46 8,18"/></clipPath></defs><g clip-path="url(#h)"><polygon points="32,4 56,18 8,46 8,18" fill="${primary}"/><polygon points="56,18 56,46 32,60 8,46" fill="${primaryDark}"/><line x1="8" y1="46" x2="56" y2="18" stroke="${accent}" stroke-width="1.8" stroke-linecap="round"/></g><path d="M21 24.5 L18.5 16.5 L25.5 20.5 L31.5 11.5 L37.5 20.5 L44.5 16.5 L42 24.5" fill="none" stroke="${accent}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M14.5 41.5 A17 17 0 0 1 36.5 24.5" fill="none" stroke="${accent}" stroke-width="2.2" stroke-linecap="round"/><path d="M17.5 43 A14 14 0 0 1 38 27" fill="none" stroke="${accent}" stroke-width="1.3" stroke-dasharray="2.2 2.2" stroke-linecap="round"/><path d="M12.5 39.5 A19 19 0 0 1 34 22.5" fill="none" stroke="${accent}" stroke-width="1.2" stroke-dasharray="2.2 2.2" stroke-linecap="round"/><g transform="rotate(-38 39 40)"><rect x="25" y="38.5" width="17" height="3.2" rx="1.6" fill="${accent}"/><rect x="41" y="33.5" width="7.5" height="13" rx="1.8" fill="${accent}"/><rect x="39.8" y="32.2" width="9.9" height="2.2" rx="1.1" fill="${accent}"/><rect x="39.8" y="45.6" width="9.9" height="2.2" rx="1.1" fill="${accent}"/></g><polygon points="32,4 56,18 56,46 32,60 8,46 8,18" fill="none" stroke="${accent}" stroke-width="2.6" stroke-linejoin="round"/></svg>`;
+    const iconLink = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (iconLink) {
+      iconLink.type = 'image/svg+xml';
+      iconLink.href = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+    }
+    const themeMeta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.content = primary;
+    }
+  } catch {
+    // Ignore DOM errors
+  }
 }
 
 const ColorThemeContext = createContext<ColorThemeContextType | undefined>(undefined);

@@ -86,10 +86,8 @@ export const Navbar: React.FC<NavbarProps> = ({ isMobileSidebarOpen, onToggleSid
 
           <Link to="/" className="flex items-center space-x-3 group">
             {/* Logo Container */}
-            <div className="relative p-1.5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800/80 shadow-md group-hover:border-crimson/60 transition-all">
+            <div className="relative p-1 rounded-2xl bg-slate-900/90 border border-crimson/30 shadow-md group-hover:border-sand/50 transition-all">
               <CricketAuctionLogo size="md" />
-              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-sand animate-ping" />
-              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-crimson" />
             </div>
 
             <div className="flex flex-col">
