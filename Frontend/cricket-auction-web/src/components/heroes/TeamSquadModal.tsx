@@ -1043,7 +1043,7 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
                                   <input
                                     type="text"
                                     required
-                                    placeholder="Virat Kohli"
+                                    placeholder="Enter full name"
                                     value={playerFormData.fullName}
                                     onChange={(e) => setPlayerFormData({ ...playerFormData, fullName: e.target.value })}
                                     className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-crimson"
@@ -1054,7 +1054,7 @@ export const TeamSquadModal: React.FC<TeamSquadModalProps> = ({
                                   <label className="text-xs font-bold text-slate-300">Display Name / Nickname</label>
                                   <input
                                     type="text"
-                                    placeholder="King Kohli"
+                                    placeholder="Enter display name"
                                     value={playerFormData.displayName}
                                     onChange={(e) => setPlayerFormData({ ...playerFormData, displayName: e.target.value })}
                                     className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-crimson"

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
+import { POST_LOGIN_SPLASH_KEY } from '../../components/common/PostLoginSplash';
 import { 
   Lock, 
   User as UserIcon, 
@@ -145,6 +146,7 @@ export const Login: React.FC = () => {
 
     try {
       await login(loginIdentifier, loginPassword);
+      sessionStorage.setItem(POST_LOGIN_SPLASH_KEY, '1');
       navigate('/');
     } catch (err: any) {
       setError(err.message || 'Invalid username or password');
@@ -191,6 +193,7 @@ export const Login: React.FC = () => {
       
       try {
         await login(franchiseForm.ownerEmail, franchiseForm.password);
+        sessionStorage.setItem(POST_LOGIN_SPLASH_KEY, '1');
         navigate('/');
       } catch {
         setSuccess('Franchise registered successfully! Please sign in using your Owner Email and Password.');
@@ -796,7 +799,7 @@ export const Login: React.FC = () => {
                         <input
                           type="text"
                           required
-                          placeholder="e.g. Virat"
+                          placeholder="Enter first name"
                           value={playerForm.firstName}
                           onChange={(e) => setPlayerForm({ ...playerForm, firstName: e.target.value })}
                           className="w-full py-2.5 px-3.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs sm:text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-crimson/20 focus:border-crimson transition"
@@ -810,7 +813,7 @@ export const Login: React.FC = () => {
                         <input
                           type="text"
                           required
-                          placeholder="e.g. Sharma"
+                          placeholder="Enter last name"
                           value={playerForm.lastName}
                           onChange={(e) => setPlayerForm({ ...playerForm, lastName: e.target.value })}
                           className="w-full py-2.5 px-3.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs sm:text-sm placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-crimson/20 focus:border-crimson transition"

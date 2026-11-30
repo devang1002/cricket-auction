@@ -304,7 +304,7 @@ export const PlayerManagement: React.FC = () => {
                 required
                 value={formData.displayName}
                 onChange={(e) => setFormData({ ...formData, displayName: e.target.value })}
-                placeholder="e.g. Virat Kohli"
+                placeholder="Enter player name"
                 className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-blue-500 focus:outline-none"
               />
             </div>

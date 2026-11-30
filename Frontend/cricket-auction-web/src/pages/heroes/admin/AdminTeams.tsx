@@ -556,7 +556,7 @@ export default function AdminTeams() {
                     type="text"
                     value={formData.captain}
                     onChange={(e) => setFormData({ ...formData, captain: e.target.value })}
-                    placeholder="Rohit Sharma"
+                    placeholder="Enter captain name"
                     className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500"
                   />
                 </div>

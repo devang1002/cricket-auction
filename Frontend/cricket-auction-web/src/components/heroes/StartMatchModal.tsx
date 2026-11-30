@@ -728,7 +728,7 @@ export const StartMatchModal: React.FC<StartMatchModalProps> = ({
                   <div className="grid grid-cols-2 gap-3">
                     <input
                       type="text"
-                      placeholder="Team Name (e.g. Mumbai Kings)"
+                      placeholder="Enter team name"
                       value={quickTeamName}
                       onChange={(e) => setQuickTeamName(e.target.value)}
                       className="px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white text-xs outline-none"

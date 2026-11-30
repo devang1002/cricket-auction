@@ -583,7 +583,7 @@ export const AuctioneerControlBar: React.FC<AuctioneerControlBarProps> = ({
                 <input
                   type="text"
                   autoFocus
-                  placeholder="Type player name (e.g. Yatin Patel, Rohit, Kohli)..."
+                  placeholder="Type player name..."
                   value={playerSearchText}
                   onChange={(e) => setPlayerSearchText(e.target.value)}
                   className="w-full bg-transparent text-white focus:outline-none text-sm font-medium placeholder:text-slate-500"

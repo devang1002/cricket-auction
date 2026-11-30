@@ -228,7 +228,7 @@ export default function AdminRecords() {
                   <input
                     type="text"
                     required
-                    placeholder="Virat Kohli"
+                    placeholder="Enter player or team name"
                     value={formData.recordHolder}
                     onChange={(e) => setFormData({ ...formData, recordHolder: e.target.value })}
                     className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono placeholder-slate-500 focus:outline-none focus:border-blue-500 transition-colors"
