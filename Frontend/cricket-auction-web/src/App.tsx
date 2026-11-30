@@ -10,6 +10,7 @@ import { AppRoutes } from './routes/AppRoutes';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { ToastProvider } from './components/common/ToastProvider';
 import { ThemeCustomizerDrawer } from './components/common/ThemeCustomizerDrawer';
+import { PostLoginSplash } from './components/common/PostLoginSplash';
 import { useTheme } from './hooks/useTheme';
 
 const queryClient = new QueryClient({
@@ -43,6 +44,7 @@ export const App: React.FC = () => {
                     <CricketHeroesSettingsProvider>
                       <LiveAuctionProvider>
                         <AppRoutes />
+                        <PostLoginSplash />
                         <ThemeCustomizerDrawer />
                       </LiveAuctionProvider>
                     </CricketHeroesSettingsProvider>

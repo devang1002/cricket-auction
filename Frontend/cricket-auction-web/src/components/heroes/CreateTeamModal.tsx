@@ -187,7 +187,7 @@ export const CreateTeamModal: React.FC<CreateTeamModalProps> = ({
               type="text"
               value={captain}
               onChange={(e) => setCaptain(e.target.value)}
-              placeholder="e.g. Rahul Sharma"
+              placeholder="Enter captain name"
               className="w-full px-3.5 py-2 rounded-xl bg-slate-800/80 border border-slate-700 text-white text-xs focus:border-blue-500 outline-none"
             />
           </div>

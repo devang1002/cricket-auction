@@ -745,7 +745,7 @@ export default function AdminPlayers() {
                   <input
                     type="text"
                     required
-                    placeholder="Virat Kohli"
+                    placeholder="Enter full name"
                     value={formData.fullName}
                     onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
                     className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-600"
@@ -757,7 +757,7 @@ export default function AdminPlayers() {
                   <input
                     type="text"
                     required
-                    placeholder="King Kohli"
+                    placeholder="Enter display name"
                     value={formData.displayName}
                     onChange={(e) => setFormData({ ...formData, displayName: e.target.value })}
                     className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-600"

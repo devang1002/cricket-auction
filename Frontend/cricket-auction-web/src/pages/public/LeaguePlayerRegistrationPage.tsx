@@ -1308,7 +1308,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                       name="firstName"
                       value={formData.firstName}
                       onChange={handleChange}
-                      placeholder="e.g. Rohit"
+                      placeholder="Enter first name"
                       required
                       className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-600 text-xs"
                     />
@@ -1320,7 +1320,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                       name="lastName"
                       value={formData.lastName}
                       onChange={handleChange}
-                      placeholder="e.g. Sharma"
+                      placeholder="Enter last name"
                       required
                       className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-600 text-xs"
                     />
@@ -1335,7 +1335,7 @@ export const LeaguePlayerRegistrationPage: React.FC = () => {
                       name="email"
                       value={formData.email}
                       onChange={handleChange}
-                      placeholder="rohit@example.com"
+                      placeholder="player@example.com"
                       required
                       className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-600 text-xs"
                     />

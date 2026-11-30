@@ -2161,7 +2161,7 @@ export const SeasonManagement: React.FC = () => {
                 required
                 value={teamFormData.teamName}
                 onChange={(e) => setTeamFormData({ ...teamFormData, teamName: e.target.value })}
-                placeholder="e.g. Royal Challengers Mumbai"
+                placeholder="Enter team name"
                 className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-blue-500"
               />
             </div>
@@ -2187,7 +2187,7 @@ export const SeasonManagement: React.FC = () => {
                 required
                 value={teamFormData.ownerName}
                 onChange={(e) => setTeamFormData({ ...teamFormData, ownerName: e.target.value })}
-                placeholder="e.g. Rahul Verma"
+                placeholder="Enter owner / manager name"
                 className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-blue-500"
               />
             </div>
@@ -2197,7 +2197,7 @@ export const SeasonManagement: React.FC = () => {
                 type="text"
                 value={teamFormData.managerName}
                 onChange={(e) => setTeamFormData({ ...teamFormData, managerName: e.target.value })}
-                placeholder="e.g. Rahul Verma"
+                placeholder="Enter owner / manager name"
                 className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-blue-500"
               />
             </div>
