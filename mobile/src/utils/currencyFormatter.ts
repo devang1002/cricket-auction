@@ -13,11 +13,7 @@ export const formatCurrency = (
   }
 
   const symbol = options?.symbol !== false ? '₹' : '';
-  const isCompact = options?.compact ?? true;
-
-  if (!isCompact) {
-    return `${symbol}${amount.toLocaleString('en-IN')}`;
-  }
+  const isCompact = options?.compact ?? false;
 
   const abs = Math.abs(amount);
   const sign = amount < 0 ? '-' : '';
@@ -34,7 +30,7 @@ export const formatCurrency = (
     return `${sign}${symbol}${formatted} L`;
   }
 
-  if (abs >= 1000) {
+  if (isCompact && abs >= 100000) {
     const k = abs / 1000;
     const formatted = k % 1 === 0 ? k.toFixed(0) : k.toFixed(1);
     return `${sign}${symbol}${formatted} K`;

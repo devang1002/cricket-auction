@@ -117,6 +117,33 @@ export const HomeScreen: React.FC = () => {
   const { confirm, showSuccess } = useDialog();
   const { colors } = useTheme();
 
+  // Short Name & Initials for Header
+  const userShortName = React.useMemo(() => {
+    if (!user) return '';
+    const name = (user.fullName && user.fullName.trim()) || user.username || '';
+    if (name) {
+      const parts = name.trim().split(/\s+/);
+      if (parts.length > 1) {
+        return `${parts[0]} ${parts[parts.length - 1][0]}.`;
+      }
+      return parts[0];
+    }
+    return 'User';
+  }, [user]);
+
+  const userInitials = React.useMemo(() => {
+    if (!user) return 'U';
+    const name = (user.fullName && user.fullName.trim()) || user.username || '';
+    if (name) {
+      const parts = name.trim().split(/\s+/);
+      if (parts.length >= 2) {
+        return (parts[0][0] + parts[1][0]).toUpperCase();
+      }
+      return name.slice(0, 2).toUpperCase();
+    }
+    return 'U';
+  }, [user]);
+
   // State: Core Ecosystem
   const [seasons, setSeasons] = useState<Season[]>([]);
   const [selectedSeason, setSelectedSeason] = useState<Season | null>(null);
@@ -129,6 +156,7 @@ export const HomeScreen: React.FC = () => {
   const [matches, setMatches] = useState<Match[]>([]);
   const [activeMatchIndex, setActiveMatchIndex] = useState<number>(0);
   const [liveMatchState, setLiveMatchState] = useState<LiveMatchState | null>(null);
+  const [activeMatchDetail, setActiveMatchDetail] = useState<any | null>(null);
   const [pointsTable, setPointsTable] = useState<PointsTableItem[]>([]);
 
   // State: Auction & Hammer
@@ -175,12 +203,14 @@ export const HomeScreen: React.FC = () => {
       const [
         seasonRes,
         auctionRes,
+        liveMatchesRes,
         matchesRes,
         tournsRes,
         liveAuctionRes,
       ] = await Promise.all([
         seasonService.getSeasons().catch(() => ({ success: false, data: [] })),
         auctionService.getAuctions().catch(() => ({ success: false, data: [] })),
+        matchService.getLiveMatches().catch(() => ({ success: true, data: [] })),
         matchService.getMatches().catch(() => ({ success: true, data: [] })),
         heroesService.getTournaments({ pageSize: 5 }).catch(() => ({ success: true, data: { items: [] } })),
         (targetAuctionId > 0 ? auctionService.getLiveAuctionState(targetAuctionId) : Promise.resolve({ success: false, data: null } as any)).catch(() => ({ success: false, data: null })),
@@ -225,14 +255,48 @@ export const HomeScreen: React.FC = () => {
         }
       }
 
-      // 3. Matches
-      if (matchesRes.success && matchesRes.data) {
-        const loadedMatches = Array.isArray(matchesRes.data)
-          ? matchesRes.data
-          : (matchesRes.data as any)?.items || [];
-        setMatches(loadedMatches);
-        const liveIdx = loadedMatches.findIndex((m: Match) => m.status === 'Live');
-        if (liveIdx !== -1) setActiveMatchIndex(liveIdx);
+      // 3. CricHeroes Matches (Prioritize live matches like Web)
+      const rawLiveList: Match[] = liveMatchesRes?.success && Array.isArray(liveMatchesRes.data)
+        ? liveMatchesRes.data
+        : (liveMatchesRes?.data as any)?.items || [];
+      const rawAllList: Match[] = matchesRes?.success && Array.isArray(matchesRes.data)
+        ? matchesRes.data
+        : (matchesRes?.data as any)?.items || [];
+
+      // Combine live matches at top, followed by other fixtures without duplicates
+      const seenMatchIds = new Set<number>();
+      const combinedMatches: Match[] = [];
+
+      for (const m of rawLiveList) {
+        if (m && m.id && !seenMatchIds.has(m.id)) {
+          seenMatchIds.add(m.id);
+          combinedMatches.push(m);
+        }
+      }
+      for (const m of rawAllList) {
+        if (m && m.id && !seenMatchIds.has(m.id)) {
+          seenMatchIds.add(m.id);
+          combinedMatches.push(m);
+        }
+      }
+
+      setMatches(combinedMatches);
+      const liveIdx = combinedMatches.findIndex((m: Match) => m.status === 'Live');
+      if (liveIdx !== -1) {
+        setActiveMatchIndex(liveIdx);
+        // Pre-fetch live state immediately for the live match
+        matchService.getLiveState(combinedMatches[liveIdx].id).then((lRes) => {
+          if (lRes.success && lRes.data) {
+            setLiveMatchState(lRes.data);
+          }
+        }).catch(() => {});
+      } else if (combinedMatches.length > 0) {
+        setActiveMatchIndex(0);
+        matchService.getLiveState(combinedMatches[0].id).then((lRes) => {
+          if (lRes.success && lRes.data) {
+            setLiveMatchState(lRes.data);
+          }
+        }).catch(() => {});
       }
 
       // 4. Tournaments
@@ -306,16 +370,41 @@ export const HomeScreen: React.FC = () => {
     }, [loadDashboardData])
   );
 
-  // When activeMatch changes, refresh liveState
+  // When activeMatch changes or periodic live polling triggers, refresh liveState and match details
   useEffect(() => {
     const cur = matches[activeMatchIndex] || matches[0];
-    if (cur?.id) {
-      matchService.getLiveState(cur.id).then((lRes) => {
+    if (!cur?.id) return;
+
+    let isMounted = true;
+    const fetchLiveMatchData = () => {
+      Promise.all([
+        matchService.getLiveState(cur.id).catch(() => ({ success: false, data: null })),
+        matchService.getMatchById(cur.id).catch(() => ({ success: false, data: null })),
+      ]).then(([lRes, mRes]) => {
+        if (!isMounted) return;
         if (lRes.success && lRes.data) {
           setLiveMatchState(lRes.data);
         }
-      }).catch(() => { });
+        if (mRes.success && mRes.data) {
+          setActiveMatchDetail(mRes.data);
+        }
+      }).catch(() => {});
+    };
+
+    fetchLiveMatchData();
+
+    // Auto-refresh match state every 4 seconds if match is Live (matching Scorer & Web OverviewDashboard)
+    if (cur.status?.toLowerCase() === 'live') {
+      const liveTimer = setInterval(fetchLiveMatchData, 4000);
+      return () => {
+        isMounted = false;
+        clearInterval(liveTimer);
+      };
     }
+
+    return () => {
+      isMounted = false;
+    };
   }, [activeMatchIndex, matches]);
 
   const handleRefresh = () => {
@@ -356,6 +445,28 @@ export const HomeScreen: React.FC = () => {
 
     return () => clearInterval(interval);
   }, [selectedAuctionId, currentAuction?.id, isAuctionLive]);
+
+  // Periodic polling to discover newly started Live Matches (polls every 10s)
+  useEffect(() => {
+    const pollLiveMatches = () => {
+      matchService.getLiveMatches().then((res) => {
+        if (res.success && Array.isArray(res.data) && res.data.length > 0) {
+          const freshLiveMatches = res.data;
+          setMatches((prevMatches) => {
+            const map = new Map<number, Match>();
+            // Add fresh live matches first
+            freshLiveMatches.forEach((m) => { if (m && m.id) map.set(m.id, m); });
+            // Add existing non-duplicate matches
+            prevMatches.forEach((m) => { if (m && m.id && !map.has(m.id)) map.set(m.id, m); });
+            return Array.from(map.values());
+          });
+        }
+      }).catch(() => {});
+    };
+
+    const liveMatchTimer = setInterval(pollLiveMatches, 10000);
+    return () => clearInterval(liveMatchTimer);
+  }, []);
 
   // Real tournament progress calculated from completed matches
   const tournamentProgress = useMemo(() => {
@@ -498,6 +609,62 @@ export const HomeScreen: React.FC = () => {
     return Math.round((liveMatchState.currentBowler.overs % 1) * 10);
   }, [liveMatchState]);
 
+  // Dynamic scores for Team 1 and Team 2 in Hero Live Match Card (Matches Live Scorer & Match Detail exactly)
+  const { team1ScoreText, team2ScoreText } = useMemo(() => {
+    if (!activeMatch) return { team1ScoreText: '-', team2ScoreText: '-' };
+
+    const inningsList = activeMatchDetail?.innings || (activeMatch as any).innings || [];
+    const inn1 = inningsList.find((i: any) => i.inningsNumber === 1);
+    const inn2 = inningsList.find((i: any) => i.inningsNumber === 2);
+
+    const isMatchLive = activeMatch.status?.toLowerCase() === 'live';
+
+    // Check if live state is currently active
+    const isLiveTeam1Batting = liveMatchState && (
+      liveMatchState.battingTeamId === activeMatch.team1Id ||
+      (!liveMatchState.battingTeamId && liveMatchState.currentInningsNumber === 1)
+    );
+
+    const isLiveTeam2Batting = liveMatchState && (
+      liveMatchState.battingTeamId === activeMatch.team2Id ||
+      (!liveMatchState.battingTeamId && liveMatchState.currentInningsNumber === 2)
+    );
+
+    // Team 1 score resolution
+    let t1Score = '-';
+    if (isLiveTeam1Batting) {
+      t1Score = `${liveMatchState.totalRuns}/${liveMatchState.wickets} (${liveMatchState.overs} ov)`;
+    } else if (inn1 && (inn1.battingTeamId === activeMatch.team1Id || !inn1.battingTeamId)) {
+      t1Score = `${inn1.totalRuns}/${inn1.wickets} (${inn1.overs} ov)`;
+    } else if (inn2 && inn2.battingTeamId === activeMatch.team1Id) {
+      t1Score = `${inn2.totalRuns}/${inn2.wickets} (${inn2.overs} ov)`;
+    } else if (activeMatch.team1Score !== undefined && activeMatch.team1Score !== null && (activeMatch.team1Score > 0 || (activeMatch.team1Overs ?? 0) > 0)) {
+      t1Score = `${activeMatch.team1Score}/${activeMatch.team1Wickets ?? 0} (${activeMatch.team1Overs ?? 0} ov)`;
+    } else if (activeMatch.team1ScoreSummary) {
+      t1Score = activeMatch.team1ScoreSummary;
+    } else if (isMatchLive && isLiveTeam2Batting && (!inn1 || inn1.totalRuns === 0)) {
+      t1Score = 'Yet to bat';
+    }
+
+    // Team 2 score resolution
+    let t2Score = '-';
+    if (isLiveTeam2Batting) {
+      t2Score = `${liveMatchState.totalRuns}/${liveMatchState.wickets} (${liveMatchState.overs} ov)`;
+    } else if (inn2 && (inn2.battingTeamId === activeMatch.team2Id || !inn2.battingTeamId)) {
+      t2Score = `${inn2.totalRuns}/${inn2.wickets} (${inn2.overs} ov)`;
+    } else if (inn1 && inn1.battingTeamId === activeMatch.team2Id) {
+      t2Score = `${inn1.totalRuns}/${inn1.wickets} (${inn1.overs} ov)`;
+    } else if (activeMatch.team2Score !== undefined && activeMatch.team2Score !== null && (activeMatch.team2Score > 0 || (activeMatch.team2Overs ?? 0) > 0)) {
+      t2Score = `${activeMatch.team2Score}/${activeMatch.team2Wickets ?? 0} (${activeMatch.team2Overs ?? 0} ov)`;
+    } else if (activeMatch.team2ScoreSummary) {
+      t2Score = activeMatch.team2ScoreSummary;
+    } else if (isMatchLive && isLiveTeam1Batting && (!inn2 || inn2.totalRuns === 0)) {
+      t2Score = 'Yet to bat';
+    }
+
+    return { team1ScoreText: t1Score, team2ScoreText: t2Score };
+  }, [activeMatch, liveMatchState, activeMatchDetail]);
+
   return (
     <View style={[styles.screenRoot, { backgroundColor: LIGHT.bg }]}>
       <StatusBar barStyle="dark-content" />
@@ -540,33 +707,48 @@ export const HomeScreen: React.FC = () => {
                 </AppText>
               </TouchableOpacity>
             ) : (
-              <TouchableOpacity
-                onPress={() => {
-                  confirm({
-                    title: 'Sign Out',
-                    message: 'Are you sure you want to log out of your account?',
-                    confirmText: 'Log Out',
-                    cancelText: 'Cancel',
-                    type: 'destructive',
-                    icon: 'log-out',
-                    onConfirm: async () => {
-                      await logout();
-                      showSuccess('You have been logged out.', 'Logged Out');
-                      navigation.reset({
-                        index: 0,
-                        routes: [{ name: 'MainTabs' }],
-                      });
-                    },
-                  });
-                }}
-                style={styles.headerLogoutBtn}
-                activeOpacity={0.8}
-              >
-                <AppIcon name="log-out" size={14} color="#EF4444" style={{ marginRight: 4 }} />
-                <AppText variant="caption" weight="800" color="#EF4444">
-                  Logout
-                </AppText>
-              </TouchableOpacity>
+              <>
+                <TouchableOpacity
+                  onPress={() => navigation.navigate('Profile')}
+                  style={styles.headerUserChip}
+                  activeOpacity={0.8}
+                >
+                  <View style={styles.headerUserAvatarCircle}>
+                    <AppText style={styles.headerUserAvatarInitial}>{userInitials}</AppText>
+                  </View>
+                  <AppText style={styles.headerUserNameText} numberOfLines={1}>
+                    {userShortName}
+                  </AppText>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  onPress={() => {
+                    confirm({
+                      title: 'Sign Out',
+                      message: 'Are you sure you want to log out of your account?',
+                      confirmText: 'Log Out',
+                      cancelText: 'Cancel',
+                      type: 'destructive',
+                      icon: 'log-out',
+                      onConfirm: async () => {
+                        await logout();
+                        showSuccess('You have been logged out.', 'Logged Out');
+                        navigation.reset({
+                          index: 0,
+                          routes: [{ name: 'MainTabs' }],
+                        });
+                      },
+                    });
+                  }}
+                  style={styles.headerLogoutBtn}
+                  activeOpacity={0.8}
+                >
+                  <AppIcon name="log-out" size={14} color="#EF4444" style={{ marginRight: 4 }} />
+                  <AppText variant="caption" weight="800" color="#EF4444">
+                    Logout
+                  </AppText>
+                </TouchableOpacity>
+              </>
             )}
           </View>
         </View>
@@ -688,7 +870,7 @@ export const HomeScreen: React.FC = () => {
                   <AppText variant="caption" color={LIGHT.textSecondary} weight="800" style={{ fontSize: 10 }}>
                     SEASONS
                   </AppText>
-                  <AppText variant="h4" weight="900" color="#2563EB" style={{ marginTop: 2 }}>
+                  <AppText variant="h4" weight="900" color={LIGHT.blue} style={{ marginTop: 2 }}>
                     {seasons.length}
                   </AppText>
                 </View>
@@ -698,7 +880,7 @@ export const HomeScreen: React.FC = () => {
                   <AppText variant="caption" color={LIGHT.textSecondary} weight="800" style={{ fontSize: 10 }}>
                     FRANCHISES
                   </AppText>
-                  <AppText variant="h4" weight="900" color="#16A34A" style={{ marginTop: 2 }}>
+                  <AppText variant="h4" weight="900" color={LIGHT.blueDark} style={{ marginTop: 2 }}>
                     {teams.length}
                   </AppText>
                 </View>
@@ -708,7 +890,7 @@ export const HomeScreen: React.FC = () => {
                   <AppText variant="caption" color={LIGHT.textSecondary} weight="800" style={{ fontSize: 10 }}>
                     AUCTIONS
                   </AppText>
-                  <AppText variant="h4" weight="900" color={isAuctionLive ? '#DC2626' : '#D97706'} style={{ marginTop: 2 }}>
+                  <AppText variant="h4" weight="900" color={isAuctionLive ? LIGHT.red : LIGHT.blue} style={{ marginTop: 2 }}>
                     {auctions.length} {isAuctionLive ? '• LIVE' : ''}
                   </AppText>
                 </View>
@@ -718,7 +900,7 @@ export const HomeScreen: React.FC = () => {
                   <AppText variant="caption" color={LIGHT.textSecondary} weight="800" style={{ fontSize: 10 }}>
                     PENDING
                   </AppText>
-                  <AppText variant="h4" weight="900" color={pendingApprovalsCount > 0 ? '#9333EA' : LIGHT.textSecondary} style={{ marginTop: 2 }}>
+                  <AppText variant="h4" weight="900" color={pendingApprovalsCount > 0 ? LIGHT.blue : LIGHT.textSecondary} style={{ marginTop: 2 }}>
                     {pendingApprovalsCount}
                   </AppText>
                 </View>
@@ -779,8 +961,8 @@ export const HomeScreen: React.FC = () => {
               {/* Pillar 1: Seasons Management */}
               <View style={styles.hubCard}>
                 <View style={styles.hubCardHeaderRow}>
-                  <View style={[styles.hubCardIconBox, { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' }]}>
-                    <AppIcon name="trophy" size={18} color="#2563EB" />
+                  <View style={[styles.hubCardIconBox, { backgroundColor: LIGHT.blueMuted, borderColor: LIGHT.blueBorder }]}>
+                    <AppIcon name="trophy" size={18} color={LIGHT.blue} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <AppText variant="subtitle2" weight="900" color={LIGHT.textPrimary} numberOfLines={1}>
@@ -793,7 +975,7 @@ export const HomeScreen: React.FC = () => {
                 </View>
                 <View style={styles.hubCardActionsRow}>
                   <TouchableOpacity
-                    style={[styles.hubActionPrimaryBtn, { backgroundColor: '#2563EB' }]}
+                    style={[styles.hubActionPrimaryBtn, { backgroundColor: LIGHT.blue }]}
                     onPress={() => navigation.navigate('SeasonManagement', { autoOpenCreate: true })}
                     activeOpacity={0.8}
                   >
@@ -817,8 +999,8 @@ export const HomeScreen: React.FC = () => {
               {/* Pillar 2: Franchises Management */}
               <View style={styles.hubCard}>
                 <View style={styles.hubCardHeaderRow}>
-                  <View style={[styles.hubCardIconBox, { backgroundColor: '#F0FDF4', borderColor: '#BBF7D0' }]}>
-                    <AppIcon name="shield" size={18} color="#16A34A" />
+                  <View style={[styles.hubCardIconBox, { backgroundColor: LIGHT.blueMuted, borderColor: LIGHT.blueBorder }]}>
+                    <AppIcon name="shield" size={18} color={LIGHT.blue} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <AppText variant="subtitle2" weight="900" color={LIGHT.textPrimary} numberOfLines={1}>
@@ -831,7 +1013,7 @@ export const HomeScreen: React.FC = () => {
                 </View>
                 <View style={styles.hubCardActionsRow}>
                   <TouchableOpacity
-                    style={[styles.hubActionPrimaryBtn, { backgroundColor: '#16A34A' }]}
+                    style={[styles.hubActionPrimaryBtn, { backgroundColor: LIGHT.blue }]}
                     onPress={() => navigation.navigate('TournamentsFranchiseRegistration', { initialTab: 'form' })}
                     activeOpacity={0.8}
                   >
@@ -855,8 +1037,8 @@ export const HomeScreen: React.FC = () => {
               {/* Pillar 3: Auctions Floor */}
               <View style={styles.hubCard}>
                 <View style={styles.hubCardHeaderRow}>
-                  <View style={[styles.hubCardIconBox, { backgroundColor: '#FEF3C7', borderColor: '#FDE68A' }]}>
-                    <AppIcon name="gavel" size={18} color="#D97706" />
+                  <View style={[styles.hubCardIconBox, { backgroundColor: LIGHT.blueMuted, borderColor: LIGHT.blueBorder }]}>
+                    <AppIcon name="gavel" size={18} color={LIGHT.blue} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <AppText variant="subtitle2" weight="900" color={LIGHT.textPrimary} numberOfLines={1}>
@@ -869,7 +1051,7 @@ export const HomeScreen: React.FC = () => {
                 </View>
                 <View style={styles.hubCardActionsRow}>
                   <TouchableOpacity
-                    style={[styles.hubActionPrimaryBtn, { backgroundColor: '#D97706' }]}
+                    style={[styles.hubActionPrimaryBtn, { backgroundColor: LIGHT.blue }]}
                     onPress={() => navigation.navigate('AuctionManagement', { autoOpenCreate: true })}
                     activeOpacity={0.8}
                   >
@@ -893,8 +1075,8 @@ export const HomeScreen: React.FC = () => {
               {/* Pillar 4: Approvals & Roster Pool */}
               <View style={styles.hubCard}>
                 <View style={styles.hubCardHeaderRow}>
-                  <View style={[styles.hubCardIconBox, { backgroundColor: '#FDF4FF', borderColor: '#F5D0FE' }]}>
-                    <AppIcon name="check-circle" size={18} color="#9333EA" />
+                  <View style={[styles.hubCardIconBox, { backgroundColor: LIGHT.blueMuted, borderColor: LIGHT.blueBorder }]}>
+                    <AppIcon name="check-circle" size={18} color={LIGHT.blue} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <AppText variant="subtitle2" weight="900" color={LIGHT.textPrimary} numberOfLines={1}>
@@ -907,7 +1089,7 @@ export const HomeScreen: React.FC = () => {
                 </View>
                 <View style={styles.hubCardActionsRow}>
                   <TouchableOpacity
-                    style={[styles.hubActionPrimaryBtn, { backgroundColor: '#9333EA' }]}
+                    style={[styles.hubActionPrimaryBtn, { backgroundColor: LIGHT.blue }]}
                     onPress={() => navigation.navigate('PlayerApproval')}
                     activeOpacity={0.8}
                   >
@@ -984,21 +1166,7 @@ export const HomeScreen: React.FC = () => {
                     {activeMatch.team1ShortName || activeMatch.team1Name}
                   </AppText>
                   <AppText variant="body2" weight="900" color={LIGHT.greenDark}>
-                    {liveMatchState?.battingTeamId === activeMatch.team1Id
-                      ? `${liveMatchState.totalRuns}/${liveMatchState.wickets}`
-                      : activeMatch.team1Score !== undefined
-                        ? `${activeMatch.team1Score}/${activeMatch.team1Wickets ?? 0}`
-                        : '-'}
-                    <AppText variant="caption" weight="600" color={LIGHT.textSecondary} style={{ fontSize: 11 }}>
-                      {' '}
-                      (
-                      {liveMatchState?.battingTeamId === activeMatch.team1Id
-                        ? liveMatchState.overs
-                        : activeMatch.team1Overs !== undefined
-                          ? activeMatch.team1Overs
-                          : '0'}
-                      ov)
-                    </AppText>
+                    {team1ScoreText}
                   </AppText>
                 </View>
               </View>
@@ -1017,21 +1185,7 @@ export const HomeScreen: React.FC = () => {
                     {activeMatch.team2ShortName || activeMatch.team2Name}
                   </AppText>
                   <AppText variant="body2" weight="900" color={LIGHT.greenDark}>
-                    {liveMatchState?.battingTeamId === activeMatch.team2Id
-                      ? `${liveMatchState.totalRuns}/${liveMatchState.wickets}`
-                      : activeMatch.team2Score !== undefined
-                        ? `${activeMatch.team2Score}/${activeMatch.team2Wickets ?? 0}`
-                        : '-'}
-                    <AppText variant="caption" weight="600" color={LIGHT.textSecondary} style={{ fontSize: 11 }}>
-                      {' '}
-                      (
-                      {liveMatchState?.battingTeamId === activeMatch.team2Id
-                        ? liveMatchState.overs
-                        : activeMatch.team2Overs !== undefined
-                          ? activeMatch.team2Overs
-                          : '0'}
-                      ov)
-                    </AppText>
+                    {team2ScoreText}
                   </AppText>
                 </View>
                 {renderTeamEmblem(activeMatch.team2ShortName || activeMatch.team2Name, activeMatch.team2Logo, 44)}
@@ -1339,15 +1493,15 @@ export const HomeScreen: React.FC = () => {
               >
                 <AppIcon name="gavel" size={16} color="#FFFFFF" />
                 <AppText variant="caption" weight="800" color="#FFFFFF" style={{ fontSize: 12 }}>
-                  {isAuctionLive ? 'BID NOW ⚡' : 'Live Paddle'}
+                  Live Bidding Paddle ⚡
                 </AppText>
               </TouchableOpacity>
             </View>
           </View>
         )}
 
-        {/* Prominent Hub Card: Tournaments & Franchise Registration Portal (Visible only to Franchise Managers / Applicants, not SuperAdmin/Admin who govern via Season/Tournament Operations) */}
-        {!isSuperAdmin && !isAdmin && !isViewer && !isTeamManager && (
+        {/* Prominent Hub Card: Tournaments & Franchise Registration Portal (Visible to all users) */}
+        {!isSuperAdmin && !isAdmin && (
           <TouchableOpacity
             style={{
               width: '100%',
@@ -1888,7 +2042,7 @@ export const HomeScreen: React.FC = () => {
                           {matchItem.team1Name}
                         </AppText>
                         <AppText variant="body2" weight="900" color={LIGHT.greenDark}>
-                          {matchItem.team1Score !== undefined ? `${matchItem.team1Score}/${matchItem.team1Wickets ?? 0}` : '-'}
+                          {matchItem.team1ScoreSummary || (matchItem.team1Score !== undefined ? `${matchItem.team1Score}/${matchItem.team1Wickets ?? 0}` : '-')}
                         </AppText>
                       </View>
 
@@ -1898,7 +2052,7 @@ export const HomeScreen: React.FC = () => {
                           {matchItem.team2Name}
                         </AppText>
                         <AppText variant="body2" weight="900" color={LIGHT.greenDark}>
-                          {matchItem.team2Score !== undefined ? `${matchItem.team2Score}/${matchItem.team2Wickets ?? 0}` : '-'}
+                          {matchItem.team2ScoreSummary || (matchItem.team2Score !== undefined ? `${matchItem.team2Score}/${matchItem.team2Wickets ?? 0}` : '-')}
                         </AppText>
                       </View>
                     </View>
@@ -2315,7 +2469,38 @@ const styles = StyleSheet.create({
   headerActionsRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
+  },
+  headerUserChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F1F5F9',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    paddingLeft: 4,
+    paddingRight: 8,
+    paddingVertical: 4,
+    borderRadius: 16,
+    gap: 5,
+    maxWidth: 120,
+  },
+  headerUserAvatarCircle: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#3B82F6',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  headerUserAvatarInitial: {
+    fontSize: 9,
+    fontWeight: '900',
+    color: '#FFFFFF',
+  },
+  headerUserNameText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#1E293B',
   },
   headerLogoutBtn: {
     flexDirection: 'row',
@@ -2467,8 +2652,8 @@ const styles = StyleSheet.create({
     backgroundColor: LIGHT.cardBg,
     borderColor: LIGHT.border,
     borderWidth: 1,
-    borderRadius: 18,
-    padding: 16,
+    borderRadius: 20,
+    padding: 18,
     marginBottom: 16,
     ...shadows.md,
   },
@@ -2476,7 +2661,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 14,
   },
   matchFormatTag: {
     flexDirection: 'row',
@@ -2491,9 +2676,9 @@ const styles = StyleSheet.create({
   liveIndicatorPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
+    paddingHorizontal: 9,
+    paddingVertical: 3.5,
+    borderRadius: 12,
   },
   pulsingDot: {
     width: 6,
@@ -2505,7 +2690,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginVertical: 4,
+    marginVertical: 6,
   },
   heroTeamBlock: {
     flex: 1,
@@ -2513,15 +2698,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   heroVsBlock: {
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
   },
   equationRow: {
     backgroundColor: LIGHT.cardMuted,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
     alignSelf: 'center',
-    marginVertical: 6,
+    marginVertical: 8,
   },
 
   // On-Crease Stats
@@ -2529,9 +2714,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     backgroundColor: LIGHT.cardMuted,
-    borderRadius: 12,
-    padding: 10,
-    marginTop: 10,
+    borderRadius: 14,
+    padding: 12,
+    marginTop: 12,
     borderWidth: 0.5,
     borderColor: LIGHT.border,
   },
@@ -2539,21 +2724,21 @@ const styles = StyleSheet.create({
     flex: 1.2,
     borderRightWidth: 0.5,
     borderRightColor: LIGHT.border,
-    paddingRight: 8,
+    paddingRight: 10,
   },
   bowlerColumn: {
     flex: 1,
-    paddingLeft: 10,
+    paddingLeft: 12,
   },
   creasePlayerLine: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginVertical: 1.5,
+    marginVertical: 2,
   },
   bowlerDotsRow: {
     flexDirection: 'row',
     gap: 4,
-    marginTop: 4,
+    marginTop: 5,
   },
   bowlerDot: {
     width: 7,
@@ -2563,13 +2748,13 @@ const styles = StyleSheet.create({
 
   // Live Over Timeline
   timelineContainer: {
-    marginTop: 12,
+    marginTop: 14,
   },
   timelineLabelRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 6,
+    marginBottom: 8,
   },
   watchLiveBtn: {
     paddingHorizontal: 6,
@@ -2580,24 +2765,24 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   overBallChip: {
-    width: 28,
-    height: 28,
-    borderRadius: 7,
+    width: 30,
+    height: 30,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   matchSummaryText: {
     textAlign: 'center',
-    marginTop: 10,
-    fontSize: 11,
+    marginTop: 12,
+    fontSize: 11.5,
   },
 
   carouselDotsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    marginTop: 8,
+    gap: 5,
+    marginTop: 10,
   },
   carouselDot: {
     height: 4,
@@ -2607,33 +2792,33 @@ const styles = StyleSheet.create({
   heroCtaRow: {
     flexDirection: 'row',
     gap: 10,
-    marginTop: 14,
+    marginTop: 16,
   },
   scorecardActionBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 10,
+    paddingVertical: 11,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: LIGHT.green,
-    backgroundColor: LIGHT.greenMuted,
+    borderColor: LIGHT.blue,
+    backgroundColor: LIGHT.blueMuted,
   },
   scorerActionBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 10,
+    paddingVertical: 11,
     borderRadius: 12,
-    backgroundColor: LIGHT.green,
+    backgroundColor: LIGHT.blue,
   },
   emptyHeroCard: {
     backgroundColor: LIGHT.cardBg,
     borderColor: LIGHT.border,
     borderWidth: 1,
-    borderRadius: 16,
+    borderRadius: 18,
     padding: 24,
     alignItems: 'center',
     marginBottom: 16,
@@ -2680,8 +2865,8 @@ const styles = StyleSheet.create({
     backgroundColor: LIGHT.cardBg,
     borderColor: LIGHT.border,
     borderWidth: 1,
-    borderRadius: 18,
-    padding: 16,
+    borderRadius: 20,
+    padding: 18,
     marginBottom: 16,
     ...shadows.md,
   },
@@ -2689,42 +2874,46 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: 12,
+    marginBottom: 14,
   },
   lotPlayerBox: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: LIGHT.cardMuted,
-    padding: 12,
-    borderRadius: 14,
-    marginBottom: 12,
+    padding: 14,
+    borderRadius: 16,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: LIGHT.border,
   },
   lotPlayerAvatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 50,
+    height: 50,
+    borderRadius: 25,
     backgroundColor: LIGHT.blueMuted,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: LIGHT.blueBorder,
   },
   activeBidderTag: {
     backgroundColor: LIGHT.cardBg,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 10,
     alignItems: 'flex-end',
-    borderWidth: 0.5,
+    borderWidth: 1,
     borderColor: LIGHT.border,
   },
   auctionMetricsGrid: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     backgroundColor: LIGHT.cardMuted,
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 12,
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: LIGHT.border,
   },
   auctionMetricBox: {
     flex: 1,
@@ -2733,37 +2922,42 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: LIGHT.green,
-    paddingVertical: 11,
+    backgroundColor: LIGHT.blue,
+    paddingVertical: 12,
     borderRadius: 12,
   },
 
   // SEGMENTED TABS
   tabSelectorContainer: {
     flexDirection: 'row',
-    backgroundColor: '#E2E8F0',
-    borderRadius: 12,
-    padding: 3,
-    marginBottom: 14,
+    backgroundColor: '#F1F5F9',
+    borderRadius: 14,
+    padding: 4,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: LIGHT.border,
   },
   tabSelectorButton: {
     flex: 1,
-    paddingVertical: 9,
+    paddingVertical: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 9,
+    borderRadius: 10,
   },
   activeTabButtonGreen: {
-    backgroundColor: LIGHT.green,
+    backgroundColor: LIGHT.blue,
+    ...shadows.sm,
   },
   activeTabButtonGold: {
-    backgroundColor: LIGHT.gold,
+    backgroundColor: LIGHT.blue,
+    ...shadows.sm,
   },
   activeTabButtonBlue: {
     backgroundColor: LIGHT.blue,
+    ...shadows.sm,
   },
   tabButtonText: {
-    fontSize: 11,
+    fontSize: 11.5,
     letterSpacing: 0.5,
   },
   tabContentContainer: {
@@ -2775,9 +2969,9 @@ const styles = StyleSheet.create({
     backgroundColor: LIGHT.cardBg,
     borderColor: LIGHT.border,
     borderWidth: 1,
-    borderRadius: 16,
-    padding: 16,
-    ...shadows.sm,
+    borderRadius: 20,
+    padding: 18,
+    ...shadows.md,
   },
   tournHeaderRow: {
     flexDirection: 'row',
@@ -2787,67 +2981,72 @@ const styles = StyleSheet.create({
   tournMetricsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginVertical: 14,
+    marginVertical: 16,
     paddingHorizontal: 8,
+    backgroundColor: LIGHT.cardMuted,
+    paddingVertical: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: LIGHT.border,
   },
   tournMetricItem: {
-    gap: 2,
+    gap: 3,
   },
   progressContainer: {
-    marginBottom: 14,
+    marginBottom: 16,
   },
   progressLabelRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 6,
+    marginBottom: 8,
   },
   progressBarTrack: {
-    height: 7,
-    borderRadius: 3.5,
+    height: 8,
+    borderRadius: 4,
     backgroundColor: LIGHT.border,
     overflow: 'hidden',
   },
   progressBarFill: {
     height: '100%',
-    borderRadius: 3.5,
+    borderRadius: 4,
   },
   tablePreviewContainer: {
-    marginTop: 6,
-    paddingTop: 10,
+    marginTop: 8,
+    paddingTop: 12,
   },
   tablePreviewHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 10,
   },
   tableRowPreview: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 8,
+    paddingVertical: 10,
     borderBottomWidth: 0.5,
     borderBottomColor: LIGHT.border,
   },
   exploreTournBtn: {
     alignItems: 'center',
-    paddingVertical: 10,
-    marginTop: 12,
+    paddingVertical: 12,
+    marginTop: 14,
     borderTopWidth: 0.5,
     borderTopColor: LIGHT.border,
   },
 
   // Purse tab
   purseMeterContainer: {
-    marginVertical: 14,
+    marginVertical: 16,
   },
   soldDealsContainer: {
-    marginTop: 8,
+    marginTop: 10,
   },
   dealItemRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 8,
+    paddingVertical: 10,
     borderBottomWidth: 0.5,
     borderBottomColor: LIGHT.border,
   },
@@ -2856,12 +3055,12 @@ const styles = StyleSheet.create({
   fixtureFilterRow: {
     flexDirection: 'row',
     gap: 8,
-    marginBottom: 12,
+    marginBottom: 14,
   },
   filterChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 10,
     backgroundColor: LIGHT.cardBg,
     borderWidth: 1,
     borderColor: LIGHT.border,
@@ -2870,16 +3069,16 @@ const styles = StyleSheet.create({
     backgroundColor: LIGHT.cardBg,
     borderColor: LIGHT.border,
     borderWidth: 1,
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 10,
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 12,
     ...shadows.sm,
   },
   fixtureCardHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 10,
+    marginBottom: 12,
   },
   fixtureTeamsRow: {
     gap: 6,

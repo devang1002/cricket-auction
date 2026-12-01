@@ -144,7 +144,7 @@ export const RegisterScreen: React.FC = () => {
 
           <AppButton
             title="Create Account"
-            variant="gold"
+            variant="primary"
             size="lg"
             onPress={handleRegister}
             loading={loading}
@@ -156,7 +156,7 @@ export const RegisterScreen: React.FC = () => {
               Already have an account?{' '}
             </AppText>
             <TouchableOpacity onPress={() => navigation.goBack()}>
-              <AppText variant="body2" color={colors.gold} weight="800">
+              <AppText variant="body2" color={colors.primary} weight="800">
                 Sign In
               </AppText>
             </TouchableOpacity>

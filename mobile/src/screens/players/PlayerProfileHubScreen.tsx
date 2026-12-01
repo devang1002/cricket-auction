@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View,
   Text,
@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
   Modal,
   RefreshControl,
+  Platform,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import {
@@ -17,6 +18,7 @@ import {
   AppHeader,
   AppIcon,
   AppButton,
+  AppText,
 } from '../../components';
 import { useTheme } from '../../store/ThemeContext';
 import { useAuth } from '../../store/AuthContext';
@@ -26,14 +28,31 @@ import { teamService } from '../../services/api/teamService';
 import { matchService } from '../../services/api/matchService';
 import { MatchFixture, LiveMatchState } from '../../types';
 import { formatCurrency, formatPlayerType } from '../../utils/formatters';
-import { spacing } from '../../theme/spacing';
-import { borderRadius } from '../../theme/borderRadius';
 
 const AVATAR_PRESETS = [
   { label: 'Pro Batter', url: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?w=150' },
   { label: 'Pace Bowler', url: 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=150' },
   { label: 'All Rounder', url: 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?w=150' },
   { label: 'Wicket Keeper', url: 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=150' },
+];
+
+const BATTING_STYLES = [
+  { id: 1, label: 'Right-Hand Bat' },
+  { id: 2, label: 'Left-Hand Bat' },
+];
+
+const BOWLING_STYLES = [
+  { id: 1, label: 'Right-Arm Fast / Medium' },
+  { id: 2, label: 'Left-Arm Fast / Medium' },
+  { id: 3, label: 'Right-Arm Spin' },
+  { id: 4, label: 'Left-Arm Spin' },
+];
+
+const PLAYER_TYPES = [
+  { id: 1, label: 'Batter' },
+  { id: 2, label: 'Bowler' },
+  { id: 3, label: 'All-Rounder' },
+  { id: 4, label: 'Wicket-Keeper' },
 ];
 
 interface PlayerProfileHubScreenProps {
@@ -51,7 +70,7 @@ export const PlayerProfileHubScreen: React.FC<PlayerProfileHubScreenProps> = ({ 
   const [player, setPlayer] = useState<any | null>(null);
   const [registrations, setRegistrations] = useState<any[]>([]);
   const [signedTeam, setSignedTeam] = useState<any | null>(null);
-  const [activeTab, setActiveTab] = useState<'live-match' | 'my-team' | 'nominations' | 'career'>('live-match');
+  const [activeTab, setActiveTab] = useState<'my-team' | 'nominations' | 'career' | 'live-match'>('my-team');
 
   // Live Match State
   const [liveMatches, setLiveMatches] = useState<MatchFixture[]>([]);
@@ -134,7 +153,8 @@ export const PlayerProfileHubScreen: React.FC<PlayerProfileHubScreenProps> = ({ 
             }
           }
         }
-        // Fetch matches for Live Match Tab
+
+        // Fetch matches
         try {
           const matchesRes = await matchService.getMatches({ pageSize: 50 });
           if (matchesRes.success && matchesRes.data) {
@@ -231,105 +251,25 @@ export const PlayerProfileHubScreen: React.FC<PlayerProfileHubScreenProps> = ({ 
     }
   };
 
+  const hasLiveMatch = useMemo(() => {
+    return liveMatches.some((m) => m.status === 'Live' || m.isLive);
+  }, [liveMatches]);
+
   return (
     <ScreenContainer
       scrollable={false}
       safeAreaTop={false}
       padding={0}
-      backgroundColor={colors.background}
+      backgroundColor="#F8FAFC"
     >
       <AppHeader
-        title="Player Profile Hub"
+        title="Player Locker Room"
+        subtitle="My Franchise, Live Status & Career Hub"
         showBack={!hideBack && navigation.canGoBack()}
         onBack={() => navigation.goBack()}
+        rightIcon="refresh-cw"
+        onRightPress={loadPlayerData}
       />
-
-      {/* Hero Profile Header */}
-      <View style={[styles.profileHero, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
-        <View style={styles.profileHeroRow}>
-          <Image
-            source={{ uri: player?.profileImage || user?.avatarUrl || AVATAR_PRESETS[0].url }}
-            style={styles.heroAvatar}
-          />
-          <View style={{ flex: 1, gap: 2 }}>
-            <View style={styles.heroNameRow}>
-              <Text style={[styles.heroName, { color: colors.textPrimary }]}>
-                {player?.displayName || user?.fullName || 'Player'}
-              </Text>
-              <View style={styles.verifiedBadge}>
-                <AppIcon name="check" size={10} color="#059669" />
-                <Text style={styles.verifiedText}>PRO</Text>
-              </View>
-            </View>
-            <Text style={[styles.heroRole, { color: colors.primary }]}>
-              {formatPlayerType(player?.playerType || 3)} • {player?.country || 'India'}
-            </Text>
-            <Text style={[styles.heroSub, { color: colors.textMuted }]}>
-              {player?.battingStyle === 2 ? 'Left-hand bat' : 'Right-hand bat'}
-            </Text>
-          </View>
-          <TouchableOpacity
-            style={[styles.editBtn, { backgroundColor: colors.primaryLight, borderColor: colors.primary }]}
-            onPress={handleOpenEdit}
-          >
-            <AppIcon name="edit" size={14} color={colors.primary} />
-            <Text style={[styles.editBtnText, { color: colors.primary }]}>Edit</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      {/* Segmented Tab Navigation */}
-      <View style={[styles.tabBar, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
-        <TouchableOpacity
-          style={[styles.tabItem, activeTab === 'live-match' && [styles.tabItemActive, { borderBottomColor: colors.primary }]]}
-          onPress={() => setActiveTab('live-match')}
-        >
-          <AppIcon name="zap" size={16} color={activeTab === 'live-match' ? '#DC2626' : colors.textMuted} />
-          <Text style={[styles.tabText, { color: activeTab === 'live-match' ? colors.primary : colors.textSecondary }]}>
-            Live Match
-          </Text>
-          {liveMatches.some((m) => m.status === 'Live' || m.isLive) && (
-            <View style={[styles.badgePill, { backgroundColor: '#FEE2E2' }]}>
-              <Text style={[styles.badgeText, { color: '#DC2626' }]}>LIVE</Text>
-            </View>
-          )}
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.tabItem, activeTab === 'my-team' && [styles.tabItemActive, { borderBottomColor: colors.primary }]]}
-          onPress={() => setActiveTab('my-team')}
-        >
-          <AppIcon name="shield" size={16} color={activeTab === 'my-team' ? colors.primary : colors.textMuted} />
-          <Text style={[styles.tabText, { color: activeTab === 'my-team' ? colors.primary : colors.textSecondary }]}>
-            My Team Squad
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.tabItem, activeTab === 'nominations' && [styles.tabItemActive, { borderBottomColor: colors.primary }]]}
-          onPress={() => setActiveTab('nominations')}
-        >
-          <AppIcon name="award" size={16} color={activeTab === 'nominations' ? colors.primary : colors.textMuted} />
-          <Text style={[styles.tabText, { color: activeTab === 'nominations' ? colors.primary : colors.textSecondary }]}>
-            Nominations
-          </Text>
-          {registrations.length > 0 && (
-            <View style={[styles.badgePill, { backgroundColor: colors.primaryLight }]}>
-              <Text style={[styles.badgeText, { color: colors.primary }]}>{registrations.length}</Text>
-            </View>
-          )}
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.tabItem, activeTab === 'career' && [styles.tabItemActive, { borderBottomColor: colors.primary }]]}
-          onPress={() => setActiveTab('career')}
-        >
-          <AppIcon name="activity" size={16} color={activeTab === 'career' ? colors.primary : colors.textMuted} />
-          <Text style={[styles.tabText, { color: activeTab === 'career' ? colors.primary : colors.textSecondary }]}>
-            Bio & Stats
-          </Text>
-        </TouchableOpacity>
-      </View>
 
       <ScrollView
         style={styles.scrollView}
@@ -337,349 +277,856 @@ export const PlayerProfileHubScreen: React.FC<PlayerProfileHubScreenProps> = ({ 
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         showsVerticalScrollIndicator={false}
       >
-        {loading ? (
-          <View style={styles.loaderBox}>
-            <ActivityIndicator size="large" color={colors.primary} />
-            <Text style={[styles.loaderText, { color: colors.textSecondary }]}>Loading profile hub...</Text>
-          </View>
-        ) : activeTab === 'live-match' ? (
-          /* TAB 0: LIVE MATCH SCOREBOARD */
-          <View style={styles.tabContent}>
-            {selectedLiveMatch ? (
-              <View>
-                {/* Hero Live Scorecard Card */}
-                <TouchableOpacity
-                  style={[
-                    styles.card,
-                    {
-                      backgroundColor: colors.surface,
-                      borderColor: (selectedLiveMatch.status === 'Live' || selectedLiveMatch.isLive) ? '#EF4444' : colors.border,
-                      borderWidth: (selectedLiveMatch.status === 'Live' || selectedLiveMatch.isLive) ? 1.5 : 1,
-                    },
-                  ]}
-                  activeOpacity={0.9}
-                  onPress={() => navigation.navigate('MatchDetail', { matchId: selectedLiveMatch.id, initialTab: 'Live' })}
-                >
-                  {/* Status Banner */}
-                  <View style={styles.matchCardTopRow}>
-                    <View style={styles.matchTypePill}>
-                      <Text style={styles.matchTypeText}>{selectedLiveMatch.tournamentName || selectedLiveMatch.matchType || 'Match'}</Text>
-                    </View>
-                    {(selectedLiveMatch.status === 'Live' || selectedLiveMatch.isLive) ? (
-                      <View style={styles.liveChip}>
-                        <View style={styles.liveChipDot} />
-                        <Text style={styles.liveChipText}>LIVE</Text>
-                      </View>
-                    ) : (
-                      <View style={[styles.statusPill, { backgroundColor: '#F1F5F9' }]}>
-                        <Text style={[styles.statusPillText, { color: '#64748B' }]}>{selectedLiveMatch.status}</Text>
-                      </View>
-                    )}
-                  </View>
+        {/* PREMIUM ATHLETE BANNER CARD */}
+        <View style={styles.heroCard}>
+          {/* Background Accent Top Bar */}
+          <View style={styles.heroTopBar} />
 
-                  {/* Team 1 Row */}
-                  <View style={styles.teamScoreRow}>
-                    <View style={styles.teamLeftCol}>
-                      {selectedLiveMatch.team1Logo ? (
-                        <Image source={{ uri: selectedLiveMatch.team1Logo }} style={styles.matchTeamLogo} />
-                      ) : (
-                        <View style={[styles.matchTeamLogoPlaceholder, { backgroundColor: '#EFF6FF' }]}>
-                          <Text style={{ fontWeight: '800', color: '#2563EB', fontSize: 13 }}>
-                            {(selectedLiveMatch.team1ShortCode || selectedLiveMatch.team1Name || 'T1').substring(0, 3).toUpperCase()}
-                          </Text>
-                        </View>
-                      )}
-                      <Text style={[styles.matchTeamName, { color: colors.textPrimary }]} numberOfLines={1}>
-                        {selectedLiveMatch.team1Name}
-                      </Text>
-                    </View>
-                    <Text style={[styles.matchTeamScore, { color: colors.textPrimary }]}>
-                      {liveMatchState && liveMatchState.battingTeamName === selectedLiveMatch.team1Name
-                        ? `${liveMatchState.totalRuns}/${liveMatchState.wickets} (${liveMatchState.overs.toFixed(1)})`
-                        : (selectedLiveMatch.team1Score !== undefined ? `${selectedLiveMatch.team1Score}/${selectedLiveMatch.team1Wickets ?? 0} (${selectedLiveMatch.team1Overs ?? 0})` : 'Yet to bat')}
-                    </Text>
-                  </View>
+          <View style={styles.heroMainRow}>
+            {/* Player Avatar with Glow & Active Badge */}
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={handleOpenEdit}
+              style={styles.avatarWrapper}
+            >
+              <Image
+                source={{ uri: player?.profileImage || user?.avatarUrl || AVATAR_PRESETS[0].url }}
+                style={styles.avatarImg}
+              />
+              <View style={styles.avatarCameraBadge}>
+                <AppIcon name="camera" size={11} color="#FFFFFF" />
+              </View>
+              <View style={styles.avatarActiveDot}>
+                <AppText variant="caption" weight="900" color="#FFFFFF" style={{ fontSize: 8 }}>
+                  PRO
+                </AppText>
+              </View>
+            </TouchableOpacity>
 
-                  {/* Team 2 Row */}
-                  <View style={styles.teamScoreRow}>
-                    <View style={styles.teamLeftCol}>
-                      {selectedLiveMatch.team2Logo ? (
-                        <Image source={{ uri: selectedLiveMatch.team2Logo }} style={styles.matchTeamLogo} />
-                      ) : (
-                        <View style={[styles.matchTeamLogoPlaceholder, { backgroundColor: '#FEF2F2' }]}>
-                          <Text style={{ fontWeight: '800', color: '#DC2626', fontSize: 13 }}>
-                            {(selectedLiveMatch.team2ShortCode || selectedLiveMatch.team2Name || 'T2').substring(0, 3).toUpperCase()}
-                          </Text>
-                        </View>
-                      )}
-                      <Text style={[styles.matchTeamName, { color: colors.textPrimary }]} numberOfLines={1}>
-                        {selectedLiveMatch.team2Name}
-                      </Text>
-                    </View>
-                    <Text style={[styles.matchTeamScore, { color: colors.textPrimary }]}>
-                      {liveMatchState && liveMatchState.battingTeamName === selectedLiveMatch.team2Name
-                        ? `${liveMatchState.totalRuns}/${liveMatchState.wickets} (${liveMatchState.overs.toFixed(1)})`
-                        : (selectedLiveMatch.team2Score !== undefined ? `${selectedLiveMatch.team2Score}/${selectedLiveMatch.team2Wickets ?? 0} (${selectedLiveMatch.team2Overs ?? 0})` : 'Yet to bat')}
-                    </Text>
-                  </View>
-
-                  {/* Summary / Venue */}
-                  <Text style={[styles.matchVenueText, { color: colors.textSecondary }]}>
-                    {liveMatchState?.statusSummary || selectedLiveMatch.resultSummary || `📍 ${selectedLiveMatch.venue || 'Stadium'}`}
-                  </Text>
-
-                  {/* Live Crease Batsmen / Bowler */}
-                  {(liveMatchState?.striker || liveMatchState?.currentBowler) && (
-                    <View style={[styles.creaseMiniBox, { backgroundColor: colors.backgroundSecondary || '#F8FAFC' }]}>
-                      {liveMatchState.striker && (
-                        <Text style={[styles.creaseText, { color: colors.textPrimary }]}>
-                          🏏 <Text style={{ fontWeight: '800' }}>{liveMatchState.striker.playerName}:</Text> {liveMatchState.striker.runs}* ({liveMatchState.striker.balls})
-                        </Text>
-                      )}
-                      {liveMatchState.currentBowler && (
-                        <Text style={[styles.creaseText, { color: colors.textPrimary, marginTop: 4 }]}>
-                          🎯 <Text style={{ fontWeight: '800' }}>{liveMatchState.currentBowler.playerName}:</Text> {liveMatchState.currentBowler.wickets}/{liveMatchState.currentBowler.runsConceded} ({liveMatchState.currentBowler.overs} ov)
-                        </Text>
-                      )}
-                    </View>
-                  )}
-
-                  {/* CTA Full Scoreboard Button */}
-                  <View style={{ marginTop: 12, flexDirection: 'row', gap: 8 }}>
-                    <TouchableOpacity
-                      style={[styles.fullScorecardBtn, { backgroundColor: '#2563EB' }]}
-                      onPress={() => navigation.navigate('MatchDetail', { matchId: selectedLiveMatch.id, initialTab: 'Live' })}
-                    >
-                      <AppIcon name="activity" size={14} color="#FFFFFF" style={{ marginRight: 6 }} />
-                      <Text style={styles.fullScorecardBtnText}>OPEN FULL LIVE SCOREBOARD ↗</Text>
-                    </TouchableOpacity>
-                  </View>
-                </TouchableOpacity>
-
-                {/* Other Matches Carousel / List if multiple */}
-                {liveMatches.length > 1 && (
-                  <View style={{ marginTop: 16 }}>
-                    <Text style={[styles.squadHeading, { color: colors.textPrimary, marginBottom: 8 }]}>All Matches</Text>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-                      {liveMatches.map((m) => {
-                        const isSelected = selectedLiveMatch?.id === m.id;
-                        return (
-                          <TouchableOpacity
-                            key={m.id}
-                            style={[
-                              styles.miniMatchCard,
-                              { backgroundColor: colors.surface, borderColor: isSelected ? colors.primary : colors.border },
-                              isSelected && { borderWidth: 2 },
-                            ]}
-                            onPress={() => {
-                              setSelectedLiveMatch(m);
-                              matchService.getLiveState(m.id).then((res) => {
-                                if (res.success && res.data) setLiveMatchState(res.data);
-                              }).catch(() => {});
-                            }}
-                          >
-                            <Text style={[styles.miniMatchTeams, { color: colors.textPrimary }]} numberOfLines={1}>
-                              {m.team1ShortCode || m.team1Name?.substring(0, 3)} vs {m.team2ShortCode || m.team2Name?.substring(0, 3)}
-                            </Text>
-                            <Text style={[styles.miniMatchStatus, { color: (m.status === 'Live' || m.isLive) ? '#DC2626' : colors.textSecondary }]}>
-                              {(m.status === 'Live' || m.isLive) ? '🔴 LIVE' : m.status}
-                            </Text>
-                          </TouchableOpacity>
-                        );
-                      })}
-                    </ScrollView>
+            {/* Profile Info */}
+            <View style={styles.heroInfoCol}>
+              <View style={styles.badgeRow}>
+                <View style={styles.roleTag}>
+                  <AppText variant="caption" weight="800" color="#2563EB" style={{ fontSize: 10 }}>
+                    {formatPlayerType(player?.playerType || 3).toUpperCase()}
+                  </AppText>
+                </View>
+                <View style={styles.countryTag}>
+                  <AppText variant="caption" weight="700" color="#475569" style={{ fontSize: 10 }}>
+                    {player?.country || 'India'}
+                  </AppText>
+                </View>
+                {player?.isWicketKeeper && (
+                  <View style={styles.wkTag}>
+                    <AppText variant="caption" weight="800" color="#D97706" style={{ fontSize: 10 }}>
+                      🧤 WK
+                    </AppText>
                   </View>
                 )}
               </View>
-            ) : (
-              <View style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                <AppIcon name="calendar" size={32} color={colors.textMuted} />
-                <Text style={[styles.emptyTitle, { color: colors.textPrimary, marginTop: 8 }]}>No Matches Scheduled</Text>
-                <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
-                  Live matches and scores will appear here when fixtures start.
-                </Text>
-              </View>
-            )}
-          </View>
-        ) : activeTab === 'my-team' ? (
-          /* TAB 1: MY TEAM SQUAD */
-          <View style={styles.tabContent}>
-            {signedTeam ? (
-              <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                <View style={styles.signedTeamHeader}>
-                  <Image source={{ uri: signedTeam.team?.logo || AVATAR_PRESETS[1].url }} style={styles.teamLogo} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.teamName, { color: colors.textPrimary }]}>{signedTeam.team?.teamName}</Text>
-                    <Text style={[styles.contractValue, { color: '#059669' }]}>
-                      Contract: {formatCurrency(signedTeam.boughtPrice)}
-                    </Text>
-                  </View>
-                  <View style={styles.signedBadge}>
-                    <Text style={styles.signedBadgeText}>SIGNED</Text>
-                  </View>
-                </View>
 
-                <Text style={[styles.squadHeading, { color: colors.textPrimary }]}>Squad Members</Text>
-                <View style={styles.squadList}>
-                  {signedTeam.squad?.map((member: any, i: number) => (
-                    <View key={i} style={[styles.squadMemberRow, { borderTopColor: colors.border }]}>
-                      <View style={{ flex: 1 }}>
-                        <Text style={[styles.squadMemberName, { color: colors.textPrimary }]}>{member.playerName}</Text>
-                        <Text style={[styles.squadMemberRole, { color: colors.textMuted }]}>{formatPlayerType(member.playerType)}</Text>
-                      </View>
-                      <Text style={[styles.squadMemberPrice, { color: colors.textSecondary }]}>
-                        {formatCurrency(member.boughtPrice || 0)}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
-            ) : (
-              <View style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                <AppIcon name="shield" size={40} color={colors.textMuted} />
-                <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>Free Agent / Undrafted</Text>
-                <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
-                  You have not been signed by a franchise team yet. Nominate your profile for upcoming leagues to enter the auction pool.
-                </Text>
-                <TouchableOpacity
-                  style={[styles.actionBtn, { backgroundColor: colors.primary }]}
-                  onPress={() => navigation.navigate('PlayerRegistration')}
-                >
-                  <AppIcon name="user-plus" size={16} color="#FFFFFF" />
-                  <Text style={styles.actionBtnText}>Nominate for Tournaments</Text>
-                </TouchableOpacity>
-              </View>
-            )}
+              <AppText variant="h2" weight="900" color="#0F172A" numberOfLines={1} style={styles.playerName}>
+                {player?.displayName || user?.fullName || 'Athlete Player'}
+              </AppText>
+
+              <AppText variant="caption" weight="600" color="#64748B" style={styles.playerMeta}>
+                {player?.battingStyle === 2 ? 'Left-Hand Bat' : 'Right-Hand Bat'} • {player?.bowlingStyle === 2 ? 'Left-Arm Pace' : 'Right-Arm Pace'}
+              </AppText>
+            </View>
+
+            {/* Edit Action Button */}
+            <TouchableOpacity
+              style={styles.editProfileBtn}
+              onPress={handleOpenEdit}
+              activeOpacity={0.8}
+            >
+              <AppIcon name="edit" size={13} color="#2563EB" />
+              <AppText variant="caption" weight="800" color="#2563EB" style={{ fontSize: 11 }}>
+                Edit
+              </AppText>
+            </TouchableOpacity>
           </View>
-        ) : activeTab === 'nominations' ? (
-          /* TAB 2: NOMINATIONS TRACKER */
-          <View style={styles.tabContent}>
-            {registrations.length === 0 ? (
-              <View style={[styles.emptyCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                <AppIcon name="award" size={40} color={colors.textMuted} />
-                <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>No Active Nominations</Text>
-                <Text style={[styles.emptySub, { color: colors.textSecondary }]}>
-                  You haven't submitted any draft nominations for active tournaments.
-                </Text>
-                <TouchableOpacity
-                  style={[styles.actionBtn, { backgroundColor: colors.primary }]}
-                  onPress={() => navigation.navigate('PlayerRegistration')}
+
+          {/* Quick Metrics Strip */}
+          <View style={styles.metricsStrip}>
+            <View style={styles.metricItem}>
+              <AppText variant="caption" weight="700" color="#64748B" style={styles.metricLabel}>
+                SIGNED FRANCHISE
+              </AppText>
+              <View style={styles.metricValueRow}>
+                <AppIcon name="shield" size={13} color={signedTeam ? '#2563EB' : '#94A3B8'} />
+                <AppText
+                  variant="caption"
+                  weight="900"
+                  color={signedTeam ? '#0F172A' : '#94A3B8'}
+                  numberOfLines={1}
+                  style={styles.metricValue}
                 >
-                  <AppIcon name="user-plus" size={16} color="#FFFFFF" />
-                  <Text style={styles.actionBtnText}>Submit Nomination</Text>
-                </TouchableOpacity>
+                  {signedTeam?.team?.teamName || 'Free Agent'}
+                </AppText>
               </View>
-            ) : (
-              registrations.map((reg, idx) => (
-                <View key={idx} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                  <View style={styles.regHeader}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={[styles.regLeagueName, { color: colors.textPrimary }]}>
-                        {reg.auctionTitle || reg.seasonName || `Tournament #${reg.auctionId || reg.seasonId}`}
-                      </Text>
-                      <Text style={[styles.regSub, { color: colors.textMuted }]}>
-                        Base Price: {formatCurrency(reg.basePrice || 20000000)}
-                      </Text>
-                    </View>
-                    <View style={[
-                      styles.statusPill,
-                      { backgroundColor: reg.isApproved || reg.registrationStatus === 1 ? '#ECFDF5' : '#FEF3C7' }
-                    ]}>
-                      <Text style={[
-                        styles.statusPillText,
-                        { color: reg.isApproved || reg.registrationStatus === 1 ? '#059669' : '#D97706' }
-                      ]}>
-                        {reg.isApproved || reg.registrationStatus === 1 ? 'Approved' : 'Pending Review'}
-                      </Text>
-                    </View>
-                  </View>
-                </View>
-              ))
-            )}
+            </View>
+
+            <View style={styles.metricDivider} />
+
+            <View style={styles.metricItem}>
+              <AppText variant="caption" weight="700" color="#64748B" style={styles.metricLabel}>
+                BOUGHT PRICE
+              </AppText>
+              <AppText variant="caption" weight="900" color={signedTeam?.boughtPrice ? '#059669' : '#0F172A'} style={styles.metricValue}>
+                {signedTeam?.boughtPrice ? formatCurrency(signedTeam.boughtPrice) : 'Auction Pool'}
+              </AppText>
+            </View>
+
+            <View style={styles.metricDivider} />
+
+            <View style={styles.metricItem}>
+              <AppText variant="caption" weight="700" color="#64748B" style={styles.metricLabel}>
+                LEAGUES
+              </AppText>
+              <AppText variant="caption" weight="900" color="#2563EB" style={styles.metricValue}>
+                {registrations.length} Nominated
+              </AppText>
+            </View>
+          </View>
+
+          {/* Primary Quick Actions */}
+          <View style={styles.quickActionRow}>
+            <TouchableOpacity
+              style={styles.primaryActionBtn}
+              activeOpacity={0.85}
+              onPress={() => navigation.navigate('TournamentsList')}
+            >
+              <AppIcon name="calendar" size={14} color="#FFFFFF" />
+              <AppText variant="caption" weight="800" color="#FFFFFF">
+                Explore Tournament Leagues
+              </AppText>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        {/* PILL NAVIGATION TABS */}
+        <View style={styles.tabBarWrapper}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabBarScroll}>
+            <TouchableOpacity
+              style={[styles.tabPill, activeTab === 'my-team' && styles.tabPillActive]}
+              onPress={() => setActiveTab('my-team')}
+              activeOpacity={0.8}
+            >
+              <AppIcon name="shield" size={13} color={activeTab === 'my-team' ? '#FFFFFF' : '#64748B'} />
+              <AppText
+                variant="caption"
+                weight="800"
+                color={activeTab === 'my-team' ? '#FFFFFF' : '#64748B'}
+                style={{ fontSize: 11 }}
+              >
+                My Franchise ({signedTeam ? '1' : '0'})
+              </AppText>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.tabPill, activeTab === 'nominations' && styles.tabPillActive]}
+              onPress={() => setActiveTab('nominations')}
+              activeOpacity={0.8}
+            >
+              <AppIcon name="award" size={13} color={activeTab === 'nominations' ? '#FFFFFF' : '#64748B'} />
+              <AppText
+                variant="caption"
+                weight="800"
+                color={activeTab === 'nominations' ? '#FFFFFF' : '#64748B'}
+                style={{ fontSize: 11 }}
+              >
+                Nominations ({registrations.length})
+              </AppText>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.tabPill, activeTab === 'career' && styles.tabPillActive]}
+              onPress={() => setActiveTab('career')}
+              activeOpacity={0.8}
+            >
+              <AppIcon name="activity" size={13} color={activeTab === 'career' ? '#FFFFFF' : '#64748B'} />
+              <AppText
+                variant="caption"
+                weight="800"
+                color={activeTab === 'career' ? '#FFFFFF' : '#64748B'}
+                style={{ fontSize: 11 }}
+              >
+                Career & Stats
+              </AppText>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.tabPill, activeTab === 'live-match' && styles.tabPillActiveLive]}
+              onPress={() => setActiveTab('live-match')}
+              activeOpacity={0.8}
+            >
+              <AppIcon name="zap" size={13} color={activeTab === 'live-match' ? '#FFFFFF' : '#DC2626'} />
+              <AppText
+                variant="caption"
+                weight="800"
+                color={activeTab === 'live-match' ? '#FFFFFF' : '#DC2626'}
+                style={{ fontSize: 11 }}
+              >
+                Live Scores
+              </AppText>
+              {hasLiveMatch && <View style={styles.livePulseDot} />}
+            </TouchableOpacity>
+          </ScrollView>
+        </View>
+
+        {/* LOADING INDICATOR */}
+        {loading ? (
+          <View style={styles.loaderBox}>
+            <ActivityIndicator size="large" color="#2563EB" />
+            <AppText variant="caption" weight="700" color="#64748B" style={{ marginTop: 8 }}>
+              Loading player locker room...
+            </AppText>
           </View>
         ) : (
-          /* TAB 3: CAREER BIO & STATS */
-          <View style={styles.tabContent}>
-            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Text style={[styles.bioHeading, { color: colors.textPrimary }]}>Player Biography</Text>
-              <Text style={[styles.bioBody, { color: colors.textSecondary }]}>
-                {player?.biography || 'No biography written yet. Tap Edit in the top right to share your cricket journey, achievements, and accolades.'}
-              </Text>
-            </View>
+          <View style={styles.contentBody}>
+            {/* ========================================================= */}
+            {/* TAB 1: MY SIGNED FRANCHISE & SQUAD                      */}
+            {/* ========================================================= */}
+            {activeTab === 'my-team' && (
+              <View style={styles.tabContentBlock}>
+                {signedTeam ? (
+                  <View style={styles.franchiseCard}>
+                    {/* Header */}
+                    <View style={styles.franchiseHeaderRow}>
+                      <View style={styles.franchiseLogoBox}>
+                        {signedTeam.team?.logo ? (
+                          <Image source={{ uri: signedTeam.team.logo }} style={styles.franchiseLogoImg} />
+                        ) : (
+                          <AppText variant="h3" weight="900" color="#2563EB">
+                            {(signedTeam.team?.shortCode || signedTeam.team?.teamName || 'FRN').slice(0, 3)}
+                          </AppText>
+                        )}
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <View style={styles.officialSignedTag}>
+                          <AppIcon name="check-circle" size={11} color="#059669" />
+                          <AppText variant="caption" weight="800" color="#059669" style={{ fontSize: 9.5 }}>
+                            OFFICIALLY SIGNED
+                          </AppText>
+                        </View>
+                        <AppText variant="h3" weight="900" color="#0F172A" style={{ marginTop: 2 }}>
+                          {signedTeam.team?.teamName}
+                        </AppText>
+                        <AppText variant="caption" weight="600" color="#64748B">
+                          Owner: <AppText variant="caption" weight="700" color="#1E293B">{signedTeam.team?.ownerName || 'Board'}</AppText> • {signedTeam.team?.homeCity || 'India'}
+                        </AppText>
+                      </View>
+                    </View>
 
-            <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Text style={[styles.bioHeading, { color: colors.textPrimary }]}>Playing Attributes</Text>
-              <View style={styles.attrGrid}>
-                <View style={styles.attrCol}>
-                  <Text style={[styles.attrLabel, { color: colors.textMuted }]}>ROLE</Text>
-                  <Text style={[styles.attrVal, { color: colors.textPrimary }]}>{formatPlayerType(player?.playerType || 3)}</Text>
+                    {/* Stats Strip */}
+                    <View style={styles.contractMetricsStrip}>
+                      <View style={styles.contractMetricCol}>
+                        <AppText variant="caption" weight="700" color="#64748B" style={{ fontSize: 9 }}>
+                          YOUR BOUGHT PRICE
+                        </AppText>
+                        <AppText variant="body2" weight="900" color="#059669">
+                          {formatCurrency(signedTeam.boughtPrice)}
+                        </AppText>
+                      </View>
+                      <View style={styles.metricDivider} />
+                      <View style={styles.contractMetricCol}>
+                        <AppText variant="caption" weight="700" color="#64748B" style={{ fontSize: 9 }}>
+                          SQUAD SIZE
+                        </AppText>
+                        <AppText variant="body2" weight="900" color="#0F172A">
+                          {signedTeam.squad?.length || 0} Players
+                        </AppText>
+                      </View>
+                      <View style={styles.metricDivider} />
+                      <View style={styles.contractMetricCol}>
+                        <AppText variant="caption" weight="700" color="#64748B" style={{ fontSize: 9 }}>
+                          REMAINING PURSE
+                        </AppText>
+                        <AppText variant="body2" weight="900" color="#2563EB">
+                          {formatCurrency(signedTeam.team?.currentPurse || 0)}
+                        </AppText>
+                      </View>
+                    </View>
+
+                    {/* Teammates List */}
+                    <View style={styles.squadSectionHeader}>
+                      <View style={styles.squadTitleRow}>
+                        <AppIcon name="users" size={14} color="#2563EB" />
+                        <AppText variant="body2" weight="800" color="#0F172A">
+                          Official Squad Teammates ({signedTeam.squad?.length || 0})
+                        </AppText>
+                      </View>
+                    </View>
+
+                    <View style={styles.squadListContainer}>
+                      {signedTeam.squad?.map((teammate: any, idx: number) => {
+                        const isMe = Boolean(
+                          (teammate.playerId && player?.id && teammate.playerId === player.id) ||
+                          (teammate.playerName && player?.displayName && teammate.playerName.toLowerCase() === player.displayName.toLowerCase())
+                        );
+
+                        return (
+                          <View
+                            key={idx}
+                            style={[styles.squadTeammateRow, isMe && styles.squadTeammateRowMe]}
+                          >
+                            <View style={styles.teammateLeftCol}>
+                              <Image
+                                source={{ uri: teammate.profileImage || (isMe ? player?.profileImage : null) || AVATAR_PRESETS[idx % 4].url }}
+                                style={styles.teammateAvatar}
+                              />
+                              <View style={{ flex: 1 }}>
+                                <View style={styles.teammateNameRow}>
+                                  <AppText variant="caption" weight="800" color="#0F172A" numberOfLines={1}>
+                                    {teammate.playerName}
+                                  </AppText>
+                                  {isMe && (
+                                    <View style={styles.youBadge}>
+                                      <AppText variant="caption" weight="900" color="#FFFFFF" style={{ fontSize: 8 }}>
+                                        YOU
+                                      </AppText>
+                                    </View>
+                                  )}
+                                  {teammate.isCaptain && (
+                                    <View style={styles.captainBadge}>
+                                      <AppText variant="caption" weight="900" color="#FFFFFF" style={{ fontSize: 8 }}>
+                                        C
+                                      </AppText>
+                                    </View>
+                                  )}
+                                </View>
+                                <AppText variant="caption" weight="600" color="#64748B" style={{ fontSize: 10 }}>
+                                  {formatPlayerType(teammate.playerType)} • {teammate.country || 'India'}
+                                </AppText>
+                              </View>
+                            </View>
+
+                            <View style={styles.teammatePriceCol}>
+                              <AppText variant="caption" weight="800" color="#059669">
+                                {formatCurrency(teammate.boughtPrice || 0)}
+                              </AppText>
+                              <AppText variant="caption" weight="600" color="#94A3B8" style={{ fontSize: 9 }}>
+                                {teammate.isRetained ? 'Retained' : 'Signed'}
+                              </AppText>
+                            </View>
+                          </View>
+                        );
+                      })}
+                    </View>
+                  </View>
+                ) : (
+                  <View style={styles.emptyStateCard}>
+                    <View style={styles.emptyIconCircle}>
+                      <AppIcon name="shield" size={28} color="#2563EB" />
+                    </View>
+                    <AppText variant="h3" weight="800" color="#0F172A" style={{ marginTop: 12 }}>
+                      Awaiting Auction Bidding
+                    </AppText>
+                    <AppText variant="body2" color="#64748B" style={styles.emptyStateDesc}>
+                      You are listed in the tournament player draft pool. Once the live auction starts and a franchise signs your profile, your official franchise details and teammates will appear here.
+                    </AppText>
+                  </View>
+                )}
+              </View>
+            )}
+
+            {/* ========================================================= */}
+            {/* TAB 2: NOMINATIONS TRACKER                                */}
+            {/* ========================================================= */}
+            {activeTab === 'nominations' && (
+              <View style={styles.tabContentBlock}>
+                <View style={styles.nominationsHeaderRow}>
+                  <AppText variant="body2" weight="800" color="#0F172A">
+                    My Tournament Applications ({registrations.length})
+                  </AppText>
                 </View>
-                <View style={styles.attrCol}>
-                  <Text style={[styles.attrLabel, { color: colors.textMuted }]}>BATTING</Text>
-                  <Text style={[styles.attrVal, { color: colors.textPrimary }]}>{player?.battingStyle === 2 ? 'Left Hand' : 'Right Hand'}</Text>
+
+                {registrations.length === 0 ? (
+                  <View style={styles.emptyStateCard}>
+                    <View style={styles.emptyIconCircle}>
+                      <AppIcon name="award" size={28} color="#2563EB" />
+                    </View>
+                    <AppText variant="h3" weight="800" color="#0F172A" style={{ marginTop: 12 }}>
+                      No Nominations Submitted
+                    </AppText>
+                    <AppText variant="body2" color="#64748B" style={styles.emptyStateDesc}>
+                      You currently have no active tournament nominations.
+                    </AppText>
+                  </View>
+                ) : (
+                  registrations.map((reg, idx) => {
+                    const isApproved = reg.isApproved || reg.registrationStatus === 1 || reg.registrationStatus === 2 || (reg.registrationStatus as any) === 'Approved';
+                    const isPending = !isApproved && (reg.registrationStatus === 0 || (reg.registrationStatus as any) === 'Pending');
+
+                    return (
+                      <View key={idx} style={styles.nominationCard}>
+                        <View style={styles.nominationTopRow}>
+                          <View style={{ flex: 1 }}>
+                            <AppText variant="caption" weight="700" color="#64748B" style={{ fontSize: 9.5 }}>
+                              AUCTION / TOURNAMENT
+                            </AppText>
+                            <AppText variant="body1" weight="800" color="#0F172A" style={{ marginTop: 2 }}>
+                              {reg.auctionTitle || reg.auctionName || reg.seasonName || `Tournament #${reg.auctionId || reg.seasonId}`}
+                            </AppText>
+                          </View>
+
+                          <View
+                            style={[
+                              styles.statusTagPill,
+                              { backgroundColor: isApproved ? '#ECFDF5' : isPending ? '#FEF3C7' : '#EFF6FF' },
+                            ]}
+                          >
+                            <AppIcon
+                              name={isApproved ? 'check-circle' : 'clock'}
+                              size={11}
+                              color={isApproved ? '#059669' : '#D97706'}
+                            />
+                            <AppText
+                              variant="caption"
+                              weight="800"
+                              color={isApproved ? '#059669' : '#D97706'}
+                              style={{ fontSize: 10 }}
+                            >
+                              {isApproved ? 'APPROVED' : 'PENDING REVIEW'}
+                            </AppText>
+                          </View>
+                        </View>
+
+                        <View style={styles.nominationDetailsGrid}>
+                          <View style={styles.nominationGridCol}>
+                            <AppText variant="caption" weight="600" color="#64748B" style={{ fontSize: 9 }}>
+                              BASE PRICE
+                            </AppText>
+                            <AppText variant="caption" weight="800" color="#2563EB" style={{ fontSize: 11, marginTop: 2 }}>
+                              {formatCurrency(reg.basePrice || 20000000)}
+                            </AppText>
+                          </View>
+
+                          <View style={styles.nominationGridCol}>
+                            <AppText variant="caption" weight="600" color="#64748B" style={{ fontSize: 9 }}>
+                              CATEGORY
+                            </AppText>
+                            <AppText variant="caption" weight="800" color="#0F172A" style={{ fontSize: 11, marginTop: 2 }}>
+                              {reg.categoryName || 'Standard'}
+                            </AppText>
+                          </View>
+
+                          <View style={styles.nominationGridCol}>
+                            <AppText variant="caption" weight="600" color="#64748B" style={{ fontSize: 9 }}>
+                              JERSEY #
+                            </AppText>
+                            <AppText variant="caption" weight="800" color="#0F172A" style={{ fontSize: 11, marginTop: 2 }}>
+                              {reg.jerseyNumber ? `#${reg.jerseyNumber}` : 'N/A'}
+                            </AppText>
+                          </View>
+
+                          <View style={styles.nominationGridCol}>
+                            <AppText variant="caption" weight="600" color="#64748B" style={{ fontSize: 9 }}>
+                              AUCTION OUTCOME
+                            </AppText>
+                            <AppText variant="caption" weight="800" color={reg.auctionStatus === 4 ? '#059669' : '#64748B'} style={{ fontSize: 11, marginTop: 2 }}>
+                              {reg.auctionStatus === 4 ? '✓ SOLD' : 'In Pool'}
+                            </AppText>
+                          </View>
+                        </View>
+                      </View>
+                    );
+                  })
+                )}
+              </View>
+            )}
+
+            {/* ========================================================= */}
+            {/* TAB 3: CAREER STATS & BIOGRAPHY                           */}
+            {/* ========================================================= */}
+            {activeTab === 'career' && (
+              <View style={styles.tabContentBlock}>
+                {/* Stats 4-Grid */}
+                <View style={styles.statsGrid}>
+                  <View style={styles.statBox}>
+                    <AppText variant="caption" weight="700" color="#64748B" style={{ fontSize: 9.5 }}>
+                      MATCHES
+                    </AppText>
+                    <AppText variant="h2" weight="900" color="#0F172A" style={{ marginTop: 2 }}>
+                      {player?.careerStats?.matches || 0}
+                    </AppText>
+                  </View>
+
+                  <View style={styles.statBox}>
+                    <AppText variant="caption" weight="700" color="#64748B" style={{ fontSize: 9.5 }}>
+                      TOTAL RUNS
+                    </AppText>
+                    <AppText variant="h2" weight="900" color="#2563EB" style={{ marginTop: 2 }}>
+                      {player?.careerStats?.runs || 0}
+                    </AppText>
+                  </View>
+
+                  <View style={styles.statBox}>
+                    <AppText variant="caption" weight="700" color="#64748B" style={{ fontSize: 9.5 }}>
+                      WICKETS
+                    </AppText>
+                    <AppText variant="h2" weight="900" color="#059669" style={{ marginTop: 2 }}>
+                      {player?.careerStats?.wickets || 0}
+                    </AppText>
+                  </View>
+
+                  <View style={styles.statBox}>
+                    <AppText variant="caption" weight="700" color="#64748B" style={{ fontSize: 9.5 }}>
+                      STRIKE RATE
+                    </AppText>
+                    <AppText variant="h2" weight="900" color="#D97706" style={{ marginTop: 2 }}>
+                      {player?.careerStats?.strikeRate || '0.00'}
+                    </AppText>
+                  </View>
                 </View>
-                <View style={styles.attrCol}>
-                  <Text style={[styles.attrLabel, { color: colors.textMuted }]}>BOWLING</Text>
-                  <Text style={[styles.attrVal, { color: colors.textPrimary }]}>{player?.bowlingStyle === 2 ? 'Left Arm' : 'Right Arm'}</Text>
+
+                {/* Playing Profile Attributes Card */}
+                <View style={styles.careerAttributesCard}>
+                  <View style={styles.careerSectionHeader}>
+                    <AppIcon name="award" size={14} color="#2563EB" />
+                    <AppText variant="body2" weight="800" color="#0F172A">
+                      Technical Attributes
+                    </AppText>
+                  </View>
+
+                  <View style={styles.attrRow}>
+                    <View style={styles.attrCol}>
+                      <AppText variant="caption" weight="600" color="#64748B" style={{ fontSize: 9.5 }}>
+                        PRIMARY ROLE
+                      </AppText>
+                      <AppText variant="caption" weight="800" color="#0F172A" style={{ marginTop: 2 }}>
+                        {formatPlayerType(player?.playerType || 3)}
+                      </AppText>
+                    </View>
+                    <View style={styles.attrCol}>
+                      <AppText variant="caption" weight="600" color="#64748B" style={{ fontSize: 9.5 }}>
+                        BATTING STYLE
+                      </AppText>
+                      <AppText variant="caption" weight="800" color="#0F172A" style={{ marginTop: 2 }}>
+                        {player?.battingStyle === 2 ? 'Left-Hand Bat' : 'Right-Hand Bat'}
+                      </AppText>
+                    </View>
+                  </View>
+
+                  <View style={[styles.attrRow, { marginTop: 12 }]}>
+                    <View style={styles.attrCol}>
+                      <AppText variant="caption" weight="600" color="#64748B" style={{ fontSize: 9.5 }}>
+                        BOWLING STYLE
+                      </AppText>
+                      <AppText variant="caption" weight="800" color="#0F172A" style={{ marginTop: 2 }}>
+                        {player?.bowlingStyle === 2 ? 'Left-Arm Fast / Med' : 'Right-Arm Fast / Med'}
+                      </AppText>
+                    </View>
+                    <View style={styles.attrCol}>
+                      <AppText variant="caption" weight="600" color="#64748B" style={{ fontSize: 9.5 }}>
+                        WICKET KEEPER
+                      </AppText>
+                      <AppText variant="caption" weight="800" color="#0F172A" style={{ marginTop: 2 }}>
+                        {player?.isWicketKeeper ? '🧤 Yes' : 'No'}
+                      </AppText>
+                    </View>
+                  </View>
                 </View>
-                <View style={styles.attrCol}>
-                  <Text style={[styles.attrLabel, { color: colors.textMuted }]}>WICKET KEEPER</Text>
-                  <Text style={[styles.attrVal, { color: colors.textPrimary }]}>{player?.isWicketKeeper ? 'Yes' : 'No'}</Text>
+
+                {/* Biography & Accolades Card */}
+                <View style={styles.careerBioCard}>
+                  <View style={styles.bioCardHeader}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      <AppIcon name="file-text" size={14} color="#2563EB" />
+                      <AppText variant="body2" weight="800" color="#0F172A">
+                        Scouting Notes & Biography
+                      </AppText>
+                    </View>
+                    <TouchableOpacity onPress={handleOpenEdit}>
+                      <AppText variant="caption" weight="800" color="#2563EB">
+                        Edit
+                      </AppText>
+                    </TouchableOpacity>
+                  </View>
+                  <AppText variant="body2" color="#475569" style={styles.bioText}>
+                    {player?.biography || 'No biography written yet. Tap "Edit" to add your cricket journey, past tournament records, and coaching achievements.'}
+                  </AppText>
                 </View>
               </View>
-            </View>
+            )}
+
+            {/* ========================================================= */}
+            {/* TAB 4: LIVE MATCH SCORES                                  */}
+            {/* ========================================================= */}
+            {activeTab === 'live-match' && (
+              <View style={styles.tabContentBlock}>
+                {selectedLiveMatch ? (
+                  <View>
+                    {/* Live Match Hero Banner */}
+                    <TouchableOpacity
+                      style={[
+                        styles.liveMatchCard,
+                        (selectedLiveMatch.status === 'Live' || selectedLiveMatch.isLive) && styles.liveMatchCardActive,
+                      ]}
+                      activeOpacity={0.9}
+                      onPress={() => navigation.navigate('MatchDetail', { matchId: selectedLiveMatch.id, initialTab: 'Live' })}
+                    >
+                      <View style={styles.matchCardTopRow}>
+                        <View style={styles.matchTypePill}>
+                          <AppText variant="caption" weight="800" color="#2563EB" style={{ fontSize: 10 }}>
+                            {selectedLiveMatch.tournamentName || selectedLiveMatch.matchType || 'Match Fixture'}
+                          </AppText>
+                        </View>
+                        {(selectedLiveMatch.status === 'Live' || selectedLiveMatch.isLive) ? (
+                          <View style={styles.liveChip}>
+                            <View style={styles.liveChipDot} />
+                            <AppText variant="caption" weight="900" color="#FFFFFF" style={{ fontSize: 9 }}>
+                              LIVE NOW
+                            </AppText>
+                          </View>
+                        ) : (
+                          <View style={styles.statusPill}>
+                            <AppText variant="caption" weight="800" color="#64748B" style={{ fontSize: 10 }}>
+                              {selectedLiveMatch.status}
+                            </AppText>
+                          </View>
+                        )}
+                      </View>
+
+                      {/* Teams & Score Comparison */}
+                      <View style={styles.matchTeamsRow}>
+                        <View style={styles.teamScoreCol}>
+                          <AppText variant="body1" weight="900" color="#0F172A" numberOfLines={1}>
+                            {selectedLiveMatch.team1ShortCode || selectedLiveMatch.team1Name}
+                          </AppText>
+                          <AppText variant="h3" weight="900" color="#2563EB" style={{ marginTop: 2 }}>
+                            {liveMatchState?.innings1Score?.runs ?? selectedLiveMatch.team1Score ?? '-'}
+                            {liveMatchState?.innings1Score?.wickets !== undefined ? `/${liveMatchState.innings1Score.wickets}` : ''}
+                          </AppText>
+                        </View>
+
+                        <View style={styles.vsCircle}>
+                          <AppText variant="caption" weight="900" color="#64748B" style={{ fontSize: 10 }}>
+                            VS
+                          </AppText>
+                        </View>
+
+                        <View style={[styles.teamScoreCol, { alignItems: 'flex-end' }]}>
+                          <AppText variant="body1" weight="900" color="#0F172A" numberOfLines={1}>
+                            {selectedLiveMatch.team2ShortCode || selectedLiveMatch.team2Name}
+                          </AppText>
+                          <AppText variant="h3" weight="900" color="#059669" style={{ marginTop: 2 }}>
+                            {liveMatchState?.innings2Score?.runs ?? selectedLiveMatch.team2Score ?? '-'}
+                            {liveMatchState?.innings2Score?.wickets !== undefined ? `/${liveMatchState.innings2Score.wickets}` : ''}
+                          </AppText>
+                        </View>
+                      </View>
+
+                      <View style={styles.matchCardFooter}>
+                        <AppText variant="caption" weight="600" color="#64748B">
+                          Venue: {selectedLiveMatch.venue || 'Stadium'}
+                        </AppText>
+                        <AppText variant="caption" weight="800" color="#2563EB">
+                          Tap to view live scorecard →
+                        </AppText>
+                      </View>
+                    </TouchableOpacity>
+
+                    {/* Secondary Match Fixtures Horizontal Carousel */}
+                    {liveMatches.length > 1 && (
+                      <View style={styles.fixtureCarouselSection}>
+                        <AppText variant="caption" weight="800" color="#64748B" style={{ marginBottom: 8 }}>
+                          MORE MATCH FIXTURES
+                        </AppText>
+                        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                          {liveMatches.map((m) => {
+                            const isSel = selectedLiveMatch?.id === m.id;
+                            return (
+                              <TouchableOpacity
+                                key={m.id}
+                                style={[styles.miniFixturePill, isSel && styles.miniFixturePillActive]}
+                                onPress={() => {
+                                  setSelectedLiveMatch(m);
+                                  matchService.getLiveState(m.id).then((res) => {
+                                    if (res.success && res.data) setLiveMatchState(res.data);
+                                  }).catch(() => {});
+                                }}
+                              >
+                                <AppText variant="caption" weight="800" color={isSel ? '#2563EB' : '#0F172A'}>
+                                  {m.team1ShortCode || m.team1Name?.substring(0, 3)} vs {m.team2ShortCode || m.team2Name?.substring(0, 3)}
+                                </AppText>
+                                <AppText variant="caption" weight="700" color={(m.status === 'Live' || m.isLive) ? '#DC2626' : '#64748B'} style={{ fontSize: 9 }}>
+                                  {(m.status === 'Live' || m.isLive) ? '🔴 LIVE' : m.status}
+                                </AppText>
+                              </TouchableOpacity>
+                            );
+                          })}
+                        </ScrollView>
+                      </View>
+                    )}
+                  </View>
+                ) : (
+                  <View style={styles.emptyStateCard}>
+                    <View style={styles.emptyIconCircle}>
+                      <AppIcon name="calendar" size={28} color="#2563EB" />
+                    </View>
+                    <AppText variant="h3" weight="800" color="#0F172A" style={{ marginTop: 12 }}>
+                      No Matches Scheduled
+                    </AppText>
+                    <AppText variant="body2" color="#64748B" style={styles.emptyStateDesc}>
+                      Tournament live scores and fixtures will appear here once matches are scheduled.
+                    </AppText>
+                  </View>
+                )}
+              </View>
+            )}
           </View>
         )}
       </ScrollView>
 
-      {/* Edit Profile Modal */}
+      {/* ========================================================= */}
+      {/* EDIT ATHLETE PROFILE MODAL                                */}
+      {/* ========================================================= */}
       <Modal
         visible={isEditModalOpen}
         transparent
-        animationType="fade"
+        animationType="slide"
         onRequestClose={() => setIsEditModalOpen(false)}
       >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalContainer}>
             <View style={styles.modalHeader}>
-              <Text style={[styles.modalTitle, { color: colors.textPrimary }]}>Edit Player Profile</Text>
-              <TouchableOpacity onPress={() => setIsEditModalOpen(false)}>
-                <AppIcon name="x" size={20} color={colors.textMuted} />
+              <View>
+                <AppText variant="body1" weight="900" color="#0F172A">
+                  Edit Player Profile & Photo
+                </AppText>
+                <AppText variant="caption" weight="600" color="#64748B">
+                  Update your athlete bio, role, and avatar
+                </AppText>
+              </View>
+              <TouchableOpacity onPress={() => setIsEditModalOpen(false)} style={styles.modalCloseBtn}>
+                <AppIcon name="x" size={18} color="#64748B" />
               </TouchableOpacity>
             </View>
 
-            <ScrollView style={styles.modalBody}>
-              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Display Name</Text>
+            <ScrollView style={styles.modalBody} showsVerticalScrollIndicator={false}>
+              {/* Display Name */}
+              <AppText variant="caption" weight="800" color="#334155" style={styles.inputLabel}>
+                Display Name *
+              </AppText>
               <TextInput
-                style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary }]}
+                style={styles.textInput}
                 value={formData.displayName}
-                onChangeText={(v) => setFormData(p => ({ ...p, displayName: v }))}
+                onChangeText={(v) => setFormData((p) => ({ ...p, displayName: v }))}
+                placeholder="e.g. Virat Kohli"
+                placeholderTextColor="#94A3B8"
               />
 
-              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Biography & Accolades</Text>
+              {/* Role Selection */}
+              <AppText variant="caption" weight="800" color="#334155" style={styles.inputLabel}>
+                Primary Cricket Role
+              </AppText>
+              <View style={styles.optionGrid}>
+                {PLAYER_TYPES.map((pt) => {
+                  const isSel = formData.playerType === pt.id;
+                  return (
+                    <TouchableOpacity
+                      key={pt.id}
+                      style={[styles.optionChip, isSel && styles.optionChipActive]}
+                      onPress={() => setFormData((p) => ({ ...p, playerType: pt.id }))}
+                    >
+                      <AppText variant="caption" weight="800" color={isSel ? '#2563EB' : '#475569'}>
+                        {pt.label}
+                      </AppText>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              {/* Batting Style */}
+              <AppText variant="caption" weight="800" color="#334155" style={styles.inputLabel}>
+                Batting Style
+              </AppText>
+              <View style={styles.optionGrid}>
+                {BATTING_STYLES.map((bs) => {
+                  const isSel = formData.battingStyle === bs.id;
+                  return (
+                    <TouchableOpacity
+                      key={bs.id}
+                      style={[styles.optionChip, isSel && styles.optionChipActive]}
+                      onPress={() => setFormData((p) => ({ ...p, battingStyle: bs.id }))}
+                    >
+                      <AppText variant="caption" weight="800" color={isSel ? '#2563EB' : '#475569'}>
+                        {bs.label}
+                      </AppText>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              {/* Bowling Style */}
+              <AppText variant="caption" weight="800" color="#334155" style={styles.inputLabel}>
+                Bowling Style
+              </AppText>
+              <View style={styles.optionGrid}>
+                {BOWLING_STYLES.map((bw) => {
+                  const isSel = formData.bowlingStyle === bw.id;
+                  return (
+                    <TouchableOpacity
+                      key={bw.id}
+                      style={[styles.optionChip, isSel && styles.optionChipActive]}
+                      onPress={() => setFormData((p) => ({ ...p, bowlingStyle: bw.id }))}
+                    >
+                      <AppText variant="caption" weight="800" color={isSel ? '#2563EB' : '#475569'}>
+                        {bw.label}
+                      </AppText>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              {/* Wicket Keeper Toggle */}
+              <TouchableOpacity
+                style={styles.toggleRow}
+                onPress={() => setFormData((p) => ({ ...p, isWicketKeeper: !p.isWicketKeeper }))}
+                activeOpacity={0.8}
+              >
+                <View style={[styles.checkbox, formData.isWicketKeeper && styles.checkboxActive]}>
+                  {formData.isWicketKeeper && <AppIcon name="check" size={12} color="#FFFFFF" />}
+                </View>
+                <AppText variant="caption" weight="800" color="#1E293B">
+                  🧤 Specialized Wicket Keeper
+                </AppText>
+              </TouchableOpacity>
+
+              {/* Biography */}
+              <AppText variant="caption" weight="800" color="#334155" style={styles.inputLabel}>
+                Athlete Biography & Accolades
+              </AppText>
               <TextInput
-                style={[styles.inputMulti, { backgroundColor: colors.background, borderColor: colors.border, color: colors.textPrimary }]}
+                style={styles.textArea}
                 multiline
                 numberOfLines={3}
-                placeholder="Share your cricket background..."
-                placeholderTextColor={colors.textMuted}
                 value={formData.biography}
-                onChangeText={(v) => setFormData(p => ({ ...p, biography: v }))}
+                onChangeText={(v) => setFormData((p) => ({ ...p, biography: v }))}
+                placeholder="Share your cricket background, league experience, and records..."
+                placeholderTextColor="#94A3B8"
               />
 
-              <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Profile Avatar Preset</Text>
+              {/* Avatar Presets */}
+              <AppText variant="caption" weight="800" color="#334155" style={styles.inputLabel}>
+                Select Avatar Preset
+              </AppText>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.avatarRow}>
                 {AVATAR_PRESETS.map((item, idx) => (
                   <TouchableOpacity
                     key={idx}
-                    onPress={() => setFormData(p => ({ ...p, profileImage: item.url }))}
+                    onPress={() => setFormData((p) => ({ ...p, profileImage: item.url }))}
                     style={[
-                      styles.avatarThumbWrapper,
-                      formData.profileImage === item.url && { borderColor: colors.primary, borderWidth: 2 },
+                      styles.avatarThumbItem,
+                      formData.profileImage === item.url && styles.avatarThumbItemActive,
                     ]}
                   >
-                    <Image source={{ uri: item.url }} style={styles.avatarThumb} />
-                    <Text style={[styles.avatarThumbText, { color: colors.textSecondary }]}>{item.label}</Text>
+                    <Image source={{ uri: item.url }} style={styles.avatarThumbImg} />
+                    <AppText variant="caption" weight="700" color="#64748B" style={{ fontSize: 9.5, marginTop: 4 }}>
+                      {item.label}
+                    </AppText>
                   </TouchableOpacity>
                 ))}
               </ScrollView>
@@ -687,17 +1134,26 @@ export const PlayerProfileHubScreen: React.FC<PlayerProfileHubScreenProps> = ({ 
 
             <View style={styles.modalFooter}>
               <TouchableOpacity
-                style={[styles.btnCancel, { borderColor: colors.border }]}
+                style={styles.cancelBtn}
                 onPress={() => setIsEditModalOpen(false)}
               >
-                <Text style={[styles.btnCancelText, { color: colors.textSecondary }]}>Cancel</Text>
+                <AppText variant="caption" weight="800" color="#64748B">
+                  Cancel
+                </AppText>
               </TouchableOpacity>
+
               <TouchableOpacity
-                style={[styles.btnConfirm, { backgroundColor: colors.primary }]}
+                style={styles.saveBtn}
                 onPress={handleSaveProfile}
                 disabled={isSaving}
               >
-                {isSaving ? <ActivityIndicator color="#FFF" size="small" /> : <Text style={styles.btnConfirmText}>Save Profile</Text>}
+                {isSaving ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <AppText variant="caption" weight="800" color="#FFFFFF">
+                    Save Changes
+                  </AppText>
+                )}
               </TouchableOpacity>
             </View>
           </View>
@@ -708,458 +1164,706 @@ export const PlayerProfileHubScreen: React.FC<PlayerProfileHubScreenProps> = ({ 
 };
 
 const styles = StyleSheet.create({
-  profileHero: {
-    padding: spacing.md,
-    borderBottomWidth: 1,
-  },
-  profileHeroRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  heroAvatar: {
-    width: 64,
-    height: 64,
-    borderRadius: borderRadius.round,
-  },
-  heroNameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  heroName: {
-    fontSize: 17,
-    fontWeight: '800',
-  },
-  verifiedBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    backgroundColor: '#ECFDF5',
-    paddingHorizontal: 5,
-    paddingVertical: 1,
-    borderRadius: 4,
-  },
-  verifiedText: {
-    fontSize: 9,
-    fontWeight: '800',
-    color: '#059669',
-  },
-  heroRole: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  heroSub: {
-    fontSize: 11,
-  },
-  editBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 6,
-    borderRadius: borderRadius.sm,
-    borderWidth: 1,
-  },
-  editBtnText: {
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  tabBar: {
-    flexDirection: 'row',
-    borderBottomWidth: 1,
-  },
-  tabItem: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing.md,
-    gap: 4,
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
-  },
-  tabItemActive: {
-    borderBottomWidth: 2,
-  },
-  tabText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  badgePill: {
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: 10,
-    marginLeft: 2,
-  },
-  badgeText: {
-    fontSize: 10,
-    fontWeight: '800',
-  },
   scrollView: {
     flex: 1,
   },
   scrollContent: {
-    padding: spacing.md,
-    paddingBottom: spacing.xxl,
+    paddingBottom: 36,
   },
-  tabContent: {
-    gap: spacing.md,
-  },
-  loaderBox: {
-    padding: spacing.xl,
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  loaderText: {
-    fontSize: 13,
-  },
-  card: {
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  signedTeamHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  teamLogo: {
-    width: 44,
-    height: 44,
-    borderRadius: borderRadius.round,
-  },
-  teamName: {
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  contractValue: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  signedBadge: {
-    backgroundColor: '#ECFDF5',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
-  },
-  signedBadgeText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#059669',
-  },
-  squadHeading: {
-    fontSize: 13,
-    fontWeight: '800',
-    marginTop: spacing.sm,
-  },
-  squadList: {
-    marginTop: 4,
-  },
-  squadMemberRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: spacing.xs,
-    borderTopWidth: 1,
-  },
-  squadMemberName: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  squadMemberRole: {
-    fontSize: 11,
-  },
-  squadMemberPrice: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  emptyCard: {
-    padding: spacing.xl,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  emptyTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    marginTop: spacing.xs,
-  },
-  emptySub: {
-    fontSize: 12,
-    textAlign: 'center',
-  },
-  actionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: borderRadius.sm,
-    marginTop: spacing.sm,
-  },
-  actionBtnText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  regHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  regLeagueName: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  regSub: {
-    fontSize: 12,
-    marginTop: 2,
-  },
-  statusPill: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: borderRadius.round,
-  },
-  statusPillText: {
-    fontSize: 10,
-    fontWeight: '800',
-  },
-  bioHeading: {
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  bioBody: {
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  attrGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    marginTop: 4,
-  },
-  attrCol: {
-    width: '46%',
-  },
-  attrLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-  },
-  attrVal: {
-    fontSize: 13,
-    fontWeight: '700',
-    marginTop: 2,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: spacing.lg,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 420,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    maxHeight: '80%',
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: spacing.md,
+  // HERO CARD
+  heroCard: {
+    backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
     borderBottomColor: '#E2E8F0',
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 16,
   },
-  modalTitle: {
-    fontSize: 15,
-    fontWeight: '800',
+  heroTopBar: {
+    height: 3,
+    backgroundColor: '#2563EB',
+    borderRadius: 1.5,
+    marginBottom: 12,
   },
-  modalBody: {
-    padding: spacing.md,
+  heroMainRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
-  fieldLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    marginTop: spacing.xs,
-    marginBottom: 4,
+  avatarWrapper: {
+    position: 'relative',
   },
-  input: {
-    height: 40,
+  avatarImg: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: '#F1F5F9',
+    borderWidth: 2,
+    borderColor: '#93C5FD',
+  },
+  avatarCameraBadge: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#2563EB',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: '#FFFFFF',
+  },
+  avatarActiveDot: {
+    position: 'absolute',
+    top: -2,
+    left: -2,
+    backgroundColor: '#059669',
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 6,
     borderWidth: 1,
-    borderRadius: borderRadius.sm,
-    paddingHorizontal: spacing.sm,
-    fontSize: 13,
+    borderColor: '#FFFFFF',
   },
-  inputMulti: {
-    height: 70,
+  heroInfoCol: {
+    flex: 1,
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexWrap: 'wrap',
+  },
+  roleTag: {
+    backgroundColor: '#EFF6FF',
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    borderRadius: 6,
     borderWidth: 1,
-    borderRadius: borderRadius.sm,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 6,
-    fontSize: 13,
-    textAlignVertical: 'top',
+    borderColor: '#BFDBFE',
   },
-  avatarRow: {
-    gap: spacing.sm,
-    paddingVertical: spacing.xs,
+  countryTag: {
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    borderRadius: 6,
   },
-  avatarThumbWrapper: {
+  wkTag: {
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    borderRadius: 6,
+  },
+  playerName: {
+    marginTop: 4,
+    fontSize: 20,
+    lineHeight: 26,
+  },
+  playerMeta: {
+    marginTop: 2,
+  },
+  editProfileBtn: {
+    flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    borderRadius: borderRadius.sm,
-    padding: 2,
-  },
-  avatarThumb: {
-    width: 50,
-    height: 50,
-    borderRadius: borderRadius.round,
-  },
-  avatarThumbText: {
-    fontSize: 10,
-    fontWeight: '600',
-  },
-  modalFooter: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
-  },
-  btnCancel: {
-    flex: 1,
-    paddingVertical: spacing.sm,
-    alignItems: 'center',
-    borderRadius: borderRadius.sm,
+    backgroundColor: '#EFF6FF',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
     borderWidth: 1,
+    borderColor: '#BFDBFE',
   },
-  btnCancelText: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  btnConfirm: {
-    flex: 1,
-    paddingVertical: spacing.sm,
+  metricsStrip: {
+    flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: borderRadius.sm,
+    backgroundColor: '#F8FAFC',
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    marginTop: 14,
   },
-  btnConfirmText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#FFFFFF',
+  metricItem: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  metricLabel: {
+    fontSize: 9,
+    letterSpacing: 0.5,
+  },
+  metricValueRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 2,
+  },
+  metricValue: {
+    marginTop: 2,
+    fontSize: 12,
+  },
+  metricDivider: {
+    width: 1,
+    height: 24,
+    backgroundColor: '#E2E8F0',
+  },
+  quickActionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 12,
+  },
+  primaryActionBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: '#2563EB',
+    paddingVertical: 9,
+    borderRadius: 10,
+    shadowColor: '#2563EB',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  secondaryActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#EFF6FF',
+    paddingVertical: 9,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+  },
+  // TAB BAR
+  tabBarWrapper: {
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E2E8F0',
+    paddingVertical: 8,
+  },
+  tabBarScroll: {
+    paddingHorizontal: 14,
+    gap: 8,
+  },
+  tabPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 20,
+    backgroundColor: '#F1F5F9',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  tabPillActive: {
+    backgroundColor: '#2563EB',
+    borderColor: '#2563EB',
+  },
+  tabPillActiveLive: {
+    backgroundColor: '#DC2626',
+    borderColor: '#DC2626',
+  },
+  livePulseDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#FFFFFF',
+  },
+  loaderBox: {
+    paddingVertical: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  contentBody: {
+    paddingHorizontal: 14,
+    paddingTop: 14,
+  },
+  tabContentBlock: {
+    gap: 12,
+  },
+  // FRANCHISE CARD
+  franchiseCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 1,
+  },
+  franchiseHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingBottom: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+  },
+  franchiseLogoBox: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
+    backgroundColor: '#EFF6FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    overflow: 'hidden',
+  },
+  franchiseLogoImg: {
+    width: '100%',
+    height: '100%',
+  },
+  officialSignedTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    alignSelf: 'flex-start',
+    backgroundColor: '#ECFDF5',
+    paddingHorizontal: 6,
+    paddingVertical: 1.5,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+  },
+  contractMetricsStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    borderRadius: 12,
+    padding: 10,
+    marginVertical: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  contractMetricCol: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  squadSectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  squadTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  squadListContainer: {
+    gap: 8,
+  },
+  squadTeammateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#F8FAFC',
+    padding: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  squadTeammateRowMe: {
+    backgroundColor: '#EFF6FF',
+    borderColor: '#93C5FD',
+  },
+  teammateLeftCol: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+  },
+  teammateAvatar: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#E2E8F0',
+  },
+  teammateNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  youBadge: {
+    backgroundColor: '#2563EB',
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 4,
+  },
+  captainBadge: {
+    backgroundColor: '#059669',
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 4,
+  },
+  teammatePriceCol: {
+    alignItems: 'flex-end',
+  },
+  // EMPTY STATE CARD
+  emptyStateCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 24,
+    alignItems: 'center',
+    textAlign: 'center',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  emptyIconCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#EFF6FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+  },
+  emptyStateDesc: {
+    textAlign: 'center',
+    marginTop: 6,
+    lineHeight: 20,
+    maxWidth: 290,
+  },
+  emptyStateBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#2563EB',
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 10,
+    marginTop: 16,
+  },
+  // NOMINATIONS TAB
+  nominationsHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  nominationCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    marginBottom: 8,
+  },
+  nominationTopRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  statusTagPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  nominationDetailsGrid: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F8FAFC',
+    borderRadius: 10,
+    padding: 10,
+    marginTop: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  nominationGridCol: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  // CAREER STATS TAB
+  statsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  statBox: {
+    flex: 1,
+    minWidth: '47%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    alignItems: 'center',
+  },
+  careerAttributesCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  careerSectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 12,
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+  },
+  attrRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  attrCol: {
+    flex: 1,
+  },
+  careerBioCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  bioCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+    paddingBottom: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+  },
+  bioText: {
+    lineHeight: 22,
+  },
+  // LIVE MATCH TAB
+  liveMatchCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  liveMatchCardActive: {
+    borderColor: '#EF4444',
+    borderWidth: 1.5,
   },
   matchCardTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: spacing.xs,
   },
   matchTypePill: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: '#EFF6FF',
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
   },
-  matchTypeText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#475569',
-  },
   liveChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FEF2F2',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 12,
     gap: 4,
+    backgroundColor: '#DC2626',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
   },
   liveChipDot: {
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#DC2626',
+    backgroundColor: '#FFFFFF',
   },
-  liveChipText: {
-    fontSize: 10,
-    fontWeight: '900',
-    color: '#DC2626',
+  statusPill: {
+    backgroundColor: '#F1F5F9',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
   },
-  teamScoreRow: {
+  matchTeamsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 6,
+    marginVertical: 16,
   },
-  teamLeftCol: {
+  teamScoreCol: {
+    flex: 1,
+  },
+  vsCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  matchCardFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
+  },
+  fixtureCarouselSection: {
+    marginTop: 14,
+  },
+  miniFixturePill: {
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    alignItems: 'center',
+  },
+  miniFixturePillActive: {
+    borderColor: '#2563EB',
+    backgroundColor: '#EFF6FF',
+  },
+  // MODAL
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.6)',
+    justifyContent: 'flex-end',
+  },
+  modalContainer: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    maxHeight: '90%',
+    paddingBottom: Platform.OS === 'ios' ? 34 : 20,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
+  },
+  modalCloseBtn: {
+    padding: 6,
+  },
+  modalBody: {
+    padding: 16,
+  },
+  inputLabel: {
+    marginTop: 12,
+    marginBottom: 6,
+  },
+  textInput: {
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    fontSize: 13,
+    color: '#0F172A',
+  },
+  textArea: {
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    fontSize: 13,
+    color: '#0F172A',
+    minHeight: 70,
+    textAlignVertical: 'top',
+  },
+  optionGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  optionChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 8,
+    backgroundColor: '#F1F5F9',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  optionChipActive: {
+    backgroundColor: '#EFF6FF',
+    borderColor: '#2563EB',
+  },
+  toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    flex: 1,
+    marginTop: 14,
+    marginBottom: 6,
   },
-  matchTeamLogo: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-  },
-  matchTeamLogoPlaceholder: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: '#CBD5E1',
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: '#FFFFFF',
   },
-  matchTeamName: {
-    fontSize: 14,
-    fontWeight: '700',
-    flex: 1,
+  checkboxActive: {
+    backgroundColor: '#2563EB',
+    borderColor: '#2563EB',
   },
-  matchTeamScore: {
-    fontSize: 14,
-    fontWeight: '900',
+  avatarRow: {
+    flexDirection: 'row',
+    gap: 12,
+    paddingVertical: 6,
   },
-  matchVenueText: {
-    fontSize: 11,
-    marginTop: 4,
+  avatarThumbItem: {
+    alignItems: 'center',
+    padding: 4,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
   },
-  creaseMiniBox: {
-    marginTop: 8,
-    padding: 8,
-    borderRadius: 8,
+  avatarThumbItemActive: {
+    borderColor: '#2563EB',
   },
-  creaseText: {
-    fontSize: 12,
+  avatarThumbImg: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#E2E8F0',
   },
-  fullScorecardBtn: {
-    flex: 1,
+  modalFooter: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 9,
-    borderRadius: 8,
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#F1F5F9',
   },
-  fullScorecardBtnText: {
-    color: '#FFFFFF',
-    fontWeight: '900',
-    fontSize: 12,
-    letterSpacing: 0.5,
-  },
-  miniMatchCard: {
-    width: 130,
-    padding: 10,
+  cancelBtn: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 11,
     borderRadius: 10,
-    borderWidth: 1,
+    backgroundColor: '#F1F5F9',
   },
-  miniMatchTeams: {
-    fontSize: 12,
-    fontWeight: '800',
-    marginBottom: 4,
-  },
-  miniMatchStatus: {
-    fontSize: 10,
-    fontWeight: '700',
+  saveBtn: {
+    flex: 2,
+    alignItems: 'center',
+    paddingVertical: 11,
+    borderRadius: 10,
+    backgroundColor: '#2563EB',
   },
 });

@@ -256,7 +256,7 @@ export const ProfileScreen: React.FC = () => {
         ]
       : []),
 
-    // 2. Tournaments & Franchise Portal
+    // 2. Tournaments & Franchise Portal (Available to all users)
     {
       title: 'TOURNAMENTS & FRANCHISE PORTAL',
       items: [
@@ -273,7 +273,7 @@ export const ProfileScreen: React.FC = () => {
         },
         {
           title: 'Player Profile & Squad Hub',
-          subtitle: 'Inspect signed team squad, career stats & edit athlete profile',
+          subtitle: 'Inspect signed team squad, career stats & athlete profile',
           icon: 'user-check' as IconName,
           iconColor: THEME.blueDark,
           iconBg: THEME.blueLight,
@@ -711,9 +711,9 @@ const styles = StyleSheet.create({
   // Hero Member Card
   heroMemberCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    borderWidth: 1.5,
-    borderColor: '#E7DFD0',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: THEME.border,
     padding: 18,
     position: 'relative',
     overflow: 'hidden',
@@ -727,8 +727,8 @@ const styles = StyleSheet.create({
     height: 140,
     borderRadius: 70,
     borderWidth: 1,
-    borderColor: '#F3EDE2',
-    backgroundColor: '#FFFDF9',
+    borderColor: THEME.borderLight,
+    backgroundColor: '#F8FAFC',
     zIndex: -1,
   },
   heroMemberRow: {
@@ -744,7 +744,7 @@ const styles = StyleSheet.create({
     height: 68,
     borderRadius: 34,
     backgroundColor: THEME.greenLight,
-    borderWidth: 2.5,
+    borderWidth: 2,
     borderColor: THEME.greenBorder,
     alignItems: 'center',
     justifyContent: 'center',

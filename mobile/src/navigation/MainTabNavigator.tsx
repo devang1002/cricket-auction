@@ -49,7 +49,7 @@ export const MainTabNavigator: React.FC = () => {
     >
       <Tab.Screen
         name="HomeTab"
-        component={HomeScreen}
+        component={isViewer ? PlayerHome : HomeScreen}
         options={{
           tabBarLabel: ({ focused, color }) => (
             <AppText
@@ -58,11 +58,11 @@ export const MainTabNavigator: React.FC = () => {
               weight={focused ? '800' : '500'}
               style={styles.tabLabel}
             >
-              Home
+              {isViewer ? 'My Hub' : 'Home'}
             </AppText>
           ),
           tabBarIcon: ({ color, focused }) => (
-            <AppIcon name="home" size={focused ? 23 : 21} color={color} />
+            <AppIcon name={isViewer ? 'award' : 'home'} size={focused ? 23 : 21} color={color} />
           ),
         }}
       />
@@ -107,25 +107,28 @@ export const MainTabNavigator: React.FC = () => {
         }}
       />
 
-      <Tab.Screen
-        name="TeamsTab"
-        component={TeamsDirectoryScreen}
-        options={{
-          tabBarLabel: ({ focused, color }) => (
-            <AppText
-              variant="caption"
-              color={color}
-              weight={focused ? '800' : '500'}
-              style={styles.tabLabel}
-            >
-              Teams
-            </AppText>
-          ),
-          tabBarIcon: ({ color, focused }) => (
-            <AppIcon name="shield" size={focused ? 23 : 21} color={color} />
-          ),
-        }}
-      />
+      {/* Hide Teams tab for players (isViewer) */}
+      {!isViewer && (
+        <Tab.Screen
+          name="TeamsTab"
+          component={TeamsDirectoryScreen}
+          options={{
+            tabBarLabel: ({ focused, color }) => (
+              <AppText
+                variant="caption"
+                color={color}
+                weight={focused ? '800' : '500'}
+                style={styles.tabLabel}
+              >
+                Teams
+              </AppText>
+            ),
+            tabBarIcon: ({ color, focused }) => (
+              <AppIcon name="shield" size={focused ? 23 : 21} color={color} />
+            ),
+          }}
+        />
+      )}
 
       <Tab.Screen
         name="PlayersTab"

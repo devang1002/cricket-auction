@@ -11,7 +11,7 @@ import {
 
 export const auctionService = {
   async getAuctions(params?: { seasonId?: number; status?: number }): Promise<ApiResponse<Auction[]>> {
-    const res = await apiClient.get<any>('/api/auctions', params);
+    const res = await apiClient.get<any>('/api/auctions', params, { skipCache: true, ttlMs: 0 });
     if (res.success && res.data) {
       const items = Array.isArray(res.data)
         ? res.data
@@ -28,24 +28,24 @@ export const auctionService = {
   },
 
   async getAuctionById(id: number): Promise<ApiResponse<Auction>> {
-    return apiClient.get<Auction>(`/api/auctions/${id}`);
+    return apiClient.get<Auction>(`/api/auctions/${id}`, undefined, { skipCache: true, ttlMs: 0 });
   },
 
   async getLiveAuctionState(auctionId: number): Promise<ApiResponse<LiveAuctionState>> {
-    const res = await apiClient.get<LiveAuctionState>(`/api/bids/live/${auctionId}`);
+    const res = await apiClient.get<LiveAuctionState>(`/api/bids/live/${auctionId}`, undefined, { skipCache: true, ttlMs: 0 });
     return res;
   },
 
   async getAuctionRules(auctionId: number): Promise<ApiResponse<AuctionRule>> {
-    return apiClient.get<AuctionRule>(`/api/auctions/${auctionId}/rules`);
+    return apiClient.get<AuctionRule>(`/api/auctions/${auctionId}/rules`, undefined, { skipCache: true, ttlMs: 0 });
   },
 
   async getBidHistory(auctionId: number, playerId?: number): Promise<ApiResponse<BidHistory[]>> {
-    return apiClient.get<BidHistory[]>(`/api/bids/history/${auctionId}`, { playerId });
+    return apiClient.get<BidHistory[]>(`/api/bids/history/${auctionId}`, { playerId }, { skipCache: true, ttlMs: 0 });
   },
 
   async getUpcomingQueue(auctionId: number, setNumber?: number): Promise<ApiResponse<AuctionQueueItem[]>> {
-    const res = await apiClient.get<any>(`/api/auctions/${auctionId}/queue`, { setNumber });
+    const res = await apiClient.get<any>(`/api/auctions/${auctionId}/queue`, { setNumber }, { skipCache: true, ttlMs: 0 });
     if (res.success && res.data) {
       const items = Array.isArray(res.data)
         ? res.data
@@ -62,7 +62,7 @@ export const auctionService = {
   },
 
   async getSoldResults(auctionId: number): Promise<ApiResponse<AuctionResult[]>> {
-    const res = await apiClient.get<any>(`/api/auctions/${auctionId}/results`);
+    const res = await apiClient.get<any>(`/api/auctions/${auctionId}/results`, undefined, { skipCache: true, ttlMs: 0 });
     if (res.success && res.data) {
       const items = Array.isArray(res.data)
         ? res.data
@@ -166,6 +166,10 @@ export const auctionService = {
 
   async skipPlayer(auctionId: number): Promise<ApiResponse<any>> {
     return apiClient.post(`/api/auctions/${auctionId}/skip-player`);
+  },
+
+  async handleTimeout(auctionId: number, playerId?: number): Promise<ApiResponse<any>> {
+    return apiClient.post(`/api/auctions/${auctionId}/handle-timeout`, { playerId });
   },
 
   async reAuctionPlayer(auctionId: number, playerId: number, newBasePrice?: number): Promise<ApiResponse<any>> {

@@ -34,10 +34,10 @@ const PALETTE = {
   greenMuted: '#EFF6FF',
   greenBorder: '#BFDBFE',
   gold: '#2563EB',
-  blue: '#0F172A',
+  blue: '#2563EB',
   red: '#EF4444',
   redMuted: '#FEF2F2',
-  purple: '#8B5CF6',
+  purple: '#1E293B',
   textPrimary: '#0F172A',
   textSecondary: '#64748B',
   textMuted: '#94A3B8',
@@ -187,26 +187,117 @@ export const GuestScorecardScreen: React.FC = () => {
     return list;
   }, [match, liveState, team1Name, team2Name]);
 
-  const activeInning = inningsList.find((inn) => inn.inningsNumber === selectedInningNumber) || inningsList[0];
+  // Selected Active Inning
+  const activeInning = useMemo(() => {
+    return inningsList.find((inn) => inn.inningsNumber === selectedInningNumber) || inningsList[0] || null;
+  }, [inningsList, selectedInningNumber]);
 
   const inning1 = inningsList.find((i) => i.inningsNumber === 1);
   const inning2 = inningsList.find((i) => i.inningsNumber === 2);
 
-  const team1ScoreText = inning1
-    ? `${inning1.totalRuns}/${inning1.wickets} (${inning1.overs} ov)`
-    : match?.team1Score !== undefined
-    ? `${match.team1Score}/${match.team1Wickets ?? 0} (${match.team1Overs ?? 0} ov)`
-    : (liveState && liveState.battingTeamId === match?.team1Id)
-    ? `${liveState.totalRuns}/${liveState.wickets} (${liveState.overs} ov)`
-    : '-';
+  const isMatchCompleted = match?.status?.toLowerCase() === 'completed';
 
-  const team2ScoreText = inning2
-    ? `${inning2.totalRuns}/${inning2.wickets} (${inning2.overs} ov)`
-    : match?.team2Score !== undefined && match.team2Score > 0
-    ? `${match.team2Score}/${match.team2Wickets ?? 0} (${match.team2Overs ?? 0} ov)`
-    : (isMatchLive && liveState && (liveState.currentInningsNumber === 2 || liveState.battingTeamId === match?.team2Id))
-    ? `${liveState.totalRuns}/${liveState.wickets} (${liveState.overs} ov)`
-    : 'Yet to bat';
+  // Toss determination
+  const tossWinnerTeamName = useMemo(() => {
+    if ((match as any)?.tossWinnerName) return (match as any).tossWinnerName;
+    if (match?.tossWinnerId) {
+      if (match.tossWinnerId === match.team1Id) return team1Name;
+      if (match.tossWinnerId === match.team2Id) return team2Name;
+    }
+    return team1Name;
+  }, [match, team1Name, team2Name]);
+
+  const tossDecisionText = useMemo(() => {
+    const dec = match?.tossDecision ? match.tossDecision.toLowerCase() : 'bat';
+    return dec === 'bowl' || dec === 'field' ? 'Bowl' : 'Bat';
+  }, [match?.tossDecision]);
+
+  // Determine which team bats 1st and 2nd innings
+  const inning1BattingTeamName = useMemo(() => {
+    if (inning1?.battingTeamName) return inning1.battingTeamName;
+    if (inning1?.battingTeamId) {
+      return inning1.battingTeamId === match?.team2Id ? team2Name : team1Name;
+    }
+    if (match?.tossWinnerId) {
+      const tossWinnerIsTeam1 = match.tossWinnerId === match.team1Id;
+      const optedToBat = tossDecisionText === 'Bat';
+      return (tossWinnerIsTeam1 ? optedToBat : !optedToBat) ? team1Name : team2Name;
+    }
+    return team1Name;
+  }, [inning1, match, team1Name, team2Name, tossDecisionText]);
+
+  const inning2BattingTeamName = useMemo(() => {
+    if (inning2?.battingTeamName) return inning2.battingTeamName;
+    if (inning2?.battingTeamId) {
+      return inning2.battingTeamId === match?.team1Id ? team1Name : team2Name;
+    }
+    return inning1BattingTeamName === team1Name ? team2Name : team1Name;
+  }, [inning2, inning1BattingTeamName, team1Name, team2Name]);
+
+  // Scores correctly mapped to each team
+  const team1ScoreText = useMemo(() => {
+    const isTeam1BattingLive = liveState && (
+      liveState.battingTeamId === match?.team1Id ||
+      (!liveState.battingTeamId && (
+        (liveState.currentInningsNumber === 1 && inning1BattingTeamName === team1Name) ||
+        (liveState.currentInningsNumber === 2 && inning2BattingTeamName === team1Name)
+      ))
+    );
+    if (isTeam1BattingLive) {
+      return `${liveState.totalRuns}/${liveState.wickets} (${liveState.overs} ov)`;
+    }
+
+    const t1Inning = inningsList.find((i) =>
+      i.battingTeamId === match?.team1Id ||
+      (i.inningsNumber === 1 && inning1BattingTeamName === team1Name) ||
+      (i.inningsNumber === 2 && inning2BattingTeamName === team1Name)
+    );
+    if (t1Inning && (t1Inning.totalRuns > 0 || t1Inning.overs > 0 || t1Inning.isCompleted)) {
+      return `${t1Inning.totalRuns}/${t1Inning.wickets} (${t1Inning.overs} ov)`;
+    }
+
+    if (match?.team1Score !== undefined && match.team1Score !== null && (match.team1Score > 0 || (match.team1Overs ?? 0) > 0)) {
+      return `${match.team1Score}/${match.team1Wickets ?? 0} (${match.team1Overs ?? 0} ov)`;
+    }
+
+    if (isMatchLive && liveState?.currentInningsNumber === 1 && inning1BattingTeamName !== team1Name) {
+      return 'Yet to bat';
+    }
+
+    return '-';
+  }, [liveState, match, inningsList, inning1BattingTeamName, inning2BattingTeamName, team1Name, isMatchLive]);
+
+  const team2ScoreText = useMemo(() => {
+    const isTeam2BattingLive = liveState && (
+      liveState.battingTeamId === match?.team2Id ||
+      (!liveState.battingTeamId && (
+        (liveState.currentInningsNumber === 1 && inning1BattingTeamName === team2Name) ||
+        (liveState.currentInningsNumber === 2 && inning2BattingTeamName === team2Name)
+      ))
+    );
+    if (isTeam2BattingLive) {
+      return `${liveState.totalRuns}/${liveState.wickets} (${liveState.overs} ov)`;
+    }
+
+    const t2Inning = inningsList.find((i) =>
+      i.battingTeamId === match?.team2Id ||
+      (i.inningsNumber === 1 && inning1BattingTeamName === team2Name) ||
+      (i.inningsNumber === 2 && inning2BattingTeamName === team2Name)
+    );
+    if (t2Inning && (t2Inning.totalRuns > 0 || t2Inning.overs > 0 || t2Inning.isCompleted)) {
+      return `${t2Inning.totalRuns}/${t2Inning.wickets} (${t2Inning.overs} ov)`;
+    }
+
+    if (match?.team2Score !== undefined && match.team2Score !== null && (match.team2Score > 0 || (match.team2Overs ?? 0) > 0)) {
+      return `${match.team2Score}/${match.team2Wickets ?? 0} (${match.team2Overs ?? 0} ov)`;
+    }
+
+    if (isMatchLive && liveState?.currentInningsNumber === 1 && inning1BattingTeamName !== team2Name) {
+      return 'Yet to bat';
+    }
+
+    return '-';
+  }, [liveState, match, inningsList, inning1BattingTeamName, inning2BattingTeamName, team2Name, isMatchLive]);
 
   return (
     <View style={[styles.screenRoot, { backgroundColor: PALETTE.bg }]}>
@@ -440,6 +531,7 @@ export const GuestScorecardScreen: React.FC = () => {
             <View style={styles.inningsSwitchRow}>
               {inningsList.map((inn) => {
                 const isSelected = inn.inningsNumber === selectedInningNumber;
+                const innBatTeamName = inn.battingTeamName || (inn.inningsNumber === 1 ? inning1BattingTeamName : inning2BattingTeamName);
                 return (
                   <TouchableOpacity
                     key={inn.inningsNumber}
@@ -455,7 +547,7 @@ export const GuestScorecardScreen: React.FC = () => {
                       weight="900"
                       color={isSelected ? '#FFFFFF' : PALETTE.textPrimary}
                     >
-                      {inn.battingTeamName || `Innings ${inn.inningsNumber}`} ({inn.totalRuns}/{inn.wickets})
+                      {innBatTeamName} ({inn.totalRuns}/{inn.wickets})
                     </AppText>
                   </TouchableOpacity>
                 );
@@ -585,126 +677,172 @@ export const GuestScorecardScreen: React.FC = () => {
 
           {activeTab === 'Live' && (
             <View style={{ gap: 12 }}>
-              {/* On-Crease Pitch Action Card */}
-              <View style={styles.tableCard}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                  <AppText variant="body1" weight="900" color={PALETTE.textPrimary}>
-                    On Pitch Action
-                  </AppText>
-                  <View style={{ backgroundColor: PALETTE.greenMuted, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, borderWidth: 1, borderColor: PALETTE.greenBorder }}>
-                    <AppText variant="caption" weight="800" color={PALETTE.cricbuzzGreen} style={{ fontSize: 11 }}>
-                      LIVE CREASE
+              {isMatchCompleted ? (
+                /* Completed Match Summary Card */
+                <View style={styles.tableCard}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                    <AppText variant="body1" weight="900" color={PALETTE.textPrimary}>
+                      Match Summary
                     </AppText>
-                  </View>
-                </View>
-
-                {/* Striker */}
-                {liveState?.striker ? (
-                  <View style={styles.pitchPlayerLine}>
-                    <AppText variant="body2" weight="900" color={PALETTE.cricbuzzGreen} style={{ marginRight: 6 }}>
-                      ▶
-                    </AppText>
-                    <View style={{ flex: 1 }}>
-                      <AppText variant="body2" weight="900" color={PALETTE.textPrimary}>
-                        {liveState.striker.playerName}*
-                      </AppText>
-                      <AppText variant="caption" color={PALETTE.textSecondary}>
-                        Striker • 4s: {liveState.striker.fours} • 6s: {liveState.striker.sixes}
-                      </AppText>
-                    </View>
-                    <View style={{ alignItems: 'flex-end' }}>
-                      <AppText variant="body1" weight="900" color={PALETTE.textPrimary}>
-                        {liveState.striker.runs}
-                        <AppText variant="caption" color={PALETTE.textSecondary}> ({liveState.striker.balls})</AppText>
-                      </AppText>
-                      <AppText variant="caption" weight="700" color={PALETTE.textMuted}>
-                        SR: {liveState.striker.strikeRate ? liveState.striker.strikeRate.toFixed(1) : (liveState.striker.balls > 0 ? ((liveState.striker.runs / liveState.striker.balls) * 100).toFixed(1) : '0.0')}
+                    <View style={{ backgroundColor: '#F1F5F9', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, borderWidth: 1, borderColor: '#CBD5E1' }}>
+                      <AppText variant="caption" weight="800" color="#475569" style={{ fontSize: 11 }}>
+                        COMPLETED
                       </AppText>
                     </View>
                   </View>
-                ) : null}
-
-                {/* Non-Striker */}
-                {liveState?.nonStriker ? (
-                  <View style={[styles.pitchPlayerLine, { borderTopWidth: 0.5, borderTopColor: PALETTE.border, paddingTop: 10, marginTop: 4 }]}>
-                    <AppText variant="body2" weight="900" color="transparent" style={{ marginRight: 6 }}>
-                      ▶
-                    </AppText>
-                    <View style={{ flex: 1 }}>
-                      <AppText variant="body2" weight="800" color={PALETTE.textPrimary}>
-                        {liveState.nonStriker.playerName}
-                      </AppText>
-                      <AppText variant="caption" color={PALETTE.textSecondary}>
-                        Non-Striker • 4s: {liveState.nonStriker.fours} • 6s: {liveState.nonStriker.sixes}
-                      </AppText>
-                    </View>
-                    <View style={{ alignItems: 'flex-end' }}>
-                      <AppText variant="body1" weight="800" color={PALETTE.textSecondary}>
-                        {liveState.nonStriker.runs}
-                        <AppText variant="caption" color={PALETTE.textSecondary}> ({liveState.nonStriker.balls})</AppText>
-                      </AppText>
-                      <AppText variant="caption" weight="700" color={PALETTE.textMuted}>
-                        SR: {liveState.nonStriker.strikeRate ? liveState.nonStriker.strikeRate.toFixed(1) : (liveState.nonStriker.balls > 0 ? ((liveState.nonStriker.runs / liveState.nonStriker.balls) * 100).toFixed(1) : '0.0')}
-                      </AppText>
-                    </View>
-                  </View>
-                ) : null}
-
-                {/* Current Bowler */}
-                {liveState?.currentBowler ? (
-                  <View style={[styles.pitchPlayerLine, { borderTopWidth: 1, borderTopColor: PALETTE.border, paddingTop: 10, marginTop: 6 }]}>
-                    <View style={{ flex: 1 }}>
-                      <AppText variant="body2" weight="900" color={PALETTE.textPrimary}>
-                        {liveState.currentBowler.playerName}
-                      </AppText>
-                      <AppText variant="caption" color={PALETTE.textSecondary}>
-                        Current Bowler • Econ: {liveState.currentBowler.economyRate?.toFixed(1) || '0.0'}
-                      </AppText>
-                      {/* Over Dots */}
-                      <View style={styles.bowlerDotsRow}>
-                        {[0, 1, 2, 3, 4, 5].map((ballIdx) => {
-                          const totalOverBalls = liveState?.overs ? Math.round((liveState.overs % 1) * 10) : 0;
-                          return (
-                            <View
-                              key={ballIdx}
-                              style={[
-                                styles.bowlerDot,
-                                {
-                                  backgroundColor:
-                                    ballIdx < totalOverBalls ? PALETTE.cricbuzzGreen : PALETTE.border,
-                                },
-                              ]}
-                            />
-                          );
-                        })}
-                      </View>
-                    </View>
-                    <View style={{ alignItems: 'flex-end' }}>
-                      <AppText variant="h3" weight="900" color={PALETTE.cricbuzzGreen}>
-                        {liveState.currentBowler.wickets}/{liveState.currentBowler.runsConceded}
-                      </AppText>
-                      <AppText variant="caption" weight="700" color={PALETTE.textSecondary}>
-                        {liveState.currentBowler.overs} ov
-                      </AppText>
-                    </View>
-                  </View>
-                ) : null}
-
-                {/* Fallback if match break or scheduled */}
-                {!liveState?.striker && !liveState?.currentBowler && (
-                  <View style={{ paddingVertical: 14, alignItems: 'center' }}>
-                    <AppText variant="body2" weight="800" color={PALETTE.textPrimary}>
-                      {match?.status?.toLowerCase() === 'completed' ? 'Match Completed' : 'Live Match Center'}
-                    </AppText>
-                    <AppText variant="caption" color={PALETTE.textSecondary} style={{ textAlign: 'center', marginTop: 4 }}>
+                  <View style={{ paddingVertical: 10, alignItems: 'center' }}>
+                    <AppText variant="h3" weight="900" color={PALETTE.greenDark} style={{ textAlign: 'center' }}>
                       {matchResultLine}
                     </AppText>
+                    <AppText variant="caption" color={PALETTE.textSecondary} style={{ textAlign: 'center', marginTop: 6 }}>
+                      {venueText} • {match?.matchDate ? new Date(match.matchDate).toLocaleDateString() : 'Completed'}
+                    </AppText>
                   </View>
-                )}
-              </View>
+
+                  {/* Innings summary breakdown */}
+                  {inningsList.length > 0 && (
+                    <View style={{ marginTop: 12, borderTopWidth: 1, borderTopColor: PALETTE.border, paddingTop: 10 }}>
+                      <AppText variant="caption" weight="800" color={PALETTE.textSecondary} style={{ marginBottom: 8 }}>
+                        INNINGS BREAKDOWN
+                      </AppText>
+                      {inningsList.map((inn) => {
+                        const innName = inn.battingTeamName || (inn.inningsNumber === 1 ? inning1BattingTeamName : inning2BattingTeamName);
+                        return (
+                          <View key={inn.inningsNumber} style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5 }}>
+                            <AppText variant="body2" weight="800" color={PALETTE.textPrimary}>
+                              {innName}
+                            </AppText>
+                            <AppText variant="body2" weight="900" color={PALETTE.textPrimary}>
+                              {inn.totalRuns}/{inn.wickets} <AppText variant="caption" color={PALETTE.textSecondary}>({inn.overs} ov)</AppText>
+                            </AppText>
+                          </View>
+                        );
+                      })}
+                    </View>
+                  )}
+                </View>
+              ) : (
+                /* On-Crease Pitch Action Card */
+                <View style={styles.tableCard}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                    <AppText variant="body1" weight="900" color={PALETTE.textPrimary}>
+                      On Pitch Action
+                    </AppText>
+                    <View style={{ backgroundColor: PALETTE.greenMuted, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, borderWidth: 1, borderColor: PALETTE.greenBorder }}>
+                      <AppText variant="caption" weight="800" color={PALETTE.cricbuzzGreen} style={{ fontSize: 11 }}>
+                        LIVE CREASE
+                      </AppText>
+                    </View>
+                  </View>
+
+                  {/* Striker */}
+                  {liveState?.striker ? (
+                    <View style={styles.pitchPlayerLine}>
+                      <AppText variant="body2" weight="900" color={PALETTE.cricbuzzGreen} style={{ marginRight: 6 }}>
+                        ▶
+                      </AppText>
+                      <View style={{ flex: 1 }}>
+                        <AppText variant="body2" weight="900" color={PALETTE.textPrimary}>
+                          {liveState.striker.playerName}*
+                        </AppText>
+                        <AppText variant="caption" color={PALETTE.textSecondary}>
+                          Striker • 4s: {liveState.striker.fours} • 6s: {liveState.striker.sixes}
+                        </AppText>
+                      </View>
+                      <View style={{ alignItems: 'flex-end' }}>
+                        <AppText variant="body1" weight="900" color={PALETTE.textPrimary}>
+                          {liveState.striker.runs}
+                          <AppText variant="caption" color={PALETTE.textSecondary}> ({liveState.striker.balls})</AppText>
+                        </AppText>
+                        <AppText variant="caption" weight="700" color={PALETTE.textMuted}>
+                          SR: {liveState.striker.strikeRate ? liveState.striker.strikeRate.toFixed(1) : (liveState.striker.balls > 0 ? ((liveState.striker.runs / liveState.striker.balls) * 100).toFixed(1) : '0.0')}
+                        </AppText>
+                      </View>
+                    </View>
+                  ) : null}
+
+                  {/* Non-Striker */}
+                  {liveState?.nonStriker ? (
+                    <View style={[styles.pitchPlayerLine, { borderTopWidth: 0.5, borderTopColor: PALETTE.border, paddingTop: 10, marginTop: 4 }]}>
+                      <AppText variant="body2" weight="900" color="transparent" style={{ marginRight: 6 }}>
+                        ▶
+                      </AppText>
+                      <View style={{ flex: 1 }}>
+                        <AppText variant="body2" weight="800" color={PALETTE.textPrimary}>
+                          {liveState.nonStriker.playerName}
+                        </AppText>
+                        <AppText variant="caption" color={PALETTE.textSecondary}>
+                          Non-Striker • 4s: {liveState.nonStriker.fours} • 6s: {liveState.nonStriker.sixes}
+                        </AppText>
+                      </View>
+                      <View style={{ alignItems: 'flex-end' }}>
+                        <AppText variant="body1" weight="800" color={PALETTE.textSecondary}>
+                          {liveState.nonStriker.runs}
+                          <AppText variant="caption" color={PALETTE.textSecondary}> ({liveState.nonStriker.balls})</AppText>
+                        </AppText>
+                        <AppText variant="caption" weight="700" color={PALETTE.textMuted}>
+                          SR: {liveState.nonStriker.strikeRate ? liveState.nonStriker.strikeRate.toFixed(1) : (liveState.nonStriker.balls > 0 ? ((liveState.nonStriker.runs / liveState.nonStriker.balls) * 100).toFixed(1) : '0.0')}
+                        </AppText>
+                      </View>
+                    </View>
+                  ) : null}
+
+                  {/* Current Bowler */}
+                  {liveState?.currentBowler ? (
+                    <View style={[styles.pitchPlayerLine, { borderTopWidth: 1, borderTopColor: PALETTE.border, paddingTop: 10, marginTop: 6 }]}>
+                      <View style={{ flex: 1 }}>
+                        <AppText variant="body2" weight="900" color={PALETTE.textPrimary}>
+                          {liveState.currentBowler.playerName}
+                        </AppText>
+                        <AppText variant="caption" color={PALETTE.textSecondary}>
+                          Current Bowler • Econ: {liveState.currentBowler.economyRate?.toFixed(1) || '0.0'}
+                        </AppText>
+                        {/* Over Dots */}
+                        <View style={styles.bowlerDotsRow}>
+                          {[0, 1, 2, 3, 4, 5].map((ballIdx) => {
+                            const totalOverBalls = liveState?.overs ? Math.round((liveState.overs % 1) * 10) : 0;
+                            return (
+                              <View
+                                key={ballIdx}
+                                style={[
+                                  styles.bowlerDot,
+                                  {
+                                    backgroundColor:
+                                      ballIdx < totalOverBalls ? PALETTE.cricbuzzGreen : PALETTE.border,
+                                  },
+                                ]}
+                              />
+                            );
+                          })}
+                        </View>
+                      </View>
+                      <View style={{ alignItems: 'flex-end' }}>
+                        <AppText variant="h3" weight="900" color={PALETTE.cricbuzzGreen}>
+                          {liveState.currentBowler.wickets}/{liveState.currentBowler.runsConceded}
+                        </AppText>
+                        <AppText variant="caption" weight="700" color={PALETTE.textSecondary}>
+                          {liveState.currentBowler.overs} ov
+                        </AppText>
+                      </View>
+                    </View>
+                  ) : null}
+
+                  {/* Fallback if match break or scheduled */}
+                  {!liveState?.striker && !liveState?.currentBowler && (
+                    <View style={{ paddingVertical: 14, alignItems: 'center' }}>
+                      <AppText variant="body2" weight="800" color={PALETTE.textPrimary}>
+                        Live Match Center
+                      </AppText>
+                      <AppText variant="caption" color={PALETTE.textSecondary} style={{ textAlign: 'center', marginTop: 4 }}>
+                        {matchResultLine}
+                      </AppText>
+                    </View>
+                  )}
+                </View>
+              )}
 
               {/* Recent Deliveries (This Over) */}
-              {liveState?.recentOverBalls && liveState.recentOverBalls.length > 0 && (
+              {!isMatchCompleted && liveState?.recentOverBalls && liveState.recentOverBalls.length > 0 && (
                 <View style={styles.tableCard}>
                   <AppText variant="caption" weight="800" color={PALETTE.textSecondary} style={{ marginBottom: 8 }}>
                     RECENT DELIVERIES (THIS OVER)
@@ -746,20 +884,22 @@ export const GuestScorecardScreen: React.FC = () => {
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <View>
                     <AppText variant="caption" weight="700" color={PALETTE.textMuted}>
-                      CURRENT RUN RATE
+                      {isMatchCompleted ? 'FINAL RUN RATE' : 'CURRENT RUN RATE'}
                     </AppText>
                     <AppText variant="body1" weight="900" color={PALETTE.textPrimary} style={{ marginTop: 2 }}>
-                      {liveState?.currentRunRate?.toFixed(2) || (activeInning?.runRate ? activeInning.runRate.toFixed(2) : '0.00')}
+                      {liveState?.currentRunRate?.toFixed(2) || (activeInning?.runRate ? activeInning.runRate.toFixed(2) : (activeInning?.overs ? (activeInning.totalRuns / activeInning.overs).toFixed(2) : '0.00'))}
                     </AppText>
                   </View>
-                  <View style={{ alignItems: 'flex-end' }}>
-                    <AppText variant="caption" weight="700" color={PALETTE.textMuted}>
-                      REQUIRED RUN RATE
-                    </AppText>
-                    <AppText variant="body1" weight="900" color={PALETTE.greenDark} style={{ marginTop: 2 }}>
-                      {liveState?.requiredRunRate ? liveState.requiredRunRate.toFixed(2) : 'N/A'}
-                    </AppText>
-                  </View>
+                  {!isMatchCompleted && (
+                    <View style={{ alignItems: 'flex-end' }}>
+                      <AppText variant="caption" weight="700" color={PALETTE.textMuted}>
+                        REQUIRED RUN RATE
+                      </AppText>
+                      <AppText variant="body1" weight="900" color={PALETTE.greenDark} style={{ marginTop: 2 }}>
+                        {liveState?.requiredRunRate ? liveState.requiredRunRate.toFixed(2) : 'N/A'}
+                      </AppText>
+                    </View>
+                  )}
                 </View>
 
                 {/* View Full Scorecard Button */}

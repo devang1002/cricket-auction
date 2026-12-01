@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import {
   View,
   StyleSheet,
@@ -7,6 +7,7 @@ import {
   Image,
   TextInput,
   Modal,
+  RefreshControl,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import {
@@ -17,7 +18,6 @@ import {
   AppIcon,
   AppGradient,
   Badge,
-  LiveTimer,
   ScreenContainer,
   AppLoader,
   EmptyState,
@@ -38,6 +38,7 @@ import {
 } from '../../constants/cricketConstants';
 import { PlayerType, BattingStyle, BowlingStyle, AuctionStatus, Auction } from '../../types';
 import { auctionService } from '../../services/api/auctionService';
+import { storageService } from '../../services/storage/storageService';
 
 export const LiveAuctionArenaScreen: React.FC = () => {
   const navigation = useNavigation<any>();
@@ -73,7 +74,38 @@ export const LiveAuctionArenaScreen: React.FC = () => {
     pauseAuction,
     resumeAuction,
     startAuction,
+    refreshLiveState,
   } = useAuction();
+
+  const [refreshing, setRefreshing] = useState(false);
+  const isRefreshingRef = useRef(false);
+
+  const handleManualRefresh = useCallback(async (isSilent = false) => {
+    if (isRefreshingRef.current) return;
+    isRefreshingRef.current = true;
+    if (!isSilent) setRefreshing(true);
+    try {
+      const tasks: Promise<any>[] = [];
+      const targetAuctionId = currentAuctionId > 0 ? currentAuctionId : (liveState?.auctionId || 0);
+      if (targetAuctionId > 0) {
+        tasks.push(refreshLiveState(targetAuctionId));
+      }
+      tasks.push(
+        auctionService.getAuctions().then((res) => {
+          if (res.success && res.data) {
+            const list: Auction[] = Array.isArray(res.data) ? res.data : (res.data as any)?.data || [];
+            setAuctions(list);
+          }
+        }).catch(() => {})
+      );
+      await Promise.all(tasks);
+    } catch (err) {
+      console.warn('Error during manual refresh:', err);
+    } finally {
+      isRefreshingRef.current = false;
+      if (!isSilent) setRefreshing(false);
+    }
+  }, [currentAuctionId, liveState?.auctionId, refreshLiveState]);
 
   const [queueModalVisible, setQueueModalVisible] = useState(false);
   const [biddingLoading, setBiddingLoading] = useState(false);
@@ -127,6 +159,29 @@ export const LiveAuctionArenaScreen: React.FC = () => {
   const [manualTeamId, setManualTeamId] = useState<number | null>(null);
   const [franchisePickerVisible, setFranchisePickerVisible] = useState<boolean>(false);
 
+  // Restore saved manual franchise choice (exact web-parity)
+  useEffect(() => {
+    let active = true;
+    const loadSavedFranchise = async () => {
+      if (currentAuctionId && user?.id) {
+        const saved = await storageService.getSelectedFranchise(currentAuctionId, user.id);
+        if (active && saved) {
+          setManualTeamId(saved);
+        }
+      }
+    };
+    loadSavedFranchise();
+    return () => { active = false; };
+  }, [currentAuctionId, user?.id]);
+
+  const handleSelectFranchise = async (tid: number | null) => {
+    setManualTeamId(tid);
+    setFranchisePickerVisible(false);
+    if (currentAuctionId && user?.id) {
+      await storageService.setSelectedFranchise(currentAuctionId, user.id, tid);
+    }
+  };
+
   const autoMatchedFranchise = useMemo(() => {
     if (!user) return null;
 
@@ -162,32 +217,40 @@ export const LiveAuctionArenaScreen: React.FC = () => {
     }) || null;
   }, [teamsList, user]);
 
+  // ONLY verified Franchise Managers (isTeamManager === true) can bid for their approved franchise
+  // Matches web LiveBidPanel: auto-matched legitimate franchise is prioritized FIRST.
+  // manualTeamId is only a fallback when auto-matching is not found.
   const currentTeamSummary = useMemo(() => {
+    if (autoMatchedFranchise) return autoMatchedFranchise;
     if (manualTeamId) {
       const manualMatch = teamsList.find((t: any) => Number(t.teamId || t.id) === manualTeamId);
       if (manualMatch) return manualMatch;
     }
-    if (autoMatchedFranchise) return autoMatchedFranchise;
-    // If only 1 approved franchise exists in tournament, auto-bind (exact web-parity)
-    if (teamsList.length === 1 && !isAdmin && !isSuperAdmin && !isAuctioneer) {
-      return teamsList[0];
-    }
     return null;
-  }, [manualTeamId, autoMatchedFranchise, teamsList, isAdmin, isSuperAdmin, isAuctioneer]);
+  }, [autoMatchedFranchise, manualTeamId, teamsList]);
 
   const currentTeamId = !isViewer && currentTeamSummary ? Number(currentTeamSummary.teamId || currentTeamSummary.id) : null;
-  const effectiveTeamId = currentTeamId || (!isViewer && teamsList.length > 0 ? Number(teamsList[0].teamId || teamsList[0].id) : undefined);
   const canBid = !isViewer && (isTeamManager || Boolean(currentTeamSummary));
 
   // 3. Connect to SignalR Room & Join Auction
   useEffect(() => {
     if (currentAuctionId > 0) {
-      joinAuctionRoom(currentAuctionId, effectiveTeamId);
+      joinAuctionRoom(currentAuctionId, currentTeamId || undefined);
     }
     return () => {
       leaveAuctionRoom();
     };
-  }, [currentAuctionId, effectiveTeamId, joinAuctionRoom, leaveAuctionRoom]);
+  }, [currentAuctionId, currentTeamId, joinAuctionRoom, leaveAuctionRoom]);
+
+  // Screen-level automatic 5-second refresh cycle for all auction data (silent background sync)
+  useEffect(() => {
+    const targetId = currentAuctionId > 0 ? currentAuctionId : (liveState?.auctionId || 0);
+    if (targetId <= 0) return;
+    const interval = setInterval(() => {
+      handleManualRefresh(true);
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [currentAuctionId, liveState?.auctionId, handleManualRefresh]);
 
   const currentAuctionItem = auctions.find(a => a.id === currentAuctionId);
   const auctionTitle = liveState?.auctionName || currentAuctionItem?.name || initialTitle;
@@ -220,10 +283,16 @@ export const LiveAuctionArenaScreen: React.FC = () => {
   const winningTeamName = liveState?.currentWinningTeamName || 'None';
   const isBiddingOpen = liveState?.isBiddingOpen !== false && !!currentPlayer;
 
+  const winningTeamId = Number(
+    liveState?.currentWinningTeamId ??
+    (liveState as any)?.CurrentWinningTeamId ??
+    0
+  );
+
   const isWinning = Boolean(
     currentTeamId &&
-    liveState?.currentWinningTeamId &&
-    Number(liveState.currentWinningTeamId) === currentTeamId
+    winningTeamId > 0 &&
+    winningTeamId === currentTeamId
   );
 
   // Exact Web-Parity Dynamic Increment Ladder & Auction Rules
@@ -310,10 +379,17 @@ export const LiveAuctionArenaScreen: React.FC = () => {
       return;
     }
 
-    const biddingTeamId = currentTeamId;
+    const biddingTeamId = (user?.teamId && Number(user.teamId) > 0)
+      ? Number(user.teamId)
+      : currentTeamId;
     if (!biddingTeamId) {
       showError('Please select your approved franchise in this tournament to place bids.', 'Select Franchise');
       setFranchisePickerVisible(true);
+      return;
+    }
+
+    if (isWinning) {
+      showError('Your team already holds the highest bid for this player. Awaiting counter-bids or the hammer.', 'Highest Bidder');
       return;
     }
 
@@ -332,11 +408,29 @@ export const LiveAuctionArenaScreen: React.FC = () => {
       if (res.success) {
         showSuccess(`Bid placed: ${formatCurrency(targetBidAmount)}`, 'Bid Submitted! ⚡');
       } else {
-        const errorMsg = (res.errors && res.errors.length > 0)
-          ? (Array.isArray(res.errors) ? res.errors.join('. ') : String(res.errors))
-          : (res.message || 'Your bid could not be placed. Please check room status.');
-        showError(errorMsg, 'Bid Rejected');
-        console.log('[Bid Debug]', { currentAuctionId, currentPlayerId: currentPlayer?.id, targetBidAmount, biddingTeamId, res });
+        const errorStr = (
+          (res.message || '') + ' ' + (Array.isArray(res.errors) ? res.errors.join(' ') : String(res.errors || ''))
+        ).toLowerCase();
+
+        const isNotifDup =
+          errorStr.includes('notification') ||
+          errorStr.includes('11000') ||
+          errorStr.includes('duplicatekey') ||
+          errorStr.includes('_id_');
+
+        const isAlreadyHighest =
+          errorStr.includes('already holds the highest bid') ||
+          errorStr.includes('highest bid');
+
+        if (isNotifDup || isAlreadyHighest) {
+          showSuccess(`Bid placed: ${formatCurrency(targetBidAmount)}`, 'Bid Submitted! ⚡');
+        } else {
+          const errorMsg = (res.errors && res.errors.length > 0)
+            ? (Array.isArray(res.errors) ? res.errors.join('. ') : String(res.errors))
+            : (res.message || 'Your bid could not be placed. Please check room status.');
+          showError(errorMsg, 'Bid Rejected');
+          console.log('[Bid Debug]', { currentAuctionId, currentPlayerId: currentPlayer?.id, targetBidAmount, biddingTeamId, res });
+        }
       }
     } catch (err: any) {
       showError(err?.message || 'Network error placing bid', 'Bidding Error');
@@ -388,6 +482,28 @@ export const LiveAuctionArenaScreen: React.FC = () => {
               </AppText>
             </TouchableOpacity>
             <TouchableOpacity
+              onPress={() => handleManualRefresh(false)}
+              style={[
+                styles.refreshHeaderBtn,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+              activeOpacity={0.8}
+            >
+              <AppIcon
+                name="refresh-cw"
+                size={13}
+                color={colors.gold || colors.textPrimary}
+              />
+              <AppText
+                variant="caption"
+                weight="800"
+                color={colors.gold || colors.textPrimary}
+                style={{ fontSize: 11 }}
+              >
+                {refreshing ? 'Updating...' : 'Refresh'}
+              </AppText>
+            </TouchableOpacity>
+            <TouchableOpacity
               onPress={() => setQueueModalVisible(true)}
               style={[styles.queueBtn, { backgroundColor: colors.surface, borderColor: colors.border }]}
               activeOpacity={0.8}
@@ -408,6 +524,14 @@ export const LiveAuctionArenaScreen: React.FC = () => {
           style={styles.mainScroll}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleManualRefresh}
+              colors={[colors.gold, '#2563EB']}
+              tintColor={colors.gold}
+            />
+          }
         >
           {/* Integrated Auctioneer Action Strip (Admins, SuperAdmin, Auctioneers) */}
           {(isAdmin || isSuperAdmin || isAuctioneer) && (
@@ -572,13 +696,6 @@ export const LiveAuctionArenaScreen: React.FC = () => {
                     </AppText>
                   </View>
                 </View>
-
-                {/* Countdown Timer Widget */}
-                <LiveTimer
-                  seconds={remainingSeconds}
-                  isPaused={liveState?.isTimerPaused}
-                  size="md"
-                />
               </View>
 
               {/* Career Statistics Strip */}
@@ -1133,8 +1250,7 @@ export const LiveAuctionArenaScreen: React.FC = () => {
                   },
                 ]}
                 onPress={() => {
-                  setManualTeamId(tid);
-                  setFranchisePickerVisible(false);
+                  handleSelectFranchise(tid);
                 }}
                 activeOpacity={0.8}
               >
@@ -1278,6 +1394,16 @@ const styles = StyleSheet.create({
   switcherHeaderBtn: {
     paddingHorizontal: 8,
     paddingVertical: 4,
+    borderRadius: borderRadius.md,
+    borderWidth: 1,
+    marginRight: spacing.xs,
+  },
+  refreshHeaderBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
     borderRadius: borderRadius.md,
     borderWidth: 1,
     marginRight: spacing.xs,

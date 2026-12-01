@@ -75,6 +75,29 @@ export const storageService = {
     }
   },
 
+  // Selected Franchise per Auction & User
+  async getSelectedFranchise(auctionId: number, userId: number | string): Promise<number | null> {
+    try {
+      const val = await AsyncStorage.getItem(`@selected_franchise_${auctionId}_${userId}`);
+      return val ? Number(val) : null;
+    } catch {
+      return null;
+    }
+  },
+
+  async setSelectedFranchise(auctionId: number, userId: number | string, teamId: number | null): Promise<void> {
+    try {
+      const key = `@selected_franchise_${auctionId}_${userId}`;
+      if (teamId) {
+        await AsyncStorage.setItem(key, String(teamId));
+      } else {
+        await AsyncStorage.removeItem(key);
+      }
+    } catch (e) {
+      console.error('Failed to persist selected franchise', e);
+    }
+  },
+
   // Clear Session
   async clearSession(): Promise<void> {
     try {

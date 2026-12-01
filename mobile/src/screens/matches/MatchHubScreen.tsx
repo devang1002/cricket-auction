@@ -419,7 +419,7 @@ export const MatchHubScreen: React.FC = () => {
 
               <AppButton
                 title="SCHEDULE A MATCH NOW ➕"
-                variant="gold"
+                variant="primary"
                 size="md"
                 onPress={() => navigation.navigate('ScheduleMatch', { tournamentId, auctionId })}
                 style={{ marginTop: spacing.lg }}

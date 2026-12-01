@@ -942,7 +942,7 @@ export const AuctionManagementScreen: React.FC = () => {
             />
             <AppButton
               title={editingAuction ? 'Save Changes' : 'Create Auction'}
-              variant="gold"
+              variant="primary"
               size="md"
               onPress={handleSaveAuction}
               loading={submitting}

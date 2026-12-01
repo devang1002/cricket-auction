@@ -120,21 +120,22 @@ class AuctionSignalRService {
     // BidPlaced (backend) & ReceiveBidUpdate
     const handleBidUpdate = (bidData: any, state?: LiveAuctionState) => {
       if (!bidData) return;
+      const tId = Number(bidData.teamId ?? bidData.TeamId ?? 0);
       const formattedBid: BidHistory = {
         id: bidData.bidId || bidData.id || Date.now(),
         auctionId: bidData.auctionId || this.currentAuctionId || 0,
         playerId: bidData.playerId || 0,
         playerName: bidData.playerName || '',
-        teamId: bidData.teamId || 0,
+        teamId: tId,
         teamName: bidData.teamName || 'Franchise',
         teamLogo: bidData.teamLogo,
         teamColor: bidData.teamPrimaryColor || bidData.teamColor,
-        bidAmount: bidData.bidAmount || 0,
+        bidAmount: Number(bidData.bidAmount ?? bidData.BidAmount ?? 0),
         bidTime: bidData.bidTime || new Date().toISOString(),
         isValid: true,
         bidSequence: bidData.bidSequence || 1,
       };
-      this.listeners.onBidUpdate?.(formattedBid, state);
+      this.listeners.onBidUpdate?.({ ...bidData, ...formattedBid, teamId: tId }, state);
     };
     this.connection.on('BidPlaced', (bid: any) => handleBidUpdate(bid));
     this.connection.on('BidUpdated', (bid: any) => handleBidUpdate(bid));

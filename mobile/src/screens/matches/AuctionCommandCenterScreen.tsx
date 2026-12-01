@@ -182,7 +182,7 @@ export const AuctionCommandCenterScreen: React.FC = () => {
           {canOrganizeMatches && (
             <AppButton
               title="SCHEDULE MATCHES IN CRICKETHEROES ↗"
-              variant="gold"
+              variant="primary"
               gradientColors={['#2563EB', '#1D4ED8', '#1E40AF', '#0F172A']}
               size="lg"
               leftIcon="zap"

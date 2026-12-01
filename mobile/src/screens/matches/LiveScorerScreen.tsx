@@ -24,6 +24,7 @@ import {
 import { matchService } from '../../services/api/matchService';
 import { heroesService } from '../../services/api/heroesService';
 import { useTheme } from '../../store/ThemeContext';
+import { colors } from '../../theme/colors';
 import { useAuth } from '../../store/AuthContext';
 import { useDialog } from '../../store/DialogContext';
 import { spacing } from '../../theme/spacing';
@@ -122,22 +123,21 @@ export const LiveScorerScreen: React.FC = () => {
       });
 
       if (res.success && res.data && res.data.length > 0) {
-        let matchesList = res.data;
-        // Non-admin players should only see matches they created in the scorer dropdown
-        if (!isAdmin && !isSuperAdmin && user?.id) {
-          const userMatches = matchesList.filter(
-            (m) => m.createdByUserId && (m.createdByUserId == user.id || Number(m.createdByUserId) === Number(user.id))
-          );
-          if (userMatches.length > 0) {
-            matchesList = userMatches;
-          }
+        const items = res.data;
+        setMatches(items);
+
+        // Synchronize selectedMatchId with route param or live / first match
+        const qMatchId = routeMatchId ? Number(routeMatchId) : null;
+        if (qMatchId && items.some((m) => m.id === qMatchId)) {
+          setSelectedMatchId(qMatchId);
+        } else {
+          setSelectedMatchId((prev) => {
+            if (prev && items.some((m) => m.id === prev)) return prev;
+            const live = items.find((m) => m.status === 'Live');
+            const scheduled = items.find((m) => m.status === 'Upcoming' || m.status === 'Scheduled');
+            return live ? live.id : scheduled ? scheduled.id : items[0].id;
+          });
         }
-        setMatches(matchesList);
-        setSelectedMatchId((prev) => {
-          if (prev && matchesList.some((m) => m.id === prev)) return prev;
-          const live = matchesList.find((m) => m.status === 'Live') || matchesList[0];
-          return live.id;
-        });
       } else {
         setMatches([]);
       }
@@ -146,7 +146,7 @@ export const LiveScorerScreen: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [routeTournamentId]);
+  }, [routeTournamentId, routeMatchId]);
 
   useEffect(() => {
     loadMatches();
@@ -164,73 +164,83 @@ export const LiveScorerScreen: React.FC = () => {
     }
   }, []);
 
-  // 3. Load squads for team1 and team2, plus full player directory
+  // 3. Load squads for team1 and team2, plus full player directory (Exact Web Parity)
   const loadTeamSquads = useCallback(async (team1Id?: number, team2Id?: number, matchT1Name?: string, matchT2Name?: string) => {
     try {
-      const [t1Res, t2Res, playersRes] = await Promise.all([
+      const [t1Res, t2Res, p1Res, p2Res, playersRes] = await Promise.all([
         team1Id ? heroesService.getTeamById(team1Id).catch(() => ({ success: false, data: null })) : Promise.resolve({ success: false, data: null }),
         team2Id ? heroesService.getTeamById(team2Id).catch(() => ({ success: false, data: null })) : Promise.resolve({ success: false, data: null }),
-        heroesService.getPlayers({ pageSize: 300, isActive: true }).catch(() => ({ success: false, data: [] })),
+        team1Id ? heroesService.getPlayers({ teamId: team1Id, pageSize: 50, isActive: true }).catch(() => ({ success: false, data: [] })) : Promise.resolve({ success: false, data: [] }),
+        team2Id ? heroesService.getPlayers({ teamId: team2Id, pageSize: 50, isActive: true }).catch(() => ({ success: false, data: [] })) : Promise.resolve({ success: false, data: [] }),
+        heroesService.getPlayers({ pageSize: 150, isActive: true }).catch(() => ({ success: false, data: [] })),
       ]);
 
-      const t1SquadList = t1Res?.data?.squad || (Array.isArray(t1Res?.data) ? t1Res.data : []);
-      const t2SquadList = t2Res?.data?.squad || (Array.isArray(t2Res?.data) ? t2Res.data : []);
+      const t1Data = t1Res?.data;
+      const t2Data = t2Res?.data;
 
-      const t1Players: ScorerPlayer[] = t1SquadList.map((s: any) => ({
+      const t1SquadList = t1Data?.squad || (Array.isArray(t1Data) ? t1Data : []);
+      const t2SquadList = t2Data?.squad || (Array.isArray(t2Data) ? t2Data : []);
+
+      const mapPlayer = (s: any, teamId?: number, teamName?: string): ScorerPlayer => ({
         id: s.id || s.playerId,
         fullName: s.fullName || s.displayName || s.playerName || `Player #${s.id}`,
         displayName: s.displayName || s.fullName || s.playerName || `Player #${s.id}`,
         playingRole: s.playingRole || s.role || 'Player',
         isActive: s.isActive !== false,
-        teamId: team1Id,
-        teamName: s.currentTeamName,
-      }));
+        avatarUrl: s.profileImage || s.avatarUrl,
+        jerseyNumber: s.jerseyNumber,
+        teamId: teamId || s.currentTeamId || (s.teamIds && s.teamIds[0]),
+        teamName: teamName || s.currentTeamName || (s.teamNames && s.teamNames[0]),
+      });
 
-      const t2Players: ScorerPlayer[] = t2SquadList.map((s: any) => ({
-        id: s.id || s.playerId,
-        fullName: s.fullName || s.displayName || s.playerName || `Player #${s.id}`,
-        displayName: s.displayName || s.fullName || s.playerName || `Player #${s.id}`,
-        playingRole: s.playingRole || s.role || 'Player',
-        isActive: s.isActive !== false,
-        teamId: team2Id,
-        teamName: s.currentTeamName,
-      }));
+      const p1Items = (Array.isArray(p1Res?.data) ? p1Res.data : (p1Res?.data as any)?.items || []).map((p: any) => mapPlayer(p, team1Id, matchT1Name));
+      const p2Items = (Array.isArray(p2Res?.data) ? p2Res.data : (p2Res?.data as any)?.items || []).map((p: any) => mapPlayer(p, team2Id, matchT2Name));
+
+      const t1Mapped = t1SquadList.map((s: any) => mapPlayer(s, team1Id, matchT1Name));
+      const t2Mapped = t2SquadList.map((s: any) => mapPlayer(s, team2Id, matchT2Name));
+
+      // Merge team 1 candidates
+      const combinedT1: ScorerPlayer[] = [];
+      const addT1 = (item: ScorerPlayer) => {
+        if (!combinedT1.some((e) => e.id === item.id)) combinedT1.push(item);
+      };
+      t1Mapped.forEach(addT1);
+      p1Items.forEach(addT1);
+
+      // Merge team 2 candidates
+      const combinedT2: ScorerPlayer[] = [];
+      const addT2 = (item: ScorerPlayer) => {
+        if (!combinedT2.some((e) => e.id === item.id)) combinedT2.push(item);
+      };
+      t2Mapped.forEach(addT2);
+      p2Items.forEach(addT2);
+
+      // Playing 11 prioritization matching web
+      const t1Playing11Ids: number[] = Array.isArray(t1Data?.playing11Ids) ? t1Data.playing11Ids : [];
+      const t2Playing11Ids: number[] = Array.isArray(t2Data?.playing11Ids) ? t2Data.playing11Ids : [];
+
+      const finalT1 = t1Playing11Ids.length > 0
+        ? combinedT1.filter((p) => t1Playing11Ids.includes(p.id))
+        : combinedT1;
+      const finalT2 = t2Playing11Ids.length > 0
+        ? combinedT2.filter((p) => t2Playing11Ids.includes(p.id))
+        : combinedT2;
 
       let allMapped: ScorerPlayer[] = [];
       if (playersRes.success && playersRes.data) {
         const rawList = Array.isArray(playersRes.data) ? playersRes.data : (playersRes.data as any).items || [];
-        allMapped = rawList.map((p: any) => ({
-          id: p.id,
-          fullName: p.fullName || p.displayName || `${p.firstName || ''} ${p.lastName || ''}`.trim() || `Player #${p.id}`,
-          displayName: p.displayName || p.fullName || `${p.firstName || ''} ${p.lastName || ''}`.trim() || `Player #${p.id}`,
-          playingRole: p.playingRole || (p.playerType ? String(p.playerType) : 'Player'),
-          isActive: p.isActive !== false,
-          avatarUrl: p.profileImage,
-          jerseyNumber: p.jerseyNumber,
-          teamId: p.currentTeamId || (p.teamIds && p.teamIds[0]),
-          teamName: p.currentTeamName || (p.teamNames && p.teamNames[0]),
-        }));
-        setAllPlayers(allMapped);
+        allMapped = rawList.map((p: any) => mapPlayer(p));
       }
 
-      const resolveTeamPlayers = (tId?: number, tName?: string, explicitSquad: ScorerPlayer[] = []) => {
-        if (explicitSquad.length > 0) return explicitSquad;
-        if (!tId && !tName) return allMapped;
-        const target = (tName || '').trim().toLowerCase();
-        const matched = allMapped.filter((p) => {
-          if (tId && p.teamId === tId) return true;
-          const pTeam = (p.teamName || '').trim().toLowerCase();
-          if (target && pTeam && (pTeam === target || pTeam.includes(target) || target.includes(pTeam))) return true;
-          return false;
-        });
-        return matched.length > 0 ? matched : allMapped;
-      };
+      // Add match squads to allPlayers directory
+      const directoryMap = new Map<number, ScorerPlayer>();
+      allMapped.forEach((p) => directoryMap.set(p.id, p));
+      combinedT1.forEach((p) => directoryMap.set(p.id, p));
+      combinedT2.forEach((p) => directoryMap.set(p.id, p));
 
-      const finalT1 = resolveTeamPlayers(team1Id, matchT1Name, t1Players);
-      const finalT2 = resolveTeamPlayers(team2Id, matchT2Name, t2Players);
-
-      setTeam1Squad(finalT1);
-      setTeam2Squad(finalT2);
+      setAllPlayers(Array.from(directoryMap.values()));
+      setTeam1Squad(finalT1.length > 0 ? finalT1 : combinedT1);
+      setTeam2Squad(finalT2.length > 0 ? finalT2 : combinedT2);
     } catch (err) {
       console.warn('Error loading squads:', err);
     }
@@ -256,6 +266,7 @@ export const LiveScorerScreen: React.FC = () => {
   const getBatsmanStatus = useCallback((playerId: number, isWicketSelection = false) => {
     if (!liveState) return { status: 'AVAILABLE', label: 'Yet to Bat', isOut: false, disabled: false };
 
+    // 1. Check if player was already dismissed in this innings
     const dismissed = liveState.inningsBatsmen?.find((b) => b.playerId === playerId && !b.isNotOut);
     if (dismissed) {
       return {
@@ -266,12 +277,75 @@ export const LiveScorerScreen: React.FC = () => {
       };
     }
 
+    // 2. In Wicket context: the other active batsman surviving on pitch cannot be chosen as incoming batsman
+    if (isWicketSelection || showWicketModal) {
+      const dismissedEndId = dismissedBatterEnd === 'NonStriker'
+        ? liveState.nonStriker?.playerId
+        : liveState.striker?.playerId;
+      const survivingPartnerId = liveState.striker?.playerId === dismissedEndId
+        ? liveState.nonStriker?.playerId
+        : liveState.striker?.playerId;
+      if (survivingPartnerId && playerId === survivingPartnerId) {
+        return {
+          status: 'ON_PITCH',
+          label: 'ON PITCH (Partner)',
+          isOut: false,
+          disabled: true,
+        };
+      }
+      if (dismissedEndId && playerId === dismissedEndId) {
+        return {
+          status: 'OUT',
+          label: 'OUT (Just Dismissed)',
+          isOut: true,
+          disabled: true,
+        };
+      }
+    }
+
+    // 3. In Change Batsman context: the partner at the other end cannot be selected to replace current position
+    if (showBatsmanModal) {
+      if (batsmanPosition === 'Striker' && liveState.nonStriker?.playerId === playerId) {
+        return {
+          status: 'NON_STRIKER',
+          label: 'ON PITCH (Non-Striker)',
+          isOut: false,
+          disabled: true,
+        };
+      }
+      if (batsmanPosition === 'NonStriker' && liveState.striker?.playerId === playerId) {
+        return {
+          status: 'STRIKER',
+          label: 'ON PITCH (Striker)',
+          isOut: false,
+          disabled: true,
+        };
+      }
+      // Selecting the batsman currently at this spot is allowed (re-selection)
+      if (batsmanPosition === 'Striker' && liveState.striker?.playerId === playerId) {
+        return {
+          status: 'STRIKER',
+          label: 'Current Striker',
+          isOut: false,
+          disabled: false,
+        };
+      }
+      if (batsmanPosition === 'NonStriker' && liveState.nonStriker?.playerId === playerId) {
+        return {
+          status: 'NON_STRIKER',
+          label: 'Current Non-Striker',
+          isOut: false,
+          disabled: false,
+        };
+      }
+    }
+
     if (liveState.striker?.playerId === playerId) {
       return {
         status: 'STRIKER',
         label: 'ON PITCH (Striker)',
         isOut: false,
-        disabled: isWicketSelection || showWicketModal || batsmanPosition === 'Striker',
+        disabled: isWicketSelection || showWicketModal || batsmanPosition !== 'Striker',
       };
     }
 
@@ -280,7 +354,7 @@ export const LiveScorerScreen: React.FC = () => {
         status: 'NON_STRIKER',
         label: 'ON PITCH (Non-Striker)',
         isOut: false,
-        disabled: isWicketSelection || showWicketModal || batsmanPosition === 'NonStriker',
+        disabled: isWicketSelection || showWicketModal || batsmanPosition !== 'NonStriker',
       };
     }
 
@@ -290,7 +364,7 @@ export const LiveScorerScreen: React.FC = () => {
       isOut: false,
       disabled: false,
     };
-  }, [liveState, batsmanPosition, showWicketModal]);
+  }, [liveState, batsmanPosition, showWicketModal, showBatsmanModal, dismissedBatterEnd]);
 
   const getFilteredModalPlayers = (teamPlayers: ScorerPlayer[], filterTab: 'Team' | 'All', query: string) => {
     const baseList = (filterTab === 'Team' && teamPlayers.length > 0) ? teamPlayers : (allPlayers.length > 0 ? allPlayers : teamPlayers);
@@ -344,26 +418,34 @@ export const LiveScorerScreen: React.FC = () => {
     };
   }, [selectedMatchId, fetchLiveState]);
 
-  // Current user ID and creator authorization
+  // Synchronize route.params changes
+  useEffect(() => {
+    if (routeMatchId) {
+      setSelectedMatchId(Number(routeMatchId));
+    }
+  }, [routeMatchId]);
+
+  // Current user ID and creator authorization (Exact Web Parity)
   const currentUserId = user?.id;
   const matchCreatorId = liveState?.createdByUserId ?? currentMatch?.createdByUserId;
   const matchCreatorName = liveState?.createdByUserName || currentMatch?.createdByUserName || 'Match Creator';
 
-  // Authorization: Only the user who created this match (or an Admin/SuperAdmin) can score or manage
+  // Authorization: Only the user who created this match (or an Admin/SuperAdmin, or unassigned matches) can score or manage
   const canManageMatch = Boolean(
     isAdmin ||
     isSuperAdmin ||
+    !matchCreatorId ||
     (matchCreatorId && currentUserId && (matchCreatorId == currentUserId || Number(matchCreatorId) === Number(currentUserId)))
   );
 
-  // Security redirect for non-creators/players: redirect to live scoreboard if unauthorized
+  // Security redirect for non-creators/players: only redirect if definitely loaded, match exists, match has a known creator, and user is unauthorized
   useEffect(() => {
     if (loading || !currentMatch) return;
-    if (!canManageMatch) {
+    if (matchCreatorId && !canManageMatch) {
       showInfo('Viewing Live Scoreboard', `Only ${matchCreatorName} or an Admin can input scores for this match.`);
       navigation.replace('MatchDetail', { matchId: currentMatch.id, initialTab: 'Live' });
     }
-  }, [loading, currentMatch, canManageMatch, matchCreatorName, navigation, showInfo]);
+  }, [loading, currentMatch, canManageMatch, matchCreatorId, matchCreatorName, navigation, showInfo]);
 
   // Scoring ball event
   const handleScoreBall = async (
@@ -2242,7 +2324,7 @@ export const LiveScorerScreen: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.background,
   },
   liveIndicatorPill: {
     flexDirection: 'row',
@@ -2290,8 +2372,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: '#FFFFFF',
-    borderColor: '#E2E8F0',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
     borderWidth: 1,
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -2308,9 +2390,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#DC2626',
   },
   billboardCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     borderRadius: 20,
-    borderColor: '#E2E8F0',
+    borderColor: colors.border,
     borderWidth: 1,
     ...shadows.sm,
   },
@@ -2370,7 +2452,7 @@ const styles = StyleSheet.create({
   crrBadgeBox: {
     alignItems: 'flex-end',
     backgroundColor: '#F8FAFC',
-    borderColor: '#E2E8F0',
+    borderColor: colors.border,
     borderWidth: 1,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -2386,9 +2468,9 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   pitchCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     borderRadius: 20,
-    borderColor: '#E2E8F0',
+    borderColor: colors.border,
     borderWidth: 1,
     ...shadows.sm,
   },
@@ -2475,9 +2557,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   overStripCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     borderRadius: 16,
-    borderColor: '#E2E8F0',
+    borderColor: colors.border,
     borderWidth: 1,
     ...shadows.sm,
   },
@@ -2504,7 +2586,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    borderColor: '#E2E8F0',
+    borderColor: colors.border,
     borderWidth: 1,
   },
   keypadSection: {
@@ -2525,7 +2607,7 @@ const styles = StyleSheet.create({
   },
   dotButton: {
     backgroundColor: '#F8FAFC',
-    borderColor: '#E2E8F0',
+    borderColor: colors.border,
   },
   runButton: {
     backgroundColor: '#EFF6FF',
@@ -2552,8 +2634,8 @@ const styles = StyleSheet.create({
   },
   extraChip: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
-    borderColor: '#E2E8F0',
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 10,
     paddingVertical: 9,
@@ -2598,7 +2680,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   modalCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surface,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: spacing.lg,
@@ -2612,7 +2694,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingBottom: spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: '#E2E8F0',
+    borderBottomColor: colors.border,
   },
   modalPickerRow: {
     flexDirection: 'row',
@@ -2622,7 +2704,7 @@ const styles = StyleSheet.create({
   modalPickPill: {
     flex: 1,
     backgroundColor: '#F8FAFC',
-    borderColor: '#E2E8F0',
+    borderColor: colors.border,
     borderWidth: 1,
     paddingVertical: 9,
     paddingHorizontal: 8,
@@ -2636,7 +2718,7 @@ const styles = StyleSheet.create({
   },
   playerSelectChip: {
     backgroundColor: '#F8FAFC',
-    borderColor: '#E2E8F0',
+    borderColor: colors.border,
     borderWidth: 1,
     borderRadius: 8,
     paddingHorizontal: 10,
@@ -2672,7 +2754,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: colors.border,
     backgroundColor: '#F8FAFC',
   },
   modalTabBtnActive: {

@@ -35,14 +35,27 @@ export interface AuctionContextType {
 
 const AuctionContext = createContext<AuctionContextType | undefined>(undefined);
 
-export const getDynamicIncrement = (val: number): number => {
-  if (val < 100000) return 10000;          // < 1 Lakh => +10k
-  if (val < 1000000) return 50000;         // 1 - 10 Lakh => +50k
-  if (val < 5000000) return 200000;        // 10 - 50 Lakh => +2 Lakh
-  if (val < 10000000) return 500000;       // 50 Lakh - 1 Cr => +5 Lakh
-  if (val < 50000000) return 2500000;      // 1-5 Cr => +25 Lakh
-  if (val < 100000000) return 5000000;     // 5-10 Cr => +50 Lakh
-  return 10000000;                         // 10+ Cr => +1 Cr
+export const getDynamicIncrement = (val: number, customTiers?: any[]): number => {
+  if (Array.isArray(customTiers) && customTiers.length > 0) {
+    const match = customTiers.find((t: any) => val >= Number(t.minPrice) && val < Number(t.maxPrice));
+    if (match && Number(match.incrementAmount) > 0) return Number(match.incrementAmount);
+    const sorted = [...customTiers].sort((a: any, b: any) => Number(b.minPrice) - Number(a.minPrice));
+    if (sorted[0] && val >= Number(sorted[0].minPrice) && Number(sorted[0].incrementAmount) > 0) {
+      return Number(sorted[0].incrementAmount);
+    }
+  }
+
+  // Exact Web & Backend Parity Increments
+  if (val < 5000) return 500;              // < ₹5,000 => +₹500 (e.g. ₹200 -> ₹700, ₹1,000 -> ₹1,500)
+  if (val < 25000) return 1000;            // ₹5k - ₹25k => +₹1,000
+  if (val < 50000) return 2500;            // ₹25k - ₹50k => +₹2,500
+  if (val < 100000) return 5000;           // ₹50k - ₹1 Lakh => +₹5,000
+  if (val < 500000) return 10000;          // ₹1 Lakh - ₹5 Lakh => +₹10,000
+  if (val < 2000000) return 25000;         // ₹5 Lakh - ₹20 Lakh => +₹25,000
+  if (val < 5000000) return 50000;         // ₹20 Lakh - ₹50 Lakh => +₹50,000
+  if (val < 10000000) return 100000;       // ₹50 Lakh - 1 Cr => +₹1 Lakh
+  if (val < 50000000) return 500000;       // 1-5 Cr => +5 Lakh
+  return 1000000;                          // 5+ Cr => +10 Lakh
 };
 
 export const normalizeLiveState = (data: any): LiveAuctionState => {
@@ -80,7 +93,8 @@ export const normalizeLiveState = (data: any): LiveAuctionState => {
     ? Number(data.currentBid || 0)
     : (basePrice > 0 ? basePrice : Number(data.currentBid || 0));
 
-  const increment = getDynamicIncrement(currentPrice);
+  const customTiers = (data as any)?.auctionRule?.bidIncrementRules || (data as any)?.bidIncrementRules;
+  const increment = getDynamicIncrement(currentPrice, customTiers);
   const calculatedNext = data.currentWinningTeamId ? (currentPrice + increment) : currentPrice;
   const nextMinBid = (data.currentWinningTeamId && data.nextValidBid && data.nextValidBid >= calculatedNext)
     ? data.nextValidBid
@@ -93,7 +107,7 @@ export const normalizeLiveState = (data: any): LiveAuctionState => {
     const opts = [nextMinBid];
     let cur = nextMinBid;
     for (let i = 0; i < 3; i++) {
-      cur += getDynamicIncrement(cur);
+      cur += getDynamicIncrement(cur, customTiers);
       opts.push(cur);
     }
     return opts;
@@ -151,14 +165,39 @@ export const AuctionProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const joinAuctionRoom = useCallback(async (auctionId: number, teamId?: number) => {
     setIsLoading(true);
     try {
-      // 1. Initial State via REST API
-      const res = await auctionService.getLiveAuctionState(auctionId);
-      if (res.success && res.data) {
-        const normalized = normalizeLiveState(res.data);
-        setLiveState(normalized);
-        setRemainingSeconds(normalized.remainingTimerSeconds || 0);
-        if (normalized.recentBids) setRecentBids(normalized.recentBids);
-        if (normalized.upcomingQueue) setUpcomingQueue(normalized.upcomingQueue);
+      // 1. Initial State via REST API with fast parallel load
+      try {
+        const [liveRes, historyRes, queueRes] = await Promise.all([
+          auctionService.getLiveAuctionState(auctionId),
+          auctionService.getBidHistory(auctionId).catch(() => ({ success: false, data: [] })),
+          auctionService.getUpcomingQueue(auctionId).catch(() => ({ success: false, data: [] })),
+        ]);
+
+        if (liveRes.success && liveRes.data) {
+          const normalized = normalizeLiveState(liveRes.data);
+          if (historyRes && historyRes.success && Array.isArray(historyRes.data) && historyRes.data.length > 0) {
+            normalized.recentBids = historyRes.data;
+            setRecentBids(historyRes.data);
+          } else if (normalized.recentBids) {
+            setRecentBids(normalized.recentBids);
+          }
+
+          if (queueRes && queueRes.success && Array.isArray(queueRes.data) && queueRes.data.length > 0) {
+            normalized.upcomingQueue = queueRes.data;
+            normalized.upcomingPlayers = queueRes.data;
+            setUpcomingQueue(queueRes.data);
+          } else if (normalized.upcomingQueue) {
+            setUpcomingQueue(normalized.upcomingQueue);
+          }
+
+          setLiveState(normalized);
+          setRemainingSeconds(normalized.remainingTimerSeconds || 0);
+        }
+      } catch (e) {
+        console.warn('Initial REST load error:', e);
+      } finally {
+        // Release loader immediately so user never gets stuck on continuous loading
+        setIsLoading(false);
       }
 
       // 2. Setup SignalR Realtime Listeners
@@ -170,11 +209,44 @@ export const AuctionProvider: React.FC<{ children: React.ReactNode }> = ({ child
           if (normalized.recentBids) setRecentBids(normalized.recentBids);
           if (normalized.upcomingQueue) setUpcomingQueue(normalized.upcomingQueue);
         },
-        onBidUpdate: (bid, state) => {
+        onBidUpdate: (bid: any, state?: LiveAuctionState) => {
           if (state) {
             const normalized = normalizeLiveState(state);
             setLiveState(normalized);
             setRemainingSeconds(normalized.remainingTimerSeconds || 0);
+          } else if (bid) {
+            // When backend broadcasts BidPlaced (BidResponseDto), update liveState dynamically
+            setLiveState((prev) => {
+              if (!prev) return prev;
+              const currentBids = prev.recentBids || [];
+              const customTiers = (prev as any)?.auctionRule?.bidIncrementRules || (prev as any)?.bidIncrementRules;
+              const inc = getDynamicIncrement(bid.bidAmount || 0, customTiers);
+              const nextMin = bid.nextMinimumBid || bid.nextValidBid || (bid.bidAmount ? bid.bidAmount + inc : prev.nextValidBid);
+
+              const opts = [nextMin];
+              let cur = nextMin;
+              for (let i = 0; i < 3; i++) {
+                cur += getDynamicIncrement(cur, customTiers);
+                opts.push(cur);
+              }
+
+              const winningTeamIdNum = Number(bid.teamId ?? bid.TeamId ?? 0);
+
+              return {
+                ...prev,
+                currentBid: bid.bidAmount,
+                nextMinimumBid: nextMin,
+                nextValidBid: nextMin,
+                currentWinningTeamId: winningTeamIdNum,
+                currentWinningTeamName: bid.teamName,
+                currentWinningTeamLogo: bid.teamLogo,
+                currentWinningTeamColor: bid.teamPrimaryColor || bid.teamColor,
+                recentBids: [bid, ...currentBids.filter((b) => b.id !== bid.id).slice(0, 19)],
+                quickBidOptions: opts,
+              };
+            });
+            const timerSec = Number(bid.remainingTimerSeconds ?? bid.RemainingTimerSeconds ?? 20);
+            setRemainingSeconds(timerSec > 0 ? timerSec : 20);
           }
           setRecentBids((prev) => [bid, ...prev.filter(b => b.id !== bid.id).slice(0, 19)]);
         },
@@ -186,6 +258,7 @@ export const AuctionProvider: React.FC<{ children: React.ReactNode }> = ({ child
             const normalized = normalizeLiveState(data);
             setLiveState(normalized);
             setRemainingSeconds(normalized.remainingTimerSeconds || 0);
+            setRecentBids(normalized.recentBids || []);
             if (normalized.upcomingQueue) setUpcomingQueue(normalized.upcomingQueue);
           }
         },
@@ -206,11 +279,11 @@ export const AuctionProvider: React.FC<{ children: React.ReactNode }> = ({ child
             const allTeams = (prev.allTeams || []).map((t) =>
               (t.teamId === tm.id || t.id === tm.id)
                 ? {
-                    ...t,
-                    currentPurse: tm.currentPurse,
-                    squadCount: tm.playersBoughtCount ?? tm.totalSquadCount ?? t.squadCount,
-                    foreignCount: tm.foreignPlayersCount ?? tm.overseasCount ?? t.foreignCount,
-                  }
+                  ...t,
+                  currentPurse: tm.currentPurse,
+                  squadCount: tm.playersBoughtCount ?? tm.totalSquadCount ?? t.squadCount,
+                  foreignCount: tm.foreignPlayersCount ?? tm.overseasCount ?? t.foreignCount,
+                }
                 : t
             );
             return {
@@ -225,14 +298,16 @@ export const AuctionProvider: React.FC<{ children: React.ReactNode }> = ({ child
         },
       });
 
-      // 3. Connect to SignalR Room
-      await auctionSignalRService.connect(auctionId);
-      if (teamId) {
-        await auctionSignalRService.joinTeam(teamId);
-      }
+      // 3. Connect to SignalR Room in background (non-blocking)
+      auctionSignalRService.connect(auctionId).then(async (ok) => {
+        if (ok && teamId) {
+          await auctionSignalRService.joinTeam(teamId);
+        }
+      }).catch((err) => {
+        console.warn('SignalR background connect error:', err);
+      });
     } catch (err) {
       console.warn('Failed to join auction room:', err);
-    } finally {
       setIsLoading(false);
     }
   }, []);
@@ -247,6 +322,78 @@ export const AuctionProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setUnsoldResult(null);
   }, []);
 
+  // Complete Auction Refresh: Fetches Live State, Bid History, Queue, and Rules simultaneously
+  const refreshLiveState = useCallback(async (auctionId: number) => {
+    try {
+      const [liveRes, historyRes, queueRes] = await Promise.all([
+        auctionService.getLiveAuctionState(auctionId),
+        auctionService.getBidHistory(auctionId).catch(() => ({ success: false, data: [] })),
+        auctionService.getUpcomingQueue(auctionId).catch(() => ({ success: false, data: [] })),
+      ]);
+
+      if (liveRes.success && liveRes.data) {
+        const normalized = normalizeLiveState(liveRes.data);
+        if (historyRes && historyRes.success && Array.isArray(historyRes.data) && historyRes.data.length > 0) {
+          normalized.recentBids = historyRes.data;
+          setRecentBids(historyRes.data);
+        } else if (normalized.recentBids) {
+          setRecentBids(normalized.recentBids);
+        }
+
+        if (queueRes && queueRes.success && Array.isArray(queueRes.data) && queueRes.data.length > 0) {
+          normalized.upcomingQueue = queueRes.data;
+          normalized.upcomingPlayers = queueRes.data;
+          setUpcomingQueue(queueRes.data);
+        } else if (normalized.upcomingQueue) {
+          setUpcomingQueue(normalized.upcomingQueue);
+        }
+
+        setLiveState((prev) => {
+          if (!prev) return normalized;
+          // If player changed, do not carry over previous player's bid state
+          if (prev.currentPlayer?.id !== normalized.currentPlayer?.id) {
+            return normalized;
+          }
+          // Guard against overwriting newer real-time bid for the same player with stale polling response
+          // Only guard if the incoming poll does not have a winner while local state already does,
+          // or if local bid is strictly higher than polled bid
+          if (prev.currentWinningTeamId && !normalized.currentWinningTeamId && prev.currentBid > 0) {
+            return {
+              ...normalized,
+              currentBid: prev.currentBid,
+              currentWinningTeamId: prev.currentWinningTeamId,
+              currentWinningTeamName: prev.currentWinningTeamName,
+              currentWinningTeamLogo: prev.currentWinningTeamLogo,
+              currentWinningTeamColor: prev.currentWinningTeamColor,
+              nextMinimumBid: prev.nextMinimumBid,
+              nextValidBid: prev.nextValidBid,
+              quickBidOptions: prev.quickBidOptions,
+              recentBids: prev.recentBids || normalized.recentBids,
+            };
+          }
+          if (prev.currentBid > normalized.currentBid && prev.currentWinningTeamId) {
+            return {
+              ...normalized,
+              currentBid: prev.currentBid,
+              currentWinningTeamId: prev.currentWinningTeamId,
+              currentWinningTeamName: prev.currentWinningTeamName,
+              currentWinningTeamLogo: prev.currentWinningTeamLogo,
+              currentWinningTeamColor: prev.currentWinningTeamColor,
+              nextMinimumBid: prev.nextMinimumBid,
+              nextValidBid: prev.nextValidBid,
+              quickBidOptions: prev.quickBidOptions,
+              recentBids: prev.recentBids || normalized.recentBids,
+            };
+          }
+          return normalized;
+        });
+        setRemainingSeconds(normalized.remainingTimerSeconds || 0);
+      }
+    } catch (err) {
+      console.warn('Error refreshing live auction data:', err);
+    }
+  }, []);
+
   // Bidding Actions
   const placeBid = useCallback(async (
     auctionId: number,
@@ -255,11 +402,30 @@ export const AuctionProvider: React.FC<{ children: React.ReactNode }> = ({ child
     teamId?: number
   ): Promise<{ success: boolean; message?: string; errors?: string[] }> => {
     const res = await auctionService.placeBid({ auctionId, playerId, bidAmount: amount, teamId });
-    if (res.success) {
+    const errorStr = (
+      (res.message || '') + ' ' + (Array.isArray(res.errors) ? res.errors.join(' ') : String(res.errors || ''))
+    ).toLowerCase();
+
+    const isNotificationDupKeyError = !res.success && (
+      errorStr.includes('notification') ||
+      errorStr.includes('11000') ||
+      errorStr.includes('duplicatekey') ||
+      errorStr.includes('_id_')
+    );
+
+    const isAlreadyHighestError = !res.success && (
+      errorStr.includes('already holds the highest bid') ||
+      errorStr.includes('highest bid')
+    );
+
+    if (res.success || isNotificationDupKeyError || isAlreadyHighestError) {
       setRemainingSeconds(20);
+      // Immediately refresh live state to get new bid and prices from server
+      refreshLiveState(auctionId).catch(() => { });
+      return { success: true, message: `Bid of ₹${amount.toLocaleString('en-IN')} placed successfully!` };
     }
     return { success: res.success, message: res.message, errors: res.errors };
-  }, []);
+  }, [refreshLiveState]);
 
   const placeQuickBid = useCallback(async (
     auctionId: number,
@@ -273,24 +439,30 @@ export const AuctionProvider: React.FC<{ children: React.ReactNode }> = ({ child
       bidAmount: amount,
       teamId,
     });
-    if (res.success) {
+    const errorStr = (
+      (res.message || '') + ' ' + (Array.isArray(res.errors) ? res.errors.join(' ') : String(res.errors || ''))
+    ).toLowerCase();
+
+    const isNotificationDupKeyError = !res.success && (
+      errorStr.includes('notification') ||
+      errorStr.includes('11000') ||
+      errorStr.includes('duplicatekey') ||
+      errorStr.includes('_id_')
+    );
+
+    const isAlreadyHighestError = !res.success && (
+      errorStr.includes('already holds the highest bid') ||
+      errorStr.includes('highest bid')
+    );
+
+    if (res.success || isNotificationDupKeyError || isAlreadyHighestError) {
       setRemainingSeconds(20);
+      // Immediately refresh live state to get new bid and prices from server
+      refreshLiveState(auctionId).catch(() => { });
+      return { success: true, message: `Bid of ₹${amount.toLocaleString('en-IN')} placed successfully!` };
     }
     return { success: res.success, message: res.message, errors: res.errors };
-  }, []);
-
-  // Auctioneer Hammer Controls
-  const refreshLiveState = useCallback(async (auctionId: number) => {
-    try {
-      const res = await auctionService.getLiveAuctionState(auctionId);
-      if (res.success && res.data) {
-        setLiveState(res.data);
-        setRemainingSeconds(res.data.remainingTimerSeconds || 0);
-        if (res.data.recentBids) setRecentBids(res.data.recentBids);
-        if (res.data.upcomingQueue) setUpcomingQueue(res.data.upcomingQueue);
-      }
-    } catch {}
-  }, []);
+  }, [refreshLiveState]);
 
   const startAuction = useCallback(async (auctionId: number): Promise<boolean> => {
     const res = await auctionService.startAuction(auctionId);
@@ -347,6 +519,23 @@ export const AuctionProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
     return res.success;
   }, [refreshLiveState]);
+
+  // Background state synchronization (auto-refresh every 5s matching user request & web fallback)
+  const isSyncingRef = React.useRef(false);
+  useEffect(() => {
+    if (!liveState?.auctionId) return;
+    const aId = liveState.auctionId;
+    const interval = setInterval(async () => {
+      if (isSyncingRef.current) return;
+      isSyncingRef.current = true;
+      try {
+        await refreshLiveState(aId);
+      } catch { } finally {
+        isSyncingRef.current = false;
+      }
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [liveState?.auctionId, refreshLiveState]);
 
   const contextValue = useMemo(
     () => ({

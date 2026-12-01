@@ -93,13 +93,6 @@ export const teamService = {
     };
 
     const res = await apiClient.post<any>('/api/public/franchise-register', payload);
-    if (!res.success) {
-      // Fallback try secondary endpoint without failing silently
-      const fallbackRes = await apiClient.post<any>('/api/publicregistrations/franchise', payload);
-      if (fallbackRes.success) {
-        return fallbackRes;
-      }
-    }
     return res;
   },
 

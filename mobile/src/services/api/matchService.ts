@@ -24,10 +24,10 @@ export const matchService = {
   }): Promise<ApiResponse<MatchFixture[]>> {
     try {
       const queryParams = {
-        pageSize: 10,
+        pageSize: 50,
         ...params,
       };
-      const res = await apiClient.get<any>('/api/matches', queryParams);
+      const res = await apiClient.get<any>('/api/matches', queryParams, { skipCache: true, ttlMs: 0 });
       if (res.success && res.data) {
         const items = Array.isArray(res.data) ? res.data : res.data.items || [];
         return {
@@ -48,17 +48,18 @@ export const matchService = {
   },
 
   // Fetch Match Details / Scorecard
-  async getMatchById(id: number): Promise<ApiResponse<MatchFixture & { innings?: any[] }>> {
+  async getMatchById(id: number): Promise<ApiResponse<MatchFixture & { innings?: any[]; liveState?: any }>> {
     try {
-      const res = await apiClient.get<any>(`/api/matches/${id}`);
+      const res = await apiClient.get<any>(`/api/matches/${id}`, undefined, { skipCache: true, ttlMs: 0 });
       if (res.success && res.data) {
         const raw = res.data;
         const matchObj = raw.match || raw;
-        const normalized: MatchFixture & { innings?: any[] } = {
+        const normalized: MatchFixture & { innings?: any[]; liveState?: any } = {
           ...matchObj,
           team1ShortCode: matchObj.team1ShortCode || matchObj.team1ShortName || (matchObj.team1Name ? matchObj.team1Name.substring(0, 3).toUpperCase() : 'T1'),
           team2ShortCode: matchObj.team2ShortCode || matchObj.team2ShortName || (matchObj.team2Name ? matchObj.team2Name.substring(0, 3).toUpperCase() : 'T2'),
           innings: raw.innings || matchObj.innings || [],
+          liveState: raw.liveState || matchObj.liveState,
         };
         return {
           success: true,
@@ -149,14 +150,14 @@ export const matchService = {
 
   // Get Live Matches
   async getLiveMatches(): Promise<ApiResponse<Match[]>> {
-    return apiClient.get<Match[]>('/api/live-matches');
+    return apiClient.get<Match[]>('/api/live-matches', undefined, { skipCache: true, ttlMs: 0 });
   },
 
   // Get Live Match State (with local fallback/caching)
   async getLiveState(matchId: number): Promise<ApiResponse<LiveMatchState>> {
     if (!matchId || matchId <= 0) return { success: false, message: "Invalid ID" };
     try {
-      const res = await apiClient.get<LiveMatchState>(`/api/live-matches/${matchId}`);
+      const res = await apiClient.get<LiveMatchState>(`/api/live-matches/${matchId}`, undefined, { skipCache: true, ttlMs: 0 });
       if (res.success && res.data) {
         // Cache successful state locally
         await AsyncStorage.setItem(`${LOCAL_LIVE_STATE_PREFIX}${matchId}`, JSON.stringify(res.data)).catch(() => {});
