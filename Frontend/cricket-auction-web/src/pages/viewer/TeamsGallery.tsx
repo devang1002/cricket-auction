@@ -27,6 +27,7 @@ import {
   Check 
 } from 'lucide-react';
 import { Modal } from '../../components/common/Modal';
+import { PlayerAvatar } from '../../components/common/PlayerAvatar';
 import { useAuth } from '../../contexts/AuthContext';
 
 export const TeamsGallery: React.FC = () => {
@@ -625,13 +626,12 @@ export const TeamsGallery: React.FC = () => {
                           className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800/80 hover:border-slate-700 transition flex items-center justify-between"
                         >
                           <div className="flex items-center space-x-3 overflow-hidden">
-                            <img
-                              src={player.playerImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80&auto=format&fit=crop&q=80'}
-                              alt={player.playerName}
-                              className="w-11 h-11 rounded-xl object-cover border border-slate-700 shrink-0"
-                              onError={(e) => {
-                                (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80&auto=format&fit=crop&q=80';
-                              }}
+                            <PlayerAvatar
+                              name={player.playerName}
+                              imageUrl={player.playerImage}
+                              role={formatPlayerType(player.playerType)}
+                              size="md"
+                              shape="rounded"
                             />
                             <div className="overflow-hidden">
                               <div className="font-bold text-white text-xs flex items-center space-x-1.5 truncate">
@@ -720,13 +720,12 @@ export const TeamsGallery: React.FC = () => {
                   className="p-3 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs"
                 >
                   <div className="flex items-center space-x-3">
-                    <img
-                      src={player.playerImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80&auto=format&fit=crop&q=80'}
-                      alt={player.playerName}
-                      className="w-10 h-10 rounded-xl object-cover border border-slate-700 shrink-0"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80&auto=format&fit=crop&q=80';
-                      }}
+                    <PlayerAvatar
+                      name={player.playerName}
+                      imageUrl={player.playerImage}
+                      role={formatPlayerType(player.playerType)}
+                      size="md"
+                      shape="rounded"
                     />
                     <div>
                       <div className="font-bold text-white flex items-center space-x-1.5">
@@ -837,13 +836,13 @@ export const TeamsGallery: React.FC = () => {
                     }`}
                   >
                     <div className="flex items-center space-x-2.5">
-                      <div className="w-8 h-8 rounded-lg overflow-hidden bg-slate-950 border border-slate-700 shrink-0">
-                        <img
-                          src={p.profileImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100&auto=format&fit=crop&q=80'}
-                          alt={p.displayName || p.firstName}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
+                      <PlayerAvatar
+                        name={p.displayName || `${p.firstName} ${p.lastName}`}
+                        imageUrl={p.profileImage}
+                        role={formatPlayerType(p.playerType)}
+                        size="sm"
+                        shape="rounded"
+                      />
                       <div>
                         <div className="font-bold text-xs text-white flex items-center gap-1.5">
                           <span>{p.displayName || `${p.firstName} ${p.lastName}`}</span>

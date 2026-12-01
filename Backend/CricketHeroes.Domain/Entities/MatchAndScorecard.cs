@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations.Schema;
 using CricketHeroes.Domain.Common;
 
 namespace CricketHeroes.Domain.Entities
@@ -82,11 +83,13 @@ namespace CricketHeroes.Domain.Entities
         public int BattingPosition { get; set; } = 1;
         public int Runs { get; set; }
         public int BallsFaced { get; set; }
+        [NotMapped]
         public int Balls { get => BallsFaced; set => BallsFaced = value; }
         public int Fours { get; set; }
         public int Sixes { get; set; }
         public decimal StrikeRate { get; set; }
         public string DismissalType { get; set; } = "Not Out";
+        [NotMapped]
         public string Dismissal { get => DismissalType; set => DismissalType = value; }
         public string? BowlerName { get; set; }
         public string? FielderName { get; set; }
@@ -112,6 +115,7 @@ namespace CricketHeroes.Domain.Entities
         public int RunsConceded { get; set; }
         public int Wickets { get; set; }
         public decimal EconomyRate { get; set; }
+        [NotMapped]
         public decimal Economy { get => EconomyRate; set => EconomyRate = value; }
         public int Wides { get; set; }
         public int NoBalls { get; set; }

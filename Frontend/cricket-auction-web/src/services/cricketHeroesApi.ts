@@ -259,15 +259,15 @@ export const cricketApi = {
   unfollowPlayer: (playerId: number) => api.delete<ApiResponse<boolean>>(`/favorites/follow/${playerId}`),
 
   // Notifications
-  getNotifications: () => api.get<ApiResponse<Notification[]>>('/notifications'),
-  markNotificationAsRead: (id: number) => api.patch<ApiResponse<boolean>>(`/notifications/${id}/read`),
-  markAllNotificationsAsRead: () => api.patch<ApiResponse<boolean>>('/notifications/read-all'),
+  getNotifications: () => api.get<ApiResponse<Notification[]>>('/heroes/notifications'),
+  markNotificationAsRead: (id: number) => api.patch<ApiResponse<boolean>>(`/heroes/notifications/${id}/read`),
+  markAllNotificationsAsRead: () => api.patch<ApiResponse<boolean>>('/heroes/notifications/read-all'),
 
   // Settings & Audit Logs
   getSettings: () => api.get<ApiResponse<any[]>>('/settings'),
   updateSetting: (key: string, value: string) => api.put<ApiResponse<boolean>>(`/settings/${encodeURIComponent(key)}`, { value, settingValue: value }),
   getAuditLogs: (params?: { pageNumber?: number; pageSize?: number; module?: string }) =>
-    api.get<ApiResponse<PagedResponse<any>>>('/audit-logs', { params }),
+    api.get<ApiResponse<PagedResponse<any>>>('/heroes/audit-logs', { params }),
 
   // Users (Admin)
   getUsers: (params?: { pageNumber?: number; pageSize?: number; search?: string }) =>

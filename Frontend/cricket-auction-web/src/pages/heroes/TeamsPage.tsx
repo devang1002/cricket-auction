@@ -114,7 +114,13 @@ export const TeamsPage: React.FC = () => {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <div className="w-16 h-16 rounded-2xl bg-slate-950 p-2 border border-slate-800 flex items-center justify-center shrink-0 shadow-inner">
-                    <img src={t.teamLogo || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100'} alt="" className="w-full h-full object-cover rounded-xl" />
+                    {t.teamLogo && !t.teamLogo.includes('unsplash') ? (
+                      <img src={t.teamLogo} alt="" className="w-full h-full object-cover rounded-xl" />
+                    ) : (
+                      <div className="w-full h-full rounded-xl bg-gradient-to-br from-blue-600 via-indigo-700 to-slate-950 flex flex-col items-center justify-center text-white">
+                        <span className="font-mono font-black text-xs">{t.shortName || t.teamName?.substring(0, 2).toUpperCase()}</span>
+                      </div>
+                    )}
                   </div>
                   <div>
                     <h3 className="text-base font-bold text-white group-hover:text-blue-400 font-display transition-colors line-clamp-1">

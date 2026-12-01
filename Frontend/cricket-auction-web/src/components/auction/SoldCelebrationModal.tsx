@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AuctionResult } from '../../types';
 import { formatCurrency, formatPlayerType } from '../../utils/formatters';
 import { Modal } from '../common/Modal';
+import { PlayerAvatar } from '../common/PlayerAvatar';
 import { Trophy, XCircle, FastForward, Pause, Play } from 'lucide-react';
 
 interface SoldCelebrationModalProps {
@@ -70,19 +71,18 @@ export const SoldCelebrationModal: React.FC<SoldCelebrationModalProps> = ({
     >
       <div className="text-center py-2 space-y-4">
         {/* Animated Badge */}
-        <div className="inline-flex p-3 rounded-2xl bg-blue-500/10 border border-blue-500/30 text-blue-400 animate-bounce">
+        <div className="inline-flex p-3 rounded-2xl bg-crimson/20 border border-crimson/40 text-sand animate-bounce">
           {isSold ? <Trophy className="w-8 h-8" /> : <XCircle className="w-8 h-8 text-slate-400" />}
         </div>
 
         {/* Player Avatar */}
-        <div className="w-24 h-24 mx-auto rounded-2xl overflow-hidden border-2 border-blue-500/40 p-0.5 shadow-2xl shadow-sm">
-          <img
-            src={result.playerImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=200&auto=format&fit=crop&q=80'}
-            alt={result.playerName}
-            className="w-full h-full object-cover rounded-xl"
-            onError={(e) => {
-              (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=200&auto=format&fit=crop&q=80';
-            }}
+        <div className="flex justify-center">
+          <PlayerAvatar
+            name={result.playerName}
+            imageUrl={result.playerImage}
+            role={formatPlayerType(result.playerType)}
+            size="2xl"
+            shape="rounded"
           />
         </div>
 
@@ -96,9 +96,9 @@ export const SoldCelebrationModal: React.FC<SoldCelebrationModalProps> = ({
         </div>
 
         {isSold ? (
-          <div className="p-4 rounded-2xl bg-slate-950 border border-blue-500/40">
+          <div className="p-4 rounded-2xl bg-slate-950 border border-crimson/40">
             <div className="text-xs font-mono text-slate-400 uppercase">Acquired by</div>
-            <div className="text-xl font-extrabold text-blue-400 font-display mt-0.5">
+            <div className="text-xl font-extrabold text-sand font-display mt-0.5">
               {result.winningTeamName}
             </div>
 
@@ -123,10 +123,10 @@ export const SoldCelebrationModal: React.FC<SoldCelebrationModalProps> = ({
         {/* Auto-Advance Countdown Pill */}
         <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-2">
           <div className="flex items-center space-x-2 text-xs">
-            <FastForward className="w-4 h-4 text-blue-400" />
+            <FastForward className="w-4 h-4 text-sand" />
             <span className="text-slate-300 font-medium">
               {!isPaused ? (
-                <>Next player in queue in <span className="font-bold font-mono text-blue-400 text-sm">{countdown}s</span></>
+                <>Next player in queue in <span className="font-bold font-mono text-sand text-sm">{countdown}s</span></>
               ) : (
                 <span className="text-slate-400 font-semibold">Auto-advance paused</span>
               )}
@@ -145,7 +145,7 @@ export const SoldCelebrationModal: React.FC<SoldCelebrationModalProps> = ({
             <button
               type="button"
               onClick={handleNextNow}
-              className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition shadow-md shadow-sm"
+              className="px-3.5 py-1.5 rounded-lg bg-crimson hover:bg-crimson-hover text-sand font-bold text-xs transition shadow-md shadow-sm border border-crimson-hover"
             >
               Next Now
             </button>

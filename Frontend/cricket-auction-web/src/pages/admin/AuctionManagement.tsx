@@ -9,7 +9,7 @@ import { biddingApi } from '../../api/biddingApi';
 import { playerApi } from '../../api/playerApi';
 import { teamApi } from '../../api/teamApi';
 import { formatDate, formatCurrency, formatPlayerType, getAuctionStatusBadge } from '../../utils/formatters';
-import { Plus, Play, Layers, ListOrdered, Sparkles, Sliders, Trash2, Edit2, ArrowRight, StopCircle, UserPlus, RefreshCw, CheckCircle2, Trophy, RotateCcw } from 'lucide-react';
+import { Plus, Play, Layers, ListOrdered, Sparkles, Sliders, Trash2, Edit2, ArrowRight, StopCircle, UserPlus, RefreshCw, CheckCircle2, Trophy, RotateCcw, Radio } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -248,6 +248,26 @@ export const AuctionManagement: React.FC = () => {
     });
   };
 
+  const [syncingAuctionId, setSyncingAuctionId] = useState<number | null>(null);
+
+  const handleSyncToCricketHeroes = async (auctionId: number) => {
+    setSyncingAuctionId(auctionId);
+    try {
+      const res = await auctionApi.syncToCricketHeroes(auctionId);
+      if (res?.success) {
+        alert(res.message || 'Squads and sold players published to CricHeroes successfully! You can now start match scoring.');
+      } else {
+        alert('Published squads to CricHeroes successfully!');
+      }
+      await fetchData();
+    } catch (err: any) {
+      console.error(err);
+      alert(err.response?.data?.message || 'Failed to sync squads to CricHeroes.');
+    } finally {
+      setSyncingAuctionId(null);
+    }
+  };
+
   const handleResetAuction = (auctionId: number) => {
     setConfirmDialog({
       isOpen: true,
@@ -376,23 +396,34 @@ export const AuctionManagement: React.FC = () => {
                     {auction.status !== AuctionStatus.Live && auction.status !== AuctionStatus.Completed && (
                       <button
                         onClick={() => handleStartAuction(auction.id)}
-                        className="px-2.5 py-1.5 rounded-lg bg-blue-600/15 text-blue-400 hover:bg-blue-600/30 border border-blue-600/30 text-xs font-bold flex items-center space-x-1 transition"
+                        className="px-2.5 py-1.5 rounded-lg bg-crimson/20 text-sand hover:bg-crimson/35 border border-crimson/45 text-xs font-bold flex items-center space-x-1 transition"
                         title="Start live auction"
                       >
-                        <Play className="w-3.5 h-3.5" />
+                        <Play className="w-3.5 h-3.5 text-sand" />
                         <span>Start</span>
                       </button>
                     )}
 
                     {auction.status === AuctionStatus.Completed && (
-                      <button
-                        onClick={() => handleResetAuction(auction.id)}
-                        className="px-2.5 py-1.5 rounded-lg bg-blue-600/15 text-blue-400 hover:bg-blue-600/30 border border-blue-600/30 text-xs font-bold flex items-center space-x-1 transition"
-                        title="Reset auction state to Ready and return players to queue"
-                      >
-                        <RotateCcw className="w-3.5 h-3.5" />
-                        <span>Reset</span>
-                      </button>
+                      <>
+                        <button
+                          onClick={() => handleSyncToCricketHeroes(auction.id)}
+                          disabled={syncingAuctionId === auction.id}
+                          className="px-2.5 py-1.5 rounded-lg bg-crimson text-sand hover:bg-crimson-hover border border-crimson-hover text-xs font-bold flex items-center space-x-1 transition cursor-pointer shadow-xs"
+                          title="Publish squads and sold players directly to CricHeroes for match scoring"
+                        >
+                          <Radio className="w-3.5 h-3.5 text-sand" />
+                          <span>{syncingAuctionId === auction.id ? 'Syncing...' : 'Publish to CricHeroes'}</span>
+                        </button>
+                        <button
+                          onClick={() => handleResetAuction(auction.id)}
+                          className="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 text-xs font-bold flex items-center space-x-1 transition cursor-pointer"
+                          title="Reset auction state to Ready and return players to queue"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          <span>Reset</span>
+                        </button>
+                      </>
                     )}
 
                     {(auction.status === AuctionStatus.Live || auction.status === AuctionStatus.Paused) && (

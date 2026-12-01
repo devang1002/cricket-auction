@@ -35,9 +35,7 @@ export const LiveAuctionProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [error, setError] = useState<string | null>(null);
   const [timerSeconds, setTimerSeconds] = useState<number>(20);
   const [isTimerPaused, setIsTimerPaused] = useState<boolean>(false);
-  const [isTimerDisabled, setIsTimerDisabled] = useState<boolean>(() => {
-    return localStorage.getItem('cricket_auction_timer_disabled') === 'true';
-  });
+  const [isTimerDisabled, setIsTimerDisabled] = useState<boolean>(true);
   const [autoAdvanceOnExpire, setAutoAdvanceOnExpire] = useState<boolean>(() => {
     return localStorage.getItem('cricket_auction_auto_advance') === 'true';
   });
@@ -81,11 +79,7 @@ export const LiveAuctionProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
     const upcoming = data.upcomingPlayers || data.upcomingQueue || [];
 
-    const isTimerDis = Boolean(
-      data.isTimerDisabled !== undefined
-        ? data.isTimerDisabled
-        : (data.remainingTimerSeconds === 0 && data.isTimerPaused)
-    );
+    const isTimerDis = Boolean(data.isTimerDisabled === true);
 
     return {
       ...data,
@@ -115,11 +109,13 @@ export const LiveAuctionProvider: React.FC<{ children: React.ReactNode }> = ({ c
       const data = await biddingApi.getLiveState(id);
       const normalized = normalizeLiveState(data);
       setState(normalized);
-      setTimerSeconds(normalized.remainingTimerSeconds);
+      const currentSecs = normalized.remainingTimerSeconds > 0 ? normalized.remainingTimerSeconds : 20;
+      setTimerSeconds(currentSecs);
       setIsTimerPaused(normalized.isTimerPaused);
       if (normalized.isTimerDisabled !== undefined) {
-        setIsTimerDisabled(normalized.isTimerDisabled);
-        localStorage.setItem('cricket_auction_timer_disabled', String(normalized.isTimerDisabled));
+        setIsTimerDisabled(Boolean(normalized.isTimerDisabled));
+      } else {
+        setIsTimerDisabled(true);
       }
 
       // Connect SignalR and join rooms
@@ -180,11 +176,13 @@ export const LiveAuctionProvider: React.FC<{ children: React.ReactNode }> = ({ c
     const unsubPlayer = auctionSignalR.onPlayerChanged((newState: LiveAuctionState) => {
       const normalized = normalizeLiveState(newState);
       setState(normalized);
-      setTimerSeconds(normalized.remainingTimerSeconds);
+      const currentSecs = normalized.remainingTimerSeconds > 0 ? normalized.remainingTimerSeconds : 20;
+      setTimerSeconds(currentSecs);
       setIsTimerPaused(normalized.isTimerPaused);
       if (normalized.isTimerDisabled !== undefined) {
-        setIsTimerDisabled(normalized.isTimerDisabled);
-        localStorage.setItem('cricket_auction_timer_disabled', String(normalized.isTimerDisabled));
+        setIsTimerDisabled(Boolean(normalized.isTimerDisabled));
+      } else {
+        setIsTimerDisabled(true);
       }
       setLatestSoldResult(null);
       setLatestUnsoldResult(null);
@@ -197,19 +195,9 @@ export const LiveAuctionProvider: React.FC<{ children: React.ReactNode }> = ({ c
         setTimerSeconds(timerData.remainingSeconds);
         setIsTimerPaused(!!timerData.isPaused);
         if (timerData.isDisabled !== undefined) {
-          const dis = Boolean(timerData.isDisabled);
-          setIsTimerDisabled(dis);
-          localStorage.setItem('cricket_auction_timer_disabled', String(dis));
+          setIsTimerDisabled(Boolean(timerData.isDisabled));
         } else if (timerData.isTimerDisabled !== undefined) {
-          const dis = Boolean(timerData.isTimerDisabled);
-          setIsTimerDisabled(dis);
-          localStorage.setItem('cricket_auction_timer_disabled', String(dis));
-        } else if (timerData.remainingSeconds === 0 && timerData.isPaused) {
-          setIsTimerDisabled(true);
-          localStorage.setItem('cricket_auction_timer_disabled', 'true');
-        } else if (timerData.remainingSeconds > 0) {
-          setIsTimerDisabled(false);
-          localStorage.setItem('cricket_auction_timer_disabled', 'false');
+          setIsTimerDisabled(Boolean(timerData.isTimerDisabled));
         }
       }
     });
@@ -416,10 +404,13 @@ export const LiveAuctionProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const toggleTimerDisabled = async (disabled?: boolean) => {
     const nextVal = disabled !== undefined ? disabled : !isTimerDisabled;
     setIsTimerDisabled(nextVal);
-    localStorage.setItem('cricket_auction_timer_disabled', String(nextVal));
+    const activeSeconds = timerSeconds > 0 ? timerSeconds : 20;
+    if (!nextVal && timerSeconds <= 0) {
+      setTimerSeconds(activeSeconds);
+    }
     if (auctionId) {
       try {
-        await biddingApi.updateTimer(auctionId, nextVal ? 0 : 20, nextVal, nextVal);
+        await biddingApi.updateTimer(auctionId, nextVal ? 0 : activeSeconds, isTimerPaused, nextVal);
       } catch (err) {
         console.error('Failed syncing timer disable state', err);
       }

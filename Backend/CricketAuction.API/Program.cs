@@ -31,8 +31,12 @@ try
 
     var builder = WebApplication.CreateBuilder(args);
     
-    // Listen on all network interfaces for localhost, Android emulator (10.0.2.2), and LAN
-    builder.WebHost.UseUrls("http://0.0.0.0:5000", "http://0.0.0.0:5050");
+    // Listen on dynamic cloud port (e.g. Render, Railway)
+    var cloudPort = Environment.GetEnvironmentVariable("PORT");
+    if (!string.IsNullOrEmpty(cloudPort))
+    {
+        builder.WebHost.UseUrls($"http://0.0.0.0:{cloudPort}");
+    }
 
     builder.Host.UseSerilog();
 
@@ -168,6 +172,8 @@ try
             Description = "Unified REST & Real-time API serving both Cricket Auction Management & CricHeroes Ecosystem"
         });
 
+        c.ResolveConflictingActions(apiDescriptions => apiDescriptions.First());
+
         c.CustomSchemaIds(type => type.FullName ?? type.Name);
 
         c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
@@ -235,6 +241,34 @@ try
                     {
                     }
                 }
+
+                // Backfill Heroes_MatchInnings to prevent missing non-nullable property errors in EF Core
+                var inningsCol = db.GetCollection<MongoDB.Bson.BsonDocument>("Heroes_MatchInnings");
+                var intFields = new[] { "TotalRuns", "Wickets", "Extras", "Byes", "LegByes", "Wides", "NoBalls", "PenaltyRuns" };
+                foreach (var field in intFields)
+                {
+                    var filter = MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Filter.Or(
+                        MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Filter.Exists(field, false),
+                        MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Filter.Eq(field, MongoDB.Bson.BsonNull.Value));
+                    await inningsCol.UpdateManyAsync(
+                        filter,
+                        MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Update.Set(field, 0));
+                }
+                await inningsCol.UpdateManyAsync(
+                    MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Filter.Or(
+                        MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Filter.Exists("Overs", false),
+                        MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Filter.Eq("Overs", MongoDB.Bson.BsonNull.Value)),
+                    MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Update.Set("Overs", 0m));
+                await inningsCol.UpdateManyAsync(
+                    MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Filter.Or(
+                        MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Filter.Exists("IsDeclared", false),
+                        MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Filter.Eq("IsDeclared", MongoDB.Bson.BsonNull.Value)),
+                    MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Update.Set("IsDeclared", false));
+                await inningsCol.UpdateManyAsync(
+                    MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Filter.Or(
+                        MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Filter.Exists("IsCompleted", false),
+                        MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Filter.Eq("IsCompleted", MongoDB.Bson.BsonNull.Value)),
+                    MongoDB.Driver.Builders<MongoDB.Bson.BsonDocument>.Update.Set("IsCompleted", false));
             }
 
             var auctionDbContext = services.GetRequiredService<CricketAuctionDbContext>();

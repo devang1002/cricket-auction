@@ -437,32 +437,51 @@ export default function AdminLiveScorer() {
       try {
         const t1Id = selectedMatch.team1Id;
         const t2Id = selectedMatch.team2Id;
-        const [p1Res, p2Res] = await Promise.all([
-          t1Id ? cricketApi.getPlayers({ teamId: t1Id, pageSize: 50, isActive: true }).catch(() => null) : null,
-          t2Id ? cricketApi.getPlayers({ teamId: t2Id, pageSize: 50, isActive: true }).catch(() => null) : null
+        const [p1Res, p2Res, t1Res, t2Res] = await Promise.all([
+          t1Id ? cricketApi.getPlayers({ teamId: t1Id, pageSize: 100 }).catch(() => null) : null,
+          t2Id ? cricketApi.getPlayers({ teamId: t2Id, pageSize: 100 }).catch(() => null) : null,
+          t1Id ? cricketApi.getTeamById(t1Id).catch(() => null) : null,
+          t2Id ? cricketApi.getTeamById(t2Id).catch(() => null) : null
         ]);
 
         if (cancelled) return;
 
+        // Merge detailed team info (including playing11Ids) into teams state
+        const detailedTeams = [t1Res?.data?.data, t2Res?.data?.data].filter(
+          (dt): dt is NonNullable<typeof dt> => Boolean(dt)
+        );
+        if (detailedTeams.length > 0) {
+          setTeams(prev => {
+            const next = [...prev];
+            for (const dt of detailedTeams) {
+              const idx = next.findIndex(t => t.id === dt.id);
+              if (idx >= 0) next[idx] = { ...next[idx], ...dt };
+              else next.push(dt);
+            }
+            return next;
+          });
+        }
+
         const combined: Player[] = [];
-        const addPlayers = (res: any) => {
-          if (res?.data?.success && res.data.data?.items) {
-            for (const p of res.data.data.items) {
-              if (!combined.some(existing => existing.id === p.id)) {
-                combined.push(p);
-              }
+        const addPlayersList = (items?: Player[] | null) => {
+          if (!Array.isArray(items)) return;
+          for (const p of items) {
+            if (p && !combined.some(existing => existing.id === p.id)) {
+              combined.push(p);
             }
           }
         };
 
-        addPlayers(p1Res);
-        addPlayers(p2Res);
+        addPlayersList(p1Res?.data?.success ? p1Res.data.data?.items : null);
+        addPlayersList(p2Res?.data?.success ? p2Res.data.data?.items : null);
+        addPlayersList(t1Res?.data?.success ? t1Res.data.data?.squad : null);
+        addPlayersList(t2Res?.data?.success ? t2Res.data.data?.squad : null);
 
         if (combined.length > 0) {
           setAllPlayers(combined);
         } else {
-          // Fallback: fetch active players with a reasonable limit
-          const fallbackRes = await cricketApi.getPlayers({ pageSize: 60, isActive: true }).catch(() => null);
+          // Fallback: fetch players with a reasonable limit
+          const fallbackRes = await cricketApi.getPlayers({ pageSize: 100 }).catch(() => null);
           if (!cancelled && fallbackRes?.data?.success && fallbackRes.data.data?.items) {
             setAllPlayers(fallbackRes.data.data.items);
           }
@@ -476,8 +495,20 @@ export default function AdminLiveScorer() {
     return () => { cancelled = true; };
   }, [selectedMatch?.id, selectedMatch?.team1Id, selectedMatch?.team2Id]);
 
+  // Dynamic batting/bowling team resolution (falls back to selectedMatch when liveState is not yet initialized)
+  const activeBattingTeamId = liveState?.battingTeamId || selectedMatch?.currentBattingTeamId || selectedMatch?.team1Id;
+  const activeBattingTeamName = liveState?.battingTeamName || (
+    activeBattingTeamId === selectedMatch?.team2Id ? selectedMatch?.team2Name : selectedMatch?.team1Name
+  ) || 'Batting Team';
+  const activeBowlingTeamId = liveState?.bowlingTeamId || (
+    activeBattingTeamId === selectedMatch?.team2Id ? selectedMatch?.team1Id : selectedMatch?.team2Id
+  );
+  const activeBowlingTeamName = liveState?.bowlingTeamName || (
+    activeBowlingTeamId === selectedMatch?.team1Id ? selectedMatch?.team1Name : selectedMatch?.team2Name
+  ) || 'Bowling Team';
+
   // Dynamic batting squad and all-out calculation
-  const battingPlayers = filterPlayersByTeam(liveState?.battingTeamId, liveState?.battingTeamName);
+  const battingPlayers = filterPlayersByTeam(activeBattingTeamId, activeBattingTeamName);
   const maxWickets = liveState?.maxWickets ?? Math.max(1, battingPlayers.length > 0 ? battingPlayers.length - 1 : 10);
   const isAllOut = (liveState?.wickets ?? 0) >= maxWickets || Boolean(liveState?.isAllOut);
   const willBeAllOutOnWicket = ((liveState?.wickets ?? 0) + 1) >= maxWickets;
@@ -1905,7 +1936,7 @@ export default function AdminLiveScorer() {
                   <span>🏏 Select / Change {batsmanReplacingPosition}</span>
                 </h3>
                 <p className="text-[11px] text-slate-600 dark:text-slate-400 font-mono">
-                  Batting Team: <strong className="text-slate-900 dark:text-white">{liveState?.battingTeamName || 'Batting Team'}</strong>
+                  Batting Team: <strong className="text-slate-900 dark:text-white">{activeBattingTeamName}</strong>
                 </p>
               </div>
               <button type="button" onClick={() => setShowChangeBatsmanModal(false)} className="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
@@ -1937,13 +1968,13 @@ export default function AdminLiveScorer() {
             <div className="flex items-center gap-2">
               <div className="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 font-mono bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-500/40">
                 <Shield className="w-3.5 h-3.5" />
-                {liveState?.battingTeamName || 'Batting Team'} Squad Only
+                {activeBattingTeamName} Squad Only
               </div>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 font-mono">
-                Choose Batsman ({liveState?.battingTeamName || 'Batting Team'})
+                Choose Batsman ({activeBattingTeamName})
               </label>
               <select
                 value={selectedNewBatsmanId || ''}
@@ -1951,7 +1982,7 @@ export default function AdminLiveScorer() {
                 className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-slate-900 dark:text-white text-xs outline-none font-mono focus:border-blue-500"
               >
                 <option value="">-- Select Batsman --</option>
-                {filterPlayersByTeam(liveState?.battingTeamId, liveState?.battingTeamName).map((p) => {
+                {filterPlayersByTeam(activeBattingTeamId, activeBattingTeamName).map((p) => {
                   const status = getBatsmanStatus(p.id, { context: 'CHANGE_BATSMAN' });
                   return (
                     <option key={p.id} value={p.id} disabled={status.disabled}>
@@ -1965,16 +1996,16 @@ export default function AdminLiveScorer() {
             {/* Visual Quick-Select Squad Cards */}
             <div className="space-y-1.5">
               <div className="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider font-mono">
-                Quick Squad Pick ({liveState?.battingTeamName || 'Batting Team'}):
+                Quick Squad Pick ({activeBattingTeamName}):
               </div>
               <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
                 {(() => {
-                  const playersToShow = filterPlayersByTeam(liveState?.battingTeamId, liveState?.battingTeamName);
+                  const playersToShow = filterPlayersByTeam(activeBattingTeamId, activeBattingTeamName);
 
                   if (playersToShow.length === 0) {
                     return (
                       <div className="p-4 text-center rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 font-mono">
-                        No registered players found in {liveState?.battingTeamName || 'batting team'} squad.
+                        No registered players found in {activeBattingTeamName} squad.
                       </div>
                     );
                   }
@@ -2292,7 +2323,7 @@ export default function AdminLiveScorer() {
                   Select Bowler for Next Over
                 </h3>
                 <p className="text-[11px] text-slate-600 dark:text-slate-400 font-mono">
-                  Bowling Team: <strong className="text-slate-900 dark:text-white">{liveState?.bowlingTeamName || 'Bowling Team'}</strong>
+                  Bowling Team: <strong className="text-slate-900 dark:text-white">{activeBowlingTeamName}</strong>
                 </p>
               </div>
               <button type="button" onClick={() => setShowChangeBowlerModal(false)} className="text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer">
@@ -2309,13 +2340,13 @@ export default function AdminLiveScorer() {
             <div className="flex items-center gap-2">
               <div className="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 font-mono bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-500/40">
                 <Shield className="w-3.5 h-3.5" />
-                {liveState?.bowlingTeamName || 'Bowling Team'} Squad Only
+                {activeBowlingTeamName} Squad Only
               </div>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5 font-mono">
-                Choose Bowler ({liveState?.bowlingTeamName || 'Bowling Team'})
+                Choose Bowler ({activeBowlingTeamName})
               </label>
               <select
                 value={selectedNewBowlerId || ''}
@@ -2323,7 +2354,7 @@ export default function AdminLiveScorer() {
                 className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 text-slate-900 dark:text-white text-xs outline-none font-mono focus:border-blue-500"
               >
                 <option value="">Select Bowler from Squad</option>
-                {filterPlayersByTeam(liveState?.bowlingTeamId, liveState?.bowlingTeamName).map((p) => {
+                {filterPlayersByTeam(activeBowlingTeamId, activeBowlingTeamName).map((p) => {
                   const bowlerStats = liveState?.inningsBowlers?.find(b => b.playerId === p.id);
                   const isCurrentBowler = liveState?.currentBowler?.playerId === p.id;
                   const statText = bowlerStats ? `(${bowlerStats.wickets}-${bowlerStats.runsConceded} in ${bowlerStats.overs} ov)` : '';
@@ -2340,16 +2371,16 @@ export default function AdminLiveScorer() {
             {/* Visual Quick-Select Bowler Squad Cards */}
             <div className="space-y-1.5">
               <div className="text-[11px] font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider font-mono">
-                Quick Bowler Pick ({liveState?.bowlingTeamName || 'Bowling Team'}):
+                Quick Bowler Pick ({activeBowlingTeamName}):
               </div>
               <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
                 {(() => {
-                  const bowlersToShow = filterPlayersByTeam(liveState?.bowlingTeamId, liveState?.bowlingTeamName);
+                  const bowlersToShow = filterPlayersByTeam(activeBowlingTeamId, activeBowlingTeamName);
 
                   if (bowlersToShow.length === 0) {
                     return (
                       <div className="p-4 text-center rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 font-mono">
-                        No bowlers found in {liveState?.bowlingTeamName || 'bowling team'} squad.
+                        No bowlers found in {activeBowlingTeamName} squad.
                       </div>
                     );
                   }

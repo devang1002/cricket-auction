@@ -282,8 +282,8 @@ namespace CricketAuction.Infrastructure.Services
         {
             var auction = _mapper.Map<Auction>(request);
             auction.Status = AuctionStatus.Draft;
-            auction.BidTimerSeconds = request.Rule?.DefaultBidTimerSeconds ?? 20;
-            auction.RemainingTimerSeconds = auction.BidTimerSeconds;
+            auction.BidTimerSeconds = 0; // Timer disabled by default on first start
+            auction.RemainingTimerSeconds = 0;
 
             await _unitOfWork.Auctions.AddAsync(auction);
             await _unitOfWork.SaveChangesAsync();

@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { formatPlayerType, formatBattingStyle, formatBowlingStyle } from '../../utils/formatters';
 import { Search, Globe, Activity, Eye, Plus, UserPlus, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Modal } from '../../components/common/Modal';
+import { PlayerAvatar } from '../../components/common/PlayerAvatar';
 
 export const PlayersGallery: React.FC = () => {
   const { user, isAdmin, isSuperAdmin } = useAuth();
@@ -87,7 +88,7 @@ export const PlayersGallery: React.FC = () => {
         bowlingStyle: formData.bowlingStyle,
         bowlingType: formData.bowlingType.trim() || undefined,
         isWicketKeeper: formData.wicketKeeper,
-        profileImage: formData.profileImage.trim() || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=200&auto=format&fit=crop&q=80',
+        profileImage: formData.profileImage.trim() || undefined,
         biography: formData.biography.trim() || undefined,
         isActive: true,
         careerStats: {
@@ -200,16 +201,13 @@ export const PlayersGallery: React.FC = () => {
           >
             <div>
               <div className="flex items-start space-x-3">
-                <div className="w-14 h-14 rounded-xl overflow-hidden bg-slate-950 border border-slate-700 shrink-0 group-hover:border-slate-700 transition">
-                  <img
-                    src={player.profileImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100&auto=format&fit=crop&q=80'}
-                    alt={player.displayName}
-                    className="w-full h-full object-cover"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=100&auto=format&fit=crop&q=80';
-                    }}
-                  />
-                </div>
+                <PlayerAvatar
+                  name={player.displayName}
+                  imageUrl={player.profileImage}
+                  role={formatPlayerType(player.playerType)}
+                  size="xl"
+                  shape="rounded"
+                />
 
                 <div className="overflow-hidden">
                   <h4 className="text-sm font-black text-white font-display truncate">
@@ -290,16 +288,13 @@ export const PlayersGallery: React.FC = () => {
         {selectedPlayer && (
           <div className="space-y-4">
             <div className="flex items-center space-x-4 pb-4 border-b border-slate-800">
-              <div className="w-20 h-20 rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 p-0.5 shrink-0">
-                <img
-                  src={selectedPlayer.profileImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=200&auto=format&fit=crop&q=80'}
-                  alt={selectedPlayer.displayName}
-                  className="w-full h-full object-cover rounded-xl"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=200&auto=format&fit=crop&q=80';
-                  }}
-                />
-              </div>
+              <PlayerAvatar
+                name={selectedPlayer.displayName}
+                imageUrl={selectedPlayer.profileImage}
+                role={formatPlayerType(selectedPlayer.playerType)}
+                size="2xl"
+                shape="rounded"
+              />
 
               <div>
                 <h3 className="text-xl font-bold text-white">{selectedPlayer.displayName}</h3>

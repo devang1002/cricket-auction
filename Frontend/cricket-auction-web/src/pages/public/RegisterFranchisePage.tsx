@@ -39,6 +39,7 @@ import { playerApi } from '../../api/playerApi';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency, formatPlayerType } from '../../utils/formatters';
 import { Modal } from '../../components/common/Modal';
+import { PlayerAvatar } from '../../components/common/PlayerAvatar';
 
 export const RegisterFranchisePage: React.FC = () => {
   const navigate = useNavigate();
@@ -592,9 +593,9 @@ export const RegisterFranchisePage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('events')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'events'
-                ? 'bg-blue-600 text-white shadow-md'
+                ? 'bg-crimson text-sand border border-crimson-hover shadow-md'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -604,9 +605,9 @@ export const RegisterFranchisePage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('form')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'form'
-                ? 'bg-blue-600 text-white shadow-md'
+                ? 'bg-crimson text-sand border border-crimson-hover shadow-md'
                 : 'text-slate-400 hover:text-white'
             }`}
           >
@@ -994,13 +995,12 @@ export const RegisterFranchisePage: React.FC = () => {
                       className="p-3 rounded-2xl bg-slate-950 border border-slate-800 hover:border-slate-700 transition flex items-center justify-between gap-3 text-xs"
                     >
                       <div className="flex items-center gap-3 overflow-hidden">
-                        <img
-                          src={player.profileImage || player.playerImage || 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80'}
-                          alt={player.playerName}
-                          className="w-10 h-10 rounded-xl object-cover border border-slate-700 shrink-0"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=80';
-                          }}
+                        <PlayerAvatar
+                          name={player.playerName}
+                          imageUrl={player.profileImage || player.playerImage}
+                          role={formatPlayerType(player.playerType)}
+                          size="md"
+                          shape="rounded"
                         />
                         <div className="overflow-hidden">
                           <div className="font-bold text-white flex items-center gap-1.5 truncate">
@@ -1339,7 +1339,7 @@ export const RegisterFranchisePage: React.FC = () => {
           {/* Active Tournament Highlight Header */}
           <div className={`p-4 sm:p-5 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${
             isSelectedLeagueOpen
-              ? 'bg-gradient-to-r from-amber-500/10 via-slate-900 to-blue-500/10 border-blue-500/30'
+              ? 'bg-gradient-to-r from-crimson/15 via-slate-900 to-crimson/15 border-crimson/40'
               : selectedLeagueObj?.status === 'RegistrationClosed'
               ? 'bg-slate-900 border-rose-800/40'
               : 'bg-slate-900 border-slate-800'

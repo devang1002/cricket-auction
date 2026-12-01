@@ -211,6 +211,18 @@ namespace CricketHeroes.Infrastructure.Data
                 entity.HasIndex(i => i.MatchId);
                 entity.HasIndex(i => new { i.MatchId, i.InningsNumber });
 
+                entity.Property(i => i.TotalRuns).HasDefaultValue(0);
+                entity.Property(i => i.Wickets).HasDefaultValue(0);
+                entity.Property(i => i.Overs).HasDefaultValue(0m);
+                entity.Property(i => i.Extras).HasDefaultValue(0);
+                entity.Property(i => i.Byes).HasDefaultValue(0);
+                entity.Property(i => i.LegByes).HasDefaultValue(0);
+                entity.Property(i => i.Wides).HasDefaultValue(0);
+                entity.Property(i => i.NoBalls).HasDefaultValue(0);
+                entity.Property(i => i.PenaltyRuns).HasDefaultValue(0);
+                entity.Property(i => i.IsDeclared).HasDefaultValue(false);
+                entity.Property(i => i.IsCompleted).HasDefaultValue(false);
+
                 entity.HasOne(i => i.Match)
                       .WithMany(m => m.Innings)
                       .HasForeignKey(i => i.MatchId)
@@ -230,6 +242,8 @@ namespace CricketHeroes.Infrastructure.Data
             // BattingPerformances
             modelBuilder.Entity<BattingPerformance>(entity =>
             {
+                entity.Ignore(b => b.Balls);
+                entity.Ignore(b => b.Dismissal);
                 entity.HasIndex(b => b.InningsId);
                 entity.HasIndex(b => b.MatchId);
                 entity.HasIndex(b => b.PlayerId);
@@ -263,6 +277,7 @@ namespace CricketHeroes.Infrastructure.Data
             // BowlingPerformances
             modelBuilder.Entity<BowlingPerformance>(entity =>
             {
+                entity.Ignore(b => b.Economy);
                 entity.HasIndex(b => b.InningsId);
                 entity.HasIndex(b => b.MatchId);
                 entity.HasIndex(b => b.PlayerId);

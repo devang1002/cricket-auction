@@ -269,6 +269,42 @@ namespace CricketAuction.Infrastructure.Services
             return ApiResponse<PagedResponse<UserDto>>.Ok(response);
         }
 
+        public async Task<ApiResponse<UserDto>> UpdateProfileAsync(UpdateProfileDto request)
+        {
+            if (!_currentUserService.UserId.HasValue)
+            {
+                return ApiResponse<UserDto>.Fail("User is not authenticated.");
+            }
+
+            if (string.IsNullOrWhiteSpace(request.FullName))
+            {
+                return ApiResponse<UserDto>.Fail("Full name cannot be empty.");
+            }
+
+            var user = await _unitOfWork.Users.GetByIdAsync(_currentUserService.UserId.Value);
+            if (user == null)
+            {
+                return ApiResponse<UserDto>.Fail("User not found.");
+            }
+
+            user.FullName = request.FullName.Trim();
+            if (request.PhoneNumber != null)
+            {
+                user.PhoneNumber = request.PhoneNumber.Trim();
+            }
+            if (request.AvatarUrl != null)
+            {
+                user.AvatarUrl = request.AvatarUrl.Trim();
+            }
+
+            await _unitOfWork.Users.UpdateAsync(user);
+            await _unitOfWork.SaveChangesAsync();
+
+            await _auditService.LogActionAsync("PROFILE_UPDATED", "Authentication", "User", user.Id.ToString(), null, $"User {user.Username} updated profile name to {user.FullName}");
+
+            return await GetCurrentUserAsync();
+        }
+
         public async Task<ApiResponse<UserDto>> UpdateUserAsync(int id, UpdateUserDto request)
         {
             var user = await _unitOfWork.Users.GetByIdAsync(id);

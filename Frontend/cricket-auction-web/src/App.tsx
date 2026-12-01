@@ -5,9 +5,12 @@ import { AuthProvider } from './contexts/AuthContext';
 import { AuthProvider as CricketHeroesAuthProvider } from './contexts/CricketHeroesAuthContext';
 import { SettingsProvider as CricketHeroesSettingsProvider } from './contexts/CricketHeroesSettingsContext';
 import { LiveAuctionProvider } from './contexts/LiveAuctionContext';
+import { ColorThemeProvider } from './contexts/ColorThemeContext';
 import { AppRoutes } from './routes/AppRoutes';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { ToastProvider } from './components/common/ToastProvider';
+import { ThemeCustomizerDrawer } from './components/common/ThemeCustomizerDrawer';
+import { PostLoginSplash } from './components/common/PostLoginSplash';
 import { useTheme } from './hooks/useTheme';
 
 const queryClient = new QueryClient({
@@ -35,15 +38,19 @@ export const App: React.FC = () => {
         <ToastProvider>
           <BrowserRouter>
             <ThemeInitializer>
-              <AuthProvider>
-                <CricketHeroesAuthProvider>
-                  <CricketHeroesSettingsProvider>
-                    <LiveAuctionProvider>
-                      <AppRoutes />
-                    </LiveAuctionProvider>
-                  </CricketHeroesSettingsProvider>
-                </CricketHeroesAuthProvider>
-              </AuthProvider>
+              <ColorThemeProvider>
+                <AuthProvider>
+                  <CricketHeroesAuthProvider>
+                    <CricketHeroesSettingsProvider>
+                      <LiveAuctionProvider>
+                        <AppRoutes />
+                        <PostLoginSplash />
+                        <ThemeCustomizerDrawer />
+                      </LiveAuctionProvider>
+                    </CricketHeroesSettingsProvider>
+                  </CricketHeroesAuthProvider>
+                </AuthProvider>
+              </ColorThemeProvider>
             </ThemeInitializer>
           </BrowserRouter>
         </ToastProvider>

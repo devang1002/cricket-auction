@@ -2,6 +2,7 @@ import React from 'react';
 import { Player, PlayerRegistration, BowlingStyle } from '../../types';
 import { formatCurrency, formatPlayerType, formatBattingStyle, formatBowlingStyle } from '../../utils/formatters';
 import { Globe, Shield, Award, Activity, Zap } from 'lucide-react';
+import { PlayerAvatar } from '../common/PlayerAvatar';
 
 interface SpotlightPlayerCardProps {
   player: Player;
@@ -20,14 +21,14 @@ export const SpotlightPlayerCard: React.FC<SpotlightPlayerCardProps> = ({ player
       <div className="flex items-center justify-between gap-2 mb-6">
         <div className="flex items-center space-x-2">
           {registration?.categoryName && (
-            <span className="px-3 py-1 text-xs font-semibold rounded-lg bg-blue-500/10 border border-blue-500/30 text-blue-400">
+            <span className="px-3 py-1 text-xs font-semibold rounded-lg bg-crimson/20 border border-crimson/40 text-sand">
               ⭐ {registration.categoryName}
             </span>
           )}
           <span className="px-3 py-1 text-xs font-semibold rounded-lg bg-slate-800 text-slate-200 border border-slate-700 flex items-center space-x-1.5">
-            <Globe className="w-3.5 h-3.5 text-blue-400" />
+            <Globe className="w-3.5 h-3.5 text-sand" />
             <span>{player.country}</span>
-            {player.isOverseas && <span className="text-[10px] text-slate-300 font-bold uppercase ml-1">(Overseas)</span>}
+            {player.isOverseas && <span className="text-[10px] text-sand font-bold uppercase ml-1">(Overseas)</span>}
           </span>
         </div>
 
@@ -44,17 +45,13 @@ export const SpotlightPlayerCard: React.FC<SpotlightPlayerCardProps> = ({ player
       {/* Main Profile Info */}
       <div className="flex flex-col sm:flex-row items-center gap-6 pb-6 border-b border-slate-800/80">
         <div className="relative group">
-          <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-2xl overflow-hidden border border-slate-700 p-1 bg-slate-950 shadow-md group-hover:border-blue-500/50 transition-all">
-            <img
-              src={player.profileImage || `https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=400&auto=format&fit=crop&q=80`}
-              alt={player.displayName}
-              className="w-full h-full object-cover rounded-xl"
-              onError={(e) => {
-                // Fallback image
-                (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=400&auto=format&fit=crop&q=80';
-              }}
-            />
-          </div>
+          <PlayerAvatar
+            name={player.displayName}
+            imageUrl={player.profileImage}
+            role={formatPlayerType(player.playerType)}
+            size="3xl"
+            shape="rounded"
+          />
           <div className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-200 shadow font-mono whitespace-nowrap">
             #{player.id.toString().padStart(3, '0')}
           </div>
@@ -89,7 +86,7 @@ export const SpotlightPlayerCard: React.FC<SpotlightPlayerCardProps> = ({ player
       <div className="mt-6">
         <div className="flex items-center justify-between mb-3">
           <span className="text-xs font-bold text-slate-300 uppercase tracking-wider font-mono flex items-center space-x-1.5">
-            <Activity className="w-3.5 h-3.5 text-blue-400" />
+            <Activity className="w-3.5 h-3.5 text-sand" />
             <span>T20 / League Career Profile</span>
           </span>
           <span className="text-[11px] text-slate-500 font-mono">Official Stats</span>
