@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { MainLayout } from '../layouts/MainLayout';
 import { ProtectedRoute } from '../components/common/ProtectedRoute';
@@ -6,67 +6,74 @@ import { UnauthorizedPage } from '../pages/common/UnauthorizedPage';
 import { UserRoleType } from '../types';
 
 // ==========================================
-// CRICKET AUCTION PAGES
+// CRICKET AUCTION PAGES (LAZY-LOADED)
 // ==========================================
-import { OverviewDashboard } from '../pages/dashboard/OverviewDashboard';
-import { LiveAuctionRoom } from '../pages/auction/LiveAuctionRoom';
-import { SeasonManagement } from '../pages/admin/SeasonManagement';
-import { AuctionManagement } from '../pages/admin/AuctionManagement';
-import { PlayerManagement } from '../pages/admin/PlayerManagement';
-import { PlayerRegistrationApproval } from '../pages/admin/PlayerRegistrationApproval';
-import { AuctionRulesConfig } from '../pages/admin/AuctionRulesConfig';
-import { RolePermissionManagement } from '../pages/admin/RolePermissionManagement';
-import { TeamsGallery } from '../pages/viewer/TeamsGallery';
-import { PlayersGallery } from '../pages/viewer/PlayersGallery';
-import { RegisterFranchisePage } from '../pages/public/RegisterFranchisePage';
-import { LeaguePlayerRegistrationPage } from '../pages/public/LeaguePlayerRegistrationPage';
-import { PlayerProfileHub } from '../pages/viewer/PlayerProfileHub';
-import { Login } from '../pages/auth/Login';
-import { PrivacyPolicyPage } from '../pages/public/PrivacyPolicyPage';
+const OverviewDashboard = lazy(() => import('../pages/dashboard/OverviewDashboard').then(m => ({ default: m.OverviewDashboard })));
+const LiveAuctionRoom = lazy(() => import('../pages/auction/LiveAuctionRoom').then(m => ({ default: m.LiveAuctionRoom })));
+const SeasonManagement = lazy(() => import('../pages/admin/SeasonManagement').then(m => ({ default: m.SeasonManagement })));
+const AuctionManagement = lazy(() => import('../pages/admin/AuctionManagement').then(m => ({ default: m.AuctionManagement })));
+const PlayerManagement = lazy(() => import('../pages/admin/PlayerManagement').then(m => ({ default: m.PlayerManagement })));
+const PlayerRegistrationApproval = lazy(() => import('../pages/admin/PlayerRegistrationApproval').then(m => ({ default: m.PlayerRegistrationApproval })));
+const AuctionRulesConfig = lazy(() => import('../pages/admin/AuctionRulesConfig').then(m => ({ default: m.AuctionRulesConfig })));
+const RolePermissionManagement = lazy(() => import('../pages/admin/RolePermissionManagement').then(m => ({ default: m.RolePermissionManagement })));
+const TeamsGallery = lazy(() => import('../pages/viewer/TeamsGallery').then(m => ({ default: m.TeamsGallery })));
+const PlayersGallery = lazy(() => import('../pages/viewer/PlayersGallery').then(m => ({ default: m.PlayersGallery })));
+const RegisterFranchisePage = lazy(() => import('../pages/public/RegisterFranchisePage').then(m => ({ default: m.RegisterFranchisePage })));
+const LeaguePlayerRegistrationPage = lazy(() => import('../pages/public/LeaguePlayerRegistrationPage').then(m => ({ default: m.LeaguePlayerRegistrationPage })));
+const PlayerProfileHub = lazy(() => import('../pages/viewer/PlayerProfileHub').then(m => ({ default: m.PlayerProfileHub })));
+const Login = lazy(() => import('../pages/auth/Login').then(m => ({ default: m.Login })));
+const PrivacyPolicyPage = lazy(() => import('../pages/public/PrivacyPolicyPage').then(m => ({ default: m.PrivacyPolicyPage })));
 
 // ==========================================
-// CRICHEROES PAGES
+// CRICHEROES PAGES (LAZY-LOADED)
 // ==========================================
-import MatchesPage from '../pages/heroes/MatchesPage';
-import MatchDetailPage from '../pages/heroes/MatchDetailPage';
-import TournamentsPage from '../pages/heroes/TournamentsPage';
-import TournamentDetailPage from '../pages/heroes/TournamentDetailPage';
-import TeamsPage from '../pages/heroes/TeamsPage';
-import TeamDetailPage from '../pages/heroes/TeamDetailPage';
-import PlayersPage from '../pages/heroes/PlayersPage';
-import PlayerDetailPage from '../pages/heroes/PlayerDetailPage';
-import HeroesPage from '../pages/heroes/HeroesPage';
-import RankingsPage from '../pages/heroes/RankingsPage';
-import RecordsPage from '../pages/heroes/RecordsPage';
-import NewsPage from '../pages/heroes/NewsPage';
-import NewsDetailPage from '../pages/heroes/NewsDetailPage';
-import FavoritesPage from '../pages/heroes/FavoritesPage';
+const MatchesPage = lazy(() => import('../pages/heroes/MatchesPage'));
+const MatchDetailPage = lazy(() => import('../pages/heroes/MatchDetailPage'));
+const TournamentsPage = lazy(() => import('../pages/heroes/TournamentsPage'));
+const TournamentDetailPage = lazy(() => import('../pages/heroes/TournamentDetailPage'));
+const TeamsPage = lazy(() => import('../pages/heroes/TeamsPage'));
+const TeamDetailPage = lazy(() => import('../pages/heroes/TeamDetailPage'));
+const PlayersPage = lazy(() => import('../pages/heroes/PlayersPage'));
+const PlayerDetailPage = lazy(() => import('../pages/heroes/PlayerDetailPage'));
+const HeroesPage = lazy(() => import('../pages/heroes/HeroesPage'));
+const RankingsPage = lazy(() => import('../pages/heroes/RankingsPage'));
+const RecordsPage = lazy(() => import('../pages/heroes/RecordsPage'));
+const NewsPage = lazy(() => import('../pages/heroes/NewsPage'));
+const NewsDetailPage = lazy(() => import('../pages/heroes/NewsDetailPage'));
+const FavoritesPage = lazy(() => import('../pages/heroes/FavoritesPage'));
 
 // ==========================================
-// CRICHEROES ADMIN PAGES
+// CRICHEROES ADMIN PAGES (LAZY-LOADED)
 // ==========================================
-import AdminLiveScorer from '../pages/heroes/admin/AdminLiveScorer';
-import AdminDashboard from '../pages/heroes/admin/AdminDashboard';
-import AdminMatches from '../pages/heroes/admin/AdminMatches';
-import AdminTournaments from '../pages/heroes/admin/AdminTournaments';
-import AdminTeams from '../pages/heroes/admin/AdminTeams';
-import AdminPlayers from '../pages/heroes/admin/AdminPlayers';
-import AdminRankings from '../pages/heroes/admin/AdminRankings';
-import AdminRecords from '../pages/heroes/admin/AdminRecords';
-import AdminNews from '../pages/heroes/admin/AdminNews';
-import AdminHeroConfig from '../pages/heroes/admin/AdminHeroConfig';
-import AdminAchievements from '../pages/heroes/admin/AdminAchievements';
-import AdminUsers from '../pages/heroes/admin/AdminUsers';
-import AdminSettings from '../pages/heroes/admin/AdminSettings';
-import AdminAuditLogs from '../pages/heroes/admin/AdminAuditLogs';
+const AdminLiveScorer = lazy(() => import('../pages/heroes/admin/AdminLiveScorer'));
+const AdminDashboard = lazy(() => import('../pages/heroes/admin/AdminDashboard'));
+const AdminMatches = lazy(() => import('../pages/heroes/admin/AdminMatches'));
+const AdminTournaments = lazy(() => import('../pages/heroes/admin/AdminTournaments'));
+const AdminTeams = lazy(() => import('../pages/heroes/admin/AdminTeams'));
+const AdminPlayers = lazy(() => import('../pages/heroes/admin/AdminPlayers'));
+const AdminRankings = lazy(() => import('../pages/heroes/admin/AdminRankings'));
+const AdminRecords = lazy(() => import('../pages/heroes/admin/AdminRecords'));
+const AdminNews = lazy(() => import('../pages/heroes/admin/AdminNews'));
+const AdminHeroConfig = lazy(() => import('../pages/heroes/admin/AdminHeroConfig'));
+const AdminAchievements = lazy(() => import('../pages/heroes/admin/AdminAchievements'));
+const AdminUsers = lazy(() => import('../pages/heroes/admin/AdminUsers'));
+const AdminSettings = lazy(() => import('../pages/heroes/admin/AdminSettings'));
+const AdminAuditLogs = lazy(() => import('../pages/heroes/admin/AdminAuditLogs'));
 
 import { useAuth } from '../contexts/AuthContext';
+
+const RouteFallback: React.FC = () => (
+  <div className="min-h-[50vh] flex items-center justify-center">
+    <div className="w-8 h-8 rounded-full border-2 border-crimson border-t-sand animate-spin" />
+  </div>
+);
 
 export const AppRoutes: React.FC = () => {
   const { isAuthenticated } = useAuth();
 
   return (
-    <Routes>
+    <Suspense fallback={<RouteFallback />}>
+      <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
       <Route path="/unauthorized" element={<UnauthorizedPage />} />
@@ -319,7 +326,8 @@ export const AppRoutes: React.FC = () => {
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+      </Routes>
+    </Suspense>
   );
 };
 
